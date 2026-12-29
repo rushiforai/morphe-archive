@@ -18,6 +18,7 @@ import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
+import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
@@ -57,7 +58,7 @@ public class ChatLockTest {
         Settings.preferences.edit().clear().putBoolean(ChatLock.KEY, true)
             .putString(ChatLock.SAVED + "100", String.valueOf(sam) + "\tSam").commit();
         ChatLock.canAsk = c -> true;
-        ChatLock.asker = (c, title, yes, no) -> asked.add(new Runnable[] {yes, no});
+        ChatLock.asker = (c, title, yes, no, later) -> asked.add(new Runnable[] {yes, no, later});
     }
 
     @After public void restore() {
@@ -107,16 +108,21 @@ public class ChatLockTest {
         assertSame("Off, a locked chat's notification goes up as it was", fromSam, QuietMode.message(fromSam));
     }
 
+    private static void idle() { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); }
+
     @Test public void aLockedChatStaysBlankUntilThePhonesLockSaysYesAndANoBacksOutOfIt() {
-        Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        Activity activity = controller.get();
         FrameLayout screen = new FrameLayout(activity);
         activity.setContentView(screen);
+        controller.windowFocusChanged(true);
 
         View chat = new FrameLayout(activity);
         ChatJump.chatShown(new FakeChatFragment(sam), chat);
         assertEquals("Blank before Messenger draws anything", View.INVISIBLE, chat.getVisibility());
         assertTrue("Nothing is asked before the chat is on screen", asked.isEmpty());
         screen.addView(chat);
+        idle();
         assertEquals(1, asked.size());
         asked.get(0)[0].run();
         assertEquals(View.VISIBLE, chat.getVisibility());
@@ -124,6 +130,7 @@ public class ChatLockTest {
         View other = new FrameLayout(activity);
         ChatJump.chatShown(new FakeChatFragment(alex), other);
         screen.addView(other);
+        idle();
         assertEquals("A chat that isn't locked opens as it always did", View.VISIBLE, other.getVisibility());
         assertEquals(1, asked.size());
 
@@ -131,6 +138,7 @@ public class ChatLockTest {
         View again = new FrameLayout(activity);
         ChatJump.chatShown(new FakeChatFragment(sam), again);
         screen.addView(again);
+        idle();
         assertEquals("Opening it again asks again", 2, asked.size());
         asked.get(1)[1].run();
         assertEquals(View.INVISIBLE, again.getVisibility());
@@ -140,6 +148,42 @@ public class ChatLockTest {
         View off = new FrameLayout(activity);
         ChatJump.chatShown(new FakeChatFragment(sam), off);
         assertEquals("Off, a locked chat opens as it always did", View.VISIBLE, off.getVisibility());
+    }
+
+    // #437: reopening Messenger from the launcher asked before it was in front, Android refused the prompt, and that read
+    // as a no, so Messenger backed out every time. And a chat view Messenger put back without handing it over stayed blank.
+    @Test public void theLockAsksOnlyInFrontAsksAgainWhenAndroidCallsItOffAndAsksWhenTheSameViewComesBack() {
+        ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup();
+        Activity activity = controller.get();
+        FrameLayout screen = new FrameLayout(activity);
+        activity.setContentView(screen);
+        controller.windowFocusChanged(false);
+
+        View chat = new FrameLayout(activity);
+        ChatJump.chatShown(new FakeChatFragment(sam), chat);
+        screen.addView(chat);
+        idle();
+        assertTrue("Nothing is asked while Messenger's window isn't in front", asked.isEmpty());
+        controller.windowFocusChanged(true);
+        idle();
+        assertEquals(1, asked.size());
+
+        asked.get(0)[2].run();
+        assertFalse("Android calling the prompt off isn't a no", activity.isFinishing());
+        assertEquals(View.INVISIBLE, chat.getVisibility());
+        controller.windowFocusChanged(false);
+        controller.windowFocusChanged(true);
+        idle();
+        assertEquals("In front again, it asks again", 2, asked.size());
+        asked.get(1)[0].run();
+        assertEquals(View.VISIBLE, chat.getVisibility());
+
+        screen.removeView(chat);
+        screen.addView(chat);
+        idle();
+        assertEquals("The same view put back is blank again", View.INVISIBLE, chat.getVisibility());
+        assertEquals("and asks again", 3, asked.size());
+        assertFalse(activity.isFinishing());
     }
 
     // The row shared Export chat's id from the start, and the menu's tap asks Export chat first, so Lock this chat

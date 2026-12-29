@@ -31,7 +31,8 @@ final class MapsCameraBridge {
     private static volatile int recentCamWriteIdx = 0;
     private static volatile Object latestVerifiedCamPos = null;
     static volatile double lastLiveCamLat = Double.NaN, lastLiveCamLng = Double.NaN;
-    private static volatile float lastLiveCamZoom = Float.NaN, lastLiveCamBearing = 0f, lastLiveCamTilt = 0f;
+    static volatile float lastLiveCamZoom = Float.NaN;
+    private static volatile float lastLiveCamBearing = 0f, lastLiveCamTilt = 0f;
     private static volatile long lastLiveCamAtElapsed = 0L;
     private static volatile long navEndedAtElapsed = 0L;
 
@@ -1783,6 +1784,7 @@ final class MapsCameraBridge {
                 boolean fromAoqa = false;
                 boolean genuinelyMoved = false;
                 if (slot >= 0) {
+                    boolean notifyOverlay = false;
                     synchronized (camSlotRefs) {
                         boolean hadPrev = !Double.isNaN(camSlotLastLat[slot]);
                         boolean moved = !hadPrev
@@ -1803,6 +1805,7 @@ final class MapsCameraBridge {
                                         ? now
                                         : Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
                                 camSlotChangedElapsed[slot] = changeTs;
+                                notifyOverlay = true;
                             } else {
                                 camSlotChangedElapsed[slot] = Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
                             }
@@ -1810,6 +1813,9 @@ final class MapsCameraBridge {
                         slotChanged = Math.max(camSlotChangedElapsed[slot], camSlotElapsed[slot]);
                         fromAoqa = camSlotFromAoqa[slot];
                         genuinelyMoved = camSlotActuallyMoved[slot];
+                    }
+                    if (notifyOverlay) {
+                        MobileCameraOverlay.notifyCameraActivity();
                     }
                 }
                 if (genuinelyMoved && slotChanged > maxGenuineMoved) {

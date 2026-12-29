@@ -1,0 +1,39 @@
+# Never obfuscate extension classes into short top-level names (e.g. La;) that collide with Telegram's DEX.
+-dontobfuscate
+
+# Keep VibeGram extension entry points, multi-level screens, and extensible settings API.
+-keep class VibeGramLocale { *; }
+-keep class VibeGramSettingsBridge { *; }
+-keep class VibeGramSettingsBridge$* { *; }
+-keep class VibeGramDialogs { *; }
+-keep class VibeGramDialogs$* { *; }
+-keep class VibeGramSettingsScreen { *; }
+-keep class VibeGramSettingsGroupScreen { *; }
+-keep class VibeGramBackupCoordinator { *; }
+-keep class VibeGramAppearanceGroupScreen { *; }
+-keep class VibeGramChatsGroupScreen { *; }
+-keep class VibeGramPrivacyGroupScreen { *; }
+-keep class VibeGramAboutGroupScreen { *; }
+-keep class VibeGramAmoledTheme { *; }
+-keep class VibeGramAmoledTheme$* { *; }
+-keep class VibeGramGhostMode { *; }
+-keep class VibeGramGhostMode$* { *; }
+-keep class VibeGramGhostBadge { *; }
+-keep class VibeGramGhostBadge$* { *; }
+-keep class VibeGramSponsoredMessages { *; }
+-keep class VibeGramSponsoredMessages$* { *; }
+-keep class VibeGramContentRestrictions { *; }
+-keep class VibeGramContentRestrictions$* { *; }
+-keep class VibeGramHideStories { *; }
+-keep class VibeGramHideStories$* { *; }
+-keep class VibeGramAntiDelete { *; }
+-keep class VibeGramAntiDelete$* { *; }
+-keep class VibeGramAntiDeleteStore { *; }
+-keep class VibeGramAntiDeleteStore$* { *; }
+-keep class VibeGramEditHistory { *; }
+-keep class VibeGramEditHistory$* { *; }
+-keep class VibeGramEditHistoryScreen { *; }
+-keep class VibeGramKeepAliveService { *; }
+-keep class VibeGramEditHistoryStore { *; }
+-keep class VibeGramEditHistoryStore$* { *; }
+-keep class app.vibegram.extension.settings.** { *; }

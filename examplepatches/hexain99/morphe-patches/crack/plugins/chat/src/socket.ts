@@ -53,12 +53,43 @@
 //
 // The socket cannot ask the player anything. A message a problem holds goes out as typed, with a
 // warning: the composer is where a held message stays in the input.
-import type { ChatEvent, Draft, Room } from './api.ts';
+import type { ChatEvent, Draft, Room, WritesOn } from './api.ts';
 import type { Plan } from './coordinator.ts';
 import type { Exchange, Messages } from './messages.ts';
-import { errorMessage, isFunction, isRecord } from '../../lib/util.ts';
+import type { StoryMessage } from '../../lib/crack-chat.ts';
+import { errorMessage, isFunction } from '../../lib/util.ts';
 
-type Emit = (...args: Array<unknown>) => unknown;
+/** What Crack sends with an event about a chat. Other events name no chat. */
+interface Sent {
+  chatId?: string;
+  message?: string;
+  prevMessageId?: string;
+}
+
+/** What comes with an event of the server's about a chat. */
+interface Received {
+  result?: string;
+  /** The message the event is about, or a piece of a reply. A character chat's events do not all name their chat. */
+  data?: StoryMessage & { chunk?: string };
+  error?: { statusCode: number };
+}
+
+type EmitArgs = [event: string, payload?: Sent, ...rest: Array<unknown>];
+type ReceivedArgs = [event: string, payload?: Received, ...rest: Array<unknown>];
+type Emit = (...args: EmitArgs) => unknown;
+
+/** Socket.IO's Socket, as far as the hooks need it. */
+interface ClientSocket {
+  /** The path of the socket's namespace. */
+  nsp: string;
+  emit: Emit;
+  emitEvent(event: ReceivedArgs): void;
+}
+
+/** Socket.IO's client module. */
+export interface SocketModule {
+  Socket: { prototype: ClientSocket };
+}
 
 export interface SocketDeps {
   send(draft: Draft): Plan | Promise<Plan>;
@@ -73,9 +104,9 @@ export interface SocketHooks {
    * The replacement for Socket.prototype.emit, in the shape palace.patcher.instead takes: `this` is
    * the socket, `emit` continues to the real function.
    */
-  emit: (this: unknown, args: Array<unknown>, emit: Emit) => unknown;
+  emit: (this: ClientSocket, args: EmitArgs, emit: Emit) => unknown;
   /** What to call with the arguments of Socket.prototype.emitEvent, an event from the server, on the socket. */
-  received: (this: unknown, args: Array<unknown>) => void;
+  received: (this: ClientSocket, args: ReceivedArgs) => void;
   /** Calls back with what happens in the chats on the socket. Returns the undo. */
   onEvent: (listener: (event: ChatEvent) => void) => () => void;
   /** Keeps what writes on in the room from going out until the promise settles. */
@@ -94,7 +125,7 @@ const REPLY_FINISHED = 'characterMessageGenerated';
 const REPLY_FAILED = 'generationError';
 const EVENT_ENTERED = 'storyEventEntered';
 /** The events of Crack's that ask its server to write on in a chat, each with the chat's ID. */
-const WRITES_ON: ReadonlySet<unknown> = new Set([
+const WRITES_ON: ReadonlySet<string> = new Set<WritesOn>([
   'send',
   'reroll',
   'autoPlay',
@@ -102,6 +133,7 @@ const WRITES_ON: ReadonlySet<unknown> = new Set([
   'generateEpilogue',
   'enterStoryEvent',
 ]);
+const writesOn = (event: string): event is WritesOn => WRITES_ON.has(event);
 /** How many messages of one chat wait for their stored message at most. One Crack never answered gets none. */
 const AWAITED = 4;
 /** How long what follows a held message waits at most for the server's answer to it. */
@@ -129,6 +161,8 @@ interface Send {
         at: 'out';
         text: string;
         attempt: Attempt | undefined;
+        /** The blocks the reply before the message holds for it. */
+        onReply: Plan['onReply'];
         exchange: Exchange;
       }
     | { at: 'over' };
@@ -149,19 +183,16 @@ function withAnswer(rest: Array<unknown>, answered: (accepted: boolean) => void)
     return rest;
   }
   const wrapped = rest.slice();
-  wrapped[ack] = function (this: unknown, ...results: Array<unknown>) {
-    const [result] = results;
-    answered(isRecord(result) && result.result === 'success');
+  wrapped[ack] = function (this: unknown, ...results: [{ result: string }?]) {
+    answered(results[0]?.result === 'success');
     return answer.apply(this, results);
   };
   return wrapped;
 }
 
 /** The chat a socket serves. Character chats use their own namespace; episode chats use "/v3/chats". */
-const kindOf = (socket: unknown): Room['kind'] =>
-  isRecord(socket) && typeof socket.nsp === 'string' && /character/i.test(socket.nsp)
-    ? 'character'
-    : 'episode';
+const kindOf = (socket: ClientSocket): Room['kind'] =>
+  /character/i.test(socket.nsp) ? 'character' : 'episode';
 
 export function createSocketHooks(deps: SocketDeps): SocketHooks {
   /** For each chat with held messages, what resolves when the server has answered the last of them. */
@@ -173,7 +204,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
   /** For each chat, its messages that are out, in the order they left. */
   const out = new Map<string, Array<Send & { phase: Out }>>();
   /** The chat each socket entered. A character chat's events do not all name their chat. */
-  const entered = new WeakMap<object, string>();
+  const entered = new WeakMap<ClientSocket, string>();
   const listeners = new Set<(event: ChatEvent) => void>();
   let life: Life = { at: 'running' };
   const publish = (event: ChatEvent) => {
@@ -214,6 +245,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
       text: composition?.text ?? send.original,
       attempt:
         plan && composition?.blocks.length ? { composition, cleanup: plan.cleanup } : undefined,
+      onReply: plan?.onReply ?? [],
       exchange: deps.messages.sending(send.room),
     };
     const { chatId } = send.room;
@@ -247,7 +279,9 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
   }
 
   const blocksOut = () =>
-    [...out.values()].some((waiting) => waiting.some((send) => send.phase.attempt));
+    [...out.values()].some((waiting) =>
+      waiting.some(({ phase }) => phase.attempt || phase.onReply.length),
+    );
 
   /** draining → stopped. */
   function drained(): void {
@@ -261,8 +295,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
     done();
   }
 
-  function received(this: unknown, args: Array<unknown>): void {
-    const [event, payload] = args;
+  function received(this: ClientSocket, [event, payload]: ReceivedArgs): void {
     if (
       (event !== MESSAGE_STORED &&
         event !== REPLY_PIECE &&
@@ -270,25 +303,28 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
         event !== REPLY_FAILED &&
         event !== EVENT_ENTERED) ||
       life.at === 'stopped' ||
-      (life.at === 'draining' && event !== MESSAGE_STORED) ||
-      !isRecord(payload)
+      (life.at === 'draining' && event !== MESSAGE_STORED)
     ) {
       return;
     }
-    // A failed reply need not come with data.
-    const data = isRecord(payload.data) ? payload.data : event === REPLY_FAILED ? {} : undefined;
-    if (!data) {
-      return;
-    }
-    const { _id: messageId, content, chatId: named, chunk } = data;
-    const chatId =
-      typeof named === 'string' && named ? named : isRecord(this) ? entered.get(this) : undefined;
+    const data = payload?.data;
+    const chatId = data?.chatId || entered.get(this);
     if (chatId === undefined) {
       return;
     }
     const room: Room = { chatId, kind: kindOf(this) };
+    if (event === REPLY_FAILED) {
+      if (payload?.error?.statusCode !== 409) {
+        guarded('a failed reply', () => deps.messages.replied(room));
+      }
+      return;
+    }
+    // Only a failed reply may come without data.
+    if (!data) {
+      return;
+    }
     if (event === REPLY_PIECE) {
-      if (typeof chunk === 'string' && chunk.trim()) {
+      if (data.chunk?.trim()) {
         guarded('a piece of a reply', () => deps.messages.chunk(room));
       }
       return;
@@ -296,20 +332,12 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
     if (event === EVENT_ENTERED) {
       return publish({ kind: 'staged', room });
     }
-    if (event === REPLY_FAILED) {
-      if (!isRecord(payload.error) || payload.error.statusCode !== 409) {
-        guarded('a failed reply', () => deps.messages.replied(room));
-      }
-      return;
-    }
     if (event === REPLY_FINISHED) {
       guarded('a reply', () => deps.messages.replied(room));
-      const ok = payload.result == null || payload.result === 'success';
+      const ok = payload.result === undefined || payload.result === 'success';
       return publish({ kind: 'replied', room, ok, data });
     }
-    if (typeof messageId !== 'string' || typeof content !== 'string') {
-      return;
-    }
+    const { _id: messageId, content = '' } = data;
     guarded('a stored message', () => deps.messages.turn(room, messageId));
     recorded(room, messageId, content);
     publish({ kind: 'stored', room, messageId, content });
@@ -327,7 +355,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
       return;
     }
     const send = waiting[at];
-    const { attempt, exchange } = send.phase;
+    const { attempt, onReply, exchange } = send.phase;
     over(send, 'stored');
     guarded('a stored message', () =>
       deps.messages.stored(
@@ -337,7 +365,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
         attempt && { original: send.original, ...attempt },
       ),
     );
-    for (const placed of attempt?.composition.blocks ?? []) {
+    for (const placed of [...(attempt?.composition.blocks ?? []), ...onReply]) {
       try {
         placed.block.stored?.({ kind: 'send', messageId });
       } catch (error) {
@@ -346,12 +374,17 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
     }
   }
 
-  function emit(this: unknown, args: Array<unknown>, emit: Emit): unknown {
+  function emit(this: ClientSocket, args: EmitArgs, emit: Emit): unknown {
     const [event, payload] = args;
-    if (life.at === 'running' && WRITES_ON.has(event) && isRecord(payload)) {
-      const { chatId } = payload;
-      if (typeof chatId === 'string' && chatId) {
-        publish({ kind: 'leaving', room: { chatId, kind: kindOf(this) } });
+    if (life.at === 'running' && writesOn(event)) {
+      const { chatId, prevMessageId } = payload ?? {};
+      if (chatId) {
+        publish({
+          kind: 'leaving',
+          room: { chatId, kind: kindOf(this) },
+          by: event,
+          ...(prevMessageId ? { prevMessageId } : null),
+        });
         // A message finds its own place behind the held ones, once its plan is asked for.
         const inTurn = () => {
           const typed = event === 'send' ? undefined : leaving.get(chatId);
@@ -365,7 +398,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
           return gone;
         }
         gone.catch((error: unknown) =>
-          deps.warn(`Sending a held ${String(event)} failed: ${errorMessage(error)}`),
+          deps.warn(`Sending a held ${event} failed: ${errorMessage(error)}`),
         );
         // emit returns the socket.
         return this;
@@ -375,17 +408,17 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
   }
 
   /** `late` says that a plugin held the event, so what came after it may be about to go out too. */
-  function goOut(this: unknown, args: Array<unknown>, emit: Emit, late = false): unknown {
+  function goOut(this: ClientSocket, args: EmitArgs, emit: Emit, late = false): unknown {
     if (life.at !== 'running') {
       return emit(...args);
     }
     const [event, payload] = args;
-    const chatId = isRecord(payload) ? payload.chatId : undefined;
-    if (!isRecord(payload) || typeof chatId !== 'string' || !chatId) {
+    const chatId = payload?.chatId;
+    if (!chatId) {
       return emit(...args);
     }
     const room: Room = { chatId, kind: kindOf(this) };
-    if (event === 'enter' && isRecord(this)) {
+    if (event === 'enter') {
       entered.set(this, chatId);
       publish({ kind: 'entered', room });
       // Only once Crack let the player in does it tell of a reply that finishes.
@@ -421,7 +454,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
       return this;
     }
     const { message: original, prevMessageId } = payload;
-    if (event !== 'send' || typeof original !== 'string' || !original) {
+    if (event !== 'send' || !original) {
       return emit(...args);
     }
 
@@ -451,8 +484,7 @@ export function createSocketHooks(deps: SocketDeps): SocketHooks {
         kind: 'send',
         room,
         original,
-        prevMessageId:
-          typeof prevMessageId === 'string' && prevMessageId ? prevMessageId : undefined,
+        prevMessageId: prevMessageId || undefined,
       });
     } catch (error) {
       deps.warn(`Planning the message failed, sending it as typed: ${errorMessage(error)}`);

@@ -65,8 +65,9 @@ public final class MorpheFab {
     }
 
     /**
-     * Attach an always-visible FAB to the activity's content root when it is a known
-     * native settings screen. Idempotent per host activity.
+     * Attach the FAB to the activity's content root only after the caller has confirmed
+     * the activity is a settings surface. Never call this for a host main/home screen.
+     * Idempotent per host activity.
      */
     public static FrameLayout attach(Activity activity, int accentColor,
                                      String targetActivityClassName) {
@@ -87,6 +88,36 @@ public final class MorpheFab {
             return fab;
         } catch (Throwable ignored) {
             return null;
+        }
+    }
+
+    /**
+     * Remove the FAB view from the activity's content/decor tree. Used when a
+     * route-gated settings surface is left so no hidden placeholder remains to intercept
+     * touches or retain a stale window reference.
+     */
+    public static void detach(Activity activity) {
+        if (activity == null) return;
+        try {
+            ViewGroup content = activity.findViewById(android.R.id.content);
+            removeTagged(content);
+            View decor = activity.getWindow() != null
+                    ? activity.getWindow().getDecorView() : null;
+            if (decor instanceof ViewGroup) removeTagged((ViewGroup) decor);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void removeTagged(ViewGroup parent) {
+        if (parent == null) return;
+        for (int index = parent.getChildCount() - 1; index >= 0; index--) {
+            View child = parent.getChildAt(index);
+            if (child == null) continue;
+            if (TAG.equals(child.getTag())) {
+                parent.removeViewAt(index);
+                continue;
+            }
+            if (child instanceof ViewGroup) removeTagged((ViewGroup) child);
         }
     }
 

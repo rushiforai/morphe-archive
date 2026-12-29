@@ -7,7 +7,10 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.shared.OnRenderFirstFrameFingerprint
+import app.morphe.patcher.patch.PatchException
+import app.morphe.util.getReference
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val CONTROLLER =
     "Lapp/morphe/extension/tiktok/cleardisplay/AutomaticClearDisplayController;"
@@ -47,7 +50,14 @@ val automaticClearDisplayPatch = bytecodePatch(
             .removeSuffix(";")
             .replace('/', '.')
 
-        // Exact 46.7.3 discovery:
+        val typeClassName = OnClearDisplayEventFingerprint.originalMethod.implementation!!
+            .instructions.mapNotNull { it.getReference<FieldReference>() }
+            .filter { it.name == "PINCH_ZOOM" && it.type == it.definingClass }
+            .map { it.type }.distinct().singleOrNull()
+            ?.removePrefix("L")?.removeSuffix(";")?.replace('/', '.')
+            ?: throw PatchException("Automatic clear display: ambiguous or missing PINCH_ZOOM enum")
+
+        // Original 46.7.3 discovery:
         // ClearModePanelComponent.vq(LX/06SG;Z)V contains TikTok's native "resetClearMode" path.
         // Its final RETURN_VOID is reached after the current feed cell has been reset. Hook only that
         // final return so ineligible-content early returns do not schedule an automatic request.
@@ -55,6 +65,7 @@ val automaticClearDisplayPatch = bytecodePatch(
         // stolen. Only a String crosses the injected bytecode boundary; event/enum classes remain
         // reflection-only inside extension code for ART verifier safety.
         ClearModePanelResetFingerprint.method.apply {
+            if (implementation!!.registerCount < 2) throw PatchException("Missing clear mode event registers")
             val finalReturnIndex = implementation!!.instructions.withIndex()
                 .filter { it.value.opcode == Opcode.RETURN_VOID }
                 .map { it.index }
@@ -64,7 +75,8 @@ val automaticClearDisplayPatch = bytecodePatch(
                 finalReturnIndex,
                 """
                     const-string v0, "$eventClassName"
-                    invoke-static {v0}, $CONTROLLER->onPanelReset(Ljava/lang/String;)V
+                    const-string v1, "$typeClassName"
+                    invoke-static {v0, v1}, $CONTROLLER->onPanelReset(Ljava/lang/String;Ljava/lang/String;)V
                 """.trimIndent(),
             )
         }

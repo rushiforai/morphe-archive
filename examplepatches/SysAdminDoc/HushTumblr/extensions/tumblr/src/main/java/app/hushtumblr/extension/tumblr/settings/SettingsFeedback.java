@@ -99,7 +99,9 @@ final class SettingsFeedback {
     void bind(View row) {
         TextView summary = row.findViewById(android.R.id.summary);
         TextView title = row.findViewById(android.R.id.title);
-        View anchor = summary != null && summary.getVisibility() == View.VISIBLE ? summary : title;
+        // A value at the end of the title's line sits beside the title, so the result goes under the title.
+        View anchor = summary != null && summary.getVisibility() == View.VISIBLE && !ScreenColors.atEnd(summary)
+                ? summary : title;
         if (anchor == null || !(anchor.getParent() instanceof ViewGroup)) return;
         ViewGroup column = (ViewGroup) anchor.getParent();
         View old = column.findViewWithTag(REGION_TAG);

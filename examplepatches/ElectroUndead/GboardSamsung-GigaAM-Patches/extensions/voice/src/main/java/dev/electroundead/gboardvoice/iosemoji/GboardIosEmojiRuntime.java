@@ -40,7 +40,7 @@ public final class GboardIosEmojiRuntime {
     private GboardIosEmojiRuntime() {
     }
 
-    static void onPreferenceChanged(boolean enabled) {
+    public static void onPreferenceChanged(boolean enabled) {
         cachedEnabled = Boolean.valueOf(enabled);
     }
 
@@ -69,7 +69,16 @@ public final class GboardIosEmojiRuntime {
 
     public static boolean isEnabled() {
         Boolean cached = cachedEnabled;
-        return cached != null ? cached.booleanValue() : true;
+        if (cached != null) {
+            return cached.booleanValue();
+        }
+        Context ctx = resolveAppContext();
+        if (ctx != null) {
+            boolean enabled = dev.electroundead.gboardvoice.VoiceSettings.isIosEmojiEnabled(ctx);
+            cachedEnabled = Boolean.valueOf(enabled);
+            return enabled;
+        }
+        return true;
     }
 
     /**

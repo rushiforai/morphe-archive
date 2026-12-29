@@ -1,11 +1,11 @@
 package app.morphe.extension.tiktok.feedfilter;
 
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.FeedItemList;
-import com.ss.android.ugc.aweme.follow.presenter.FollowFeed;
 import com.ss.android.ugc.aweme.follow.presenter.FollowFeedList;
 
 import java.util.ArrayList;
@@ -38,6 +38,7 @@ public final class FeedItemsFilter {
     private FeedItemsFilter() {}
 
     public static void filter(FeedItemList feedItemList) {
+        if (Utils.getContext() == null) return;
         if (feedItemList == null || feedItemList.items == null) {
             if (BaseSettings.DEBUG.get()) {
                 logNullItems("FeedItemList", feedItemListNullItemsLogCount);
@@ -47,6 +48,7 @@ public final class FeedItemsFilter {
 
         filterFeedList(
             "FeedItemList",
+            feedItemList,
             feedItemList.items,
             container -> (container instanceof Aweme) ? (Aweme) container : null,
             true
@@ -62,7 +64,9 @@ public final class FeedItemsFilter {
     }
 
     private static void filterFollowFeedList(FollowFeedList followFeedList, boolean allowRecentSkip) {
-        if (followFeedList == null || followFeedList.mItems == null) {
+        if (Utils.getContext() == null) return;
+        List<?> items = FollowingModels.items(followFeedList);
+        if (items == null) {
             if (BaseSettings.DEBUG.get()) {
                 logNullItems("FollowFeedList", followFeedListNullItemsLogCount);
             }
@@ -71,8 +75,9 @@ public final class FeedItemsFilter {
 
         filterFeedList(
             "FollowFeedList",
-            followFeedList.mItems,
-            container -> (container instanceof FollowFeed) ? ((FollowFeed) container).aweme : null,
+            followFeedList,
+            items,
+            FollowingModels::post,
             allowRecentSkip
         );
     }
@@ -89,6 +94,7 @@ public final class FeedItemsFilter {
      */
     private static void filterFeedList(
         String source,
+        Object batch,
         List list,
         AwemeExtractor extractor,
         boolean allowRecentSkip
@@ -130,8 +136,9 @@ public final class FeedItemsFilter {
         }
 
         if (removed > 0) {
-            list.clear();
-            list.addAll(kept);
+            list = FeedBatches.commit(batch, list, kept);
+            if (list == null) return;
+            listId = System.identityHashCode(list);
         }
 
         // Commit cache state before diagnostics. Logging can therefore never change

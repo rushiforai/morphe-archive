@@ -35,7 +35,7 @@ import {
 import type { Component } from '../../lib/react.ts';
 import { defineScreen } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
-import { errorMessage, isRecord } from '../../lib/util.ts';
+import { errorMessage, isRecord, text } from '../../lib/util.ts';
 import { refreshShop } from './daily-attendance.ts';
 
 const PRODUCTS_PATH = '/cash/products';
@@ -255,8 +255,8 @@ export function installCrackerShop(api: PalacePluginApi) {
       return 'started';
     } catch (error) {
       logger.warn(`Cannot open the checkout: ${errorMessage(error)}`);
-      const reason = isRecord(error) ? error.userMessage : undefined;
-      showToast(typeof reason === 'string' ? reason : '결제창을 열지 못했어요', 'error');
+      const reason = isRecord(error) ? text(error.userMessage) : '';
+      showToast(reason || '결제창을 열지 못했어요', 'error');
       return 'aborted';
     } finally {
       iap.setProcessing(false);

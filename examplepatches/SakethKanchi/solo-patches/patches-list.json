@@ -1,6 +1,6 @@
 {
   "NOTE": "Generated from the compiled patch bundle by ./gradlew generatePatchesList. Regenerate this file when preparing a release; do not edit patch entries by hand.",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -297,10 +297,10 @@
           "description": "Which MicroG / GmsCore app is installed on your device. Check your device's app list for \"MicroG\" or \"GmsCore\" if unsure — most users should leave this as the default.",
           "required": true,
           "type": "java.lang.String (Kotlin reflection is not available)",
-          "default": "app.revanced.android.gms",
+          "default": "app.morphe.android.gms",
           "values": {
-            "app.revanced.android.gms (default)": "app.revanced.android.gms",
-            "app.morphe.android.gms": "app.morphe.android.gms",
+            "app.morphe.android.gms (default)": "app.morphe.android.gms",
+            "app.revanced.android.gms": "app.revanced.android.gms",
             "app.morphe.manager": "app.morphe.manager",
             "app.revanced.manager": "app.revanced.manager",
             "app.rvx.manager": "app.rvx.manager",
@@ -647,7 +647,7 @@
     },
     {
       "name": "WebNovel GmsCore compatibility",
-      "description": "Adapts WebNovel's Google SDK availability check and sign-in protocol for GmsCore. Explains a missing GmsCore provider and failed Google sign-in instead of failing silently. Includes the required signature and GmsCore patches. Requires installed app.revanced.android.gms.",
+      "description": "Adapts WebNovel's Google SDK availability check and sign-in protocol for GmsCore. Explains a missing GmsCore provider and failed Google sign-in instead of failing silently. Includes the required signature and GmsCore patches. Install the selected MicroG provider.",
       "default": false,
       "category": null,
       "compatiblePackages": [

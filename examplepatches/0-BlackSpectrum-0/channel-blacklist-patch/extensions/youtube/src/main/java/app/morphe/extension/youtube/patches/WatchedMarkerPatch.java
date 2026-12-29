@@ -661,6 +661,7 @@ public final class WatchedMarkerPatch {
                                            @Nullable FeedViewCountPatch.ThumbnailFrame frame) {
         FeedEngagementCountsPatch.onCardLaidOut(host, videoId, frame);
         onCardLaidOut(host, videoId, frame);
+        ShortsChannelBadge.onCardLaidOut(host, videoId, frame);
     }
 
     /**

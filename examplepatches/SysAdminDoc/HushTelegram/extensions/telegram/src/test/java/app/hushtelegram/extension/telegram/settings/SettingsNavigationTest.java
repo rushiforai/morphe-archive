@@ -218,9 +218,10 @@ public class SettingsNavigationTest {
                         String name = String.valueOf(page.findPreference(group[i]).getTitle());
                         assertNotEquals(heading.getText().toString(), name);
                         assertCompleteText(title);
-                        if (page.findPreference(group[i]) instanceof SwitchPreference) {
-                            // A switch's description sits behind the ? at its name's end, and a
-                            // screen reader hears the name alone.
+                        if (page.findPreference(group[i]) instanceof SwitchPreference
+                                || DescriptionInfo.markAt(title.getText()) >= 0) {
+                            // A switch's description, or what Export and Import do, sits behind
+                            // the ? at its name's end, and a screen reader hears the name alone.
                             android.text.Spanned shown = (android.text.Spanned) title.getText();
                             assertEquals(name, shown.toString().substring(0, name.length()));
                             assertEquals(group[i] + " has no ? after its name", 1,
@@ -1465,7 +1466,7 @@ public class SettingsNavigationTest {
         assertEquals("Settings look", String.valueOf(look.getTitle()));
         assertEquals("Cards. Tap for plain rows.", String.valueOf(look.getSummary()));
         // Cards keep the text clear of the card's edge and its inset.
-        assertEquals((ScreenColors.CARD_INSET + 14) * dp,
+        assertEquals((ScreenColors.CARD_INSET + ScreenColors.CARD_TEXT) * dp,
                 list().getAdapter().getView(position(Settings.AMOLED_BLACK.key), null, list()).getPaddingStart());
 
         tap(SettingsNavigation.SETTINGS_LOOK);
@@ -1487,7 +1488,7 @@ public class SettingsNavigationTest {
         tap(SettingsNavigation.SETTINGS_LOOK);
         assertFalse(SettingsNavigation.PLAIN_ROWS.savedValue());
         assertEquals("Cards. Tap for plain rows.", String.valueOf(look.getSummary()));
-        assertEquals((ScreenColors.CARD_INSET + 14) * dp,
+        assertEquals((ScreenColors.CARD_INSET + ScreenColors.CARD_TEXT) * dp,
                 list().getAdapter().getView(position(Settings.AMOLED_BLACK.key), null, list()).getPaddingStart());
     }
 
@@ -1903,7 +1904,9 @@ public class SettingsNavigationTest {
         assertTrue(page.navigation.showing("Ads"));
         assertEquals("Hide ads", ((Preference) list().getItemAtPosition(position(SettingsNavigation.PAGE_PREFIX + "Ads") + 1)).getTitle());
         layout(dialog.getView());
-        View name = list().getChildAt(0);
+        // The page's name sits in the bar, beside Back.
+        View name = dialog.getView().findViewWithTag(SettingsDialog.PAGE_TITLE);
+        assertEquals("Ads", ((TextView) name).getText().toString());
         assertTrue("the page's name isn't a heading", name.createAccessibilityNodeInfo().isHeading());
         assertTrue(page.navigation.back());
         assertFalse(page.navigation.showing("Ads"));

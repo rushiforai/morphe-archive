@@ -88,6 +88,17 @@ public class ScreenColorsTest {
         return Math.max(a, b) / Math.min(a, b);
     }
 
+    /** [color] at [alpha] of 255 laid over the opaque [under]. */
+    static int over(int color, int alpha, int under) {
+        int out = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int top = (color >> shift) & 0xFF;
+            int bottom = (under >> shift) & 0xFF;
+            out |= Math.round((top * alpha + bottom * (255 - alpha)) / 255f) << shift;
+        }
+        return out;
+    }
+
     /** Every pair on the screen and in its dialogs, by where it's drawn. */
     static Map<String, int[]> pairs(ScreenColors c) {
         Map<String, int[]> text = new LinkedHashMap<>();
@@ -97,7 +108,10 @@ public class ScreenColorsTest {
         // The status card is a row like the others now, on the same card tone.
         text.put("search hint in its card", new int[]{c.hint, c.card});
         text.put("field hint on the dialog", new int[]{c.hint, c.dialog});
-        text.put("section title on the page", new int[]{c.heading, c.background});
+        text.put("section title on the page", new int[]{c.summary, c.background});
+        // A greyed-out row's line says what to turn on first, so it still reads at 75%.
+        text.put("a resting row's line on its card", new int[]{over(c.summary, 0xBF, c.card), c.card});
+        text.put("a resting row's title on its card", new int[]{over(c.title, 0x99, c.card), c.card});
         text.put("title bar and back arrow on the page", new int[]{c.title, c.background});
         text.put("dialog title on the dialog", new int[]{c.title, c.dialog});
         text.put("dialog message on the dialog", new int[]{c.summary, c.dialog});
@@ -148,8 +162,8 @@ public class ScreenColorsTest {
     @Test
     public void theBlackPagesRatios() {
         ScreenColors page = ScreenColors.DEFAULT;
-        assertEquals(19.21, contrast(page.title, page.background), 0.01);
-        assertEquals(8.83, contrast(page.summary, page.background), 0.01);
+        assertEquals(19.29, contrast(page.title, page.background), 0.01);
+        assertEquals(8.16, contrast(page.summary, page.background), 0.01);
         assertEquals(8.58, contrast(page.heading, page.background), 0.01);
         assertEquals(4.85, contrast(page.onAccent, page.accent), 0.01);
         assertEquals(3.34, contrast(page.offThumb(), page.switchOff), 0.01);
@@ -202,14 +216,15 @@ public class ScreenColorsTest {
                 int drawn = title.getCurrentTextColor();
                 int enabledColor = drawn | 0xFF000000;
                 assertTrue("\"" + title.getText() + "\" is " + Integer.toHexString(drawn),
-                        enabledColor == colors.title || enabledColor == colors.heading);
+                        enabledColor == colors.title || enabledColor == colors.heading || enabledColor == colors.summary);
+                // A resting row's title at 60%, so it still outranks the line under it at 75%.
                 assertEquals(title.getText().toString(),
-                        title.isEnabled() || !title.getTextColors().isStateful() ? 255 : 0x61, Color.alpha(drawn));
+                        title.isEnabled() || !title.getTextColors().isStateful() ? 255 : 0x99, Color.alpha(drawn));
                 assertTrue(contrast(enabledColor, colors.background) >= TEXT);
                 titles++;
                 TextView summary = row.findViewById(android.R.id.summary);
                 if (summary != null && summary.getVisibility() == View.VISIBLE) {
-                    int expected = summary.isEnabled() ? colors.summary : (colors.summary & 0x00FFFFFF) | 0x61000000;
+                    int expected = summary.isEnabled() ? colors.summary : (colors.summary & 0x00FFFFFF) | 0xBF000000;
                     assertEquals(expected, summary.getCurrentTextColor());
                 }
                 View widget = row.findViewById(android.R.id.switch_widget);
@@ -429,7 +444,7 @@ public class ScreenColorsTest {
             // A pill, like a switch's 52 by 32 track, is rounded by half its height.
             boolean pill = shape.getIntrinsicHeight() > 0
                     && Math.abs(2 * shape.getCornerRadius() - shape.getIntrinsicHeight()) <= 1;
-            // 14 dp is a card's outer corner (ScreenColors.CARD_RADIUS_DP).
+            // 12 dp is a card's outer corner (ScreenColors.CARD_RADIUS_DP), 14 the green button's.
             assertTrue("radius " + dp + " in " + view.getClass().getName()
                     + (view instanceof TextView ? " (" + ((TextView) view).getText() + ")" : ""),
                     pill || dp == 0 || dp == 4 || dp == 6 || dp == 8 || dp == 10 || dp == 12 || dp == 14);

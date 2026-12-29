@@ -48,6 +48,16 @@ source, then repatch and reinstall your app. Refreshing a source alone does not 
 For a local import in Morphe Manager, open **Sources → + → Select patch source files** and choose the `.mpp`.
 Local sources must be updated manually.
 
+### Try RVX GmsCore without root
+
+[RVX GmsCore](https://github.com/lavinhoque33/rvx-gmscore/releases/latest) is an optional companion for YouTube
+and YouTube Music. We recommend **Lite for ARM** for most phones and tablets. Install it and open it once,
+then repatch each app with **GmsCore support → GmsCore vendor group ID → RVX GmsCore** (`app.rvx`).
+
+Sign in separately after switching. Installing the companion alone won't redirect an existing app or move
+its accounts. ReVanced MicroG is still the default. Keep it if other apps use it.
+[Setup and verification guide](https://github.com/lavinhoque33/rvx-gmscore#connect-a-client)
+
 ### Optional runtime for root installations
 
 If your Manager mounts YouTube or Music, you can keep your patch selection and flash the
@@ -109,7 +119,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Feed card layout` | Adds an option to show or hide the card layout of feed videos, which YouTube sends as an A/B test. | 21.49.128 ~ 20.05.46 |
 | `Feed video actions` | Adds a Watch later button to video thumbnails in feeds, and opens the video menu by tapping and holding anywhere on a video. | 21.49.128 ~ 20.05.46 |
 | `Feed view count` | Adds options to hide view counts or upload dates below feed videos and show view counts on thumbnails. | 21.49.128 ~ 20.05.46 |
-| `Force animations` | Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus. | 21.49.128 ~ 20.05.46 |
+| `Force animations` | Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate floating menus and the search bar cursor. | 21.49.128 ~ 20.05.46 |
 | `Force original audio` | Adds an option to disable audio tracks from being automatically enabled. | 21.49.128 ~ 20.05.46 |
 | `Force system font` | Adds an option to show the app with the device system font or a custom TTF or OTF font file instead of YouTube Sans. | 21.49.128 ~ 20.05.46 |
 | `Fullscreen components` | Adds options to hide or change components related to fullscreen. | 21.49.128 ~ 20.05.46 |
@@ -173,6 +183,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Settings sections` | Organizes RVX settings into sections with dedicated screens. Exclude to keep the classic layout. | 21.49.128 ~ 20.05.46 |
 | `Shorts components` | Adds options to hide or change components related to YouTube Shorts. | 21.49.128 ~ 20.05.46 |
 | `Shorts icon style` | Adds an option to change the style of the Shorts action button icons. | 21.49.128 ~ 20.05.46 |
+| `Shorts seekbar position` | Adds options to move the Shorts seekbar up and change its side margins. | 21.49.128 ~ 20.05.46 |
 | `Skip live Shorts` | Adds an option to automatically skip live streams that appear in the Shorts feed. | 21.49.128 ~ 20.05.46 |
 | `Skip silence` | Adds an option to automatically skip silent pauses in audio playback. | 21.49.128 ~ 20.05.46 |
 | `Snack bar components` | Adds options to hide or change components related to the snack bar. | 21.49.128 ~ 20.05.46 |
@@ -184,6 +195,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Theme` | Adds options to change the app's themes and splash screen style. | 21.49.128 ~ 20.05.46 |
 | `Toolbar components` | Adds options to hide or change components located on the toolbar, such as the search bar, header, and toolbar buttons. | 21.49.128 ~ 20.05.46 |
 | `Transcript tools` | Adds options to search the transcript of a video, and to copy it or save it to a file. | 21.49.128 ~ 20.05.46 |
+| `Translate comments` | Adds an option to automatically translate comments. | 21.49.128 ~ 20.05.46 |
 | `Translate live chat` | Adds an option to translate live chat and live chat replay messages. | 21.49.128 ~ 20.05.46 |
 | `Translations for YouTube` | Add translations or remove string resources. | 21.49.128 ~ 20.05.46 |
 | `Ungroup notifications` | Adds an option to show each video in grouped uploads as a separate entry in YouTube's Notifications tab. | 21.49.128 ~ 20.05.46 |
@@ -274,6 +286,7 @@ main/dev are Manager metadata mirrors, not source or release build branches.
 | `Theme` | Adds an in-app appearance selector with light and dark presets. Includes dark splash color options. | 9.50.51 ~ 8.12.54 |
 | `Third-party lyrics` | Adds an option to show synced lyrics with experience enhancement from 19+ providers in the lyrics panel. | 9.50.51 ~ 9.15.51 |
 | `Track crossfade` | Adds a true dual-player crossfade between consecutive tracks. Requires YouTube Music 9.00 or newer; on older versions the patch is a no-op. | 9.50.51 ~ 8.12.54 |
+| `Translate comments` | Adds an option to automatically translate comments. | 9.50.51 ~ 8.12.54 |
 | `Translations for YouTube Music` | Add translations or remove string resources. | 9.50.51 ~ 8.12.54 |
 | `Video effects` | Adds an option to change the colors of videos or add visual effects, such as black and white. This patch works with YouTube Music 9.15 and newer. | 9.50.51 ~ 8.12.54 |
 | `Video playback` | Adds options to customize settings related to video playback, such as default video quality and playback speed. | 9.50.51 ~ 8.12.54 |

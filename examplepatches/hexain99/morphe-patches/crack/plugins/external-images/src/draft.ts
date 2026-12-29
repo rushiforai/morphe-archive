@@ -4,6 +4,7 @@
 // and which codes it took from nowhere.
 import type { AuthorNotes } from './comments.ts';
 import { DRAFT_INSTRUCTION, USER_INSTRUCTIONS } from './prompts.ts';
+import { keyOf } from './seen.ts';
 import type { StoryInfo } from './story.ts';
 import { expand, readSetup, syncParams, templatesOf } from './template.ts';
 import type { Param, Setup } from './template.ts';
@@ -82,6 +83,15 @@ function listCodes(setup: Setup): Array<string> {
     .filter((code) => code && !code.includes('..'));
 }
 
+/** A text with what it holds percent-encoded, as addresses may be, decoded. */
+const decoded = (text: string): string => text.replace(/(?:%[\da-f]{2})+/gi, (run) => keyOf(run));
+
+/** The codes the text does not hold, percent-encoded or not. */
+export function absentFrom(text: string, codes: ReadonlyArray<string>): Array<string> {
+  const source = decoded(text);
+  return codes.filter((code) => !source.includes(decoded(code)));
+}
+
 /** A parameter's values as the editor writes them: the text, or a list the model gave in its place. */
 function valuesText(values: unknown): string | null {
   if (typeof values === 'string' || typeof values === 'number') {
@@ -148,11 +158,11 @@ export function checkDraft(
 ): { ok: true; check: DraftCheck } | { ok: false; reason: string } {
   const expansion = expand(setup);
   const unfilled = setup.params.filter((param) => !param.values.trim()).map((param) => param.name);
-  const starts = templatesOf(setup.template).map((line) => line.split('{')[0]);
+  const starts = templatesOf(setup.template).map((line) => decoded(line.split('{')[0]));
   const examples = (sources?.examples ?? []).filter((url) =>
-    starts.some((start) => url.startsWith(start)),
+    starts.some((start) => decoded(url).startsWith(start)),
   );
-  const unsourced = sources ? listCodes(setup).filter((code) => !sources.text.includes(code)) : [];
+  const unsourced = sources ? absentFrom(sources.text, listCodes(setup)) : [];
   const spaced =
     examples.length && !examples.some((url) => /%20|\+/.test(url))
       ? listCodes(setup).filter((code) => /\s/.test(code))
@@ -169,16 +179,17 @@ export function checkDraft(
     };
   }
   const { count, groups } = expansion.ok ? expansion.gallery : { count: 0, groups: [] };
-  const made = new Set(groups.flatMap((group) => group.images.map((image) => image.url)));
+  const made = new Set(groups.flatMap((group) => group.images.map((image) => decoded(image.url))));
+  const isMissing = (url: string) => !made.has(decoded(url));
   return {
     ok: true,
     check: {
       setup,
       unfilled,
       count,
-      missing: urls.filter((url) => !made.has(url)),
+      missing: urls.filter(isMissing),
       examples,
-      examplesMissing: examples.filter((url) => !made.has(url)),
+      examplesMissing: examples.filter(isMissing),
       unsourced,
       spaced,
     },

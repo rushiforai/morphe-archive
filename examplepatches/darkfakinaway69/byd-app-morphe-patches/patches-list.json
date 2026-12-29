@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.5.0",
+  "version": "1.5.2",
   "patches": [
     {
       "name": "Android 10 support",
@@ -94,7 +94,7 @@
     },
     {
       "name": "BYD battery planner",
-      "description": "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size from BYD Destroyer Services. For plug-in hybrids (DM-i) the battery on arrival stops at the level the car keeps, and Maps adds no charging stops unless chosen. The search card's shortcut shows fuel or charging stations, as chosen. Off, EV or Hybrid in BYD Settings → EV/Hybrid. Don't use it with another patch that feeds Maps the battery.",
+      "description": "Maps' own electric-car planner (battery on arrival, charging) with the car's battery and battery size from BYD Destroyer Services. Automatically follows Full EV or Hybrid from Services (for hybrids, battery on arrival stops at the level the car keeps, and Maps adds no charging stops unless chosen). Off, Google Maps original, or BYD Destroyer Services in BYD Settings → EV/Hybrid. Don't use it with another patch that feeds Maps the battery.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -395,7 +395,7 @@
     {
       "name": "Patch log",
       "description": "For the developer only: don't select it unless the developer asks you to. Adds a \"Maps log\" icon. From it you can turn on a log of what Maps and its patches do (and crashes), view it, and save it to the Download folder to check problems.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {

@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%208%2B-3DDC84" alt="Platform Android 8+">
   <img src="https://img.shields.io/badge/Tumblr-47.7.0.108-001935" alt="Tumblr 47.7.0.108">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.12.0%2B-8A2BE2" alt="For Morphe Manager 2.12.0 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.13.0%2B-8A2BE2" alt="For Morphe Manager 2.13.0 or newer">
 </p>
 
 <p>
@@ -27,7 +27,7 @@ The latest release is [v0.0.14](https://github.com/SysAdminDoc/HushTumblr/releas
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.13.0 or newer.
 2. Add HushTumblr as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushTumblr
 3. Download the Tumblr 47.7.0.108 bundle (`.apkm`, version code 1470700108) from [APKMirror](https://www.apkmirror.com/apk/tumblr-inc/tumblr/tumblr-social-media-art-47-7-0-108-release/).
 4. Patch it with the default selection. That's every patch except Spoof signature for Google sign-in, which you can pick after turning on **Settings → Advanced → Expert mode** in Morphe Manager.
@@ -39,13 +39,13 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 
 ## Settings
 
-Long-press the Tumblr logo at the top of your dashboard or the Home tab in the bottom bar. You can also tap **HushTumblr** at the bottom of Tumblr's Settings, or long-press the Tumblr icon. The settings are grouped into Privacy, Content, Look and App, with a search box and a **?** beside each switch that explains it. For a switch that changes how Tumblr looks, the **?** also shows small Off and On pictures. A red **!** marks the few switches Tumblr can see. Switches apply without patching again, though a few, like Disable analytics, finish after Tumblr restarts, and a green **Tap to apply changes** button under the page does that for you. **Pause** keeps your saved choices and makes the switches act as off, apart from Debug logging. Changes made while patching stay in the app. Export and Import under **Pause, backup and diagnostics** back up your settings. **Auto-export settings** on the same page keeps a copy, `hushtumblr-settings-auto.json`, in a folder you pick and rewrites it a few seconds after each change, so an uninstall forced by a key change doesn't take your choices with it.
+Long-press the Tumblr logo at the top of your dashboard or the Home tab in the bottom bar. You can also tap **HushTumblr** at the bottom of Tumblr's Settings, or long-press the Tumblr icon. The settings are grouped into Privacy, Content, Look and App, with a search button in the bar and a **?** beside each switch that explains it. For a switch that changes how Tumblr looks, the **?** also shows small Off and On pictures. A red **!** leads the line under the few switches Tumblr can see, and **See them** on the notice at the top lists them all. Switches apply without patching again, though a few, like Disable analytics, finish after Tumblr restarts, and a green **Tap to apply changes** button under the page does that for you. **Pause** keeps your saved choices and makes the switches act as off, apart from Debug logging. Changes made while patching stay in the app. Export and Import under **Pause, backup and diagnostics** back up your settings. **Auto-export settings** on the same page keeps a copy, `hushtumblr-settings-auto.json`, in a folder you pick and rewrites it a few seconds after each change, so an uninstall forced by a key change doesn't take your choices with it.
 
 ![HushTumblr settings overview, Feed and Privacy pages](assets/settings-preview.png)
 
 ## Patches
 
-There are 88 patches.
+There are 90 patches.
 
 | Patch | What it does |
 |---|---|
@@ -93,6 +93,7 @@ There are 88 patches.
 | `Hide suggested tags` | Takes the tags Tumblr suggests you follow out of your dashboard and other feeds, along with their headings. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide the followed tags row` | Takes the row of tag cards like Staff Picks and Trending, and its heading, out of your dashboard. Tumblr gives that row different headings, like Have you seen these lately? Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide text posts` | Takes text posts out of your dashboard and other feeds as each page loads. A post with no pictures or video, its reblog trail included, counts as a text post. Two more switches keep text posts on your dashboard only from blogs you follow and communities you're in, or take text posts in communities off it. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
+| `Hide asks` | Takes answered asks, and reblogs of them, out of your dashboard as each page loads. Blogs, tags, search and your inbox still show them. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |
 | `Hide the Communities tab` | Takes the Communities tab out of the bottom bar and stops the Communities tips in the post editor. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide the Explore tab` | Takes the Explore and search button off the bottom bar. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide the Follow button` | Takes the Follow button out of the header of posts from blogs you don't follow yet. Another switch takes the Join button off community posts in your feeds. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
@@ -106,6 +107,7 @@ There are 88 patches.
 | `Hide the like button` | Takes the like button out of the footer under posts in your dashboard and other feeds, and the reactions off community posts. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Hide the reblog button` | Takes the reblog button out of the footer under posts in your dashboard and other feeds. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Hide the share button` | Takes the share button out of the footer under posts in your dashboard and other feeds. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
+| `Footer buttons on the right` | Groups the reply, reblog and like buttons together at the right of the footer under posts, the way older Tumblr versions did, instead of spreading them across it. Starts off. Turn it on in Tumblr settings > HushTumblr > Posts. |
 | `Hide the side menu` | Keeps the dashboard's classic header instead of Tumblr's new one with a menu button. While the menu stays, it leaves out the tabs and TumblrMart you've hidden. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide unread dots` | Hides the unread dots and counts on the bottom bar's Dashboard, Communities and Notifications tabs and their rows in the side menu, with a switch for each tab. Starts off. Turn it on in Tumblr settings > HushTumblr > Interface. |
 | `Hide video posts` | Takes video posts out of your dashboard and other feeds as each page loads. A post with a video anywhere in it, its reblog trail included, counts as a video post. Starts off. Turn it on in Tumblr settings > HushTumblr > Feed. |

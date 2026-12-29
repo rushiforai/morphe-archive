@@ -36,7 +36,7 @@ const ClearIcon = crackIcon('trashStroke');
 function doingOf(doing: Extract<Exchange, { state: 'asking' }>['doing']): string {
   switch (doing?.tool) {
     case 'search':
-      return `‘${doing.query}’ 찾는 중`;
+      return doing.query ? `‘${doing.query}’ 찾는 중` : '생각하는 중';
     case 'list':
     case 'read':
       return '기억을 읽는 중';
@@ -190,6 +190,7 @@ export function Ask(props: {
   const followed = useRef<ReadonlyArray<Exchange> | null>(null);
   const exchanges = useStored(asker, () => asker?.of(chatId));
   useStored(app.learning, () => app.learning.model());
+  const through = useStored(app.learner, () => app.learner.status(chatId).through);
   useEffect(() => {
     let shown = true;
     Promise.all([app.view(chatId), app.learning.loaded, app.ai?.ready]).then(
@@ -199,7 +200,7 @@ export function Ask(props: {
     return () => {
       shown = false;
     };
-  }, [visits]);
+  }, [visits, through]);
   if (!asker || !exchanges) {
     return null;
   }

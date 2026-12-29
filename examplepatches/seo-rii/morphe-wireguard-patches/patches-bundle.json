@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T13:20:08",
-  "description": "Unofficial Morphe v2.8.0 with app-local WireGuard for YouTube and YouTube Music. Network proxy and WireGuard are selected by default. Routing defaults off.",
-  "download_url": "https://github.com/seo-rii/morphe-wireguard-patches/releases/download/v2.8.0/morphe-wireguard-youtube-music-preview-2.8.0.mpp",
+  "created_at": "2026-12-29T02:42:07",
+  "description": "Unofficial Morphe v2.8.1 with app-local WireGuard for YouTube and YouTube Music. Accepts universal APKs while preserving the app's original ABIs. WireGuard routing requires a 64-bit process.",
+  "download_url": "https://github.com/seo-rii/morphe-wireguard-patches/releases/download/v2.8.1/morphe-wireguard-youtube-music-preview-2.8.1.mpp",
   "signature_download_url": "",
-  "version": "2.8.0"
+  "version": "2.8.1"
 }

@@ -102,6 +102,29 @@ def prepare_build_tree(piko_directory: Path) -> None:
     print("Prepared temporary tree with all Piko patches (NewX, Twitter, Instagram, shared)")
 
 
+LEGACY_PACKAGE_REGISTRY = "maven.pkg.github.com/crimera/"
+CURRENT_PACKAGE_REGISTRY = "maven.pkg.github.com/piko-org/"
+
+
+def rewrite_package_registry(piko_directory: Path) -> None:
+    """Follow upstream's GitHub Packages move (crimera -> piko-org).
+
+    Upstream moved the shared Piko libraries' Maven registry from the crimera
+    org to the piko-org org. Snapshots taken before that move still point at
+    the old URLs, which no longer serve the artifacts. Only the disposable
+    build tree is rewritten, and only while the old URL is still present.
+    """
+    settings = piko_directory / "settings.gradle.kts"
+    text = settings.read_text(encoding="utf-8")
+    if LEGACY_PACKAGE_REGISTRY not in text:
+        return
+    settings.write_text(
+        text.replace(LEGACY_PACKAGE_REGISTRY, CURRENT_PACKAGE_REGISTRY),
+        encoding="utf-8",
+    )
+    print("Rewrote GitHub Packages registry URLs (crimera -> piko-org) in the temporary build tree")
+
+
 def report_translation_coverage(piko_directory: Path) -> None:
     import xml.etree.ElementTree as ET
 
@@ -218,6 +241,7 @@ def build_combined(bundle_version: str, output: str | None = None) -> CombinedBu
     with tempfile.TemporaryDirectory(prefix="ayufa-patches-jp-") as temporary_directory:
         piko_directory = Path(temporary_directory) / "piko"
         prepare_build_tree(piko_directory)
+        rewrite_package_registry(piko_directory)
         report_translation_coverage(piko_directory)
         _rewrite_about_block(piko_directory)
         set_project_version(piko_directory, bundle_version)

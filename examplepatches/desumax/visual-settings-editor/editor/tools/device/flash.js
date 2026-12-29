@@ -3,8 +3,10 @@
 // again. The device needs a WebView open to DevTools (an emulator always, a phone in a debug run: README.md) with the
 // editor on its screen, and adb and ffmpeg on the computer. Node 22 or newer.
 //
-//   node tools/device/flash.js <adb serial> <out folder> [bands|search|all] [runs] [try] [wait]   try: a .css or .js file
+//   node tools/device/flash.js <adb serial> <out folder> [bands|search|popup|all] [runs] [try] [wait]   try: a .css or .js file
 //   to put on the page; wait: ms after each tap on a section (1100)
+//   node tools/device/flash.js <emulator serial> <out folder> popup [runs] [try]            a pop-up riding up with the keyboard and
+//   closed with OK: pictures that blink, the page's height while it is open, its slowest frames (an emulator only: it types)
 //   node tools/device/flash.js scan <folder>                                                films made earlier, looked at again
 "use strict";
 const cp = require("child_process"), fs = require("fs"), path = require("path");
@@ -100,7 +102,25 @@ async function film(name, act) {
   const at = await ev("__at"); if (!at) throw new Error("the tap did not reach the page");
   const ox = Math.round(sw / 2) - at[0] * dpr, oy = Math.round(sh * .2) - at[1] * dpr;
   const press = async code => { const p = await ev(`(() => { const r = (${code}).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()`); if (!Array.isArray(p)) throw new Error("nothing to tap: " + code + " " + p); tap(ox + p[0] * dpr, oy + p[1] * dpr); };
+  // the pop-up's own part of each picture: a blink is a picture unlike the one before it and the one after it, which are alike
+  async function popups() {
+    if (!/^emulator-/.test(serial)) throw new Error("popup runs on an emulator only");
+    adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1");
+    const pops = { text: [`textDialog("morphe_custom_music_package_name")`, "#dText"], colour: [`colorPop(Object.keys(PREF).find(k => inVersion(k) && /^#[0-9A-F]{6,8}$/i.test(String(PREF[k].default)) && SCENES[sectionOf(k)]))`, "#cpHex"],
+      long: [`choicesDialog({ title: "T", searchHint: "Find", choices: Array.from({ length: 40 }, (_, i) => ({ value: "v" + i, label: "Choice " + i })), picked: [] }, () => {})`, "#chQ"] };
+    for (const [name, [open, field]] of Object.entries(pops)) for (let i = 0; i < +runs; i++) {
+      await ev(`closeDialog(); setCardTap({ el: [...document.querySelectorAll("#list .row")].find(e => e.getBoundingClientRect().top > 350), t: performance.now() }); ${open}; 1`); await sleep(900);
+      await ev(`window.__log = []; __on = true; { let was = performance.now(); (function s(t) { if (!__on) return; const n = performance.now(), d = $("dlg"), r = $("dlgBox").getBoundingClientRect(); __log.push([Math.round(n), Math.round(n - was), innerHeight, d.classList.contains("kbglide") && d.classList.contains("open") ? "glide" : d.classList.contains("closing") ? "close" : d.classList.contains("open") ? "open" : "", Math.round(r.top), Math.round(r.bottom)]); was = n; requestAnimationFrame(s); })(); } 1`);
+      const film1 = await film(name + "_" + i, async () => { await press(`document.querySelector("${field}")`); await sleep(2200); await press(`[...$("dlgBox").querySelectorAll("button")].find(b => /^(OK|Save)$/.test(b.innerText.trim()))`); await sleep(900); });
+      const log = await ev(`__on = false; __log`), rest = log.filter(l => l[3] === "open").at(-1), k = W / (sw / dpr), top = Math.ceil((rest[4] + oy / dpr) * k) + 2, end = Math.floor((rest[5] + oy / dpr) * k) - 2;
+      const unlike = (a, b) => { let n = 0; for (let y = top; y < end; y++) for (let x = 24; x < W - 24; x++) n += Math.abs(a[y * W + x] - b[y * W + x]); return n / (end - top) / (W - 48); };
+      const f = film1.list, blinks = []; for (let j = 1; j + 1 < f.length; j++) { const a = unlike(f[j].px, f[j - 1].px), b = unlike(f[j].px, f[j + 1].px), c = unlike(f[j - 1].px, f[j + 1].px); if (a > 1.5 && b > 1.5 && c < Math.min(a, b) / 2) blinks.push([+f[j].t.toFixed(2), +a.toFixed(1)]); }
+      const worst = kind => Math.max(0, ...log.filter(l => l[3] === kind).map(l => l[1])), glideEnd = log.findLastIndex(l => l[3] === "glide");
+      console.log(`  ${name} ${i}: blinks ${JSON.stringify(blinks)}; page heights ${[...new Set(log.map(l => l[2]))]}; slowest frame ms: gliding ${worst("glide")}, the 0.6 s after it ${Math.max(0, ...log.filter((l, j) => j > glideEnd && l[0] < log[glideEnd]?.[0] + 600).map(l => l[1]))}, closing ${worst("close")} (${log.filter(l => l[3] === "close").length} frames)`);
+    }
+  }
   console.log(`page at ${ox.toFixed(0)},${oy.toFixed(0)}, ${dpr} px per px`);
+  if (what === "popup") { await popups(); close(); return; }
   if (what !== "search") for (const area of ["Bottom area", "Top area"]) for (const y of [330, 520]) for (let i = 0; i < +runs; i++) {
     const band = `[...document.querySelectorAll("#list .band")].find(x => x.textContent.trim() === "${area}")`;
     await ev(`quickSection("player"); 1`); await sleep(900);

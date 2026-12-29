@@ -5,12 +5,12 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.database.Cursor;
 import android.net.Uri;
-import app.template.extension.shared.settings.MorpheMenuController;
 import app.template.extension.shared.settings.MorpheShortcut;
 
 /**
- * Startup provider for Ninja VPN: publishes the launcher long-press shortcut and installs
- * the lifecycle controller that attaches the Morphe "M" FAB to the app's settings screens.
+ * Startup provider for Ninja VPN: publishes the launcher long-press shortcut. Ninja VPN's
+ * native settings sheet already carries a real "Morphe settings" row, so no floating FAB
+ * or lifecycle FAB controller is installed on the Dashboard main screen.
  */
 public final class NinjaMenuProvider extends ContentProvider {
 
@@ -21,10 +21,6 @@ public final class NinjaMenuProvider extends ContentProvider {
         String target = NinjaSettingsActivity.class.getName();
         try {
             MorpheShortcut.ensure(context, target);
-        } catch (Throwable ignored) {
-        }
-        try {
-            MorpheMenuController.install(context, target);
         } catch (Throwable ignored) {
         }
         return true;

@@ -44,6 +44,7 @@ async function openPage(browser, url, { size = [VW, VH], scripts = [], dpr = 1 }
   const errors = captureErrors(page);
   await routeFonts(page);
   await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); ["tabs", "clean", "grouped"].forEach(x => localStorage.setItem("morphe-visual-editor-v1-tut-" + x, "1")); } catch (e) { /* no storage */ } });
+  await page.addInitScript(() => { window.MORPHE_EVERY_ROW = true; }); // (the stories of rows only older Morphes have are checked too)
   await page.addInitScript({ path: path.join(HERE, "probe.js") });
   for (const f of scripts) await page.addInitScript({ path: f });
   const cdp = await page.context().newCDPSession(page);

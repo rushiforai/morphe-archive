@@ -102,7 +102,7 @@ public class LimiterTest {
     @Test
     public void aDeckIsClampedToFullScaleBeforeItsLevel() {
         float[] b = {1.3f, -1.2f, 0.5f, -0.99f, 1f, -1f};
-        Engine.clamp(b);
+        Engine.clamp(b, 1f);
         assertArrayEquals(new float[]{1f, -1f, 0.5f, -0.99f, 1f, -1f}, b, 0f);
     }
 

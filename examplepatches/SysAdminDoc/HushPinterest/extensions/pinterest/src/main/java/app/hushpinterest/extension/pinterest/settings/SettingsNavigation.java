@@ -182,6 +182,8 @@ final class SettingsNavigation extends BaseAdapter {
                 L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."),
                 SettingsIcons.BUG, CategoryTiles.ORANGE);
         report.setKey(REPORT);
+        // What it does goes behind its "?", so the main page's bottom rows read as their names.
+        ((SettingsRows.Row) report).explained = report.getSummary();
         report.setOnPreferenceClickListener(row -> { ReportProblemForm.open(row.getContext(), screen); return true; });
         listToggle = (SettingsRows.Row) link(context, L10n.t("Show all settings as a list"), null,
                 SettingsIcons.MENU, CategoryTiles.GREY);
@@ -350,7 +352,7 @@ final class SettingsNavigation extends BaseAdapter {
         return section == null ? "HushPinterest" : section.category.getTitle();
     }
 
-    /** Tells the dialog which page shows: the main page has the header and the notice. */
+    /** Tells the dialog which page shows: the main page has its name and the notice, a category its own name. */
     private void showPage() {
         host.showPage(title(), selected() == null, query);
         host.showViewToggle(listMode);
@@ -488,12 +490,19 @@ final class SettingsNavigation extends BaseAdapter {
         else showAt(0, 0);
     }
 
+    /**
+     * Back ends a search and folds its field, back to where the page was; an open field with
+     * nothing typed folds; then a category page goes back to the main page; with none of these the
+     * screen closes. So one Back ends a search and the next leaves the page.
+     */
     boolean back() {
         if (!query.isEmpty()) {
             search("");
             showPage();
+            host.foldSearch();
             return true;
         }
+        if (host.foldSearch()) return true;
         if (route.isEmpty()) return false;
         Section section = selected();
         pageStatusHeight = 0;
@@ -739,13 +748,10 @@ final class SettingsNavigation extends BaseAdapter {
         return rows;
     }
 
-    /** A chip per category, for the strip under a category page's search. */
+    /** A tab per category, for the strip at the top of a category page. */
     private List<CategoryStrip.Chip> chips() {
         List<CategoryStrip.Chip> chips = new ArrayList<>();
-        for (Section section : sections) {
-            chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle(),
-                    CategoryTiles.glyphOf(section.id)));
-        }
+        for (Section section : sections) chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle()));
         return chips;
     }
 
@@ -843,13 +849,14 @@ final class SettingsNavigation extends BaseAdapter {
         row.setTag(item);
         if (item == refocus) {
             // The column measures the list's first row with no height limit, and that row is never
-            // put in the window, so the focus goes to the row that is: a page's name is its first row.
+            // put in the window, so the focus goes to the row that is. A page opens on its name,
+            // which sits in the bar beside Back.
             row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View attached) {
                     attached.removeOnAttachStateChangeListener(this);
                     if (refocus != item) return;
                     refocus = null;
-                    View focus = item instanceof Hero ? attached.findViewWithTag(PageHero.NAME)
+                    View focus = item instanceof Hero ? host.barName()
                             : item == grid ? CategoryGrid.tileOf(attached, focusTile) : attached;
                     View target = focus == null ? attached : focus;
                     // Posted, it runs after this layout has finished placing the row.
@@ -866,7 +873,9 @@ final class SettingsNavigation extends BaseAdapter {
             Object group = group(item);
             boolean first = position == 0 || group(getItem(position - 1)) != group;
             boolean last = position + 1 == getCount() || group(getItem(position + 1)) != group;
-            palette().paintSurface(row, item, first, last, ScreenColors.onMainPage(item));
+            // A plain line its card would hold alone is a note on the page instead.
+            if (ScreenColors.note(item, first, last)) palette().paintNote(row);
+            else palette().paintSurface(row, item, first, last, ScreenColors.onMainPage(item));
         }
         if (item == suspended) bindSuspended(row);
         if (item == screen.getPreference(0)) {
@@ -1018,7 +1027,7 @@ final class SettingsNavigation extends BaseAdapter {
         }
     }
 
-    /** The top of a category's page: its tile and its name ({@link PageHero}). */
+    /** The top of a category's page, named for it: a little room under the tabs ({@link PageHero}). */
     static final class Hero extends Preference {
         final String id;
 
@@ -1031,12 +1040,12 @@ final class SettingsNavigation extends BaseAdapter {
 
         @Override
         protected View onCreateView(ViewGroup parent) {
-            return PageHero.build(getContext(), getTitle(), CategoryTiles.colorOf(id), CategoryTiles.glyphOf(id));
+            return PageHero.build(getContext());
         }
 
         @Override
         protected void onBindView(View view) {
-            // PageHero built it with its name; it has none of a row's parts to fill in.
+            // It has none of a row's parts to fill in.
         }
     }
 

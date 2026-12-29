@@ -94,8 +94,8 @@ internal object AdSwitchFingerprint : Fingerprint(
  * that puts a full-screen ad in front of a player.
  *
  * Anchored on the class and descriptor; the two reachable callers are `com.rblive.app.ui.player.
- * PlayerActivity->i` (phone, the tree under test) and `com.rblive.tv.ui.player.PlayerActivity->i`
- * (TV). This patch does not edit it — the guard uses it to prove the ad path is still where the
+ * PlayerActivity->k` (phone, build 325) and `com.rblive.tv.ui.player.PlayerActivity->i` (TV).
+ * Method names are build-specific; the guard checks the caller count, not these names. This patch does not edit it — the guard uses it to prove the ad path is still where the
  * report left it.
  */
 internal object PlayerInterstitialFingerprint : Fingerprint(
@@ -131,3 +131,22 @@ internal fun Method.returnsBooleanLiteral(literal: Int): Boolean {
     if (insns[1].opcode != com.android.tools.smali.dexlib2.Opcode.RETURN) return false
     return (insns[0] as? NarrowLiteralInstruction)?.narrowLiteral == literal
 }
+
+// ---------------------------------------------------------------------------------------------
+// P7 — the forced-update flag
+// ---------------------------------------------------------------------------------------------
+
+internal const val UPDATE_APP_DIALOG_CLASS = "Lcom/rblive/common/widget/UpdateAppDialog;"
+
+/**
+ * Matches `UpdateAppDialog.setForce(Z)V`, the only writer of the dialog's `isForce` field.
+ *
+ * Stock body is `iput-boolean p1, p0, isForce:Z` / `return-void`. `AppUpdate` passes it the
+ * result of `minCode > installed versionCode`, and every forced-update behaviour reads the field.
+ */
+internal object SetForceFingerprint : Fingerprint(
+    definingClass = UPDATE_APP_DIALOG_CLASS,
+    name = "setForce",
+    returnType = "V",
+    parameters = listOf("Z"),
+)

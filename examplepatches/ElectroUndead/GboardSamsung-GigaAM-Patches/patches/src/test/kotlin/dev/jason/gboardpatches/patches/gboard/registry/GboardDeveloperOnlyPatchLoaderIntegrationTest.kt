@@ -55,9 +55,12 @@ class GboardDeveloperOnlyPatchLoaderIntegrationTest {
                 "Developer options",
                 // Fork patches are registered separately from upstream target admission.
                 "Disable telemetry & federated learning",
+                "External YDIC Dictionary",
                 "GigaAM-Dev & Cloud Voice",
                 "Per-app keyboard language",
                 "Remove promotional banners",
+                "Standalone Package Rename",
+                "Voice Spacebar Trigger",
                 "iOS Emoji",
                 "iOS Keyboard Sounds",
                 EXTERNAL_PACKAGE,

@@ -20,6 +20,8 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import com.ss.android.ugc.aweme.feed.model.Aweme;
+import com.ss.android.ugc.aweme.feed.model.PaidContentInfo;
+import com.ss.android.ugc.aweme.model.PaidVideoItem;
 
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.PausedProcess;
@@ -46,7 +48,9 @@ import org.robolectric.shadows.ShadowToast;
  * Picking posts on a profile grid (#27): a recycled cell answers for the post it shows now and
  * never for one it showed before, picks are kept by post and survive scrolling, a story or an ad
  * gets no circle, the run takes at most {@link GridPicker#MAX_PICKED}, Save hands the picks over
- * in the order picked, and off or paused the cell is PineDrama's as it was.
+ * in the order picked, and off or paused the cell is PineDrama's as it was. A drama episode
+ * list's row is picked as the episode it wraps, and a paid episode the account hasn't unlocked
+ * gets no circle and never reaches a run (Discussion #12).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, qualifiers = "en")
@@ -488,9 +492,9 @@ public class GridPickerTest {
     @Test public void aCellThatIsNotAFrameLayoutGetsALayerOfOursAndGetsItBack() {
         // A Favorites collection folder's cell is a ConstraintLayout: the circle and cover go in a
         // full-size layer laid last in it, not loose in its top left corner.
-        android.widget.LinearLayout cell = new android.widget.LinearLayout(activity);
+        android.widget.RelativeLayout cell = new android.widget.RelativeLayout(activity);
         View tikTok = new View(activity);
-        cell.addView(tikTok, new android.widget.LinearLayout.LayoutParams(300, 400));
+        cell.addView(tikTok, new android.widget.RelativeLayout.LayoutParams(300, 400));
         ViewGroup content = activity.findViewById(android.R.id.content);
         content.addView(cell, new FrameLayout.LayoutParams(300, 400));
         GridPicker.bind(cell, new Post("1"));
@@ -519,6 +523,69 @@ public class GridPickerTest {
         assertSame(tikTok, cell.getChildAt(0));
     }
 
+    @Test public void aListRowKeepsItsTextWithTheLayerLaidOverTheWholeRow() {
+        // A playlist's or a drama's Episodes sheet row: a horizontal LinearLayout holding the
+        // cover and a text column that takes the rest of the row (seen on 48.3.4).
+        android.widget.LinearLayout row = new android.widget.LinearLayout(activity);
+        row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
+        View thumbnail = new View(activity);
+        row.addView(thumbnail, new android.widget.LinearLayout.LayoutParams(168, 168));
+        TextView text = new TextView(activity);
+        text.setText("Part 95");
+        row.addView(text, new android.widget.LinearLayout.LayoutParams(0, -2, 1f));
+        ViewGroup content = activity.findViewById(android.R.id.content);
+        content.addView(row, new FrameLayout.LayoutParams(1000, -2));
+        GridPicker.bindRow(row, new EpisodeRow(new Episode("e1", false, null)));
+
+        row.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, 1000, row.getMeasuredHeight());
+        assertEquals("the row's text column lost its width to the layer", 832, text.getWidth());
+        assertEquals("the layer made the row taller", 168, row.getHeight());
+        View layer = circle(row).getParent() instanceof View ? (View) circle(row).getParent() : null;
+        assertNotNull(layer);
+        assertSame(row, layer.getParent());
+        assertEquals("the layer doesn't cover the row", 1000, layer.getWidth());
+        assertEquals("the layer doesn't cover the row", 168, layer.getHeight());
+
+        circle(row).performClick();
+        assertTrue(GridPicker.isPicked("e1"));
+        GridPicker.clear();
+        Settings.PICK_GRID_VIDEOS.save(false);
+        GridPicker.bindRow(row, new EpisodeRow(new Episode("e1", false, null)));
+        assertEquals("our layer stayed on the row", 2, row.getChildCount());
+        row.layout(0, 0, 1000, 168);
+    }
+
+    @Test public void theBarGoesInTheSheetsWindowAndThePicksGoWhenTheSheetCloses() {
+        android.app.Dialog sheet = new android.app.Dialog(activity);
+        FrameLayout box = new FrameLayout(activity);
+        sheet.setContentView(box);
+        sheet.show();
+        idle();
+        FrameLayout cell = new FrameLayout(activity);
+        cell.addView(new View(activity), new FrameLayout.LayoutParams(-1, -1));
+        box.addView(cell, new FrameLayout.LayoutParams(300, 400));
+        GridPicker.bind(cell, new Post("1"));
+        circle(cell).performClick();
+        assertSame("the bar sits behind the sheet, in the activity's window",
+                sheet.getWindow().getDecorView(), GridPicker.barForTests().getRootView());
+
+        sheet.dismiss();
+        idle();
+        assertEquals("picks stayed behind a closed sheet", 0, GridPicker.pickedCount());
+    }
+
+    @Test public void thePlayingRowsCircleStillSaysItIsNotPicked() {
+        FrameLayout cell = cell();
+        GridPicker.bind(cell, new Post("1"));
+        // PineDrama marks the row that's playing, and a row passes that on to its children.
+        cell.setSelected(true);
+        AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain();
+        circle(cell).onInitializeAccessibilityNodeInfo(info);
+        assertFalse("an unpicked circle read as picked", info.isChecked());
+    }
+
     @Test public void pickAllIsOnlyOfferedWhereTheListCanBeRead() {
         FrameLayout cell = cell();
         GridPicker.bind(cell, new Post("1"));
@@ -531,5 +598,82 @@ public class GridPickerTest {
         GridPicker.bind(view, new Post("1"));
         GridPicker.bind(null, new Post("1"));
         assertNull(GridPicker.boundTo(view));
+    }
+
+    /** A drama episode's post with PineDrama's paid flag and paid details, named as in its dex. */
+    public static final class Episode extends Aweme {
+        final String aid;
+        final boolean paid;
+        final PaidContentInfo details;
+
+        Episode(String aid, boolean paid, PaidContentInfo details) {
+            this.aid = aid;
+            this.paid = paid;
+            this.details = details;
+        }
+
+        @Override public String getAid() { return aid; }
+        public boolean isPaidContent() { return paid; }
+        public PaidContentInfo getMPaidContentInfo() { return details; }
+    }
+
+    /** A drama detail page row: the episode model in a field beside the row's flags. */
+    public static final class EpisodeRow {
+        final PaidVideoItem item;
+        final boolean playing;
+
+        EpisodeRow(Aweme post) {
+            this.item = new PaidVideoItem(post, null);
+            this.playing = false;
+        }
+    }
+
+    private static PaidContentInfo paidDetails(boolean purchased, boolean intro, boolean limitedFree) {
+        PaidContentInfo details = new PaidContentInfo();
+        details.purchased = purchased;
+        details.intro = intro;
+        details.limitedFree = limitedFree;
+        return details;
+    }
+
+    @Test public void anEpisodeRowIsPickedAndSavedAsTheEpisodeItWraps() {
+        Episode episode = new Episode("e1", false, null);
+        FrameLayout cell = cell();
+        GridPicker.bindRow(cell, new EpisodeRow(episode));
+        assertNotNull("an episode row got no circle", circle(cell));
+        circle(cell).performClick();
+        assertTrue(GridPicker.isPicked("e1"));
+        barText("Save").performClick();
+        assertEquals("a run holds the episode, never the row", List.of(episode), runs.get(0));
+    }
+
+    @Test public void aLockedEpisodeTakesNoCircleAndPickAllNeverTakesIt() {
+        Settings.CHECK_SAVED_VIDEOS.save(false);
+        Episode locked = new Episode("locked", true, paidDetails(false, false, false));
+        Episode noDetails = new Episode("no details", true, null);
+        Episode bought = new Episode("bought", true, paidDetails(true, false, false));
+        Episode intro = new Episode("intro", true, paidDetails(false, true, false));
+        Episode limitedFree = new Episode("limited free", true, paidDetails(false, false, true));
+        Episode free = new Episode("free", false, null);
+
+        FrameLayout lockedCell = cell();
+        GridPicker.bindRow(lockedCell, new EpisodeRow(locked));
+        assertNull("a locked episode got a circle", circle(lockedCell));
+        GridPicker.bind(lockedCell, locked);
+        assertNull("a locked episode handed over as a post got a circle", circle(lockedCell));
+        GridPicker.bindRow(lockedCell, new EpisodeRow(noDetails));
+        assertNull("a paid episode without its paid details got a circle", circle(lockedCell));
+
+        RecyclerView list = list(new EpisodeRow(locked), new EpisodeRow(bought), new EpisodeRow(noDetails),
+                new EpisodeRow(intro), new EpisodeRow(limitedFree), new EpisodeRow(free));
+        FrameLayout cell = cellIn(list);
+        GridPicker.bindRow(cell, new EpisodeRow(free));
+        circle(cell).performClick();
+        barText("Pick all").performClick();
+        assertFalse(GridPicker.isPicked("locked"));
+        assertFalse(GridPicker.isPicked("no details"));
+        barText("Save").performClick();
+        assertEquals("only episodes the account can watch reach a run",
+                List.of(free, bought, intro, limitedFree), runs.get(0));
     }
 }

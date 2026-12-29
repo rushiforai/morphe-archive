@@ -54,6 +54,10 @@ Thanks for helping improve Rambler Bangla. Please read the [Code of Conduct](COD
 6. If you modify `data/loanspell/overrides.tsv`, regenerate the Java table with `data/loanspell/gen_java.py` (tested in CI).
 7. Update [`CHANGELOG.md`](CHANGELOG.md) and relevant docs when user-visible behavior changes.
 
+## Which CI runs on your pull request
+
+A `changes` job in `.github/workflows/ci.yml` classifies the diff before the heavy work starts. Pull requests that only touch Markdown, `docs/`, badges or images skip the Python, static-suite and Gradle steps; the jobs still run and report, so required checks are unaffected. Anything touching code runs the full suite, and pushes to `main` always run everything.
+
 ## What not to commit
 
 - APKs, `.mpp`/`.rve` bundles, DEX files, keystores, or signing keys (`.gitignore` blocks common build artifacts).

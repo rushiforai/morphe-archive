@@ -206,9 +206,15 @@ public final class ZBoardPopupRuntime {
                 view.setBackground(glass);
             }
 
-            // Pure minimal monochrome surface (zero wallpaper/purple color cast)
-            int monoFill = palette.dark ? 0xF2232326 : 0xFAFFFFFF;
-            int monoActive = palette.dark ? 0xFF3A3A3E : 0xFFE5E6E8;
+            // Pure OLED dark / frosted light surface for dictionary, spell-check & key popups
+            // (suggestion strip is intentionally left untouched).
+            boolean isDictOrSpellPopup = isDictionaryOrSpellPopup(view, tag);
+            int monoFill = isDictOrSpellPopup
+                    ? (palette.dark ? 0xF50B0B0E : 0xFAFFFFFF)
+                    : (palette.dark ? 0xF2232326 : 0xFAFFFFFF);
+            int monoActive = isDictOrSpellPopup
+                    ? (palette.dark ? (palette.enterAccent & 0x00FFFFFF) | 0x3D000000 : (palette.enterAccent & 0x00FFFFFF) | 0x26000000)
+                    : (palette.dark ? 0xFF3A3A3E : 0xFFE5E6E8);
             float lineAlpha = cfg.contourEnabled && cfg.keyContourEnabled
                     ? (palette.dark ? palette.keyContourLineAlpha * 0.85f : 0.25f)
                     : 0f;
@@ -232,8 +238,13 @@ public final class ZBoardPopupRuntime {
             if (tf != null && tv.getTypeface() != tf) {
                 tv.setTypeface(tf);
             }
-            // Crisp monochrome glyph (pure white in dark mode, deep charcoal ink in light mode)
-            int targetColor = palette.dark ? 0xF5FFFFFF : 0xE6000000;
+            // High-contrast light text in dark/OLED mode, deep charcoal ink in light mode.
+            // Use dynamic Monet accent for selected/active items and action buttons in dictionary popups.
+            boolean highlightAccent = (view.isSelected() || view.isActivated() || view instanceof android.widget.Button)
+                    && isDictionaryOrSpellPopup(view, tag);
+            int targetColor = highlightAccent
+                    ? palette.enterAccent
+                    : (palette.dark ? 0xF5FFFFFF : 0xE6000000);
             if (tv.getCurrentTextColor() != targetColor) {
                 tv.setTextColor(targetColor);
             }
@@ -244,5 +255,16 @@ public final class ZBoardPopupRuntime {
                 stylePopupTree(group.getChildAt(i), palette, cfg, tf, density, radiusPx);
             }
         }
+    }
+
+    private static boolean isDictionaryOrSpellPopup(View view, String tag) {
+        if (view == null) return false;
+        String lowerTag = tag != null ? tag.toLowerCase() : "";
+        if (lowerTag.contains("spell") || lowerTag.contains("dict")
+                || lowerTag.contains("correction") || lowerTag.contains("more_candidates")) {
+            return true;
+        }
+        String cls = view.getClass().getName().toLowerCase();
+        return cls.contains("spell") || cls.contains("dict") || cls.contains("correction");
     }
 }

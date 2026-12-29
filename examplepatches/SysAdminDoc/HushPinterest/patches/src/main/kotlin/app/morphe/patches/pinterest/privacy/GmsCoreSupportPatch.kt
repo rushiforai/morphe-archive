@@ -716,8 +716,8 @@ val gmsCoreSupportPatch = patch(
 
     microGOption = stringOption(
         key = MICRO_G_OPTION,
-        default = MicroG.SEVEN.vendor,
-        values = mapOf("MicroG 7" to MicroG.SEVEN.vendor, "MicroG 8" to MicroG.EIGHT.vendor),
+        default = MicroG.EIGHT.vendor,
+        values = mapOf("MicroG 8" to MicroG.EIGHT.vendor, "MicroG 7" to MicroG.SEVEN.vendor),
         title = "MicroG version",
         description = "The microG-RE on your phone. The patched app only talks to the one you pick here.",
         required = true,

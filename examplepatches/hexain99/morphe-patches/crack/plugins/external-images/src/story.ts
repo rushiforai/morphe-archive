@@ -5,8 +5,8 @@
 //     starts with. Openings show images by address, which is how the story writes them.
 //   - The story's wiki main page (lib/story-wiki.ts), where authors list their characters. A
 //     failure leaves the wiki out.
-import { dataOf, readWikiPage as readPage, wikiPageOf } from '../../lib/story-wiki.ts';
-import { isRecord, text } from '../../lib/util.ts';
+import { readWikiPage as readPage, wikiPageOf } from '../../lib/story-wiki.ts';
+import type { WikiAnswer } from '../../lib/story-wiki.ts';
 import { urlsIn } from './comments.ts';
 import type { CrackGet } from './comments.ts';
 
@@ -18,6 +18,13 @@ export interface StoryInfo {
   wiki: string;
   /** The image addresses the openings show, each once, in order. */
   examples: Array<string>;
+}
+
+/** A story as Crack's API gives it, as far as the draft uses it. */
+interface Story {
+  description?: string;
+  detailDescription?: string;
+  startingSets?: Array<{ name?: string; initialMessages?: Array<string> }>;
 }
 
 /** The most characters of each text sent, so one long wiki cannot crowd out the replies. */
@@ -37,23 +44,16 @@ export async function readWikiPage(
 /** The story's description, openings, and wiki main page. Rejects when the story cannot be read. */
 export async function readStoryInfo(get: CrackGet, storyId: string): Promise<StoryInfo> {
   const [story, wiki] = await Promise.all([
-    get(`/stories/${storyId}`),
-    get(`/stories/${storyId}/wiki`).catch(() => null),
+    get<Story>(`/stories/${storyId}`),
+    get<WikiAnswer>(`/stories/${storyId}/wiki`).catch(() => null),
   ]);
-  const data = dataOf(story);
-  if (!data) {
-    throw new Error('크랙이 스토리 정보를 알 수 없는 형식으로 보냈습니다.');
-  }
-  const sets = Array.isArray(data.startingSets) ? data.startingSets.filter(isRecord) : [];
-  const openings = sets.map((set) =>
-    [text(set.name), ...(Array.isArray(set.initialMessages) ? set.initialMessages.map(text) : [])]
-      .filter(Boolean)
-      .join('\n\n'),
+  const openings = (story.startingSets ?? []).map(({ name, initialMessages = [] }) =>
+    [name, ...initialMessages].filter(Boolean).join('\n\n'),
   );
   return {
-    description: clip(text(data.description) || text(data.detailDescription)),
+    description: clip(story.description || story.detailDescription || ''),
     openings: openings.filter(Boolean).map(clip),
-    wiki: clip(wikiPageOf(wiki)?.content || ''),
+    wiki: clip((wiki && wikiPageOf(wiki)?.content) || ''),
     examples: urlsIn(openings.join('\n')),
   };
 }

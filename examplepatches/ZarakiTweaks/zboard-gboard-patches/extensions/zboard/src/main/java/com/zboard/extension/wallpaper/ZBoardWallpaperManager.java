@@ -16,6 +16,7 @@ import android.graphics.drawable.Drawable;
 import android.net.Uri;
 
 import com.zboard.extension.fix.ZBoardFixes;
+import com.zboard.extension.nativecore.ZBoardNativeCore;
 import com.zboard.extension.theme.ZBoardPrefs;
 
 import java.io.File;
@@ -218,6 +219,11 @@ public final class ZBoardWallpaperManager {
         if (radius < 1 || sentBitmap == null) return sentBitmap;
         Bitmap bitmap = sentBitmap.copy(Bitmap.Config.ARGB_8888, true);
         if (bitmap == null) return sentBitmap;
+
+        // Fast native Rust StackBlur path (zero external deps, safe fallback to pure Java).
+        if (ZBoardNativeCore.blurBitmapInPlace(bitmap, radius)) {
+            return bitmap;
+        }
 
         int w = bitmap.getWidth();
         int h = bitmap.getHeight();

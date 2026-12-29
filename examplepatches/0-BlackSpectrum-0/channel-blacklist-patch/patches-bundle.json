@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-27T12:41:55",
-  "description": "## [2.16.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.15.0...v2.16.0) (2026-12-27)\n\n### ✨ New Features\n\n* Add hide video and date search, and keep blocked videos covered in search ([37fec44](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/37fec44a2c1de1d6654ea03ce4c3f5d315781267))",
-  "download_url": "https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/download/v2.16.0/patches-2.16.0.mpp",
+  "created_at": "2026-12-28T15:16:18",
+  "description": "## [2.17.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.16.0...v2.17.0) (2026-12-28)\n\n### ✨ New Features\n\n* Add like and dislike thumbnail counts, long press to save to playlist, rounded card tops and Shorts channel badges ([8823077](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/8823077f4a2f3aca21dbcf459ca87494305bf9db))\n* Merge upstream v2.9.0-dev.3 ([27517ab](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/27517ab4d6bfed6d132abf972ee279f8f97b4aa4))",
+  "download_url": "https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/releases/download/v2.17.0/patches-2.17.0.mpp",
   "signature_download_url": "",
-  "version": "2.16.0"
+  "version": "2.17.0"
 }

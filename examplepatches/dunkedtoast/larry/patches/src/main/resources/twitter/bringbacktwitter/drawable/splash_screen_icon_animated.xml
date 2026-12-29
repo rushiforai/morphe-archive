@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android" android:drawable="@drawable/larry_splash_bird">
+    <target android:name="line" android:animation="@drawable/larry_splash_line" />
+    <target android:name="bird" android:animation="@drawable/larry_splash_fill" />
+</animated-vector>

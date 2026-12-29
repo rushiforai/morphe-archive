@@ -282,7 +282,7 @@ public class CallRecordingsTest {
             android.widget.CompoundButton choice = root.findViewWithTag(CallRecordings.VIDEO);
             assertNotNull(choice);
             assertFalse("Off to start with", choice.isChecked());
-            assertNotNull("Marked Experimental", root.findViewWithTag("badge_" + CallRecordings.VIDEO));
+            assertTrue("Marked Experimental", choice.getContentDescription().toString().contains("Experimental."));
             assertTrue("Says Android asks every time",
                 SettingsText.ENGLISH.get("call_recording_video_help").contains("Android 14"));
             choice.performClick();

@@ -34,86 +34,277 @@ public class WalmartFlashEverywhere {
     public static final String FLASH_BTN_TAG = "walmart_flash_everywhere_btn";
     public static final String CONTAINER_TAG = "walmart_aisle_flash_container";
 
+    /** Tile tag: the item id the row was last bound to (for the countdown ticker). */
+    private static final int TAG_KEY_ITEM_ID = 0x7e000011;
+    /** Tile tag: original width of Walmart's aisle pin, which we shrink to nothing. */
+    private static final int TAG_KEY_PIN_WIDTH = 0x7e000012;
+
+    /**
+     * Replaces Walmart's "📍 Aisle AC1" link with a row of
+     * [📍 AC1 | 4] shelf tag · FLASH · FIND. The original link button stays inside the row
+     * (zero size) so tapping the shelf tag still runs Walmart's own "show on map" click.
+     */
     public static void onBindAisle(View tileView, Object itemObj) {
         try {
-            if (tileView == null || !(tileView instanceof ViewGroup)) {
-                return;
-            }
+            if (!(tileView instanceof ViewGroup)) return;
             final ViewGroup vg = (ViewGroup) tileView;
             final Context context = vg.getContext();
 
-            // Locate the aisle view inside tileView
-            View aisleView = findAisleView(vg);
+            final View aisleView = findAisleView(vg);
+            LinearLayout row = ourRow(aisleView);
             if (aisleView == null || aisleView.getVisibility() != View.VISIBLE) {
-                removeFlashButton(vg);
+                if (row != null) row.setVisibility(View.GONE);
+                restorePin(vg);
                 return;
             }
-
-            // Guard check: Does this card or screen already have a dedicated native flash button?
-            if (hasNativeFlashButton(vg)) {
-                removeFlashButton(vg);
-                return;
+            if (row == null) {
+                row = wrapInRow(aisleView, context);
+                if (row == null) return;
             }
+            row.setVisibility(View.VISIBLE);
+            hidePin(vg);
 
-            // Extract item ID for shelf tag flashing
-            final String finalItemId = extractItemId(itemObj);
-            if (finalItemId == null || finalItemId.isEmpty()) {
-                removeFlashButton(vg);
-                return;
+            final String itemId = extractItemId(itemObj);
+            vg.setTag(TAG_KEY_ITEM_ID, itemId);
+
+            // 1. Shelf tag
+            LinearLayout tag = (LinearLayout) row.findViewWithTag(ListRowStyle.SHELF_TAG_TAG);
+            if (tag == null) {
+                tag = ListRowStyle.buildShelfTag(context);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ListRowStyle.chipHeight(context));
+                row.addView(tag, lp);
             }
-
-            // Check if aisleView is already wrapped in our horizontal container
-            ViewParent vp = aisleView.getParent();
-            if (vp instanceof LinearLayout && CONTAINER_TAG.equals(((LinearLayout) vp).getTag())) {
-                LinearLayout container = (LinearLayout) vp;
-                View existingBtn = container.findViewWithTag(FLASH_BTN_TAG);
-                if (existingBtn != null) {
-                    existingBtn.setVisibility(View.VISIBLE);
-                    existingBtn.setOnClickListener(new View.OnClickListener() {
-                        @Override
-                        public void onClick(View v) {
-                            try {
-                                v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                                WalmartRouteMyList.flashShelfTagDirectly(context, finalItemId);
-                            } catch (Throwable t) {
-                                Log.e(TAG, "Error flashing shelf tag on click", t);
-                            }
-                        }
-                    });
-                    return;
+            String[] loc = itemLocation(itemObj);
+            if (loc == null) loc = parseAisleText(aisleView);
+            ListRowStyle.bindShelfTag(tag, loc[0], loc[1]);
+            tag.setOnClickListener(v -> {
+                try {
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    aisleView.performClick();
+                } catch (Throwable t) {
+                    Log.e(TAG, "Shelf tag click failed", t);
                 }
+            });
+
+            // 2. FLASH
+            TextView flash = (TextView) row.findViewWithTag(FLASH_BTN_TAG);
+            if (flash == null) {
+                flash = ListRowStyle.buildChip(context, "FLASH", ListRowStyle.FLASH_BG, ListRowStyle.FLASH_FG,
+                        new RadarBeaconDrawable(ListRowStyle.FLASH_FG, context), FLASH_BTN_TAG);
+                row.addView(flash, chipLp(context));
             }
+            boolean canFlash = itemId != null && !itemId.isEmpty() && !hasNativeFlashButton(vg);
+            flash.setVisibility(canFlash ? View.VISIBLE : View.GONE);
+            final TextView flashChip = flash;
+            flash.setOnClickListener(v -> {
+                try {
+                    if (WalmartRouteMyList.flashSecondsLeft(itemId) > 0) return;
+                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    WalmartRouteMyList.flashShelfTagDirectly(context, itemId);
+                    renderFlash(vg, flashChip, itemId);
+                } catch (Throwable t) {
+                    Log.e(TAG, "Error triggering shelf tag flash", t);
+                }
+            });
+            renderFlash(vg, flash, itemId);
 
-            // The parent container that holds aisleView
-            ViewGroup parent = (aisleView.getParent() instanceof ViewGroup) ? (ViewGroup) aisleView.getParent() : vg;
+            // 3. FIND (only when the Find Item patch says this tile has one)
+            updateFindChip(vg);
 
-            // Check if our sibling button already exists in parent
-            View existingBtn = parent.findViewWithTag(FLASH_BTN_TAG);
-            if (existingBtn != null) {
-                existingBtn.setVisibility(View.VISIBLE);
-                existingBtn.setOnClickListener(new View.OnClickListener() {
-                    @Override
-                    public void onClick(View v) {
-                        try {
-                            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                            WalmartRouteMyList.flashShelfTagDirectly(context, finalItemId);
-                        } catch (Throwable t) {
-                            Log.e(TAG, "Error flashing shelf tag on click", t);
-                        }
-                    }
-                });
-                return;
-            }
-
-            // Build the sibling "Flash tag" pill button
-            View flashPill = createFlashPillView(context, finalItemId);
-
-            // Attach pill immediately adjacent to aisleView
-            attachPill(parent, aisleView, flashPill, context, finalItemId);
-
+            final LinearLayout finalRow = row;
+            row.post(() -> fitRow(finalRow));
         } catch (Throwable t) {
             Log.e(TAG, "Error in onBindAisle", t);
         }
+    }
+
+    /** Called by WalmartFindItemButton once it knows whether this tile can "Find item". */
+    static void updateFindChip(View tileView) {
+        if (!(tileView instanceof ViewGroup)) return;
+        ViewGroup vg = (ViewGroup) tileView;
+        Context context = vg.getContext();
+        LinearLayout row = ourRow(findAisleView(vg));
+        if (row == null) return;
+        TextView find = (TextView) row.findViewWithTag(ListRowStyle.FIND_CHIP_TAG);
+        boolean show = WalmartFindItemButton.hasFindAction(vg);
+        if (find == null) {
+            if (!show) return;
+            find = ListRowStyle.buildChip(context, "FIND", ListRowStyle.FIND_BG, ListRowStyle.FIND_FG,
+                    new ListRowStyle.SearchDrawable(ListRowStyle.FIND_FG, ListRowStyle.dp(context, 2)),
+                    ListRowStyle.FIND_CHIP_TAG);
+            row.addView(find, chipLp(context));
+        }
+        find.setVisibility(show ? View.VISIBLE : View.GONE);
+        find.setOnClickListener(v -> {
+            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+            WalmartFindItemButton.triggerFindItem(vg);
+        });
+        final LinearLayout finalRow = row;
+        row.post(() -> fitRow(finalRow));
+    }
+
+    /** True when the tile's shelf-tag row is showing (so Find item lives in it as a chip). */
+    static boolean hasRow(View tileView) {
+        if (!(tileView instanceof ViewGroup)) return false;
+        LinearLayout row = ourRow(findAisleView((ViewGroup) tileView));
+        return row != null && row.getVisibility() == View.VISIBLE;
+    }
+
+    private static void renderFlash(final View tile, final TextView chip, final String itemId) {
+        int left = WalmartRouteMyList.flashSecondsLeft(itemId);
+        if (left > 0) {
+            chip.setText(left / 60 + ":" + (left % 60 < 10 ? "0" : "") + left % 60);
+            chip.setAlpha(0.85f);
+            chip.postDelayed(() -> {
+                // Stop if the recycled tile now shows another item.
+                if (itemId != null && itemId.equals(tile.getTag(TAG_KEY_ITEM_ID)) && chip.isAttachedToWindow()) {
+                    renderFlash(tile, chip, itemId);
+                }
+            }, 1000L);
+        } else {
+            chip.setText("FLASH");
+            chip.setAlpha(1f);
+        }
+    }
+
+    /** If the row runs past the tile's right edge, FIND (then FLASH) drop their labels. */
+    private static void fitRow(LinearLayout row) {
+        try {
+            View parent = (View) row.getParent();
+            if (parent == null) return;
+            TextView find = (TextView) row.findViewWithTag(ListRowStyle.FIND_CHIP_TAG);
+            TextView flash = (TextView) row.findViewWithTag(FLASH_BTN_TAG);
+            if (find != null) ListRowStyle.compactChip(find, false, "FIND");
+            int limit = parent.getWidth() - parent.getPaddingRight() - ListRowStyle.dp(row.getContext(), 8);
+            row.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
+            if (row.getLeft() + row.getMeasuredWidth() > limit && find != null && find.getVisibility() == View.VISIBLE) {
+                ListRowStyle.compactChip(find, true, "FIND");
+            }
+            row.requestLayout();
+        } catch (Throwable t) {
+            Log.w(TAG, "fitRow failed", t);
+        }
+    }
+
+    private static LinearLayout.LayoutParams chipLp(Context context) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ListRowStyle.chipHeight(context));
+        lp.leftMargin = ListRowStyle.dp(context, 6);
+        return lp;
+    }
+
+    private static LinearLayout ourRow(View aisleView) {
+        if (aisleView == null) return null;
+        ViewParent vp = aisleView.getParent();
+        if (vp instanceof LinearLayout && CONTAINER_TAG.equals(((LinearLayout) vp).getTag())) {
+            return (LinearLayout) vp;
+        }
+        return null;
+    }
+
+    /** Puts a horizontal row where Walmart's aisle link was, with the link inside at zero size. */
+    private static LinearLayout wrapInRow(View aisleView, Context context) {
+        ViewParent vp = aisleView.getParent();
+        if (!(vp instanceof ViewGroup)) return null;
+        ViewGroup parent = (ViewGroup) vp;
+        int idx = parent.indexOfChild(aisleView);
+        if (idx < 0) return null;
+        ViewGroup.LayoutParams origLp = aisleView.getLayoutParams();
+        parent.removeViewAt(idx);
+
+        LinearLayout row = new LinearLayout(context);
+        row.setTag(CONTAINER_TAG);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBaselineAligned(false);
+        row.setClipChildren(false);
+        int pad = ListRowStyle.dp(context, 2);
+        row.setPadding(0, pad, 0, pad);
+        row.addView(aisleView, new LinearLayout.LayoutParams(0, 0));
+        parent.addView(row, idx, origLp);
+        return row;
+    }
+
+    /** Walmart's little pin before the aisle link: our shelf tag has its own, so shrink it away. */
+    private static void hidePin(ViewGroup vg) {
+        View pin = findViewByIdName(vg, "lists_item_detail_aisle_imageview");
+        if (pin == null) return;
+        ViewGroup.LayoutParams lp = pin.getLayoutParams();
+        if (lp == null) return;
+        if (vg.getTag(TAG_KEY_PIN_WIDTH) == null) vg.setTag(TAG_KEY_PIN_WIDTH, lp.width);
+        pin.setAlpha(0f);
+        if (lp.width != 1) {
+            lp.width = 1;
+            pin.setLayoutParams(lp);
+        }
+    }
+
+    private static void restorePin(ViewGroup vg) {
+        Object w = vg.getTag(TAG_KEY_PIN_WIDTH);
+        if (!(w instanceof Integer)) return;
+        View pin = findViewByIdName(vg, "lists_item_detail_aisle_imageview");
+        if (pin == null) return;
+        pin.setAlpha(1f);
+        ViewGroup.LayoutParams lp = pin.getLayoutParams();
+        if (lp != null && lp.width != (Integer) w) {
+            lp.width = (Integer) w;
+            pin.setLayoutParams(lp);
+        }
+    }
+
+    /**
+     * {aisle, section} from ListItemProduct.productLocation.aisle (Aisle(zone, aisle, section)),
+     * or null when the item has no structured location.
+     */
+    static String[] itemLocation(Object itemObj) {
+        try {
+            Object product = productOf(itemObj);
+            if (product == null) return null;
+            Object pl = null;
+            for (Method m : product.getClass().getMethods()) {
+                if (m.getParameterTypes().length == 0 && m.getReturnType().getName().endsWith(".ProductLocation")) {
+                    pl = m.invoke(product);
+                    break;
+                }
+            }
+            if (pl == null) return null;
+            Object aisle = null;
+            for (Method m : pl.getClass().getMethods()) {
+                if (m.getParameterTypes().length == 0 && m.getReturnType().getName().endsWith(".Aisle")) {
+                    aisle = m.invoke(pl);
+                    break;
+                }
+            }
+            if (aisle == null) return null;
+            String zone = fieldString(aisle, "a");
+            String num = fieldString(aisle, "b");
+            String section = fieldString(aisle, "c");
+            String label = RouteCartCard.aisleLabel(zone, num);
+            if (label.isEmpty()) return null;
+            return new String[]{label, section == null ? "" : section.trim()};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static String fieldString(Object o, String name) {
+        try {
+            Field f = o.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            Object v = f.get(o);
+            return v == null ? "" : v.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** Fallback: "Aisle AC1" / "Aisle A35, Section 15" from Walmart's link text. */
+    private static String[] parseAisleText(View aisleView) {
+        String text = aisleView instanceof TextView ? String.valueOf(((TextView) aisleView).getText()) : "";
+        String[] r = RouteCartCard.parseAisleLocation(text);
+        if (r[1].isEmpty()) r[0] = r[0].replaceFirst("(?i)^aisle\\s*", "").trim().toUpperCase(Locale.US);
+        return r;
     }
 
     public static void onBindChecklist(Object viewHolder, Object checklistItem) {
@@ -163,145 +354,6 @@ public class WalmartFlashEverywhere {
         } catch (Throwable t) {
             Log.e(TAG, "Error in onBindChecklist", t);
         }
-    }
-
-    private static View createFlashPillView(final Context context, final String itemId) {
-        LinearLayout pill = new LinearLayout(context);
-        pill.setId(View.generateViewId());
-        pill.setTag(FLASH_BTN_TAG);
-        pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER_VERTICAL);
-        pill.setClickable(true);
-        pill.setFocusable(true);
-
-        int padH = dpToPx(10, context);
-        int padV = dpToPx(6, context);
-        pill.setPadding(padH, padV, padH + dpToPx(2, context), padV);
-
-        // Styling: Warm subtle amber pill with clean amber outline and touch ripple
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.RECTANGLE);
-        bg.setCornerRadius(dpToPx(16, context));
-        bg.setColor(Color.parseColor("#FFFBEB")); // Subtle warm amber background
-        bg.setStroke(dpToPx(1.5f, context), Color.parseColor("#F59E0B")); // Amber outline
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-            RippleDrawable ripple = new RippleDrawable(
-                    ColorStateList.valueOf(Color.parseColor("#FDE68A")),
-                    bg,
-                    null
-            );
-            pill.setBackground(ripple);
-        } else {
-            pill.setBackground(bg);
-        }
-
-        // 1. Radar Beacon Icon
-        ImageView radarIcon = new ImageView(context);
-        radarIcon.setTag(FLASH_BTN_TAG);
-        int iconSize = dpToPx(16, context);
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(iconSize, iconSize);
-        iconLp.gravity = Gravity.CENTER_VERTICAL;
-        radarIcon.setLayoutParams(iconLp);
-        radarIcon.setImageDrawable(new RadarBeaconDrawable(Color.parseColor("#D97706"), context));
-        pill.addView(radarIcon);
-
-        // 2. Text Label "Flash tag"
-        TextView label = new TextView(context);
-        label.setTag(FLASH_BTN_TAG);
-        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        textLp.gravity = Gravity.CENTER_VERTICAL;
-        textLp.leftMargin = dpToPx(5, context);
-        label.setLayoutParams(textLp);
-        label.setText("Flash tag");
-        label.setTextColor(Color.parseColor("#B45309")); // Bold legible amber
-        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        label.setTypeface(Typeface.DEFAULT_BOLD);
-        pill.addView(label);
-
-        // Click handler with haptic feedback
-        pill.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                try {
-                    v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
-                    WalmartRouteMyList.flashShelfTagDirectly(context, itemId);
-                } catch (Throwable t) {
-                    Log.e(TAG, "Error triggering shelf tag flash", t);
-                }
-            }
-        });
-
-        return pill;
-    }
-
-    private static void attachPill(ViewGroup parent, View aisleView, View flashPill, final Context context, final String itemId) {
-        int marginStart = dpToPx(8, context);
-
-        // If parent is already a horizontal LinearLayout (e.g. checklist or simple container)
-        if (parent instanceof LinearLayout && ((LinearLayout) parent).getOrientation() == LinearLayout.HORIZONTAL) {
-            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-            );
-            pillLp.gravity = Gravity.CENTER_VERTICAL;
-            pillLp.leftMargin = marginStart;
-            int idx = parent.indexOfChild(aisleView);
-            parent.addView(flashPill, idx + 1, pillLp);
-            parent.requestLayout();
-            return;
-        }
-
-        // For ConstraintLayout, RelativeLayout, FrameLayout, etc:
-        // Wrap aisleView and flashPill together in a horizontal LinearLayout container
-        // that replaces aisleView in parent and perfectly inherits aisleView's original LayoutParams!
-        try {
-            ViewGroup.LayoutParams origLp = aisleView.getLayoutParams();
-            int idx = parent.indexOfChild(aisleView);
-            if (idx >= 0) {
-                parent.removeViewAt(idx);
-
-                LinearLayout container = new LinearLayout(context);
-                container.setTag(CONTAINER_TAG);
-                container.setOrientation(LinearLayout.HORIZONTAL);
-                container.setGravity(Gravity.CENTER_VERTICAL);
-
-                // Add aisleView into container
-                LinearLayout.LayoutParams aisleLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-                aisleView.setLayoutParams(aisleLp);
-                container.addView(aisleView);
-
-                // Add flashPill into container
-                LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.WRAP_CONTENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                );
-                pillLp.leftMargin = marginStart;
-                flashPill.setLayoutParams(pillLp);
-                container.addView(flashPill);
-
-                // Add container into parent at original index with original LayoutParams
-                parent.addView(container, idx, origLp);
-                parent.requestLayout();
-                return;
-            }
-        } catch (Throwable t) {
-            Log.e(TAG, "Error wrapping aisleView in container", t);
-        }
-
-        // Fallback for safety
-        ViewGroup.LayoutParams lp = new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-        );
-        parent.addView(flashPill, lp);
-        parent.requestLayout();
     }
 
     private static boolean hasNativeFlashButton(ViewGroup root) {
@@ -365,18 +417,10 @@ public class WalmartFlashEverywhere {
         return false;
     }
 
-    private static void removeFlashButton(ViewGroup vg) {
-        if (vg == null) return;
-        View existing = vg.findViewWithTag(FLASH_BTN_TAG);
-        if (existing != null) {
-            existing.setVisibility(View.GONE);
-        }
-    }
-
     private static View findAisleView(ViewGroup vg) {
         // Direct ID lookups
         View v = findViewByIdName(vg, "lists_item_detail_aisle_button_description");
-        if (v != null && v.getVisibility() == View.VISIBLE) return v;
+        if (v != null) return v;
 
         v = findViewByIdName(vg, "lists_item_detail_aisle");
         if (v != null && v.getVisibility() == View.VISIBLE) return v;
@@ -392,9 +436,14 @@ public class WalmartFlashEverywhere {
 
         // Try data-binding reflection
         try {
-            Field fBinding = vg.getClass().getDeclaredField("a");
-            fBinding.setAccessible(true);
-            Object binding = fBinding.get(vg);
+            Object binding = null;
+            for (Field f : vg.getClass().getDeclaredFields()) {
+                if (f.getType().getName().endsWith("ListsTileDetailViewBinding")) {
+                    f.setAccessible(true);
+                    binding = f.get(vg);
+                    break;
+                }
+            }
             if (binding != null) {
                 Field fI = binding.getClass().getDeclaredField("i");
                 fI.setAccessible(true);
@@ -414,12 +463,24 @@ public class WalmartFlashEverywhere {
         return null;
     }
 
+    private static Object productOf(Object itemObj) throws Exception {
+        if (itemObj == null) return null;
+        for (Method m : itemObj.getClass().getMethods()) {
+            if ((m.getName().equals("o") || m.getName().equals("getProduct")) && m.getParameterTypes().length == 0
+                    && m.getReturnType().getName().endsWith("ListItemProduct")) {
+                return m.invoke(itemObj);
+            }
+        }
+        return null;
+    }
+
     private static String extractItemId(Object itemObj) {
         if (itemObj == null) return "";
         try {
             Object product = null;
             for (Method m : itemObj.getClass().getMethods()) {
-                if (m.getName().equals("A") && m.getParameterTypes().length == 0) {
+                if ((m.getName().equals("o") || m.getName().equals("getProduct")) && m.getParameterTypes().length == 0
+                        && m.getReturnType().getName().endsWith("ListItemProduct")) {
                     product = m.invoke(itemObj);
                     break;
                 }
@@ -427,11 +488,11 @@ public class WalmartFlashEverywhere {
 
             String resolvedItemId = "";
             if (product != null) {
-                Object idObj = WalmartRouteMyList.tryCallAny(product, "getUsItemId", "D3", "getId", "d");
+                Object idObj = WalmartRouteMyList.tryCallAny(product, "getUsItemId", "s", "getId", "d");
                 if (idObj != null) resolvedItemId = idObj.toString();
             }
             if (resolvedItemId.isEmpty()) {
-                Object itemObjId = WalmartRouteMyList.tryCallAny(itemObj, "getUsItemId", "D3", "getId", "d", "a", "b", "t");
+                Object itemObjId = WalmartRouteMyList.tryCallAny(itemObj, "getUsItemId", "s", "getId", "d", "a", "b", "t");
                 if (itemObjId != null) resolvedItemId = itemObjId.toString();
             }
             return resolvedItemId;

@@ -131,7 +131,6 @@ Check now	Проверить сейчас
 Asks GitHub for the newest release right now, even with the switch above off.	Немедленно запрашивает на GitHub сведения о последнем выпуске, даже если переключатель выше выключен.
 Checking GitHub now.	Проверка GitHub...
 HushThreads %1$s is out. Update it in Morphe Manager.	Вышла версия HushThreads %1$s. Обновите ее через Morphe Manager.
-Version %1$s for Threads %2$s	Версия %1$s для Threads %2$s
 You have the newest HushThreads release.	У вас последняя версия HushThreads.
 The newest HushThreads release is %1$s.	Последняя версия HushThreads: %1$s.
 Couldn't reach GitHub. Try again later.	Не удалось подключиться к GitHub. Повторите попытку позже.
@@ -528,3 +527,9 @@ Post links you copy or share open on %1$s instead of Threads.	Ссылки на 
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Введите сайт, который умеет показывать публикации Threads, и ссылки на публикации, которые вы копируете или отправляете, будут открываться на нём. Этот сайт видит каждую публикацию, открытую через него. Чтобы получить исходную ссылку, верните в неё threads.com. Ссылки в чатах Threads, в Instagram и в вашем статусе WhatsApp по-прежнему ведут на Threads. Оставьте пустым, чтобы везде сохранялся адрес Threads.
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	Это не адрес сайта.
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	Сначала включите %s.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta видит переключатели с красным !, поэтому оставьте их выключенными, если беспокоитесь.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Показать

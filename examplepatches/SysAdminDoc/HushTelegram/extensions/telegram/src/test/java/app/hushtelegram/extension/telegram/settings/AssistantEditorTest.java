@@ -67,7 +67,9 @@ public class AssistantEditorTest {
 
     private static void clear() {
         while (AssistantStore.removeService(0)) { }
-        while (AssistantStore.prompts().size() > 3) AssistantStore.removePrompt(0);
+        // Removing them all brings the starters back. Trimming to three kept renamed ones, and the
+        // store's static copy handed "Sum up, Fact-check, Reply ideas" to later classes.
+        for (int left = AssistantStore.prompts().size(); left > 0; left--) AssistantStore.removePrompt(0);
         HookStatus.clear();
         ShadowToast.reset();
         ShadowDialog.reset();

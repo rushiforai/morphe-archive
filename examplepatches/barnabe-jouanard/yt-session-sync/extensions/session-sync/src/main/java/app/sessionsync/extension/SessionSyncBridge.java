@@ -41,8 +41,10 @@ final class SessionSyncBridge {
     private static Method snapshotFromJsonMethod;
     private static Method snapshotVideoIdMethod;
     private static Method snapshotPosMethod;
+    private static Method snapshotKindMethod;
     private static Method getVideoTitleMethod;
     private static Method getVideoLengthMethod;
+    private static Method lastVideoIdIsShortMethod;
     private static Method playerTypeCurrentMethod;
     private static Method playerTypeIsNoneOrHiddenMethod;
     private static Method shortsIsOpenMethod;
@@ -75,6 +77,7 @@ final class SessionSyncBridge {
             snapshotFromJsonMethod = accessibleMethod(snapshotCls, "fromJson", String.class);
             snapshotVideoIdMethod = accessibleMethod(snapshotCls, "videoId");
             snapshotPosMethod = accessibleMethod(snapshotCls, "positionMilliseconds");
+            snapshotKindMethod = accessibleMethod(snapshotCls, "kind");
         } catch (Throwable t) {
             Log.e(TAG, "Failed to resolve PlaybackSessionPatch bridge", t);
         }
@@ -83,6 +86,7 @@ final class SessionSyncBridge {
             videoInfoCls = Class.forName(VIDEO_INFO_CLASS);
             getVideoTitleMethod = accessibleMethod(videoInfoCls, "getVideoTitle");
             getVideoLengthMethod = accessibleMethod(videoInfoCls, "getVideoLength");
+            lastVideoIdIsShortMethod = accessibleMethod(videoInfoCls, "lastVideoIdIsShort");
         } catch (Throwable t) {
             Log.w(TAG, "VideoInformation optional bridge unavailable", t);
         }
@@ -248,6 +252,31 @@ final class SessionSyncBridge {
         } catch (Throwable t) {
             return 0L;
         }
+    }
+
+    static String getSnapshotKind(Object snapshot) {
+        ensureResolved();
+        if (snapshot == null || snapshotKindMethod == null) return "";
+        try {
+            Object v = snapshotKindMethod.invoke(snapshot);
+            if (v instanceof Enum<?>) return ((Enum<?>) v).name();
+            return v == null ? "" : v.toString();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    static boolean isCurrentVideoShort() {
+        ensureResolved();
+        try {
+            if (shortsIsOpenMethod != null && Boolean.TRUE.equals(shortsIsOpenMethod.invoke(null))) {
+                return true;
+            }
+            if (lastVideoIdIsShortMethod != null && Boolean.TRUE.equals(lastVideoIdIsShortMethod.invoke(null))) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     static String getVideoTitle() {

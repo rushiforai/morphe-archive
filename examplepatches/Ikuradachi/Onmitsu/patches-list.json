@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "patches": [
     {
       "name": "1080p download quality",
@@ -202,6 +202,35 @@
       "options": []
     },
     {
+      "name": "AniList sync",
+      "description": "Experimental. Updates your AniList progress when you have watched 80% of an episode. Connect your account in Account > Connected Apps. Sends series titles and progress to AniList, and AniList IDs to ani.zip.",
+      "default": false,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "1c2dbdd136487d30a37ee0ee380e615e8a2341c0f2ac91165199e54b744c7ec7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Aspect mode cycle & persistence",
       "description": "Cycles video aspect modes (Fit, Zoom, Fill) on pinch and remembers the selected mode across sessions.",
       "default": true,
@@ -369,7 +398,7 @@
     },
     {
       "name": "Disable background services",
-      "description": "Disables background broadcast receivers, schedulers, widget polling, Firebase sessions initialization, Razorpay startup initializers, and DataTransport scheduling to eliminate background wakeups and idle battery drain.",
+      "description": "Disables background broadcast receivers, schedulers, widget polling, Firebase sessions initialization, Remote Config real-time SSE streaming, Razorpay startup initializers, and DataTransport scheduling to eliminate background wakeups and idle battery drain.",
       "default": true,
       "category": "Performance",
       "compatiblePackages": [
@@ -398,7 +427,7 @@
     },
     {
       "name": "Disable telemetry",
-      "description": "Blocks Segment initialization, Singular attribution, Mux events, advertising ID lookup, Firebase Analytics pre-init, Firebase SDK heartbeats, Crashlytics Java/NDK init, Braze session and push flush alarms, and Datadog uploads; disables Firebase Analytics after consent updates, denies automatic Crashlytics uploads, and selects disabled Datadog setup.",
+      "description": "Blocks Segment, Singular, Mux, Ad ID lookup, Firebase Analytics/heartbeats, Crashlytics init/runtime queue/breadcrumbs, Braze alarms/DUST stream, and Datadog uploads; disables Firebase Analytics consent updates, automatic Crashlytics uploads, and Datadog setup.",
       "default": true,
       "category": "Privacy",
       "compatiblePackages": [
@@ -1190,6 +1219,35 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Show download progress in notification",
+      "description": "Displays real download progress on episode season notifications instead of an indeterminate bar.",
+      "default": true,
+      "category": "Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": null,
+          "apkFileType": "APKM_REQUIRED",
+          "appIconColor": null,
+          "signatures": [
+            "1c2dbdd136487d30a37ee0ee380e615e8a2341c0f2ac91165199e54b744c7ec7"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
     },
     {
       "name": "Shrink bloated resources",

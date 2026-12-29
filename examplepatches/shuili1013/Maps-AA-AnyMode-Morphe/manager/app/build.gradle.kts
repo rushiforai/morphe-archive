@@ -13,8 +13,8 @@ android {
         applicationId = "tw.pamogug.manager"
         minSdk = 32
         targetSdk = 36
-        versionCode = 20000
-        versionName = "2.0.0"
+        versionCode = 20001
+        versionName = "2.0.1"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes {
@@ -73,8 +73,8 @@ val bundlePatches = tasks.register<BundlePatches>("bundlePatches") {
         patch.resolve("patches/build/libs/patches-$version.mpp")
     }
     bundle.fileProvider(named.orElse(built))
-    // The enforcement points that come with the app, the same file as in the patches. Made by patch/tools/camera_points/phone.py.
-    val points = patch.resolve("patches/src/main/resources/tw_points/official.points")
+    // The enforcement points that come with the app, the same files as in the patches. Made by patch/tools/camera_points/phone.py.
+    val points = listOf("official", "community").map { patch.resolve("patches/src/main/resources/tw_points/$it.points") }
     texts.from(rootDir.resolve("../LICENSE"), rootDir.resolve("../NOTICE"), points)
 }
 androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(bundlePatches, BundlePatches::assets) }

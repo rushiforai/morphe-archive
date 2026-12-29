@@ -8,11 +8,14 @@ provider authorities between releases, so the contract is checked mechanically.
 
 | Date | MicroG-RE | Package | Version code | Result |
 |---|---|---|---|---|
+| 2026-12-28 | 8.0.1 | `app.morphe.android.gms` | `255070354` | PASS — `scripts/check-microg-contract` |
 | 2026-12-19 | 7.5.0 | `app.revanced.android.gms` | `255070329` | PASS — `scripts/check-microg-contract` |
 
 Earlier local notes recorded 7.3.1; the default vendor switched to `app.morphe.android.gms`
-for MicroG 8.0+. Re-run `scripts/check-microg-contract` against an 8.0+ APK fixture
-whenever the MicroG-RE fixture is updated.
+for MicroG 8.0+. The 2026-12-28 run used the public `microg-8.0.1-icon-arm64-v8a.apk`
+release and confirmed the 8.0.1 manifest/DEX names in this contract (also checked while
+diagnosing Kimi Google Sign-In). Re-run `scripts/check-microg-contract` against a newer
+MicroG-RE APK fixture whenever that fixture is updated.
 
 ## Checked names (default vendor `app.morphe.android.gms`, group `app.morphe`)
 

@@ -5,7 +5,7 @@ import { expose } from "./env.js";
 import { I, esc, SECTIONS, isNewVal, NEW_TAG, PREF, section, state, setPref, defaults, parentsOk, design, shownTitle,
   NEG_WORD, OFF_CHOICE, ROW_TOGGLES, tapFeel } from "./core.js";
 import { fixedParts, ORDER_KEYS, orderRow } from "./btnorder.js";
-import { TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
+import { inVersion, TEMPLATE_CUSTOM, OFF_LIST, entriesFor } from "./stories/version.js";
 import { sbColor } from "./stories/sponsorblock.js";
 import { themeColor } from "./stories/misc.js";
 import { underMain, sectionOf } from "./stories/members.js";
@@ -37,7 +37,21 @@ function fmtSum(k, t) {
 const RANGES = { font_size: [8, 48], travel_duration: [2, 15], width_dip: [100, 400], caption_scale: [50, 300], corner_radius: [0, 24], blur: [0, 100], smoothing: [0, 100], dim_duration: [0, 10] };
 const sameVal = (a, b) => String(a) === String(b) || (a !== "" && b !== "" && a != null && b != null && !isNaN(a) && !isNaN(b) && Number(a) === Number(b));
 // a row that opens one of Morphe's pick lists (pickDialog): the picked entries, and a press opens the list
-const pickControl = (k, dis) => `<div class="ctl"><button class="selbtn pickbtn" data-pickbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(pickSummary(k))}"><span>${esc(pickSummary(k))}</span>${I("expand")}</button></div>`;
+// A short pick list (Launcher actions: six of them) is a toggle for each choice, in the card itself (Max, Dec 28: "has a text
+// fill ... is it possible to make it toggles here based on what the code accepts?"). The value keeps Morphe's order, a choice
+// turned on goes to its end; Order opens Morphe's list to drag them. A choice whose patch this app lacks is left out, as
+// Morphe leaves it out (LauncherAction.isAvailable).
+const PICK_ROWS_MAX = 8, PICK_NEEDS = { LOOP: "morphe_loop_video", WATCH_LATER: "morphe_save_to_watch_later_button", TRANSCRIPT_SEARCH: "morphe_transcript_search" };
+const pickRows = k => { const pk = PREF[k]?.pick; return !!pk && !pk.single && PREF[k].type === "string" && pk.choices.length <= PICK_ROWS_MAX; };
+const pickOn = k => String(state[k] ?? "").split(PREF[k].pick.join || ",").map(x => x.trim()).filter(Boolean);
+function pickToggles(k, dis) {
+  const on = pickOn(k), list = PREF[k].pick.choices.filter(c => !PICK_NEEDS[c.value] || inVersion(PICK_NEEDS[c.value]));
+  const tog = (c, y) => design === "clean"
+    ? `<button class="lt7" role="switch" data-lch="${esc(c.value)}" aria-checked="${y}" data-at="${y ? "r" : "l"}" data-tone="${y ? "pos" : "neg"}" ${dis} aria-label="${esc(c.label)}: ${y ? "On" : "Off"}"><i></i><span>Off</span><span>On</span></button>`
+    : `<button class="sw" role="switch" data-lch="${esc(c.value)}" aria-checked="${y}" ${dis} aria-label="${esc(c.label)}"></button>`;
+  return `<div class="ctl lch2 one" data-lst="${k}">${list.map(c => `<span class="lchc"><span class="lchn">${esc(c.label)}</span>${tog(c, on.includes(c.value))}</span>`).join("")}${PREF[k].pick.ordered ? `<span class="lchc"><span class="lchn">Order</span><button class="selbtn pickbtn" data-pickbtn="${k}" ${dis || (on.length < 2 ? "disabled" : "")} aria-haspopup="dialog" aria-label="Order of ${esc(shownTitle(k))}"><span>Change</span>${I("dragh")}</button></span>` : ""}</div>`;
+}
+const pickControl = (k, dis) => pickRows(k) ? pickToggles(k, dis) : `<div class="ctl"><button class="selbtn pickbtn" data-pickbtn="${k}" ${dis} aria-haspopup="dialog" aria-label="${esc(shownTitle(k))}: ${esc(pickSummary(k))}"><span>${esc(pickSummary(k))}</span>${I("expand")}</button></div>`;
 // A list whose words are steps of one scale (Beginning, Middle, End; Small, Medium, Large; Left, Center, Right) keeps Morphe's
 // order like a numbered one: "Extract video frame from" read Middle, Beginning, End with its default pulled first (Max,
 // Dec 10: "just organize in the correct order and the default middle is in the middle of them")
@@ -213,6 +227,7 @@ function listChoices(k, dis) {
   return `<div class="ctl lch2${one ? " one" : ""}" data-lst="${k}">${cells.join("")}</div>`;
 }
 function listChoose(k, t) {
+  if (pickRows(k)) { const on = pickOn(k), before = state[k]; ensureMod(); touchSel(k); setPref(k, (on.includes(t) ? on.filter(x => x !== t) : [...on, t]).join(PREF[k].pick.join || ",")); return afterChange(k, before); }
   lchPeek = null;
   const had = listItems(k), items = had.filter(x => !lchHas(k, [t], x));
   if (items.length < had.length) { if (!listNames(k).includes(t)) (lchOff[k] ||= []).includes(t) || lchOff[k].push(t); }
@@ -331,12 +346,13 @@ const fewNames = keys => keys.length > 3 ? `“${shownTitle(keys[0])}” or ${ke
 export { fmtSum, sameVal, pickControl, controlFor, isListBox, listNumeric, listJSON, listItems, lchPeek, setLchPeek,
   inlineSwOf, listNames, listChoose, wwToggle, listAdd, listRemove, listSet, whereOf, entryLabelOf, fewNames };
 expose({ FMT_FILL: () => FMT_FILL, HOLES: () => HOLES, holeWords: () => holeWords, fmtSum: () => fmtSum,
-  RANGES: () => RANGES, sameVal: () => sameVal, pickControl: () => pickControl, WORD_SCALES: () => WORD_SCALES,
-  wordScale: () => wordScale, SWATCHES: () => SWATCHES, swatchName: () => swatchName, swatchGrid: () => swatchGrid,
-  SB_ORDER: () => SB_ORDER, sbAt: () => sbAt, controlFor: () => controlFor, LIST_MAX: () => LIST_MAX,
-  wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric, listJSON: () => listJSON,
-  jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek, setLchPeek: () => setLchPeek,
-  lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
+  RANGES: () => RANGES, sameVal: () => sameVal, PICK_ROWS_MAX: () => PICK_ROWS_MAX, PICK_NEEDS: () => PICK_NEEDS,
+  pickRows: () => pickRows, pickOn: () => pickOn, pickToggles: () => pickToggles, pickControl: () => pickControl,
+  WORD_SCALES: () => WORD_SCALES, wordScale: () => wordScale, SWATCHES: () => SWATCHES, swatchName: () => swatchName,
+  swatchGrid: () => swatchGrid, SB_ORDER: () => SB_ORDER, sbAt: () => sbAt, controlFor: () => controlFor,
+  LIST_MAX: () => LIST_MAX, wordLine: () => wordLine, isListBox: () => isListBox, listNumeric: () => listNumeric,
+  listJSON: () => listJSON, jsonEntries: () => jsonEntries, listItems: () => listItems, lchPeek: () => lchPeek,
+  setLchPeek: () => setLchPeek, lchOff: () => lchOff, LIST_NAMES: () => LIST_NAMES, LIST_SWITCHES: () => LIST_SWITCHES,
   sameParents: () => sameParents, inlineSwOf: () => inlineSwOf, listNames: () => listNames,
   LCH_ANYCASE: () => LCH_ANYCASE, lchHas: () => lchHas, listChoices: () => listChoices, listChoose: () => listChoose,
   listBox: () => listBox, listFlip: () => listFlip, listNope: () => listNope, WHOLE_WORDS: () => WHOLE_WORDS,
@@ -344,11 +360,11 @@ expose({ FMT_FILL: () => FMT_FILL, HOLES: () => HOLES, holeWords: () => holeWord
   setWholeWords: () => setWholeWords, wwToggle: () => wwToggle, listAdd: () => listAdd, channelIdIn: () => channelIdIn,
   listAdd0: () => listAdd0, listRemove: () => listRemove, listRemove0: () => listRemove0, listSet: () => listSet,
   whereOf: () => whereOf, entryLabelOf: () => entryLabelOf, fewNames: () => fewNames },
-  { fmtSum: v => (fmtSum = v), wordScale: v => (wordScale = v), swatchGrid: v => (swatchGrid = v),
-  controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v), listItems: v => (listItems = v),
-  lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v), listNames: v => (listNames = v),
-  listChoices: v => (listChoices = v), listChoose: v => (listChoose = v), listBox: v => (listBox = v),
-  listFlip: v => (listFlip = v), listNope: v => (listNope = v), wwWanted: v => (wwWanted = v),
-  wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v), wwToggle: v => (wwToggle = v),
-  listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v), listRemove: v => (listRemove = v),
-  listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v) });
+  { fmtSum: v => (fmtSum = v), pickToggles: v => (pickToggles = v), wordScale: v => (wordScale = v),
+  swatchGrid: v => (swatchGrid = v), controlFor: v => (controlFor = v), jsonEntries: v => (jsonEntries = v),
+  listItems: v => (listItems = v), lchPeek: v => (lchPeek = v), setLchPeek: v => (setLchPeek = v),
+  listNames: v => (listNames = v), listChoices: v => (listChoices = v), listChoose: v => (listChoose = v),
+  listBox: v => (listBox = v), listFlip: v => (listFlip = v), listNope: v => (listNope = v),
+  wwWanted: v => (wwWanted = v), wholeWordsOn: v => (wholeWordsOn = v), setWholeWords: v => (setWholeWords = v),
+  wwToggle: v => (wwToggle = v), listAdd: v => (listAdd = v), listAdd0: v => (listAdd0 = v),
+  listRemove: v => (listRemove = v), listRemove0: v => (listRemove0 = v), listSet: v => (listSet = v) });

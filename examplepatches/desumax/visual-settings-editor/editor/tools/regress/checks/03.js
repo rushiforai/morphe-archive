@@ -1167,7 +1167,7 @@ module.exports = [
           for (let i = 0; i < 16; i++) {
             await wait(30); if (document.querySelector(".lqbub")) glass++;
             const c = document.querySelector(".lqgl"); if (!c || !drawn) continue; seen++;
-            peak = Math.max(peak, drawn.shift); split = Math.max(split, drawn.disp, drawn.spread);
+            peak = Math.max(peak, drawn.warp[0]); split = Math.max(split, drawn.spread * drawn.warp[0]);
             if (c.style.visibility !== "hidden") { const sp = [...liquidSessions][0]; if (sp && ![...sp.items].some(e => e.classList.contains("lensin") && getComputedStyle(e).webkitTextFillColor === "rgba(0, 0, 0, 0)")) doubled++; }
           }
           Object.assign(o, { seen, peak, doubled, glass, split });
@@ -1181,7 +1181,7 @@ module.exports = [
           row.scrollIntoView({ block: "center" }); await wait(500); const ts = [...row.querySelectorAll(".tab7")], cur = ts.findIndex(e => e.getAttribute("aria-selected") === "true");
           const nx = (cur + 1) % ts.length, far = ts.map((e, i) => i).filter(i => i !== cur && i !== nx && Math.abs(i - cur) > 1 && Math.abs(i - nx) > 1).map(i => ts[i].dataset.tab || ts[i].textContent);
           ts[nx].click(); let tabSeen = 0, tabPeak = 0, farHit = 0;
-          for (let i = 0; i < 14; i++) { await wait(35); if (!document.querySelector(".tabs7 > .lqgl")) continue; tabSeen++; tabPeak = Math.max(tabPeak, drawn.shift); row.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); }
+          for (let i = 0; i < 14; i++) { await wait(35); if (!document.querySelector(".tabs7 > .lqgl")) continue; tabSeen++; tabPeak = Math.max(tabPeak, drawn.warp[0]); row.querySelectorAll(":scope > .tab7").forEach(e => { const tx = e.querySelector(".tx") || e; if (far.includes(e.dataset.tab || e.textContent) && getComputedStyle(tx).webkitTextFillColor === "rgba(0, 0, 0, 0)") farHit++; }); }
           Object.assign(out, { tabSeen, tabPeak, farHit, farN: far.length });
         }
         // the wheel keeps the motion lens: crisp at rest, bent only while it turns

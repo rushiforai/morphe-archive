@@ -320,7 +320,7 @@ public final class KeyPressRipple {
             ViewGroup oldFrame = frameRef.get();
             if (overlay != null && oldFrame != null) oldFrame.getOverlay().remove(overlay);
 
-            overlay = new RippleOverlay();
+            overlay = new RippleOverlay(frame);
             frame.getOverlay().add(overlay);
             overlayRef = new WeakReference<>(overlay);
             frameRef = new WeakReference<>(frame);
@@ -349,25 +349,56 @@ public final class KeyPressRipple {
     }
 
     private static final class RippleOverlay extends Drawable {
+        private static final long FRAME_INTERVAL_MS = 16L;
+        private final WeakReference<ViewGroup> hostRef;
         private final ArrayList<Ripple> ripples = new ArrayList<>();
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Matrix shaderMatrix = new Matrix();
         private final Path ring = new Path();
         private final RectF ringRect = new RectF();
         private final float[] ringRadii = new float[8];
+        private boolean frameScheduled;
+        private final Runnable frameTick = new Runnable() {
+            @Override
+            public void run() {
+                frameScheduled = false;
+                invalidateSelf();
+            }
+        };
 
-        RippleOverlay() {
+        RippleOverlay(ViewGroup host) {
+            this.hostRef = new WeakReference<>(host);
             paint.setStyle(Paint.Style.STROKE);
         }
 
         void add(Ripple ripple) {
-            if (ripples.size() >= MAX_RIPPLES) ripples.remove(0);
+            boolean heavyFx = ModSettings.liquidGlassEnabled()
+                    || (ModSettings.keysCafeEnabled() && KeysCafeEffects.isPatchEnabled());
+            int limit = heavyFx ? 4 : MAX_RIPPLES;
+            while (ripples.size() >= limit) ripples.remove(0);
             ripples.add(ripple);
-            invalidateSelf();
+            scheduleFrame(true);
+        }
+
+        private void scheduleFrame(boolean immediate) {
+            ViewGroup host = hostRef.get();
+            if (host == null) {
+                invalidateSelf();
+                return;
+            }
+            if (!frameScheduled) {
+                frameScheduled = true;
+                if (immediate) {
+                    host.postOnAnimation(frameTick);
+                } else {
+                    host.postDelayed(frameTick, FRAME_INTERVAL_MS);
+                }
+            }
         }
 
         @Override
         public void draw(Canvas canvas) {
+            if (ripples.isEmpty() && !debugOutlines()) return;
             try {
                 long now = SystemClock.uptimeMillis();
                 float spin = (now % SPIN_MS) * 360f / SPIN_MS;
@@ -388,7 +419,7 @@ public final class KeyPressRipple {
             }
 
             if (debugOutlines()) drawDebugOutlines(canvas);
-            if (!ripples.isEmpty()) invalidateSelf();
+            if (!ripples.isEmpty()) scheduleFrame(false);
         }
 
         // Debug aid: `adb shell setprop debug.swiftkeymods.ripple 1` outlines the measured key

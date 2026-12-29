@@ -13,7 +13,7 @@ Unofficial third-party Android app patches built for use with [Morphe](https://g
 
 ## ✨ Included Patches
 
-Currently includes a **Pure Black (`#000000`) OLED dark mode** patch for **Signal Android** (`org.thoughtcrime.securesms`), with a modular layout ready for additional apps and patches.
+Lumen provides patches for **Signal Android** (`org.thoughtcrime.securesms`).
 
 ### Pure Black dark mode
 
@@ -30,6 +30,28 @@ Replaces Signal Android's default dark gray (`#1B1C1F`) surfaces with a true OLE
 
 All primary surface colors are exposed as configurable patch options in Morphe Manager.
 
+### Save view-once media
+
+Enable **Save view-once media** in Morphe Manager before patching Signal. On
+Android 10 or later, opening a received view-once photo or video automatically
+saves a copy. Photos go to `Pictures/Signal`, and videos go to `Movies/Signal`.
+Signal still marks the message as viewed.
+
+### Double-tap to like
+
+Double-tap a sent or received message to react with 👍. Set **Double-tap
+emoji** in Morphe Manager before patching to use a different emoji. To edit
+one of your messages, press and hold it and choose **Edit**.
+
+### Export a chat with media
+
+Open the conversation menu, choose **Export (Labs)**, then select **Export with
+media**. Signal creates a ZIP for that conversation with a readable `chat.txt`
+transcript and a `media` folder containing the attachments available on the
+device. The transcript includes quoted replies, reactions, and edited-message
+labels alongside the messages. Extract the ZIP to open the attached photos,
+videos, voice notes, and files. The export is readable outside Signal.
+
 ## 📲 How to Use
 
 Click the button below, or manually add this repository URL as a patch source in **Morphe Manager**:
@@ -43,16 +65,17 @@ Click the button below, or manually add this repository URL as a patch source in
 ## 🩹 Patches List
 
 <!-- PATCHES_START -->
-> **[v1.0.4](https://github.com/atharvsshete/lumen/releases/tag/v1.0.4)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**1 patch** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.0.6](https://github.com/atharvsshete/lumen/releases/tag/v1.0.6)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**4 patches** across **1 app**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
-| 1 | [**Signal**](PATCHES.md#signal-orgthoughtcrimesecuresms) | 1 | `8.39.5` | [`org.thoughtcrime.securesms`](https://play.google.com/store/apps/details?id=org.thoughtcrime.securesms) |
+| 1 | [**Signal**](PATCHES.md#signal-orgthoughtcrimesecuresms) | 4 | `8.39.5` | [`org.thoughtcrime.securesms`](https://play.google.com/store/apps/details?id=org.thoughtcrime.securesms) |
 <!-- PATCHES_END -->
 
 ## 🛠️ Build the patch bundle locally
 
-Install **JDK 21** and run the Gradle wrapper from the repository root. Set
+Install **JDK 21** and **Android SDK Platform 36**, and set `ANDROID_HOME` to
+your Android SDK directory. Run the Gradle wrapper from the repository root. Set
 `version` to the bundle version you want to build.
 
 ```bash

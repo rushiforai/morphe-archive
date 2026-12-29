@@ -79,7 +79,8 @@ function kidTitle(k) {
   if ((t.match(new RegExp(`\\b${w}s?\\b`, "gi")) || []).length !== 1) return "";
   const own = new Set(String(shownTitle(PARENT_OF[k])).toLowerCase().match(/[a-z]{4,}/g) || []); own.delete(w); own.delete(w + "s");
   if ((t.toLowerCase().match(/[a-z]{4,}/g) || []).some(x => own.has(x))) return "";
-  return dropWord(t, w).trim();
+  const short = dropWord(t, w).trim();
+  return KIDS[PARENT_OF[k]].some(x => x !== k && shownTitle(x) === short) ? "" : short; // ("Miniplayer buttons" beside "Miniplayer")
 }
 const dropWord = (t, w) => t.replace(new RegExp(`\\s+${w}s?$`, "i"), "").replace(/'([^']+)'$/, "$1"); // 'Live chat' button: Live chat
 const withWord = (t, w) => new RegExp(`\\b${w}s?$`, "i").test(t) ? t : `${t} ${w}s`;

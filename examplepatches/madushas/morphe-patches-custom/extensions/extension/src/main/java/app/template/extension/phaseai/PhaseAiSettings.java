@@ -23,6 +23,7 @@ public final class PhaseAiSettings {
     public static final String MINIMAX_NETWORK_LOG = "minimax_network_log";
     public static final String MINIMAX_BUNDLED_WEB_ASSETS = "minimax_bundled_web_assets";
     public static final String SHOW_SUBSCRIPTION = "show_subscription";
+    public static final String ACCOUNT_SWITCHING = "account_switching";
     public static final String FIREBASE_ANALYTICS = "firebase_analytics";
     public static final String AWS_ANALYTICS = "aws_analytics";
     public static final String PUSH_NOTIFICATIONS = "push_notifications";
@@ -81,7 +82,7 @@ public final class PhaseAiSettings {
             DEBUG_MENU, WATERMARK, PROMOTIONS, TELEMETRY, SESSION_REPLAY,
             GROK_APP_OPEN_PAYWALL, GROK_HIDE_PREMIUM_REMINDERS, ADS, GATED_MODELS, MINIMAX_SENSORS,
             MINIMAX_WEB_TELEMETRY, MINIMAX_NETWORK_LOG, MINIMAX_BUNDLED_WEB_ASSETS,
-            SHOW_SUBSCRIPTION,
+            SHOW_SUBSCRIPTION, ACCOUNT_SWITCHING,
             FIREBASE_ANALYTICS, AWS_ANALYTICS, PUSH_NOTIFICATIONS,
             KIMI_CLAW_GROUP, KIMI_PLUGINS, KIMI_AUDIO_TRANSCRIPTION, KIMI_ASR_PROVIDER,
             KIMI_DEBUG_PANEL, KIMI_ASR_DEBUG,

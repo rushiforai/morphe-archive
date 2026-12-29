@@ -41,6 +41,8 @@ export interface Line {
   origin: string;
   /** Whether it is a reply that completes a turn. */
   reply: boolean;
+  /** For a reply, the turn it answers, which its rerolls share. */
+  turnId?: string;
   /** The text without what this plugin added to it, with its Hangul composed (NFC). */
   text: string;
   hash: string;
@@ -68,13 +70,18 @@ function hashText(text: string): string {
 }
 
 /** Statuses under which a message is not finished. A message that names another, or none, is. */
-const UNFINISHED = new Set(['generating', 'streaming', 'pending', 'failed', 'error']);
+const UNFINISHED = new Set(['generating', 'streaming', 'pending']);
+/** Statuses of a reply that failed. Crack keeps one, without text, when the player goes on without a reroll. */
+const FAILED = new Set(['failed', 'error']);
+
+const hasFailed = (message: StoredMessage) => FAILED.has(message.status.toLowerCase());
 
 const unfinishedAt = (messages: ReadonlyArray<StoredMessage>) =>
   messages.findIndex(
     (message) =>
-      (!message.content.trim() && !isEventMessage(message)) ||
-      UNFINISHED.has(message.status.toLowerCase()),
+      !hasFailed(message) &&
+      ((!message.content.trim() && !isEventMessage(message)) ||
+        UNFINISHED.has(message.status.toLowerCase())),
   );
 
 /** Whether an unfinished message ends the selected history early, so what follows it is not known. */
@@ -85,8 +92,9 @@ export const cutShort = (messages: ReadonlyArray<StoredMessage>): boolean =>
  * The selected history of messages listed oldest first. `typed` gives what the player typed for a
  * message that holds blocks the chat plugin added. Otherwise `additions` holds, by message ID, the
  * exact text earlier versions of this plugin recorded adding to a message, which is taken off its end. A message without text is a placeholder
- * of a reply being written and is left out, and so is everything after an unfinished one. Of a story
- * event's messages, those without text are left out, and those no later message follows yet.
+ * of a reply being written and is left out, and so is everything after an unfinished one. Of a reply
+ * that failed only the reply itself is left out. Of a story event's messages, those without text are
+ * left out, and those no later message follows yet.
  */
 export function selectHistory(
   messages: ReadonlyArray<StoredMessage>,
@@ -94,7 +102,9 @@ export function selectHistory(
   typed: (id: string, content: string) => string | undefined = () => undefined,
 ): Array<Line> {
   const unfinished = unfinishedAt(messages);
-  const finished = unfinished < 0 ? messages : messages.slice(0, unfinished);
+  const finished = (unfinished < 0 ? messages : messages.slice(0, unfinished)).filter(
+    (message) => !hasFailed(message),
+  );
   const selected = finished.filter((message, index) => {
     const later = finished.slice(index + 1);
     return isEventMessage(message)
@@ -116,6 +126,7 @@ export function selectHistory(
       role: message.role,
       origin: message.origin,
       reply: isReply(message),
+      turnId: isReply(message) ? message.parentTurnId : undefined,
       text,
       hash: hashText(`${message.id}\n${message.role}\n${text}`),
     };

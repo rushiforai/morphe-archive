@@ -11,7 +11,8 @@ public final class PhaseAiDiagnostics {
         SESSION_REPLAY,
         SETTINGS,
         BACKUP,
-        PAUSE
+        PAUSE,
+        ACCOUNTS
     }
 
     private static final Map<Counter, long[]> COUNTERS = new EnumMap<>(Counter.class);

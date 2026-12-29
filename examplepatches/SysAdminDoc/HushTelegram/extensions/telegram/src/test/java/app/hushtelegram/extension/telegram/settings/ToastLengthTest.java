@@ -25,8 +25,8 @@ import java.util.stream.Stream;
 
 /**
  * Android cuts a text toast from an app aimed at Android 12 or later at two lines, about 64
- * English characters on a Samsung S22. Anything past that is lost, so every toast text is read
- * out of the sources and held to that length.
+ * English characters on a Samsung S22. ToastText shows a longer one as several toasts, which take
+ * longer to read, so every toast text is read out of the sources and held to about one.
  */
 public class ToastLengthTest {
     private static final int ENGLISH_LIMIT = 64;
@@ -37,7 +37,7 @@ public class ToastLengthTest {
     private static final String[] FORMS = {"", "zero", "two", "few", "many"};
 
     // ChatTypeFolders.switchBack hands its text back to be shown, as the folder switch's toast.
-    private static final Pattern TOAST_CALL = Pattern.compile("\\b(?:showToastShort|showToastLong|watch|makeText|switchBack)\\(");
+    private static final Pattern TOAST_CALL = Pattern.compile("\\b(?:showToastShort|showToastLong|watch|makeText|ToastText\\.show|switchBack)\\(");
     // Texts that reach a toast through a variable of this name.
     private static final Pattern TOAST_VARIABLE = Pattern.compile("\\b(?:said|refused|done)\\s*=(?!=)");
     // Methods that build a toast text and hand it back.

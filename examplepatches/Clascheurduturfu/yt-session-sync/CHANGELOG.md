@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.5 (2026-12-28)
+
+- **Android (`patches-0.1.5.mpp`):**
+  - Added **Ignore Shorts** toggle (default **ON**) under **Settings → Morphe → Player → Miniplayer → Cross-device session sync**.
+  - Blocks Morphe's `PlaybackSessionPatch.update()` from overwriting your saved video and queue with a Short (`kind == "SHORT"`) or clearing it when *Disable Shorts resuming on startup* triggers on a Short.
+  - Also skips incoming remote `SHORT` sessions on pull when **Ignore Shorts** is enabled.
+  - Verified compatibility with Morphe patches `v2.8.0` and `v2.9.0-dev.4`.
+
 ## v0.1.4 (2026-12-16)
 
 - **Android (`patches-0.1.4.mpp`):**

@@ -1,9 +1,6 @@
 package app.morphe.extension.tiktok.settings.preference;
 
-import android.app.AlertDialog;
 import android.content.Context;
-import android.os.Bundle;
-import android.preference.ListPreference;
 import android.view.View;
 import android.widget.TextView;
 
@@ -12,7 +9,7 @@ import app.morphe.extension.tiktok.theme.ThemeSettings;
 import app.morphe.extension.tiktok.theme.ThemeStateStore;
 
 @SuppressWarnings("deprecation")
-public final class ThemePresetPreference extends ListPreference {
+public final class ThemePresetPreference extends ThemedListPreference {
     public ThemePresetPreference(Context context) {
         super(context);
         setTitle("Theme preset");
@@ -93,14 +90,6 @@ public final class ThemePresetPreference extends ListPreference {
         TextView summary = view.findViewById(android.R.id.summary);
         if (summary != null) {
             summary.setTextColor(SettingsUi.textSecondary());
-        }
-    }
-
-    @Override
-    protected void showDialog(Bundle state) {
-        super.showDialog(state);
-        if (getDialog() instanceof AlertDialog) {
-            SettingsUi.styleStandardAlertDialog((AlertDialog) getDialog());
         }
     }
 

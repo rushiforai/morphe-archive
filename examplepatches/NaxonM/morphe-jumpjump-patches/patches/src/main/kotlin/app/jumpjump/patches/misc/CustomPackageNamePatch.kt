@@ -1,13 +1,10 @@
 package app.jumpjump.patches.misc
 
-import app.jumpjump.patches.shared.recordFeature
-import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP_365
+import app.jumpjump.patches.shared.Constants.COMPATIBILITY_JUMPJUMP_NATIVE
 import app.jumpjump.patches.shared.Constants.PACKAGE_NAME
-import app.jumpjump.patches.shared.encodeAdrp
-import app.jumpjump.patches.shared.hexToBytes
-import app.jumpjump.patches.shared.patchBytesChecked
+import app.jumpjump.patches.shared.GoElfResolver
+import app.jumpjump.patches.shared.recordFeature
 import app.jumpjump.patches.shared.stringRefValue
-import app.jumpjump.patches.shared.writeUInt32LE
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.document
@@ -23,19 +20,13 @@ private const val DEFAULT_MOD_PACKAGE = "app.jumpjumpvpn.mod"
 private const val DEFAULT_MOD_APP_NAME = "JumpJumpVPN"
 private val PACKAGE_REGEX = Regex("^[a-z][a-z0-9_]*(\\.[a-z0-9_]+)+$")
 
-private const val GET_PKG_FN_VA = 0x312BE10L
-private const val GET_PKG_FN_FO = 0x3127E10
-private const val GET_PKG_PAD_VA = 0xAA7C90L
-private const val GET_PKG_PAD_FO = 0xAA7C90
-private const val GET_PKG_ORIG_PROLOGUE_16 = "900b40f9ff6330ebe9020054fe0f1ef8"
-
 @Suppress("unused")
 val customPackageNamePatch = patch(
     name = "Custom package name",
     description = "Install alongside JumpJumpVPN as app.jumpjumpvpn.mod by default. Optionally change the package ID and launcher name.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_JUMPJUMP_365)
+    compatibleWith(COMPATIBILITY_JUMPJUMP_NATIVE)
 
     val packageNameOption = stringOption(
         key = "packageName",
@@ -161,35 +152,29 @@ val customPackageNamePatch = patch(
             "Expected at least 8 package string updates in app classes, updated $replacedStrings"
         }
 
-        // 3. Patch x_sdk/utils.getPackageName in libgojni.so so X-Nl-Device keeps reporting the original package name.
-        val soFile = resourceFile("lib/arm64-v8a/libgojni.so")
-        val so = soFile.readBytes()
+        // 3. Patch x_sdk/utils.getPackageName in libgojni.so (arm64-v8a / armeabi-v7a) so X-Nl-Device reports the original package name.
+        val abiLibs = listOf("lib/arm64-v8a/libgojni.so", "lib/armeabi-v7a/libgojni.so")
+            .map { resourceFile(it) }
+            .filter { it.exists() }
+        check(abiLibs.isNotEmpty()) { "No supported libgojni.so (arm64-v8a / armeabi-v7a) found" }
 
         val origPkgBytes = PACKAGE_NAME.toByteArray(Charsets.US_ASCII)
-        patchBytesChecked(
-            so,
-            GET_PKG_PAD_FO,
-            ByteArray(origPkgBytes.size),
-            origPkgBytes,
-            "libgojni.so getPackageName NUL slot",
-        )
-
-        val adrpOff = (GET_PKG_PAD_VA and 0xFFFL).toInt()
-        val stub = ByteArray(16)
-        writeUInt32LE(stub, 0, encodeAdrp(0, GET_PKG_FN_VA, GET_PKG_PAD_VA))
-        writeUInt32LE(stub, 4, 0x91000000.toInt() or ((adrpOff and 0xFFF) shl 10))
-        writeUInt32LE(stub, 8, 0x52800000.toInt() or ((origPkgBytes.size and 0xFFFF) shl 5) or 1)
-        writeUInt32LE(stub, 12, 0xD65F03C0.toInt())
-
-        patchBytesChecked(
-            so,
-            GET_PKG_FN_FO,
-            hexToBytes(GET_PKG_ORIG_PROLOGUE_16),
-            stub,
-            "libgojni.so x_sdk/utils.getPackageName",
-        )
-
-        soFile.writeBytes(so)
+        for (soFile in abiLibs) {
+            val so = soFile.readBytes()
+            val elf = GoElfResolver(so)
+            val pkgFn = elf.resolve(GoElfResolver.SYM_GET_PKG)
+            // Inline string right after return stub leaves .rodata (and Go GCData bitmaps) untouched.
+            // ARM32 ABI0: getPackageName() string returns (ptr=[sp,#4], len=[sp,#8]).
+            GoElfResolver.patchInlineStringReturn(
+                so,
+                pkgFn,
+                origPkgBytes,
+                is64Bit = elf.is64Bit,
+                arm32PtrStackOff = 4,
+                label = "libgojni.so getPackageName (${if (elf.is64Bit) "arm64" else "arm32"})",
+            )
+            soFile.writeBytes(so)
+        }
         recordFeature("package")
     }
 }

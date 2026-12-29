@@ -3,14 +3,14 @@
 .source "WazeSource"
 
 # Draws a street name into Android Auto's street pill: the same bitmap builder, bitmap wrapper and widget state
-# Waze uses (5.27.90.900: car_lib/j/b/a/d, map/dq, bq/a/c, WazeMapWidgetNativeRenderer.g). 5.24 names:
+# Waze uses (5.30.5.0: car_lib/j/b/a/d, map/ds, bs/a/c, WazeMapWidgetNativeRenderer.g). 5.24 names:
 # car_lib/h/b/a/d, map/eq, bl/a/c.
 
 .method public static render(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/String;)Z
     .locals 6
 
     :try_start_0
-    check-cast p1, Lcom/waze/map/isolated/WazeMapWidgetNativeRenderer;
+    check-cast p1, Lcom/waze/map/isolated/z;
 
     new-instance v0, Lcom/waze/car_lib/j/b/a/d;
     invoke-direct {v0}, Ljava/lang/Object;-><init>()V
@@ -23,14 +23,14 @@
     invoke-virtual/range {v0 .. v5}, Lcom/waze/car_lib/j/b/a/d;->a(Landroid/content/Context;Ljava/lang/String;ZII)Landroid/graphics/Bitmap;
     move-result-object v0
 
-    new-instance v1, Lcom/waze/map/dq;
-    invoke-direct {v1, v0}, Lcom/waze/map/dq;-><init>(Landroid/graphics/Bitmap;)V
+    new-instance v1, Lcom/waze/map/ds;
+    invoke-direct {v1, v0}, Lcom/waze/map/ds;-><init>(Landroid/graphics/Bitmap;)V
 
-    new-instance v2, Lcom/waze/bq/a/c;
+    new-instance v2, Lcom/waze/bs/a/c;
     const/4 v3, 0x0
     const/4 v4, 0x1
-    invoke-direct {v2, v3, v4, v1}, Lcom/waze/bq/a/c;-><init>(ZZLcom/waze/map/b/ba;)V
-    invoke-virtual {p1, v2}, Lcom/waze/map/isolated/WazeMapWidgetNativeRenderer;->g(Lcom/waze/bq/a/c;)V
+    invoke-direct {v2, v3, v4, v1}, Lcom/waze/bs/a/c;-><init>(ZZLcom/waze/main_screen/os_share/d;)V
+    invoke-virtual {p1, v2}, Lcom/waze/map/isolated/z;->h(Lcom/waze/bs/a/c;)V
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
 

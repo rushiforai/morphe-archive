@@ -71,7 +71,7 @@
         "writerOpts": {
           "headerPartial": "# Haiagaru v{{version}} ({{date}})\n",
           "commitPartial": "{{#if body}}{{{body}}}{{else}}- {{subject}}{{/if}}\n\n",
-          "footerPartial": "## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)"
+          "footerPartial": "## 寄付による開発支援\n\n開発の継続を支援していただける場合は、以下から寄付を受け付けています。\n\n- [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)\n- [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)\n- [Ko-fi（開発支援）](https://ko-fi.com/areteruhiro)"
         }
       }
     ],

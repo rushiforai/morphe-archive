@@ -8,9 +8,9 @@ import org.w3c.dom.Element
 internal val fctv33BrightnessInsetPatch = resourcePatch {
     compatibleWith(COMPATIBILITY_FCTV33)
     execute {
-        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.324" && packageMetadata.versionCode == "324") { "Unsupported FCTV33 version." }
+        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.325" && packageMetadata.versionCode == "325") { "Unsupported FCTV33 version." }
         val ns = "http://schemas.android.com/apk/res/android"
-        // In build 324 resources.arsc maps layout/video_brightness to res/zw.xml.
+        // In build 325 resources.arsc maps layout/video_brightness to res/zw.xml.
         document("res/zw.xml").use { doc ->
             val root = doc.documentElement
             val texts = doc.getElementsByTagName("TextView")

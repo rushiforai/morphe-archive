@@ -1,8 +1,8 @@
 # Weight change summaries
 
-**Pillo 0.6.27 (code 472) is supported.** See [the 0.6.27 port notes](Pillo627.md)
+**Pillo 0.6.31 (code 495) is supported.** See [the 0.6.31 port notes](Pillo631.md)
 for current contracts, verification, and version-specific backup restrictions.
-Existing 0.6.20 support is retained; contracts below describe that historical implementation.
+Existing 0.6.30/0.6.27/0.6.20 support is retained; contracts below describe that historical implementation.
 
 Supported app: **Pillo 0.6.20** (`xyz.rtrvr.pillo`). Select
 **Pillo - Weight change summaries** when patching the original app.

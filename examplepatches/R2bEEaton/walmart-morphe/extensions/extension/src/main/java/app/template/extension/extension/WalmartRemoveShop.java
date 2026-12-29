@@ -10,9 +10,19 @@ import java.util.Map;
 public class WalmartRemoveShop {
     private static final String TAG = "WalmartRemoveShop";
 
+    // Bottom-nav tab enum (TAB_1..TAB_5, obfuscated): glass.platform.navigation.api.j in v26.49.1
+    // (was .i in v26.38). The patch passes the real class in; the name is only a fallback.
+    private static final String TAB_ENUM_FALLBACK = "glass.platform.navigation.api.j";
+
     public static Object getTab2() {
+        return getTab2(null);
+    }
+
+    public static Object getTab2(Class<?> enumCls) {
         try {
-            Class<?> enumCls = Class.forName("glass.platform.navigation.api.i");
+            if (enumCls == null) enumCls = Class.forName(TAB_ENUM_FALLBACK);
+            Object[] constants = enumCls.getEnumConstants();
+            if (constants != null && constants.length > 1) return constants[1];
             Field field = enumCls.getDeclaredField("c");
             field.setAccessible(true);
             return field.get(null);
@@ -58,8 +68,8 @@ public class WalmartRemoveShop {
                         Field aField = key.getClass().getDeclaredField("a");
                         aField.setAccessible(true);
                         int id = aField.getInt(key);
-                        if (id == 0x7f0a5d07) {
-                            Log.d(TAG, "Removing Shop tab (id 0x7f0a5d07) from bottom nav map");
+                        if (id == 0x7f0a6091) {
+                            Log.d(TAG, "Removing Shop tab (id 0x7f0a6091) from bottom nav map");
                             it.remove();
                         }
                     } catch (Throwable ignored) {}
@@ -76,7 +86,7 @@ public class WalmartRemoveShop {
         if (activity == null) return;
         try {
             int tab1Id = activity.getResources().getIdentifier("navigation_tab_1", "id", activity.getPackageName());
-            if (tab1Id == 0) tab1Id = 0x7f0a5d07;
+            if (tab1Id == 0) tab1Id = 0x7f0a6091;
             View tab1 = activity.findViewById(tab1Id);
             if (tab1 != null) {
                 tab1.setVisibility(View.GONE);

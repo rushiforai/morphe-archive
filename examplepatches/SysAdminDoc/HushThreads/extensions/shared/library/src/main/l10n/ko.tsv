@@ -130,7 +130,6 @@ Check now	지금 확인
 Asks GitHub for the newest release right now, even with the switch above off.	위 스위치가 꺼져 있어도 지금 바로 GitHub에 최신 릴리스를 확인합니다.
 Checking GitHub now.	지금 GitHub를 확인하는 중입니다.
 HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$s이(가) 나왔습니다. Morphe Manager에서 업데이트하세요.
-Version %1$s for Threads %2$s	Threads %2$s용 버전 %1$s
 You have the newest HushThreads release.	최신 HushThreads 릴리스를 사용 중입니다.
 The newest HushThreads release is %1$s.	최신 HushThreads 릴리스는 %1$s입니다.
 Couldn't reach GitHub. Try again later.	GitHub에 연결하지 못했습니다. 나중에 다시 시도하세요.
@@ -557,3 +556,9 @@ Post links you copy or share open on %1$s instead of Threads.	복사하거나 �
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Threads 게시물을 보여줄 수 있는 웹사이트를 입력하면 복사하거나 공유하는 게시물 링크가 그곳에서 열립니다. 그 웹사이트는 그곳을 통해 열리는 모든 게시물을 볼 수 있습니다. 원래 링크를 얻으려면 링크에 threads.com을 다시 넣으세요. Threads 채팅, Instagram, WhatsApp 상태의 링크는 Threads 주소로 유지됩니다. 비워 두면 어디서나 Threads 주소를 그대로 씁니다.
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	웹사이트 주소가 아닙니다.
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	먼저 %s을(를) 켜세요.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	빨간색 !가 붙은 스위치는 Meta가 알 수 있으니 걱정된다면 꺼 두세요.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	보기

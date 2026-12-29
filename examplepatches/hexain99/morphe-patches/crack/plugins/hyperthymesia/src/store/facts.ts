@@ -17,7 +17,7 @@ import {
   span,
 } from '../schema.ts';
 import type { CheckpointCause, CueKind, NodeKind } from '../schema.ts';
-import { changedMemory, historyFrom, moveHead, ROOM_HEAD, staleHead } from './graph.ts';
+import { changedMemory, chunks, historyFrom, moveHead, ROOM_HEAD, staleHead } from './graph.ts';
 import type { RoomHead } from './graph.ts';
 import { LISTED, markOf, PINNED } from './view.ts';
 import type { LearnedBatch } from '../learn/history.ts';
@@ -51,8 +51,11 @@ export interface Change {
   cues: ReadonlyArray<{ kind: CueKind; term: string }>;
   /** The revision whose cues it is found by too, a stored one or a change of the same batch. */
   keeps?: RoleDraft['exact'];
-  /** The excerpt that supports it, or for a mark of the standing list, which has none, only where it was made. */
-  span: SpanDraft | { pos: number };
+  /**
+   * The excerpt that supports it. A change that rests on stored revisions, by their IDs in `from`, has
+   * their excerpts, and a mark of the standing list has none, only where it was made.
+   */
+  span: SpanDraft | { pos: number; from?: ReadonlyArray<number> };
 }
 
 /** One more excerpt that supports a stored revision as it stands. */
@@ -68,8 +71,8 @@ export interface Batch {
   inputHash: string;
   changes: ReadonlyArray<Change>;
   confirmations?: ReadonlyArray<Confirmation>;
-  /** Whether the player asked for it with 지금 배우기. */
-  manual?: boolean;
+  /** What asked for it: a wake, 지금 배우기, or the player's review of the stored memories. */
+  cause: Extract<CheckpointCause, 'learn' | 'learn_now' | 'review'>;
   /** The model's summary of what it learned, or '' for none. */
   summary?: string;
 }
@@ -213,6 +216,15 @@ const supports = (head: number | null) =>
 const chainOf = (head: number | null) =>
   sql`(WITH RECURSIVE chain(cp) AS (SELECT ${head} UNION ALL SELECT c.parent_id FROM chain h JOIN checkpoint c ON c.id = h.cp WHERE c.parent_id IS NOT NULL) SELECT cp FROM chain)`;
 
+/** The excerpts that support the revisions for a room at checkpoint `head`, one row for each revision an excerpt supports. */
+const citesOf = (tx: Orm, revisions: ReadonlyArray<number>, head: number | null) =>
+  tx
+    .select({ spanId: evidence.spanId, hash: span.messageHash })
+    .from(evidence)
+    .innerJoin(span, eq(span.id, evidence.spanId))
+    .innerJoin(revision, eq(revision.id, evidence.rev))
+    .where(and(inArray(evidence.rev, [...revisions]), supports(head)));
+
 /** A pair of revisions, as `same` names it. */
 export const pairKey = (was: number, now: number): string => `${was}>${now}`;
 
@@ -292,14 +304,9 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             })),
           );
         }
-        const cites = (
-          await tx
-            .select({ spanId: evidence.spanId, hash: span.messageHash })
-            .from(evidence)
-            .innerJoin(span, eq(span.id, evidence.spanId))
-            .innerJoin(revision, eq(revision.id, evidence.rev))
-            .where(and(eq(evidence.rev, base.id), supports(from.head)))
-        ).filter((cite) => !present || present.has(cite.hash));
+        const cites = (await citesOf(tx, [base.id], from.head)).filter(
+          (cite) => !present || present.has(cite.hash),
+        );
         if (cites.length) {
           await tx.insert(evidence).values(cites.map(({ spanId }) => ({ rev: stored.id, spanId })));
         }
@@ -368,7 +375,7 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
             throughPos: batch.through,
             inputHash: batch.inputHash,
             createdAt: Date.now(),
-            cause: batch.manual ? 'learn_now' : 'learn',
+            cause: batch.cause,
             summary: batch.summary || null,
           })
           .returning({ id: checkpoint.id });
@@ -425,6 +432,13 @@ export function createFacts(db: PalaceDatabase, orm: Orm): Facts {
           }
           if ('quote' in change.span) {
             await tx.insert(evidence).values({ rev: stored.id, spanId: await cite(change.span) });
+          } else if (change.span.from?.length) {
+            const cites = new Set(
+              (await citesOf(tx, change.span.from, from.head)).map((each) => each.spanId),
+            );
+            for (const run of chunks([...cites], 2)) {
+              await tx.insert(evidence).values(run.map((spanId) => ({ rev: stored.id, spanId })));
+            }
           }
           const kept =
             change.keeps === undefined

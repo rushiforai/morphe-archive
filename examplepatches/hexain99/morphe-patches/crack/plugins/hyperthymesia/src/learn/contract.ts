@@ -26,12 +26,12 @@ import { isRecord } from '../../../lib/util.ts';
 /** The most rows of the room a request tells the model. */
 export const KNOWN_LIMIT = 120;
 const TITLE_LIMIT = 60;
-const BODY_LIMIT = 200;
+export const BODY_LIMIT = 200;
 const VALUE_LIMIT = 40;
 const CUE_LIMIT = 40;
 const SUMMARY_LIMIT = 160;
 /** The length the request asks for of an entity that changed, which goes on the standing list. */
-const CHANGED_LIMIT = 60;
+export const CHANGED_LIMIT = 60;
 /** How many facts on the standing list, and how many relationships nobody decided about, a request tells whatever the batch is about. */
 const LISTED_TOLD = 12;
 const UNLISTED_TOLD = 5;
@@ -90,7 +90,10 @@ const NEXT_PHASES: Record<string, ReadonlyArray<string>> = {
   due: ['fulfilled', 'abandoned'],
 };
 
-const size = (text: string): number => Array.from(text).length;
+export const size = (text: string): number => Array.from(text).length;
+
+/** What starts or ends the block of reminders in a message, which no memory may hold. */
+export const REMINDER_MARK = /\[\/?(?:OOC )?기억\]/;
 
 /** Quote marks a model may write in place of the ones a line has. */
 const QUOTE_MARKS = /["'“”‘’「」『』]/;
@@ -136,7 +139,7 @@ export function locate(
   const unescaped = quote.replace(/\\[rn]/g, '\n');
   return unescaped === quote ? null : locate(text, unescaped);
 }
-const oneLine = (value: unknown): string =>
+export const oneLine = (value: unknown): string =>
   typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : '';
 
 /**
@@ -286,7 +289,7 @@ export interface Reading {
   summary: string;
 }
 
-function parse(answer: string): unknown {
+export function parse(answer: string): unknown {
   const text = answer
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -296,6 +299,71 @@ function parse(answer: string): unknown {
   } catch {
     return undefined;
   }
+}
+
+/** A change of the standing list: the memory, as it reads now, and whether the model put it on or left it out. */
+export interface Mark {
+  nodeId: string;
+  title: string;
+  body: string;
+  value: string;
+}
+
+/**
+ * The changes of the standing list an answer gives. `find` gives the memory an ID of the answer
+ * stands for, or undefined for one that is not known. An entry that cannot be used is left out by itself, with why.
+ */
+export function readList(
+  given: unknown,
+  known: ReadonlyArray<Known>,
+  find: (id: string) => (Omit<Mark, 'value'> & { predicate: string }) | undefined,
+): { marks: Array<Mark>; unlisted: Array<string> } {
+  const marks: Array<Mark> = [];
+  const unlisted: Array<string> = [];
+  const decided = new Map(known.map((row) => [row.nodeId, row.list]));
+  (Array.isArray(given) ? (given as Array<unknown>) : []).forEach((raw, place) => {
+    const leave = (why: string) => void unlisted.push(`list entry ${place + 1}: ${why}`);
+    if (!isRecord(raw) || typeof raw.on !== 'boolean') {
+      return leave('not an object with "id" and "on"');
+    }
+    const id = oneLine(raw.id);
+    const node = find(id);
+    if (!node || node.predicate === 'phase') {
+      return leave(`"id" names ${id}, which is no known fact that can be on the list`);
+    }
+    const { nodeId, title, body } = node;
+    const was = decided.get(nodeId);
+    if (was === LISTED.player || was === LISTED.removed) {
+      return leave(`the player decided about ${nodeId}`);
+    }
+    const value = raw.on ? LISTED.on : LISTED.off;
+    if (was === value) {
+      return;
+    }
+    decided.set(nodeId, value);
+    marks.push({ nodeId, title, body, value });
+  });
+  return { marks, unlisted };
+}
+
+/** What a mark stores, made at the message position. */
+export const markChange = ({ nodeId, title, body, value }: Mark, pos: number): Change => ({
+  nodeId: markOf(nodeId),
+  create: { kind: 'state', predicate: PINNED },
+  title,
+  body,
+  value,
+  roles: [{ name: 'subject', target: nodeId }],
+  cues: [],
+  span: { pos },
+});
+
+/** The answer's summary for the player, cut to the length the history shows. */
+export function summaryOf(given: unknown): string {
+  const said = Array.from(oneLine(given));
+  return said.length > SUMMARY_LIMIT
+    ? `${said.slice(0, SUMMARY_LIMIT - 1).join('')}…`
+    : said.join('');
 }
 
 /** What `readObservations` makes of the answer's text, with `ranked` as the request had it. */
@@ -504,7 +572,7 @@ export function readObservations(
       if (!title || !body || size(title) > TITLE_LIMIT || size(body) > BODY_LIMIT) {
         return drop('no title or sentence of the length asked for');
       }
-      if (/\[\/?(?:OOC )?기억\]/.test(title + body)) {
+      if (REMINDER_MARK.test(title + body)) {
         return drop('the sentence holds a reminder mark');
       }
 
@@ -678,43 +746,15 @@ export function readObservations(
       refer(nodeId);
     });
   });
-  const unlisted: Array<string> = [];
-  const marks = new Map(known.map((row) => [row.nodeId, row.list]));
-  (Array.isArray(parsed.list) ? (parsed.list as Array<unknown>) : []).forEach((raw, place) => {
-    const leave = (why: string) => void unlisted.push(`list entry ${place + 1}: ${why}`);
-    if (!isRecord(raw) || typeof raw.on !== 'boolean') {
-      return leave('not an object with "id" and "on"');
-    }
-    const id = refs.get(oneLine(raw.id)) ?? oneLine(raw.id);
-    const node = held.get(id);
-    if (!node || node.predicate === 'phase') {
-      return leave(`"id" names ${id}, which is no known fact that can be on the list`);
-    }
-    const was = marks.get(id);
-    if (was === LISTED.player || was === LISTED.removed) {
-      return leave(`the player decided about ${id}`);
-    }
-    const value = raw.on ? LISTED.on : LISTED.off;
-    if (was === value) {
-      return;
-    }
-    marks.set(id, value);
-    changes.push({
-      nodeId: markOf(id),
-      create: { kind: 'state', predicate: PINNED },
-      title: node.title,
-      body: node.body,
-      value,
-      roles: [{ name: 'subject', target: id }],
-      cues: [],
-      span: { pos: batch[batch.length - 1].pos },
-    });
+  const { marks, unlisted } = readList(parsed.list, known, (given) => {
+    const nodeId = refs.get(given) ?? given;
+    const node = held.get(nodeId);
+    return node && { ...node, nodeId };
   });
+  changes.push(...marks.map((mark) => markChange(mark, batch[batch.length - 1].pos)));
   if (failed.length) {
     return { error: `Observations fail the checks: ${failed.join('; ')}` };
   }
-  const said = Array.from(changes.length || confirmations.length ? oneLine(parsed.summary) : '');
-  const summary =
-    said.length > SUMMARY_LIMIT ? `${said.slice(0, SUMMARY_LIMIT - 1).join('')}…` : said.join('');
+  const summary = changes.length || confirmations.length ? summaryOf(parsed.summary) : '';
   return { changes, confirmations, unmatched, unlisted, summary };
 }

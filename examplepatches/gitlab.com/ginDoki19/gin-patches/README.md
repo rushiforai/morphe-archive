@@ -13,16 +13,16 @@
 This source tree contains the patch set from GinArena stable v3.2.0. GitLab releases use their own version numbers. The catalog below describes **this source tree**, not necessarily the latest published GitLab bundle. Download a release to use its matching catalog and app versions.
 
 <!-- PATCHES_START -->
-> **Source catalog**&nbsp;&nbsp;•&nbsp;&nbsp;`source`&nbsp;&nbsp;•&nbsp;&nbsp;70 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[Published GitLab releases](https://gitlab.com/ginDoki19/gin-patches/-/releases)**
+> **Source catalog**&nbsp;&nbsp;•&nbsp;&nbsp;`source`&nbsp;&nbsp;•&nbsp;&nbsp;71 patches total&nbsp;&nbsp;•&nbsp;&nbsp;**[Published GitLab releases](https://gitlab.com/ginDoki19/gin-patches/-/releases)**
 <details>
-<summary>📦 FCTV33&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
+<summary>📦 FCTV33&nbsp;&nbsp;•&nbsp;&nbsp;6 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 3.0.324 |
+| 3.0.325 |
 | :---: |
-| Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324 |
+| Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325 |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -30,6 +30,7 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 | [Allow patched install](#allow-patched-install) | Lets the app open after it has been re-signed. Without this it closes itself on the splash screen. |  |
 | [Enable player swipe controls](#enable-player-swipe-controls) | Swipe vertically on the left for brightness or the right for volume. Live-stream seeking remains disabled. |  |
 | [Fit or stretch video in fullscreen](#fit-or-stretch-video-in-fullscreen) | The expansion button switches between fit and stretch without cropping. Stretch may distort the picture. |  |
+| [Remove forced update](#remove-forced-update) | Stops the app from requiring an update before it opens. The update prompt can be dismissed and the app keeps working. |  |
 | [Remove stream ads](#remove-stream-ads) | Stops the full-screen ad that appears when you tap a stream. Playback is not affected, videos start straight away. |  |
 
 </details>
@@ -56,7 +57,26 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 </details>
 
 <details>
-<summary>📦 Way2News&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
+<summary>📦 CRICFy TV&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 7.6 |
+| :---: |
+| Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 56 |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Bypass native integrity check](#bypass-native-integrity-check) | Allows Live Events and playlist data to work in modified builds. No native libraries are removed. |  |
+| [Improve Search & Playback Experience](#improve-search--playback-experience) | Fixes search focus, hides playback controls at stream open and fullscreen changes, improves Android TV control focus, and hides the player app logo. Choose each change independently. | • Fix search keyboard focus<br>• Hide playback controls at stream open<br>• Improve Android TV playback controls<br>• Hide player app logo |
+| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-cricfy-tv) | Long-press categories to pin, reorder or unpin them. Your order is saved. |  |
+| [Remove ads & restrictions](#remove-ads--restrictions-cricfy-tv) | Removes ad and sponsor interruptions, promo messages, and push notifications (silent Remote Config refreshes remain). Optional switches bypass forced-update and clone/sniffer checks and can auto-decline a fresh CashRaven consent request. | • Hide promo message card<br>• Skip forced-update block<br>• Block push notifications<br>• Bypass clone and sniffer checks<br>• Auto-decline fresh CashRaven consent |
+
+</details>
+
+<details>
+<summary>📦 Way2News&nbsp;&nbsp;•&nbsp;&nbsp;3 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -67,7 +87,8 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Clean the feed](#clean-the-feed) | Choose whether to hide the Way2News logo on regular feed cards, video posters, and image cards. | • Hide logo from feed<br>• Hide logo from videos<br>• Hide logo from image cards |
+| [Clean the feed](#clean-the-feed) | Hide feed logos and share branding, and prevent automatic screenshot sharing. | • Hide logo from feed<br>• Hide logo from videos<br>• Hide logo from image cards<br>• Disable automatic screenshot sharing<br>• Hide branding in shared cards |
+| [Copy news text](#copy-news-text) | Long-press a normal news headline or description to copy both together. |  |
 | [Suppress third-party feed ad requests](#suppress-third-party-feed-ad-requests) | Independently control third-party feed requests, internal panel ads, and backfill promotions. | • Block third-party feed ad requests<br>• Suppress internal panel ads<br>• Suppress backfill and promoted feed rows |
 
 </details>
@@ -122,26 +143,6 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 |----------|----------------|-----------|
 | [Disable update check](#disable-update-check) | Stops the app checking for updates, so it never downloads the stock APK over the patched one. |  |
 | [Unlock AdGuard Premium](#unlock-adguard-premium) | Opens the paid features and removes the license prompts. The app then reports a lifetime family license, so no purchase screen appears. |  |
-
-</details>
-
-<details>
-<summary>📦 CRICFy TV&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
-<br>
-
-**🎯 Supported versions:**
-
-| 7.5 |
-| :---: |
-| Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55 |
-
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Fix search keyboard focus](#fix-search-keyboard-focus) | Opens search on Android TV and helps keep the keyboard connected during category searches on TV and phones. Clears TV search on navigation or close. |  |
-| [Hide playback controls at stream open](#hide-playback-controls-at-stream-open-cricfy-tv) | Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available. |  |
-| [Improve Android TV playback controls](#improve-android-tv-playback-controls-cricfy-tv) | On Android TV, prefers the seekbar when controls open and helps retain focus when live-source tabs auto-focus. Seeking depends on the stream. |  |
-| [Pin favourite categories to the top](#pin-favourite-categories-to-the-top-cricfy-tv) | Long-press categories to pin, reorder or unpin them. Your order is saved. |  |
-| [Remove ads & restrictions](#remove-ads--restrictions-cricfy-tv) | Stops background bandwidth sharing, removes ads, and hides the player app logo on 7.5. | • Hide promo marquee ticker<br>• Bypass update & force-update screen<br>• Block promotional push notifications<br>• Bypass clone, work-profile & sniffer checks<br>• Strip unused ad native libraries |
 
 </details>
 
@@ -399,7 +400,7 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 | **AdGuard Mini** | `com.adguard.android.contentblocker` | `3.1.1` (`30705001`) | Universal APK |
 | **Xodo PDF** | `com.xodo.pdf.reader` | `11.4.0` (`111040001` 32-bit / `211040001` 64-bit) | Standalone APK (`armeabi-v7a` / `arm64-v8a`, separate builds) |
 | **AK47 Sports** | `app.aksports.live` | `1.7` (`8`) | Universal APK (phone + Android TV) |
-| **CRICFy TV** | `com.cricfytv.sports` | `7.5` (`55`) | Universal APK (phone + Android TV) |
+| **CRICFy TV** | `com.cricfytv.sports` | `7.6` (`56`) | Universal APK (phone + Android TV) |
 | **CricPK TV** | `com.pro.cricpk` | `2.5` (`8`) | Universal APK (phone + Android TV) |
 | **CricZ TV** | `com.pro.cricztv` | `7.4` (`11`) | Universal APK (phone + Android TV) |
 | **Daylio** | `net.daylio` | `1.74.0` (`297`) | Universal APKM |
@@ -408,7 +409,7 @@ This source tree contains the patch set from GinArena stable v3.2.0. GitLab rele
 | **SK Tech TV** | `com.live.sktechtv` | `2.8` (`18`) | Universal APK (phone + Android TV) |
 | **Playfy TV** | `com.playfy.tv` | `1.7` (`8`) | Universal APK (phone + Android TV) |
 | **LivXow** | `com.livxow.tv` | `2.5` (`7`) | Universal APK (phone + Android TV) |
-| **FCTV33** | `com.fctv77.app` | `3.0.324` (`324`) | Universal APK |
+| **FCTV33** | `com.fctv77.app` | `3.0.325` (`325`) | Universal APK |
 | **FalconCast** | `com.falconnew.live` | `4.3.4` (`14`) | Universal APK (phone + Android TV) |
 | **TFLIX** | `com.tflix.rebuilt` | `4.0` (`12`) | Universal APK (phone + Android TV) |
 | **Way2News** | `sun.way2sms.hyd.com` | `9.7` (`415`) | Base APK (Android 5.0+) |
@@ -468,7 +469,7 @@ Supports **Daylio** (`net.daylio`) version **1.74.0**, build **297**, universal 
 
 ### Hide playback controls at stream open
 
-*On by default* for **CRICFy TV, CricZ TV, CrexiFy TV, SK Tech TV, Playfy TV, LivXow, PlayZ TV, CricPK TV 2.5, and AK47 Sports 1.7**. Keeps player controls hidden when a stream opens or switches between embedded and fullscreen; controls remain available via touch or remote.
+*On by default* for **CricZ TV, CrexiFy TV, SK Tech TV, Playfy TV, LivXow, PlayZ TV, CricPK TV 2.5, and AK47 Sports 1.7**. Keeps player controls hidden when a stream opens or switches between embedded and fullscreen; controls remain available via touch or remote. CRICFy TV 7.6 (build 56) exposes this behavior as the **Hide playback controls at stream open** option in **Improve Search & Playback Experience**.
 
 <a id="improve-android-tv-playback-controls-cricfy-tv-android-tv"></a>
 <a id="improve-android-tv-playback-controls-cricfy-tv"></a>
@@ -488,7 +489,7 @@ Supports **Daylio** (`net.daylio`) version **1.74.0**, build **297**, universal 
 
 ### Improve Android TV playback controls
 
-*On by default* for **CRICFy TV 7.5, CricZ TV 7.4, CrexiFy TV 4.5, SK Tech TV 2.8, Playfy TV 1.7, LivXow 2.5, and AK47 Sports 1.7** (depends on **Hide playback controls at stream open**). Prefers the seekbar over play/pause on TV when controls open, restores player focus across transitions, and on CRICFy multi-source streams helps retain seekbar focus when source tabs auto-focus. Seeking depends on stream support; SK Tech still needs a real-device playback/remote check.
+*On by default* for **CricZ TV 7.4, CrexiFy TV 4.5, SK Tech TV 2.8, Playfy TV 1.7, LivXow 2.5, and AK47 Sports 1.7** (depends on **Hide playback controls at stream open**). Prefers the seekbar over play/pause on TV when controls open and restores player focus across transitions. CRICFy TV 7.6 (build 56) provides this as the **Improve Android TV playback controls** option in **Improve Search & Playback Experience**. Seeking depends on stream support; SK Tech still needs a real-device playback/remote check.
 
 <a id="pin-favourite-categories-to-the-top-crexify-tv-android-tv"></a>
 <a id="pin-favourite-categories-to-the-top-crexify-tv"></a>
@@ -527,7 +528,7 @@ Supports **Daylio** (`net.daylio`) version **1.74.0**, build **297**, universal 
 
 ### Fix search keyboard focus
 
-*On by default* for **CRICFy TV 7.5 (build 55)**. Opens search on Android TV, keeps the soft keyboard connected during category searches on TV/phones, and clears TV search when navigating away or closing the search bar (hiding only the keyboard preserves the query).
+*On by default* as an option for **CRICFy TV 7.6 (build 56)** within **Improve Search & Playback Experience**. Opens search on Android TV, keeps the soft keyboard connected during category searches on TV/phones, and clears TV search when navigating away or closing the search bar (hiding only the keyboard preserves the query).
 
 <a id="remove-ads--restrictions-crexify-tv-android-tv"></a>
 <a id="remove-ads--restrictions-crexify-tv"></a>
@@ -644,22 +645,47 @@ Turns free **MX Player** (`com.mxtech.videoplayer.ad`) into a lightweight local 
 </details>
 
 <details>
-<summary><b>📦 CRICFy TV</b> (<code>7.5</code>, build <code>55</code>) — Proxy removal, TV fixes &amp; stock APK</summary>
+<summary><b>📦 CRICFy TV</b> (<code>7.6</code>, build <code>56</code>) — ads, Live Events, search/playback &amp; category pinning</summary>
 <br>
+
+Supports **CRICFy TV 7.6 (build 56)** only, for phones, tablets, and Android TV. Use the exact stock universal APK and verify its hash before patching.
+
+<a id="bypass-native-integrity-check"></a>
+#### Bypass native integrity check
+
+*On by default.* Applies the 7.6 native-integrity workaround for Live Events and playlist data in re-signed builds. It does **not** delete native libraries.
+
+<a id="improve-search--playback-experience"></a>
+#### Improve Search & Playback Experience
+
+*On by default.* Consolidates four independently selectable options, all on by default:
+- **Fix search keyboard focus:** opens search on Android TV and keeps the keyboard connected during category searches.
+- **Hide playback controls at stream open:** hides controls when a stream opens and after fullscreen changes; tap the player to show them again.
+- **Improve Android TV playback controls:** prefers the seekbar and helps retain focus across source changes. Seeking depends on the stream.
+- **Hide player app logo:** hides the CricFy watermark alpha while retaining the view and its initialization; broadcaster and channel logos are not removed.
+
+#### Pin favourite categories to the top
+
+*On by default.* Long-press categories to pin, reorder, or unpin them. The order is stored locally and uses the shared `extensions/playfy.mpe` module.
 
 #### Remove ads & restrictions
 
-*On by default.* Cleans **CRICFy TV 7.5** for phones, tablets, and Android TV:
-- **Disables CashRaven proxy & consent prompt** — stops background bandwidth sharing and suppresses the launch consent dialog without faking preferences.
-- **No ads, sponsor gates, or startup Telegram popup** (drawer links still work); hides the player app logo while keeping broadcaster logos and live channel configs working.
-- **Options:** *On:* hide promo ticker, skip forced updates, block promo push. *Off:* bypass clone/sniffer checks, strip unused Unity ad native libs (~2 MB saved).
+*On by default.* Removes ad and sponsor interruptions and startup promo dialogs. Its options control the remaining interruptions:
+- **On by default:** hide promo message card, skip forced-update block, block push notifications, and auto-decline fresh CashRaven consent.
+- **Off by default:** bypass clone/sniffer checks.
+
+**Auto-decline fresh CashRaven consent** (`autoDeclineCashRavenOnFreshInstall`) is **on by default**. On the verified Splash startup path, it declines when no consent decision is saved; manual requests and saved decisions keep the stock flow. "No saved decision" is not a literal first-install check. Otherwise, CashRaven/proxy behavior remains unchanged. Silent Remote Config refreshes, TV detection, and notification-permission handling remain. This card does not strip native or Unity libraries.
 
 | Field | Value |
 |---|---|
-| Package & Version | `com.cricfytv.sports` — **7.5** (build `55`, universal APK). Only `7.5` is supported. |
-| Stock Download | [cricfyapk.io/download/](https://cricfyapk.io/download/) or official Telegram |
-| APK SHA-256 | `a6c12f1c5bdc1eff9da78788b27560c9c6fed7527b32e267f207eb746f0a23b7` |
+| Package & Version | `com.cricfytv.sports` — **7.6** (build `56`, universal APK). Only `7.6` is supported. |
+| Input | Universal APK (`arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64`), Android 7.0+ (minSdk 24) |
+| Stock Download | [cricfyapk.io/download/](https://cricfyapk.io/download/) or official Telegram — confirm the exact 7.6/build 56 file |
+| APK SHA-256 | `873ff1ff281d65977d9017520cf862daf6b12f8d0958d959e98c7761a45883bf` |
 | Signing Cert SHA-256 | `f2cd86fcbc92461a3300cec47b6f74d20f0c89dd7162ecc333b3dd2c16e79841` |
+
+> [!NOTE]
+> Static patch-application checks do not prove device behavior. Test the patched app on your device, especially Live Events, playlist loading, search, and TV playback controls.
 
 </details>
 
@@ -716,18 +742,24 @@ To change patch options, patch the fresh stock APK again. Reapplying an existing
 
 
 <details>
-<summary><b>📦 Way2News</b> (<code>9.7</code>, build <code>415</code>) — feed cleanup, logo controls &amp; stock APK</summary>
+<summary><b>📦 Way2News</b> (<code>9.7</code>, build <code>415</code>) — feed cleanup, text copying &amp; stock APK</summary>
 <br>
 
 Supports **Way2News** (`sun.way2sms.hyd.com`) version **9.7**, build **415**, base APK (Android 5.0+). Other versions and builds are not supported.
 
 #### Clean the feed
 
-*On by default.* Three independent logo options are on by default:
+*On by default.* Five independent options are on by default:
 
 - **Hide logo from feed:** Hides the Way2News mark on regular NewsNormal feed cards, while leaving video posters to their own option.
 - **Hide logo from videos:** Hides the Way2News mark on normal-feed video poster overlays.
 - **Hide logo from image cards:** Hides the built-in Way2News fallback mark in the image-card writer block; other reporter photos are unchanged.
+- **Disable automatic screenshot sharing:** Prevents the app from opening its share dialog when a screenshot is taken. The system screenshot controls remain available.
+- **Hide branding in shared cards:** Hides the share strip and watermark in the targeted sharing paths while keeping manual sharing available.
+
+#### Copy news text
+
+*On by default.* Long-press the headline or description on a normal news card to copy both together. The patch reads the currently displayed text and shows a confirmation. Other card layouts and text embedded in images are not covered by this control.
 
 #### Suppress third-party feed ad requests
 
@@ -737,7 +769,7 @@ Supports **Way2News** (`sun.way2sms.hyd.com`) version **9.7**, build **415**, ba
 - **Suppress internal panel ads:** Disables the app-managed panel-ad insertion callbacks.
 - **Suppress backfill and promoted feed rows:** Disables the identified backfill fetch/insertion paths and promo-row insertion.
 
-These controls target the identified feed/logo paths; they do not remove ad SDK libraries or change push behavior. The refined MPP loaded and applied to the audited Way2News 9.7 APK, including separate CLI tests for each logo toggle. The refined configuration has not yet been device-tested.
+These controls target the identified feed and sharing paths; they do not remove ad SDK libraries or change push behavior. The Way2News test bundle was applied to the audited 9.7 APK, and the user reported that the feed cleanup and text copying worked on their phone. This does not establish coverage of every card or sharing path.
 
 | Field | Value |
 |---|---|
@@ -886,10 +918,10 @@ runs on Android TV and phones. Use a fresh stock APK when changing patch options
 </details>
 
 <details>
-<summary><b>📺 FCTV33</b> (<code>3.0.324</code>, build <code>324</code>) — Player improvements, ad removal &amp; stock APK</summary>
+<summary><b>📺 FCTV33</b> (<code>3.0.325</code>, build <code>325</code>) — Player improvements, ad removal, forced-update removal &amp; stock APK</summary>
 <br>
 
-All five patches are on by default:
+All six patches are on by default:
 
 - **Allow patched install** bypasses the launch-time signature check and marks TV support optional
   so the universal APK can be installed on phones. The phone and TV launchers are retained.
@@ -901,14 +933,16 @@ All five patches are on by default:
   stretch rather than zooming and cropping. Stretch may distort the picture; fit can show bars.
 - **Add fullscreen back button** adds a top-left fullscreen exit and makes the embedded player's
   back arrow follow the player controls. Tap the video to show the controls when hidden.
+- **Remove forced update** lets the app open without updating when the server marks the current
+  build as too old. The update prompt can still be shown and dismissed.
 
 The new player controls target the phone player; the separate TV player is unchanged.
 
 | Field | Value |
 |---|---|
-| Package & Version | `com.fctv77.app` — **3.0.324** (build `324`, universal APK). Only `3.0.324` is supported. |
+| Package & Version | `com.fctv77.app` — **3.0.325** (build `325`, universal APK). Only `3.0.325` is supported. |
 | Stock Download | [fctv app download page](https://app96.ycutt15mm.cfd/apk-download-fctv-app) |
-| APK SHA-256 | `cebb247150046ec83809a55c49a365264fb51c6fb3115afa5480ef13381504a4` |
+| APK SHA-256 | `1bf2e26cc00fa85d45c582606f7a158d4907d2137a75a35f40c48cda98d355ab` |
 | Signing Cert SHA-256 | `9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e` |
 
 </details>
@@ -918,6 +952,7 @@ The new player controls target the phone player; the separate TV player is uncha
 <a id="enable-player-swipe-controls"></a>
 <a id="fit-or-stretch-video-in-fullscreen"></a>
 <a id="remove-stream-ads"></a>
+<a id="remove-forced-update"></a>
 
 
 <details>

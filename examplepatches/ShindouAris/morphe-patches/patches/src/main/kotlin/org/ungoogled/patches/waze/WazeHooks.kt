@@ -1,4 +1,4 @@
-﻿package org.ungoogled.patches.waze
+package org.ungoogled.patches.waze
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
@@ -39,10 +39,10 @@ internal class WazeMethodHooks(val cls: String, val signature: String, val inser
 
 private fun normalized(opcode: String) = opcode.lowercase().filter { it.isLetterOrDigit() }
 
-/** Reads waze/hooks.txt (generated) and waze/hooks_manual.txt (hand-written), the data files next to this patch. */
+/** Reads waze/hooks.txt generated from the 5.30 port. */
 internal fun loadWazeHooks(): List<WazeMethodHooks> = readWazeHooks("hooks.txt") + readWazeHooks("hooks_manual.txt")
 
-private fun readWazeHooks(file: String): List<WazeMethodHooks> {
+internal fun readWazeHooks(file: String): List<WazeMethodHooks> {
     val stream = WazeHooksResource::class.java.getResourceAsStream("/waze/$file")
         ?: throw PatchException("waze/$file is missing from the patches file")
     val result = mutableListOf<WazeMethodHooks>()
@@ -131,15 +131,21 @@ private fun MutableMethod.applyInsert(hook: WazeInsert, applied: MutableList<Pai
             body += line
         }
     }
-    val smali = body.joinToString("\n")
     when {
         hook.externals.isNotEmpty() || trailing.isNotEmpty() || body.any { it.startsWith(":") } -> {
-            if (hook.atLabel) throw PatchException("$definingClass->$name: labelled lines at a label")
+            // At a branch target the original jumps must run the guard as well. Anchor its first
+            // instruction on the existing label, then let the patcher resolve the rest of the block.
+            val offset = if (hook.atLabel) {
+                if (hook.externals.isNotEmpty() || body.size < 2 || body.first().startsWith(":"))
+                    throw PatchException("$definingClass->$name: unsupported branch target hook")
+                addInstructionsAtLabel(hook.index, body.first())
+                1
+            } else 0
             // A target already pushed down by the (later, higher) inserts made before this one.
             fun shifted(target: Int) = target + applied.filter { it.first <= target }.sumOf { it.second }
             val labels = hook.externals.map { (label, target) -> ExternalLabel(label.removePrefix(":"), shifted(target)) } +
-                trailing.map { ExternalLabel(it, shifted(hook.index)) }
-            addInstructionsWithLabels(hook.index, smali, *labels.toTypedArray())
+                trailing.map { ExternalLabel(it, shifted(hook.index) + offset) }
+            addInstructionsWithLabels(hook.index + offset, body.drop(offset).joinToString("\n"), *labels.toTypedArray())
         }
         hook.atLabel -> addInstructionsAtLabel(hook.index, hook.smali)
         else -> addInstructions(hook.index, hook.smali)
@@ -157,17 +163,24 @@ private fun MutableMethod.applyInsert(hook: WazeInsert, applied: MutableList<Pai
     applied += hook.index to added
 }
 
-/** Adds a method without parameters that returns nothing to [cls], with [registers] registers (parameters included). */
-internal fun BytecodePatchContext.addWazeMethod(cls: String, access: Int, name: String, registers: Int, smali: String) {
+/** Adds a method to [cls], with [registers] registers (parameters included). */
+internal fun BytecodePatchContext.addWazeMethod(cls: String, access: Int, name: String, registers: Int, smali: String,
+    parameter: String? = null, result: String = "V", secondParameter: String? = null,
+) {
     val target = mutableClassDefBy("L$cls;")
-    if (target.methods.any { it.name == name && it.parameterTypes.isEmpty() }) {
-        throw PatchException("$cls->$name()V exists: this is not the Waze build the hooks were made for")
+    val parameters = listOfNotNull(parameter, secondParameter)
+    if (target.methods.any { it.name == name && it.parameterTypes.map { p -> p.toString() } == parameters }) {
+        throw PatchException("$cls->$name exists: this is not the Waze build the hooks were made for")
     }
     val method = MutableMethod(
-        ImmutableMethod("L$cls;", name, emptyList<ImmutableMethodParameter>(), "V", access, null, null,
+        ImmutableMethod("L$cls;", name, parameters.map { ImmutableMethodParameter(it, null, null) }, result, access, null, null,
             MutableMethodImplementation(registers)),
     )
-    method.addInstructions(0, smali)
+    if (smali.lineSequence().any { it.trimStart().startsWith(":") }) {
+        method.addInstructionsWithLabels(0, smali)
+    } else {
+        method.addInstructions(0, smali)
+    }
     target.methods.add(method)
 }
 

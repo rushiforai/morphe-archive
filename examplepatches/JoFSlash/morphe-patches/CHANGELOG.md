@@ -1,3 +1,13 @@
+## [1.19.0](https://github.com/JoFSlash/morphe-patches/compare/v1.18.0...v1.19.0) (2026-12-28)
+
+### New features
+
+* **MEGA:** Add Hide promo banners ([#203](https://github.com/JoFSlash/morphe-patches/issues/203)) ([d0870f1](https://github.com/JoFSlash/morphe-patches/commit/d0870f1a4299d04563ff748ee5a92cade5e1f684))
+
+### Bug fixes
+
+* Keep Google's next generation ads blocked after a server rule ([#202](https://github.com/JoFSlash/morphe-patches/issues/202)) ([a536637](https://github.com/JoFSlash/morphe-patches/commit/a5366373bc991d571d9c30b82732aaafa7eec1f0))
+
 ## [1.18.0](https://github.com/JoFSlash/morphe-patches/compare/v1.17.1...v1.18.0) (2026-12-26)
 
 ### New features

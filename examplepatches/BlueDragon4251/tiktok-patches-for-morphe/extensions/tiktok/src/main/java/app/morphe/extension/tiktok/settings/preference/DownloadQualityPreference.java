@@ -1,14 +1,13 @@
 package app.morphe.extension.tiktok.settings.preference;
 
 import android.content.Context;
-import android.preference.ListPreference;
 import android.view.View;
 
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.tiktok.Utils;
 
 @SuppressWarnings("deprecation")
-public final class DownloadQualityPreference extends ListPreference {
+public final class DownloadQualityPreference extends ThemedListPreference {
     public DownloadQualityPreference(Context context, StringSetting setting) {
         super(context);
         setTitle("Download quality");

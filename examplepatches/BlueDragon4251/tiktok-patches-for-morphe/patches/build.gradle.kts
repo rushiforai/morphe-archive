@@ -3,7 +3,7 @@ group = "app.morphe"
 patches {
     about {
         name = "BlueIT TikTok Patches"
-        description = "BlueIT Service patches for TikTok 46.4.3, built for Morphe."
+        description = "BlueIT Service patches for global TikTok, built for Morphe."
         source = "https://github.com/BlueDragon4251/tiktok-patches-for-morphe"
         author = "BlueIT"
         contact = "https://github.com/BlueDragon4251/tiktok-patches-for-morphe/issues"
@@ -13,8 +13,7 @@ patches {
 }
 
 dependencies {
-    compileOnly(libs.morphe.patcher)
-    testImplementation(libs.morphe.patcher)
+    // The patches plugin provides both the patcher and smali.
     testImplementation("junit:junit:4.13.2")
 
     // Used by JsonGenerator.
@@ -40,11 +39,5 @@ tasks {
     // Used by gradle-semantic-release-plugin.
     publish {
         dependsOn("generatePatchesList")
-    }
-}
-
-kotlin {
-    compilerOptions {
-        freeCompilerArgs = listOf("-Xcontext-receivers")
     }
 }

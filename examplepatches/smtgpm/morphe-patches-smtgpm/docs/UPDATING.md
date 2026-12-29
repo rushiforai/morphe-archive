@@ -98,7 +98,7 @@ The checks prove the patches found the same code; only the game shows they still
 | Browse the tricks of the round | After two tricks, "< 2/2" shows under the Last trick panel; the arrows show the earlier tricks |
 | Disable analytics and tracking | `adb logcat`: "App measurement deactivated via the manifest" and Braze "outbound network requests are now disabled" |
 | Rotate in both landscape directions | Turn the phone upside down |
-| MicroG-RE support | Log in with Google |
+| MicroG support | Log in with Google |
 
 If a patch misbehaves, read the game's log right after it happens, without restarting the game:
 `adb logcat -d -s Unity:*`.

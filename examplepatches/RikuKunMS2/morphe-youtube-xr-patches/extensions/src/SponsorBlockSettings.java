@@ -134,6 +134,45 @@ public final class SponsorBlockSettings {
     }
 
     /**
+     * The single-register bake entry point for {@code Application.onCreate}. The XR build rewrites
+     * that method's frame every release (1.91.10 carried nine registers, 1.94.08 carries one --
+     * measured in the patched dex of each), so the injected block may only ever afford {@code v0}
+     * and the instance register. What used to be baked across seven registers arrives as one
+     * string:
+     *
+     * <pre>
+     * {@code <apiBase>|<category=behaviour;…>|<seekbar>,<position>,<container>,<buffered>,<thumb>,<bg>}
+     * </pre>
+     *
+     * ids are decimal. Every part is handed to the same tolerant setters the multi-register bake
+     * called: unparsable parts log and keep their defaults, nothing throws into {@code onCreate}.
+     */
+    public static void bakeAll(String spec) {
+        if (spec == null) {
+            log("bakeAll: null spec, keeping defaults");
+            return;
+        }
+        String[] parts = spec.split("\\|", 3);
+        configure(parts.length > 0 ? parts[0] : null, parts.length > 1 ? parts[1] : null);
+        if (parts.length < 3) {
+            log("bakeAll: spec carries no seekbar ids, overlay stays unarmed");
+            return;
+        }
+        try {
+            String[] ids = parts[2].split(",");
+            SponsorBlockOverlay.configure(
+                    Integer.parseInt(ids[0].trim()),
+                    Integer.parseInt(ids[1].trim()),
+                    Integer.parseInt(ids[2].trim()),
+                    Integer.parseInt(ids[3].trim()),
+                    Integer.parseInt(ids[4].trim()));
+            SponsorBlockOverlay.setBackgroundId(Integer.parseInt(ids[5].trim()));
+        } catch (RuntimeException malformed) { // includes IndexOutOfBoundsException from ids[]
+            log("bakeAll: malformed seekbar id list '" + parts[2] + "': " + malformed);
+        }
+    }
+
+    /**
      * The behaviour for a category: one of "skip", "skip-once", "seekbar-only" or "ignore".
      *
      * <p>Three sources, in this order, because the screen has changed shape twice:

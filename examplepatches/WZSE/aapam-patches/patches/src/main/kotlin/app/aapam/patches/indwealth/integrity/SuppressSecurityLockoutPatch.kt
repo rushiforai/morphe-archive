@@ -2,10 +2,19 @@ package app.aapam.patches.indwealth.integrity
 
 import app.aapam.patches.indwealth.shared.Constants
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 @Suppress("unused")
-val suppressSecurityLockoutPatch = bytecodePatch(
+val suppressSecurityLockoutPatch = patch(
     name = "Suppress App Blocked Screen",
     description = "Neutralizes Talsec RASP callbacks, threat dispatchers, memory map checks, and AppExitTracker to prevent access blocked screens and premature process termination.",
 ) {
@@ -17,21 +26,11 @@ val suppressSecurityLockoutPatch = bytecodePatch(
             h3Class.methods.forEach { method ->
                 // p(App) -> void: initializes Talsec engine and registers lifecycle callbacks
                 if (method.name == "p" && method.returnType == "V" && method.parameterTypes.size == 1 && method.parameterTypes[0] == "Lcom/indwealth/android/App;") {
-                    method.addInstructions(
-                        0,
-                        """
-                            return-void
-                        """,
-                    )
+                    method.returnEarly()
                 }
                 // Neutralize threat event consumer methods
                 if ((method.name == "K" || method.name == "a") && method.returnType == "V") {
-                    method.addInstructions(
-                        0,
-                        """
-                            return-void
-                        """,
-                    )
+                    method.returnEarly()
                 }
             }
         }
@@ -41,12 +40,7 @@ val suppressSecurityLockoutPatch = bytecodePatch(
             y3Class.methods.forEach { method ->
                 // z: dispatches threat coroutine (z3)
                 if (method.name == "z" && method.returnType == "V") {
-                    method.addInstructions(
-                        0,
-                        """
-                            return-void
-                        """,
-                    )
+                    method.returnEarly()
                 }
             }
         }
@@ -58,21 +52,47 @@ val suppressSecurityLockoutPatch = bytecodePatch(
                 if (method.name == "j" && method.returnType == "Ljava/util/ArrayList;") {
                     method.addInstructions(
                         0,
-                        """
-                            new-instance v0, Ljava/util/ArrayList;
-                            invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
-                            return-object v0
-                        """,
+                        listOf(
+                            BuilderInstruction21c(
+                                Opcode.NEW_INSTANCE,
+                                0,
+                                ImmutableTypeReference("Ljava/util/ArrayList;"),
+                            ),
+                            BuilderInstruction35c(
+                                Opcode.INVOKE_DIRECT,
+                                1,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                ImmutableMethodReference(
+                                    "Ljava/util/ArrayList;",
+                                    "<init>",
+                                    emptyList(),
+                                    "V",
+                                ),
+                            ),
+                            BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                        ),
                     )
                 }
                 // k(String, String, Continuation) -> Object (lockout launcher)
                 if (method.name == "k" && method.returnType == "Ljava/lang/Object;") {
                     method.addInstructions(
                         0,
-                        """
-                            sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                            return-object v0
-                        """,
+                        listOf(
+                            BuilderInstruction21c(
+                                Opcode.SGET_OBJECT,
+                                0,
+                                ImmutableFieldReference(
+                                    "Lkotlin/Unit;",
+                                    "INSTANCE",
+                                    "Lkotlin/Unit;",
+                                ),
+                            ),
+                            BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                        ),
                     )
                 }
             }

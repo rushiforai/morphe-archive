@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2
+
+### Fixed
+
+- WebNovel Google sign-in now defaults to Morphe MicroG (`app.morphe.android.gms`). If you use ReVanced MicroG, select `app.revanced.android.gms` when patching. Google sign-in with Morphe MicroG was confirmed on-device with the local test build.
+
 ## 1.3.1
 
 ### Fixed

@@ -35,6 +35,7 @@ import java.util.EnumSet;
 import java.util.List;
 
 import app.hushtelegram.extension.shared.SettingsContextRule;
+import app.hushtelegram.extension.shared.settings.Setting;
 
 /**
  * At a large text size the settings page runs past one screen. The main page lists every section
@@ -52,6 +53,9 @@ public class SectionJumpTest {
     @Before
     public void everyPatchIn() {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
+        // A setting keeps the value it last held in memory across test classes, whatever the store
+        // says, so a switch another class left changed would land on the Changed page here.
+        for (Setting<?> setting : Setting.allLoadedSettings()) setting.resetToDefault();
     }
 
     @After

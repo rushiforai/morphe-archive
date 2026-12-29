@@ -1,3 +1,14 @@
+## [1.4.0](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/compare/v1.2.2...v1.4.0) (2026-12-28)
+
+- All 37 BlueIT patches now support the global TikTok 48.4.2 single APK. TikTok 46.7.3 remains supported.
+- Fixed a crash when the first video starts and updated the playback, feed, gesture, download and settings hooks for 48.4.2.
+- Improved video captions, Friends, LIVE search, comments, profiles and messaging. Activity center and its ad reviews tab now follow the selected dark theme.
+- Built with Morphe Patcher 2.9.1. The 38-patch configuration on a Galaxy A56 completed without patch warnings.
+
+Refresh the BlueIT source in Morphe Manager or import `patches-1.4.0.mpp` locally. Select an unmodified global APK for `com.zhiliaoapp.musically`. The 38-patch phone test included Morphe's separate **Disable Play Store updates** patch.
+
+The [device report](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/blob/v1.4.0/docs/theme-48.4.2-audit.md) and [coverage table](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/blob/v1.4.0/docs/tiktok-48.4.2.md) describe the checks and remaining visual limitations.
+
 ## [1.2.2](https://github.com/BlueDragon4251/tiktok-patches-for-morphe/compare/v1.2.1...v1.2.2) (2026-10-26)
 
 

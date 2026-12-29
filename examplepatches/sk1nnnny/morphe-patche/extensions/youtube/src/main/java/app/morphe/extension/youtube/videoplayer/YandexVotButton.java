@@ -45,7 +45,6 @@
 package app.morphe.extension.youtube.videoplayer;
 
 import static app.morphe.extension.shared.StringRef.str;
-import static app.morphe.extension.youtube.patches.LegacyPlayerControlsPatch.RESTORE_OLD_PLAYER_BUTTONS;
 
 import android.content.Context;
 import android.graphics.Canvas;
@@ -90,12 +89,10 @@ public final class YandexVotButton {
     private static WeakReference<YandexCountdownButton> overlayButtonRef;
 
 
-    @Nullable
-    private static LegacyPlayerControlButton legacy;
 
     public static void initializeButton(View controlsView) {
         try {
-            if (RESTORE_OLD_PLAYER_BUTTONS || !YandexVotSettings.YANDEX_VOT_ENABLED.get()) return;
+            if (!YandexVotSettings.YANDEX_VOT_ENABLED.get()) return;
             YandexVoiceOverTranslationPatch.addOnTranslationStateChangeCallback(STATE_REFRESH_CALLBACK);
 
             // The add-on listener runs before the remaining overlay hooks of the base bundle,
@@ -113,8 +110,10 @@ public final class YandexVotButton {
         try {
             YandexCountdownButton button = PlayerOverlayButton.addButton(
                     controlsView,
+                    null,
                     new YandexCountdownButton(controlsView.getContext()),
                     "morphe_yt_yandex_vot_bold",
+                    YandexVotSettings.YANDEX_VOT_ENABLED::get,
                     view -> {
                         YandexVoiceOverTranslationPatch.toggleTranslation();
                         refreshActivatedState();
@@ -133,35 +132,6 @@ public final class YandexVotButton {
         }
     }
 
-    /** Called by the add-on legacy player controls listener. */
-    public static void initializeLegacyButton(View controlsView) {
-        try {
-            if (!RESTORE_OLD_PLAYER_BUTTONS) return;
-
-            YandexVoiceOverTranslationPatch.addOnTranslationStateChangeCallback(STATE_REFRESH_CALLBACK);
-
-            // Uses one of the add-on button slots of the legacy player controls, since an add-on
-            // bundle cannot add its own view to the controls layout. The slot is a plain button,
-            // so the old player layout shows the icon without the countdown indicator.
-            legacy = AddOnApi.createLegacyButton(
-                    YandexVotAddOn.ADD_ON_ID,
-                    controlsView,
-                    "morphe_yt_yandex_vot",
-                    YandexVotSettings.YANDEX_VOT_ENABLED,
-                    view -> {
-                        YandexVoiceOverTranslationPatch.toggleTranslation();
-                        refreshActivatedState();
-                    },
-                    view -> {
-                        YandexVoiceOverTranslationBottomSheet.show(view.getContext());
-                        return true;
-                    });
-
-            refreshActivatedState();
-        } catch (Exception ex) {
-            Logger.printException(() -> "YandexVotButton initializeLegacyButton failure", ex);
-        }
-    }
 
     private static void refreshActivatedState() {
         Utils.verifyOnMainThread();
@@ -169,10 +139,6 @@ public final class YandexVotButton {
             boolean active = YandexVoiceOverTranslationPatch.isTranslationActive();
             int alpha = active ? 255 : 128;
             updateButton(overlayButtonRef, alpha);
-            LegacyPlayerControlButton leg = legacy;
-            if (leg != null) {
-                leg.setImageAlpha(alpha);
-            }
         } catch (Exception ex) {
             Logger.printException(() -> "refreshActivatedState failure", ex);
         }
@@ -364,8 +330,8 @@ public final class YandexVotButton {
             // visible overlay action button, while the ImageView itself can
             // include a larger transparent touch target.
             float viewSize = Math.min(getWidth(), getHeight());
-            float buttonSize = PlayerOverlayButton.BUTTON_WIDTH > 0
-                    ? Math.min(viewSize, PlayerOverlayButton.BUTTON_WIDTH)
+            float buttonSize = PlayerOverlayButton.BUTTON_SIZE > 0
+                    ? Math.min(viewSize, PlayerOverlayButton.BUTTON_SIZE)
                     : viewSize;
             setCenteredSquare(
                     buttonCircleBounds,

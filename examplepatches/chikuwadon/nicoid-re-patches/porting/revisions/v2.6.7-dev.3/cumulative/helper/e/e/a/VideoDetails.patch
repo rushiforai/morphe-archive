@@ -1,0 +1,985 @@
+--- base.smali
++++ current.smali
+@@ -171,57 +171,6 @@
+     return-void
+ .end method
+ 
+-.method private static addKnownNoSeries266(Landroid/widget/LinearLayout;Landroid/os/Bundle;Ljava/lang/String;)Z
+-    .registers 5
+-
+-    const-string v0, "nicoid_info_confirmed_no_series266"
+-
+-    invoke-virtual {p1, v0}, Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object p1
+-
+-    invoke-virtual {p2, p1}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result p1
+-
+-    if-nez p1, :cond_e
+-
+-    const/4 p0, 0x0
+-
+-    return p0
+-
+-    :cond_e
+-    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+-
+-    move-result-object p1
+-
+-    const-string p2, "Not part of a series"
+-
+-    const-string/jumbo v0, "\u672a\u52a0\u5165\u7cfb\u5217"
+-
+-    const-string/jumbo v1, "\u30b7\u30ea\u30fc\u30ba\u306b\u767b\u9332\u3055\u308c\u3066\u3044\u307e\u305b\u3093"
+-
+-    invoke-static {p1, v1, p2, v0}, Le/e/a/PanelUi;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object p1
+-
+-    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+-
+-    move-result-object p2
+-
+-    const/16 v0, 0xe
+-
+-    invoke-static {p2, p1, v0}, Le/e/a/PanelUi;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
+-
+-    move-result-object p1
+-
+-    invoke-virtual {p0, p1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+-
+-    const/4 p0, 0x1
+-
+-    return p0
+-.end method
+-
+ .method private static addLike(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
+     .registers 12
+ 
+@@ -701,7 +650,7 @@
+ 
+     move-result v4
+     :try_end_3f
+-    .catch Ljava/lang/Exception; {:try_start_17 .. :try_end_3f} :catch_1a3
++    .catch Ljava/lang/Exception; {:try_start_17 .. :try_end_3f} :catch_198
+ 
+     if-nez v4, :cond_42
+ 
+@@ -763,7 +712,7 @@
+ 
+     move-result-object v11
+ 
+-    if-eqz v11, :cond_1a2
++    if-eqz v11, :cond_197
+ 
+     invoke-virtual {v11}, Landroid/view/View;->getParent()Landroid/view/ViewParent;
+ 
+@@ -773,7 +722,7 @@
+ 
+     if-nez v4, :cond_7d
+ 
+-    goto/16 :goto_1a2
++    goto/16 :goto_197
+ 
+     :cond_7d
+     const v4, 0x7f0801c7
+@@ -821,7 +770,7 @@
+ 
+     invoke-direct {v4}, Lorg/json/JSONObject;-><init>()V
+     :try_end_ab
+-    .catch Ljava/lang/Exception; {:try_start_6d .. :try_end_ab} :catch_1a3
++    .catch Ljava/lang/Exception; {:try_start_6d .. :try_end_ab} :catch_198
+ 
+     :try_start_ab
+     const-string v5, "owner"
+@@ -843,7 +792,7 @@
+     invoke-virtual {v5, v6, v7}, Lorg/json/JSONObject;->put(Ljava/lang/String;Ljava/lang/Object;)Lorg/json/JSONObject;
+     :try_end_be
+     .catch Lorg/json/JSONException; {:try_start_ab .. :try_end_be} :catch_bf
+-    .catch Ljava/lang/Exception; {:try_start_ab .. :try_end_be} :catch_1a3
++    .catch Ljava/lang/Exception; {:try_start_ab .. :try_end_be} :catch_198
+ 
+     goto :goto_c0
+ 
+@@ -982,35 +931,23 @@
+ 
+     move-result-object p0
+ 
+-    const-string v2, "id"
+-
+-    invoke-virtual {p0, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
++    const-string v2, "nicoid_series_owner267"
++
++    invoke-virtual {v7, v2}, Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object v2
+ 
+-    const-string v4, "[0-9]+"
+-
+-    invoke-static {v2}, Le/e/a/VideoCountRules;->asciiDigits(Ljava/lang/String;)Z
++    invoke-virtual {v10, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v2
+ 
+-    if-eqz v2, :cond_15b
+-
+-    invoke-static {v0, p0}, Le/e/a/VideoDetails;->renderSeries(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
+-
+-    goto :goto_164
+-
+-    :cond_15b
+-    invoke-static {v0, v7, v10}, Le/e/a/VideoDetails;->addKnownNoSeries266(Landroid/widget/LinearLayout;Landroid/os/Bundle;Ljava/lang/String;)Z
+-
+-    move-result v2
+-
+-    if-nez v2, :cond_164
+-
+-    invoke-static {v0, v10}, Le/e/a/VideoDetails;->loadSeries(Landroid/widget/LinearLayout;Ljava/lang/String;)V
+-
+-    :cond_164
+-    :goto_164
++    if-nez v2, :cond_156
++
++    const/4 p0, 0x0
++
++    :cond_156
++    invoke-static {v0, v10, p0}, Le/e/a/VideoDetails;->displaySeries267(Landroid/widget/LinearLayout;Ljava/lang/String;Lorg/json/JSONObject;)V
++
+     invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
+ 
+     move-result-object p0
+@@ -1045,12 +982,12 @@
+ 
+     aput-object v2, v0, v3
+ 
+-    :goto_187
+-    if-lt v12, p0, :cond_18a
+-
+-    goto :goto_1a4
+-
+-    :cond_18a
++    :goto_17c
++    if-lt v12, p0, :cond_17f
++
++    goto :goto_199
++
++    :cond_17f
+     aget-object v2, v0, v12
+ 
+     invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
+@@ -1068,21 +1005,21 @@
+     invoke-direct {v4, v3, v10, v2}, Le/e/a/VideoDetails$TreePage;-><init>(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)V
+ 
+     invoke-virtual {v4}, Le/e/a/VideoDetails$TreePage;->load()V
+-    :try_end_19f
+-    .catch Ljava/lang/Exception; {:try_start_c0 .. :try_end_19f} :catch_1a3
++    :try_end_194
++    .catch Ljava/lang/Exception; {:try_start_c0 .. :try_end_194} :catch_198
+ 
+     add-int/lit8 v12, v12, 0x1
+ 
+-    goto :goto_187
+-
+-    :cond_1a2
+-    :goto_1a2
+-    return-void
+-
+-    :catch_1a3
++    goto :goto_17c
++
++    :cond_197
++    :goto_197
++    return-void
++
++    :catch_198
+     move-exception p0
+ 
+-    :goto_1a4
++    :goto_199
+     return-void
+ .end method
+ 
+@@ -1390,7 +1327,7 @@
+     goto :goto_3b
+ 
+     :cond_8
+-    invoke-static {p0, p1}, Le/e/a/VideoDetails;->captureSeriesAbsence266(Lorg/json/JSONObject;Landroid/os/Bundle;)V
++    invoke-static {p0, p1}, Le/e/a/VideoDetails;->captureSeriesSource267(Lorg/json/JSONObject;Landroid/os/Bundle;)V
+ 
+     const-string v0, "owner"
+ 
+@@ -1450,20 +1387,24 @@
+     return-void
+ .end method
+ 
+-.method private static captureSeriesAbsence266(Lorg/json/JSONObject;Landroid/os/Bundle;)V
+-    .registers 6
+-
+-    if-eqz p0, :cond_3f
+-
+-    if-eqz p1, :cond_3f
+-
+-    const-string v0, "series"
+-
+-    invoke-virtual {p0, v0}, Lorg/json/JSONObject;->has(Ljava/lang/String;)Z
+-
+-    move-result v1
+-
+-    if-eqz v1, :cond_3f
++.method private static captureSeriesSource267(Lorg/json/JSONObject;Landroid/os/Bundle;)V
++    .registers 5
++
++    if-eqz p1, :cond_30
++
++    const-string v0, "nicoid_info_confirmed_no_series266"
++
++    invoke-virtual {p1, v0}, Landroid/os/Bundle;->remove(Ljava/lang/String;)V
++
++    const-string v0, "details_series"
++
++    invoke-virtual {p1, v0}, Landroid/os/Bundle;->remove(Ljava/lang/String;)V
++
++    const-string v0, "nicoid_series_owner267"
++
++    invoke-virtual {p1, v0}, Landroid/os/Bundle;->remove(Ljava/lang/String;)V
++
++    if-eqz p0, :cond_30
+ 
+     const-string v1, "video"
+ 
+@@ -1471,61 +1412,29 @@
+ 
+     move-result-object v1
+ 
+-    const-string v2, ""
+-
+-    if-eqz v1, :cond_1c
+-
+-    const-string v3, "id"
+-
+-    invoke-virtual {v1, v3, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++    if-eqz v1, :cond_30
++
++    const-string v2, "id"
++
++    invoke-virtual {v1, v2}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v1
++
++    invoke-static {v1}, Le/e/a/VideoTabHistory248;->isVideoId(Ljava/lang/String;)Z
++
++    move-result v2
++
++    if-eqz v2, :cond_30
++
++    invoke-static {p0, v1}, Le/e/a/SeriesMetadata215;->seriesFor267(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
+ 
+     move-result-object v2
+ 
+-    :cond_1c
+-    invoke-static {v2}, Le/e/a/VideoTabHistory248;->isVideoId(Ljava/lang/String;)Z
+-
+-    move-result v1
+-
+-    if-nez v1, :cond_23
+-
+-    return-void
+-
+-    :cond_23
+-    invoke-virtual {p0, v0}, Lorg/json/JSONObject;->isNull(Ljava/lang/String;)Z
+-
+-    move-result p0
+-
+-    const-string v0, "nicoid_info_confirmed_no_series266"
+-
+-    if-eqz p0, :cond_2f
+-
+-    invoke-virtual {p1, v0, v2}, Landroid/os/Bundle;->putString(Ljava/lang/String;Ljava/lang/String;)V
+-
+-    goto :goto_3d
+-
+-    :cond_2f
+-    invoke-virtual {p1, v0}, Landroid/os/Bundle;->getString(Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object p0
+-
+-    invoke-virtual {v2, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+-
+-    move-result p0
+-
+-    if-eqz p0, :cond_3d
+-
+-    invoke-virtual {p1, v0}, Landroid/os/Bundle;->remove(Ljava/lang/String;)V
+-
+-    goto :goto_3e
+-
+-    :cond_3d
+-    :goto_3d
+-    nop
+-
+-    :goto_3e
+-    return-void
+-
+-    :cond_3f
++    if-eqz v2, :cond_30
++
++    invoke-virtual {p1, v0, v1}, Landroid/os/Bundle;->putString(Ljava/lang/String;Ljava/lang/String;)V
++
++    :cond_30
+     return-void
+ .end method
+ 
+@@ -1541,11 +1450,13 @@
+ 
+     monitor-exit v0
+     :try_end_7
+-    .catchall {:try_start_3 .. :try_end_7} :catchall_8
+-
+-    return-void
+-
+-    :catchall_8
++    .catchall {:try_start_3 .. :try_end_7} :catchall_b
++
++    invoke-static {}, Le/e/a/SeriesMetadata215;->clear267()V
++
++    return-void
++
++    :catchall_b
+     move-exception v1
+ 
+     monitor-exit v0
+@@ -1561,6 +1472,25 @@
+     move-result-object v0
+ 
+     return-object v0
++.end method
++
++.method private static displaySeries267(Landroid/widget/LinearLayout;Ljava/lang/String;Lorg/json/JSONObject;)V
++    .registers 4
++
++    invoke-static {p2}, Le/e/a/SeriesMetadata215;->usableSeries267(Lorg/json/JSONObject;)Z
++
++    move-result v0
++
++    if-eqz v0, :cond_a
++
++    invoke-static {p0, p2}, Le/e/a/VideoDetails;->renderSeries(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
++
++    return-void
++
++    :cond_a
++    invoke-static {p0, p1}, Le/e/a/VideoDetails;->loadSeries(Landroid/widget/LinearLayout;Ljava/lang/String;)V
++
++    return-void
+ .end method
+ 
+ .method private static dp(Landroid/content/Context;I)I
+@@ -1920,6 +1850,17 @@
+ 
+     .line 48
+     :try_start_0
++    const/4 v0, 0x0
++
++    invoke-static {p1, v0}, Le/e/a/SeriesMetadata215;->currentDelivery267(Le/e/a/NetworkTask;Z)Z
++
++    move-result v0
++
++    if-nez v0, :cond_8
++
++    return-void
++
++    :cond_8
+     invoke-static {p0, p1}, Le/e/a/SeriesMetadata215;->watch(Ljava/lang/String;Le/e/a/NetworkTask;)Lorg/json/JSONObject;
+ 
+     move-result-object v0
+@@ -1936,7 +1877,7 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_1d
++    if-eqz v0, :cond_25
+ 
+     sget-object v0, Le/e/a/VideoDetails;->MAIN:Landroid/os/Handler;
+ 
+@@ -1946,18 +1887,18 @@
+ 
+     invoke-virtual {v0, v2}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+ 
+-    goto :goto_5f
+-
+-    :cond_1d
++    goto :goto_67
++
++    :cond_25
+     new-instance v0, Ljava/io/IOException;
+ 
+     invoke-direct {v0}, Ljava/io/IOException;-><init>()V
+ 
+     throw v0
+-    :try_end_23
+-    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_23} :catch_23
+-
+-    :catch_23
++    :try_end_2b
++    .catch Ljava/lang/Exception; {:try_start_0 .. :try_end_2b} :catch_2b
++
++    :catch_2b
+     move-exception v0
+ 
+     new-instance v1, Ljava/lang/StringBuilder;
+@@ -1986,18 +1927,18 @@
+ 
+     instance-of v2, v0, Ljava/io/IOException;
+ 
+-    if-eqz v2, :cond_46
++    if-eqz v2, :cond_4e
+ 
+     invoke-virtual {v0}, Ljava/lang/Exception;->getMessage()Ljava/lang/String;
+ 
+     move-result-object v0
+ 
+-    goto :goto_48
+-
+-    :cond_46
++    goto :goto_50
++
++    :cond_4e
+     const-string v0, "invalid response"
+ 
+-    :goto_48
++    :goto_50
+     invoke-virtual {v1, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+ 
+     move-result-object v0
+@@ -2018,7 +1959,7 @@
+ 
+     invoke-virtual {v0, v1}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+ 
+-    :goto_5f
++    :goto_67
+     return-void
+ .end method
+ 
+@@ -2026,65 +1967,49 @@
+     .registers 5
+ 
+     .line 48
+-    invoke-virtual {p0}, Le/e/a/NetworkTask;->cancelled()Z
++    const/4 v0, 0x1
++
++    invoke-static {p0, v0}, Le/e/a/SeriesMetadata215;->currentDelivery267(Le/e/a/NetworkTask;Z)Z
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_7
+-
+-    return-void
+-
+-    :cond_7
++    if-nez p0, :cond_8
++
++    return-void
++
++    :cond_8
+     invoke-virtual {p1}, Landroid/widget/LinearLayout;->removeAllViews()V
+ 
+-    if-eqz p2, :cond_1f
+-
+-    const-string p0, "id"
+-
+-    invoke-virtual {p2, p0}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
++    if-eqz p2, :cond_11
++
++    invoke-static {p1, p2}, Le/e/a/VideoDetails;->renderSeries(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
++
++    goto :goto_2a
++
++    :cond_11
++    invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
+ 
+     move-result-object p0
+ 
+-    const-string v0, "[0-9]+"
+-
+-    invoke-static {p0}, Le/e/a/VideoCountRules;->asciiDigits(Ljava/lang/String;)Z
+-
+-    move-result p0
+-
+-    if-nez p0, :cond_1b
+-
+-    goto :goto_1f
+-
+-    :cond_1b
+-    invoke-static {p1, p2}, Le/e/a/VideoDetails;->renderSeries(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
+-
+-    goto :goto_38
+-
+-    :cond_1f
+-    :goto_1f
+-    invoke-virtual {p1}, Landroid/view/View;->getContext()Landroid/content/Context;
++    const-string p2, "Not part of a series"
++
++    const-string/jumbo v0, "\u672a\u52a0\u5165\u7cfb\u5217"
++
++    const-string/jumbo v1, "\u30b7\u30ea\u30fc\u30ba\u306b\u767b\u9332\u3055\u308c\u3066\u3044\u307e\u305b\u3093"
++
++    invoke-static {v1, p2, v0}, Le/e/a/VideoDetails;->tr(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object p2
++
++    const/16 v0, 0xe
++
++    invoke-static {p0, p2, v0}, Le/e/a/VideoDetails;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
+ 
+     move-result-object p0
+ 
+-    const-string p2, "Not part of a series"
+-
+-    const-string/jumbo v0, "\u672a\u52a0\u5165\u7cfb\u5217"
+-
+-    const-string/jumbo v1, "\u30b7\u30ea\u30fc\u30ba\u306b\u767b\u9332\u3055\u308c\u3066\u3044\u307e\u305b\u3093"
+-
+-    invoke-static {v1, p2, v0}, Le/e/a/VideoDetails;->tr(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object p2
+-
+-    const/16 v0, 0xe
+-
+-    invoke-static {p0, p2, v0}, Le/e/a/VideoDetails;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
+-
+-    move-result-object p0
+-
+     invoke-virtual {p1, p0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+-    :goto_38
++    :goto_2a
+     return-void
+ .end method
+ 
+@@ -2092,15 +2017,17 @@
+     .registers 6
+ 
+     .line 48
+-    invoke-virtual {p0}, Le/e/a/NetworkTask;->cancelled()Z
++    const/4 v0, 0x1
++
++    invoke-static {p0, v0}, Le/e/a/SeriesMetadata215;->currentDelivery267(Le/e/a/NetworkTask;Z)Z
+ 
+     move-result p0
+ 
+-    if-eqz p0, :cond_7
+-
+-    return-void
+-
+-    :cond_7
++    if-nez p0, :cond_8
++
++    return-void
++
++    :cond_8
+     const-string p0, "Unable to load series"
+ 
+     const-string/jumbo v0, "\u7121\u6cd5\u8f09\u5165\u7cfb\u5217\u8cc7\u8a0a"
+@@ -2905,6 +2832,8 @@
+     new-instance v1, Le/e/a/NetworkTask;
+ 
+     invoke-direct {v1}, Le/e/a/NetworkTask;-><init>()V
++
++    invoke-static {v1}, Le/e/a/SeriesMetadata215;->beginDelivery267(Le/e/a/NetworkTask;)V
+ 
+     invoke-static {p0, v1}, Le/e/a/VideoDetails;->scope(Landroid/view/View;Le/e/a/NetworkTask;)V
+ 
+@@ -3663,71 +3592,31 @@
+ 
+     invoke-virtual {v2, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+-    const-string v3, "series"
+-
+-    invoke-virtual {v1, v3}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
++    move-object/from16 v5, p1
++
++    move-object/from16 v6, p2
++
++    invoke-static {v6, v5}, Le/e/a/SeriesMetadata215;->seriesFor267(Lorg/json/JSONObject;Ljava/lang/String;)Lorg/json/JSONObject;
+ 
+     move-result-object v1
+ 
+-    const-string v3, "id"
+-
+-    if-eqz v1, :cond_170
+-
+-    invoke-virtual {v1, v3}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object v5
+-
+-    const-string v6, "[0-9]+"
+-
+-    invoke-static {v5}, Le/e/a/VideoCountRules;->asciiDigits(Ljava/lang/String;)Z
+-
+-    move-result v5
+-
+-    if-eqz v5, :cond_170
+-
+-    invoke-static {v0, v1}, Le/e/a/VideoDetails;->renderSeries(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
+-
+-    goto :goto_189
+-
+-    :cond_170
++    invoke-static {v0, v5, v1}, Le/e/a/VideoDetails;->displaySeries267(Landroid/widget/LinearLayout;Ljava/lang/String;Lorg/json/JSONObject;)V
++
++    .line 36
+     invoke-virtual {v2}, Landroid/view/View;->getContext()Landroid/content/Context;
+ 
++    move-result-object v0
++
++    const-string v1, "Parent and child works"
++
++    const-string/jumbo v5, "\u7236\u4f5c\u54c1\u8207\u5b50\u4f5c\u54c1"
++
++    const-string/jumbo v6, "\u89aa\u4f5c\u54c1\u30fb\u5b50\u4f5c\u54c1"
++
++    invoke-static {v6, v1, v5}, Le/e/a/VideoDetails;->tr(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
+     move-result-object v1
+ 
+-    const-string v5, "Not part of a series"
+-
+-    const-string/jumbo v6, "\u672a\u52a0\u5165\u7cfb\u5217"
+-
+-    const-string/jumbo v7, "\u30b7\u30ea\u30fc\u30ba\u306b\u767b\u9332\u3055\u308c\u3066\u3044\u307e\u305b\u3093"
+-
+-    invoke-static {v7, v5, v6}, Le/e/a/VideoDetails;->tr(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object v5
+-
+-    const/16 v6, 0xe
+-
+-    invoke-static {v1, v5, v6}, Le/e/a/VideoDetails;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
+-
+-    move-result-object v1
+-
+-    invoke-virtual {v0, v1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+-
+-    .line 36
+-    :goto_189
+-    invoke-virtual {v2}, Landroid/view/View;->getContext()Landroid/content/Context;
+-
+-    move-result-object v0
+-
+-    const-string v1, "Parent and child works"
+-
+-    const-string/jumbo v5, "\u7236\u4f5c\u54c1\u8207\u5b50\u4f5c\u54c1"
+-
+-    const-string/jumbo v6, "\u89aa\u4f5c\u54c1\u30fb\u5b50\u4f5c\u54c1"
+-
+-    invoke-static {v6, v1, v5}, Le/e/a/VideoDetails;->tr(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+-
+-    move-result-object v1
+-
+     const/16 v5, 0x12
+ 
+     invoke-static {v0, v1, v5}, Le/e/a/VideoDetails;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
+@@ -3744,10 +3633,10 @@
+ 
+     move-result-object v0
+ 
+-    :goto_1aa
++    :goto_182
+     const/4 v1, 0x2
+ 
+-    if-lt v9, v1, :cond_1b6
++    if-lt v9, v1, :cond_18e
+ 
+     .line 37
+     invoke-virtual/range {p0 .. p0}, Landroid/widget/LinearLayout;->removeAllViews()V
+@@ -3760,7 +3649,7 @@
+     return-void
+ 
+     .line 36
+-    :cond_1b6
++    :cond_18e
+     move-object/from16 v1, p0
+ 
+     aget-object v5, v0, v9
+@@ -3779,88 +3668,71 @@
+ 
+     move-object/from16 v8, p1
+ 
+-    if-nez v4, :cond_1cd
++    if-nez v4, :cond_1a5
+ 
+     move-object v10, v8
+ 
+-    goto :goto_1d1
+-
+-    :cond_1cd
++    goto :goto_1a9
++
++    :cond_1a5
+     invoke-virtual {v4, v3, v8}, Lorg/json/JSONObject;->optString(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object v10
+ 
+-    :goto_1d1
++    :goto_1a9
+     invoke-direct {v7, v6, v10, v5}, Le/e/a/VideoDetails$TreePage;-><init>(Landroid/widget/LinearLayout;Ljava/lang/String;Ljava/lang/String;)V
+ 
+     invoke-virtual {v7}, Le/e/a/VideoDetails$TreePage;->load()V
+ 
+     add-int/lit8 v9, v9, 0x1
+ 
+-    goto :goto_1aa
++    goto :goto_182
+ .end method
+ 
+ .method private static renderSeries(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
+     .registers 10
+ 
+-    .line 49
+-    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
+-
+-    move-result-object v0
+-
+-    const-string v1, "title"
+-
+-    invoke-virtual {p1, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
++    invoke-static {p0, p1}, Le/e/a/VideoDetails;->seriesHeader267(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
++
++    const-string v0, "video"
++
++    invoke-virtual {p1, v0}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
++
++    move-result-object v0
++
++    if-eqz v0, :cond_46
++
++    const-string v1, "next"
++
++    const-string v2, "prev"
++
++    filled-new-array {v2, v1}, [Ljava/lang/String;
+ 
+     move-result-object v1
+ 
+-    const/16 v2, 0x10
+-
+-    invoke-static {v0, v1, v2}, Le/e/a/VideoDetails;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
+-
+-    move-result-object v0
+-
+-    invoke-virtual {p0, v0}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+-
+-    const-string v0, "video"
+-
+-    invoke-virtual {p1, v0}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
+-
+-    move-result-object v0
+-
+-    if-eqz v0, :cond_56
+-
+-    const-string v1, "next"
+-
+-    const-string v2, "prev"
+-
+-    filled-new-array {v2, v1}, [Ljava/lang/String;
+-
+-    move-result-object v1
+-
+     const/4 v3, 0x0
+ 
+-    :goto_24
++    :goto_14
+     const/4 v4, 0x2
+ 
+-    if-lt v3, v4, :cond_28
+-
+-    goto :goto_56
+-
+-    :cond_28
++    if-lt v3, v4, :cond_18
++
++    goto :goto_46
++
++    :cond_18
+     aget-object v4, v1, v3
+ 
+     invoke-virtual {v0, v4}, Lorg/json/JSONObject;->optJSONObject(Ljava/lang/String;)Lorg/json/JSONObject;
+ 
+     move-result-object v5
+ 
+-    if-eqz v5, :cond_53
++    if-eqz v5, :cond_43
+ 
+     invoke-virtual {v4, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v4
+ 
+-    if-eqz v4, :cond_3f
++    if-eqz v4, :cond_2f
+ 
+     const-string v4, "Previous video"
+ 
+@@ -3868,16 +3740,16 @@
+ 
+     const-string/jumbo v7, "\u524d\u306e\u52d5\u753b"
+ 
+-    goto :goto_47
+-
+-    :cond_3f
++    goto :goto_37
++
++    :cond_2f
+     const-string v4, "Next video"
+ 
+     const-string/jumbo v6, "\u4e0b\u4e00\u90e8\u5f71\u7247"
+ 
+     const-string/jumbo v7, "\u6b21\u306e\u52d5\u753b"
+ 
+-    :goto_47
++    :goto_37
+     invoke-static {v7, v4, v6}, Le/e/a/VideoDetails;->tr(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 
+     move-result-object v4
+@@ -3888,13 +3760,13 @@
+ 
+     invoke-static {p0, v5, v4, v6}, Le/e/a/VideoDetails;->videoRow(Landroid/widget/LinearLayout;Lorg/json/JSONObject;Ljava/lang/String;Ljava/lang/Runnable;)V
+ 
+-    :cond_53
++    :cond_43
+     add-int/lit8 v3, v3, 0x1
+ 
+-    goto :goto_24
+-
+-    :cond_56
+-    :goto_56
++    goto :goto_14
++
++    :cond_46
++    :goto_46
+     new-instance v0, Le/e/a/VideoDetails$SeriesPage;
+ 
+     const-string v1, "id"
+@@ -4370,6 +4242,121 @@
+     return-void
+ .end method
+ 
++.method private static seriesHeader267(Landroid/widget/LinearLayout;Lorg/json/JSONObject;)V
++    .registers 11
++
++    invoke-virtual {p0}, Landroid/view/View;->getContext()Landroid/content/Context;
++
++    move-result-object v0
++
++    const-string v1, "title"
++
++    invoke-virtual {p1, v1}, Lorg/json/JSONObject;->optString(Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v1
++
++    const/16 v2, 0x10
++
++    invoke-static {v0, v1, v2}, Le/e/a/VideoDetails;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
++
++    move-result-object v1
++
++    invoke-static {p1}, Le/e/a/VideoDetails;->thumbnail(Lorg/json/JSONObject;)Ljava/lang/String;
++
++    move-result-object v2
++
++    if-eqz v2, :cond_76
++
++    const-string v3, "https://"
++
++    invoke-virtual {v2, v3}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
++
++    move-result v3
++
++    if-eqz v3, :cond_76
++
++    new-instance v3, Landroid/widget/LinearLayout;
++
++    invoke-direct {v3, v0}, Landroid/widget/LinearLayout;-><init>(Landroid/content/Context;)V
++
++    const/16 v4, 0x10
++
++    invoke-virtual {v3, v4}, Landroid/widget/LinearLayout;->setGravity(I)V
++
++    new-instance v4, Landroid/widget/FrameLayout;
++
++    invoke-direct {v4, v0}, Landroid/widget/FrameLayout;-><init>(Landroid/content/Context;)V
++
++    const/16 v5, 0x50
++
++    invoke-static {v0, v5}, Le/e/a/VideoDetails;->dp(Landroid/content/Context;I)I
++
++    move-result v5
++
++    const/16 v6, 0x2d
++
++    invoke-static {v0, v6}, Le/e/a/VideoDetails;->dp(Landroid/content/Context;I)I
++
++    move-result v6
++
++    new-instance v7, Landroid/widget/LinearLayout$LayoutParams;
++
++    invoke-direct {v7, v5, v6}, Landroid/widget/LinearLayout$LayoutParams;-><init>(II)V
++
++    const/16 v5, 0x8
++
++    invoke-static {v0, v5}, Le/e/a/VideoDetails;->dp(Landroid/content/Context;I)I
++
++    move-result v5
++
++    iput v5, v7, Landroid/widget/LinearLayout$LayoutParams;->rightMargin:I
++
++    invoke-virtual {v3, v4, v7}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    new-instance v5, Landroid/widget/ImageView;
++
++    invoke-direct {v5, v0}, Landroid/widget/ImageView;-><init>(Landroid/content/Context;)V
++
++    sget-object v6, Landroid/widget/ImageView$ScaleType;->CENTER_CROP:Landroid/widget/ImageView$ScaleType;
++
++    invoke-virtual {v5, v6}, Landroid/widget/ImageView;->setScaleType(Landroid/widget/ImageView$ScaleType;)V
++
++    const/4 v6, -0x1
++
++    new-instance v7, Landroid/widget/FrameLayout$LayoutParams;
++
++    invoke-direct {v7, v6, v6}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
++
++    invoke-virtual {v4, v5, v7}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    const-string v7, ""
++
++    const/16 v8, 0xc
++
++    invoke-static {v0, v7, v8}, Le/e/a/VideoDetails;->text(Landroid/content/Context;Ljava/lang/String;I)Landroid/widget/TextView;
++
++    move-result-object v7
++
++    new-instance v8, Landroid/widget/FrameLayout$LayoutParams;
++
++    invoke-direct {v8, v6, v6}, Landroid/widget/FrameLayout$LayoutParams;-><init>(II)V
++
++    invoke-virtual {v4, v7, v8}, Landroid/widget/FrameLayout;->addView(Landroid/view/View;Landroid/view/ViewGroup$LayoutParams;)V
++
++    invoke-virtual {v3, v1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
++
++    invoke-virtual {p0, v3}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
++
++    invoke-static {v2, v5, v7}, Le/e/a/ThumbnailCorners;->load(Ljava/lang/String;Landroid/widget/ImageView;Landroid/widget/TextView;)V
++
++    return-void
++
++    :cond_76
++    invoke-virtual {p0, v1}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
++
++    return-void
++.end method
++
+ .method public static seriesVideos(Landroid/widget/LinearLayout;Ljava/lang/String;)V
+     .registers 3
+ 

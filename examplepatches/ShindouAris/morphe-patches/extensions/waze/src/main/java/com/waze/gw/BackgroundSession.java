@@ -23,6 +23,7 @@ import java.util.WeakHashMap;
 public final class BackgroundSession {
     private static final String TAG = "WazeGW-BgSession";
     static final long LEASE_MS = 25_000L;
+    private static final long PROJECTED_CLOSE_DELAY_MS = 1500L;
     // The service and Binder run in the same process. Never resurrect a lease after process death.
     private static long until;
     private static String pendingAction;
@@ -32,6 +33,9 @@ public final class BackgroundSession {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static final Set<Object> carSessions =
             Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Runnable CLOSE_AFTER_PROJECTION = BackgroundSession::closeAfterProjection;
+    private static Object projectedMainSession;
+    private static long projectedDisconnectedAt = -1;
 
     private static Context appContext;
     private static long sequence;
@@ -192,6 +196,7 @@ public final class BackgroundSession {
             return 0;
         }
         ownerToken = ++sequence;
+        cancelProjectionCloseLocked();
         return ownerToken;
     }
 
@@ -233,7 +238,14 @@ public final class BackgroundSession {
         }
     }
 
+    private static void cancelProjectionCloseLocked() {
+        projectedDisconnectedAt = -1;
+        MAIN.removeCallbacks(CLOSE_AFTER_PROJECTION);
+    }
+
     static synchronized void onUserTakeover() {
+        // Phone navigation is now independent of the previous car session.
+        cancelProjectionCloseLocked();
         Gateway.clearBackgroundSessionShutdown();
         adoptLocked();
     }
@@ -277,8 +289,11 @@ public final class BackgroundSession {
     }
 
     /** Hooked at WazeCarAppService.onCreateSession(SessionInfo) return to detect Android Auto takeover. */
-    public static void observeCarSession(Object session) {
+    public static void observeCarSession(Object session, Object appType, int displayType) {
         if (session == null) return;
+        boolean projectedMain = displayType == 0
+                && appType instanceof Enum<?>
+                && "WAZE_MOBILE".equals(((Enum<?>) appType).name());
         try {
             Object lifecycle = session.getClass().getMethod("getLifecycle").invoke(session);
             ClassLoader loader = session.getClass().getClassLoader();
@@ -290,7 +305,7 @@ public final class BackgroundSession {
                     (self, method, args) -> {
                         switch (method.getName()) {
                             case "onStateChanged":
-                                onCarLifecycleEvent(session, String.valueOf(args[1]));
+                                onCarLifecycleEvent(session, String.valueOf(args[1]), projectedMain);
                                 return null;
                             case "hashCode":
                                 return System.identityHashCode(self);
@@ -312,8 +327,28 @@ public final class BackgroundSession {
         }
     }
 
-    private static void onCarLifecycleEvent(Object session, String event) {
+    private static void onCarLifecycleEvent(Object session, String event, boolean projectedMain) {
         synchronized (BackgroundSession.class) {
+            if (projectedMain) {
+                switch (event) {
+                    case "ON_CREATE":
+                    case "ON_START":
+                    case "ON_RESUME":
+                        projectedMainSession = session;
+                        cancelProjectionCloseLocked();
+                        break;
+                    case "ON_DESTROY":
+                        // Surface loss and ON_STOP can occur while the car is still connected.
+                        if (projectedMainSession == session) {
+                            projectedMainSession = null;
+                            projectedDisconnectedAt = SystemClock.elapsedRealtime();
+                            MAIN.postDelayed(CLOSE_AFTER_PROJECTION, PROJECTED_CLOSE_DELAY_MS);
+                        }
+                        break;
+                    default:
+                        break;
+                }
+            }
             if ("ON_START".equals(event) || "ON_RESUME".equals(event)) {
                 carSessions.add(session);
                 Gateway.clearBackgroundSessionShutdown();
@@ -323,6 +358,31 @@ public final class BackgroundSession {
             }
         }
         BackgroundAudioGate.sync(appContext);
+    }
+
+    static synchronized boolean projectedSessionEndedWithin(long windowMs) {
+        return projectedDisconnectedAt >= 0
+                && SystemClock.elapsedRealtime() - projectedDisconnectedAt <= windowMs;
+    }
+
+    private static synchronized void closeAfterProjection() {
+        if (projectedMainSession != null || projectedDisconnectedAt < 0) return;
+        if (ownerToken != 0 || Gateway.isExplicitShutdownRequested()
+                || BackgroundLifecycleProvider.hasForegroundUserActivity()) {
+            // Do not let a later onStop spend the old 60 s disconnect window.
+            // Waze may keep guiding after that callback, with Mod voice otherwise latched off.
+            cancelProjectionCloseLocked();
+            return;
+        }
+        if (!Gateway.pref("aa_close_on_disconnect", true)) return;
+        try {
+            if (!WazeHeadlessStartup.isEngineRunning()) return;
+            Log.i(TAG, "Closing Waze after the Android Auto session ended");
+            Gateway.requestExplicitShutdown();
+            WazeHeadlessStartup.invokeNativeShutdown();
+        } catch (RuntimeException failure) {
+            Log.w(TAG, "Android Auto disconnect shutdown failed", failure);
+        }
     }
 
     private static void scheduleExpireLocked() {

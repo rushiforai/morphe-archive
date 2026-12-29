@@ -126,6 +126,80 @@ val wazeMicrogSupportPatch = bytecodePatch(
     execute {
         MicrogSelection.select(this)
 
+        // Android 14+ normally asks the system provider, which may only advertise Google's
+        // credential type. Use Waze's bundled Play services provider for its single microG
+        // Google ID option. Leave passwords, passkeys and mixed requests with AndroidX.
+        val factory = "androidx/credentials/CredentialProviderFactory"
+        val provider = "Landroidx/credentials/CredentialProvider;"
+        findWazeMethod(factory, "tryCreateClosedSourceProviderFromManifest()$provider")
+        findWazeMethod(factory, "getBestAvailableProvider(Ljava/lang/Object;Z)$provider").apply {
+            if (implementation!!.registerCount < 5) throw PatchException("Missing credential selection registers")
+            addInstructionsWithLabels(
+                0,
+                """
+                    instance-of v0, p1, Landroidx/credentials/GetCredentialRequest;
+                    if-eqz v0, :original_provider
+                    move-object v0, p1
+                    check-cast v0, Landroidx/credentials/GetCredentialRequest;
+                    invoke-virtual {v0}, Landroidx/credentials/GetCredentialRequest;->getCredentialOptions()Ljava/util/List;
+                    move-result-object v0
+                    invoke-interface {v0}, Ljava/util/List;->size()I
+                    move-result v1
+                    add-int/lit8 v1, v1, -0x1
+                    if-nez v1, :original_provider
+                    invoke-interface {v0, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+                    move-result-object v0
+                    check-cast v0, Landroidx/credentials/CredentialOption;
+                    invoke-virtual {v0}, Landroidx/credentials/CredentialOption;->getType()Ljava/lang/String;
+                    move-result-object v0
+                    const-string v1, "$GOOGLE_ID_TYPE_RE"
+                    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+                    move-result v0
+                    if-eqz v0, :original_provider
+                    invoke-direct {p0}, L$factory;->tryCreateClosedSourceProviderFromManifest()$provider
+                    move-result-object v0
+                    if-eqz v0, :original_provider
+                    return-object v0
+                """,
+                ExternalLabel("original_provider", getInstruction(0)),
+            )
+        }
+
+        // microG-RE 8 returns the AndroidX Bundle even on API 34+. Dispatch by payload
+        // type so a real framework GetCredentialResponse still takes the stock path.
+        findWazeMethod(
+            "androidx/credentials/provider/PendingIntentHandler\$Companion",
+            "retrieveGetCredentialResponse(Landroid/content/Intent;)Landroidx/credentials/GetCredentialResponse;",
+        ).apply {
+            val code = implementation!!.instructions.toList()
+            val sdk = code.indexOfFirst {
+                (it as? ReferenceInstruction)?.reference.toString() == "Landroid/os/Build\$VERSION;->SDK_INT:I"
+            }
+            val bundle = code.indexOfFirst {
+                (it as? ReferenceInstruction)?.reference.toString().startsWith(
+                    "Landroidx/credentials/provider/PendingIntentHandler\$Api23Impl;->Companion:",
+                )
+            }
+            if (sdk < 0 || bundle <= sdk || code[bundle].opcode != Opcode.SGET_OBJECT ||
+                (code[sdk] as? OneRegisterInstruction)?.registerA != implementation!!.registerCount - 2
+            ) throw PatchException("Unexpected AndroidX credential response dispatch")
+            addInstructionsWithLabels(
+                sdk,
+                """
+                    invoke-virtual {p1}, Landroid/content/Intent;->getExtras()Landroid/os/Bundle;
+                    move-result-object p0
+                    if-eqz p0, :stock_response
+                    const-string v0, "android.service.credentials.extra.GET_CREDENTIAL_RESPONSE"
+                    invoke-virtual {p0, v0}, Landroid/os/Bundle;->get(Ljava/lang/String;)Ljava/lang/Object;
+                    move-result-object p0
+                    instance-of p0, p0, Landroid/os/Bundle;
+                    if-nez p0, :bundle_response
+                """,
+                ExternalLabel("stock_response", getInstruction(sdk)),
+                ExternalLabel("bundle_response", getInstruction(bundle)),
+            )
+        }
+
         // The Play services client checks that the package it talks to is signed by Google, and microG-RE is not:
         // every service connection ended in SERVICE_INVALID ("their signature is invalid"). The check now accepts
         // microG-RE's package, and only that one.
@@ -200,7 +274,7 @@ val wazeMicrogSupportPatch = bytecodePatch(
         }
         // The Google ID option Waze asks for, the credential class it reads the answer with, and the check of the type.
         if (idTypes != 3) throw PatchException("expected 3 Google ID credential types in Waze, found $idTypes")
-        // Measured on Waze 5.27.90.900: about 58 names in the bundled Play services client libraries.
+        // Check that the bundled Play services client libraries were routed.
         if (rewritten < 40) throw PatchException("rewrote only $rewritten Play services names; Waze changed shape")
         val missing = PUSH_ACTIONS_USED - pushActions
         if (missing.isNotEmpty()) throw PatchException("Waze's FCM client no longer uses $missing; push not routed to microG-RE")

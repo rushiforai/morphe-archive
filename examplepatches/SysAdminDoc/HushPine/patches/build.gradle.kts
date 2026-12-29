@@ -203,7 +203,7 @@ abstract class CaptureBundleSource : DefaultTask() {
  * MorpheSig1, the bundle signature morphe-patcher 2.1 checks and Morphe Manager 2.3 pins per
  * source: Ed25519 over "MorpheSig1" and the SHA-256 of the archive with an empty comment, stored
  * in the zip comment as "MorpheSig1 <public key> <signature>" (PatchBundleSignature.sign writes
- * the same bytes). MORPHE_SIGNING_KEY is the Base64 raw private key; scripts/release/release.ps1
+ * the same bytes). MORPHE_SIGNING_KEY is the Base64 raw private key; the release run
  * loads it from HUSHPINE_BUNDLE_SIGNING_KEY. Without it the bundle stays unsigned, which a release
  * run refuses. Ed25519 is deterministic, so the same bundle always gets the same signature.
  */

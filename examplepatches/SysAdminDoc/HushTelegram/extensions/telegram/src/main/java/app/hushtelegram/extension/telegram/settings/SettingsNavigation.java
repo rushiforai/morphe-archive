@@ -250,6 +250,8 @@ final class SettingsNavigation extends BaseAdapter {
                 L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."),
                 SettingsIcons.BUG, CategoryTiles.ORANGE);
         report.setKey(REPORT);
+        // What it does goes behind its "?", so the main page's bottom rows read as their names.
+        ((HushTelegramPreferenceFragment.Row) report).explained = report.getSummary();
         report.setOnPreferenceClickListener(row -> { ReportProblemForm.open(row.getContext(), screen); return true; });
         listToggle = (HushTelegramPreferenceFragment.Row) link(context, L10n.t("Show all settings as a list"), null,
                 SettingsIcons.MENU, CategoryTiles.GREY);
@@ -302,10 +304,10 @@ final class SettingsNavigation extends BaseAdapter {
         reset = new HushTelegramPreferenceFragment.Row(context);
         reset.setKey(RESET);
         reset.setPersistent(false);
-        // It acts at once, with Undo after, so it goes without a chevron.
+        // It acts at once, with Undo after, so it goes without a chevron. Its title wears the heading
+        // blue with no icon (the 2026-12-28 redesign), so it reads as an action and not a setting.
         reset.actsAtOnce = true;
         reset.setTitle(L10n.t("Reset to defaults"));
-        reset.setIcon(SettingsIcons.icon(context, SettingsIcons.UPDATES, palette().heading));
         reset.setOnPreferenceClickListener(ignored -> { resetPage(); return true; });
         // Tap to apply changes comes as the switch flips, and the screen's live status reads its
         // count to a screen reader. This only keeps the shared fragment's toast off the screen.
@@ -643,15 +645,18 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * Back clears a search, back to where the page was; then a page goes back to the main page;
-     * with neither the screen closes.
+     * Back ends a search and folds its field, back to where the page was; an open field with
+     * nothing typed folds; then a page goes back to the main page; with none of these the screen
+     * closes. So one Back ends a search and the next leaves the page.
      */
     boolean back() {
         if (!query.isEmpty()) {
             search("");
             showPage();
+            host.foldSearch();
             return true;
         }
+        if (host.foldSearch()) return true;
         if (!home()) {
             navigate("");
             return true;
@@ -913,7 +918,9 @@ final class SettingsNavigation extends BaseAdapter {
                 boolean headingAdded = false;
                 for (int i = 0; i < section.category.getPreferenceCount(); i++) {
                     Preference row = section.category.getPreference(i);
-                    if (!matches(terms, section.category.getTitle(), row.getTitle(), ownSummary(row), patchName(row))) continue;
+                    // A red ! switch is found by its red line too, which is how the notice's See them lists them.
+                    if (!matches(terms, section.category.getTitle(), row.getTitle(), ownSummary(row), patchName(row),
+                            TelegramSees.marked(row) ? TelegramSees.line() : null)) continue;
                     if (!headingAdded) visible.add(section.category);
                     headingAdded = true;
                     visible.add(row);
@@ -1023,10 +1030,9 @@ final class SettingsNavigation extends BaseAdapter {
         for (int group = 0; group < CategoryTiles.GROUPS; group++) {
             for (Section section : sections) {
                 if (CategoryTiles.groupOf(section.id) != group || !listed(section) && !section.id.equals(route)) continue;
-                // The open page's own rows carry their dots, so its chip goes without.
-                chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle(),
-                        CategoryTiles.glyphOf(section.id), CategoryTiles.colorOf(section.id),
-                        !section.id.equals(route) && holdsNew(section)));
+                // A tab goes by its name alone (the 2026-12-28 redesign): the rows on its page
+                // carry their dots, and the main page's row and grid tile carry the page's.
+                chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle()));
             }
         }
         return chips;
@@ -1277,13 +1283,14 @@ final class SettingsNavigation extends BaseAdapter {
         row.setTag(item);
         if (item == refocus) {
             // The column measures the list's first row with no height limit, and that row is never
-            // put in the window, so the focus goes to the row that is: a page's name is its first row.
+            // put in the window, so the focus goes to the row that is. A page opens on its name,
+            // which sits in the bar beside Back.
             row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View attached) {
                     attached.removeOnAttachStateChangeListener(this);
                     if (refocus != item) return;
                     refocus = null;
-                    View focus = item instanceof Hero ? attached.findViewWithTag(PageHero.NAME)
+                    View focus = item instanceof Hero ? host.barName()
                             : item == grid ? CategoryGrid.tileOf(attached, focusTile) : attached;
                     View target = focus == null ? attached : focus;
                     // Posted, it runs after this layout has finished placing the row.
@@ -1306,10 +1313,13 @@ final class SettingsNavigation extends BaseAdapter {
                 // list stays compact enough to scan every section at a glance.
                 TextView summary = row.findViewById(android.R.id.summary);
                 if (summary != null) summary.setVisibility(View.GONE);
-                row.setMinimumHeight(dp(52));
                 int side = palette().rowSide(row);
                 boolean plain = ScreenColors.plainRows();
-                row.setPaddingRelative(side, dp(first && !plain ? 10 : 6), side, dp(last && !plain ? 10 : 6));
+                // The card's own 6 dp edge above its first row and below its last.
+                int above = first && !plain ? 6 : 0;
+                int below = last && !plain ? 6 : 0;
+                row.setMinimumHeight(dp(ScreenColors.ROW_MIN_DP + above + below));
+                row.setPaddingRelative(side, dp(8 + above), side, dp(8 + below));
                 ImageView icon = row.findViewById(android.R.id.icon);
                 if (icon != null && icon.getParent() instanceof View) {
                     ViewGroup.LayoutParams size = ((View) icon.getParent()).getLayoutParams();
@@ -1323,8 +1333,8 @@ final class SettingsNavigation extends BaseAdapter {
         if (item == suspended) bindSuspended(row);
         if (item == screen.getPreference(0)) {
             // The status card stays a card in either look, as a panel apart from the rows.
-            int side = dp(ScreenColors.CARD_INSET + 14);
-            row.setPaddingRelative(side, dp(12), side, dp(12));
+            int side = dp(ScreenColors.CARD_INSET + ScreenColors.CARD_TEXT);
+            row.setPaddingRelative(side, dp(14), side, dp(14));
             TextView title = row.findViewById(android.R.id.title);
             if (title != null) title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", 0));
             bindStatus(row);
@@ -1518,7 +1528,7 @@ final class SettingsNavigation extends BaseAdapter {
         }
     }
 
-    /** The top of a section's page: its tile and its name ({@link PageHero}). */
+    /** The top of a section's page, named for it: a little room under the tabs ({@link PageHero}). */
     static final class Hero extends Preference {
         final String id;
 
@@ -1531,15 +1541,12 @@ final class SettingsNavigation extends BaseAdapter {
 
         @Override
         protected View onCreateView(ViewGroup parent) {
-            View view = PageHero.build(getContext(), getTitle(), CategoryTiles.colorOf(id), CategoryTiles.glyphOf(id));
-            // A screen reader stops on a list's whole row, so the row is the heading it can jump to.
-            view.setAccessibilityHeading(true);
-            return view;
+            return PageHero.build(getContext());
         }
 
         @Override
         protected void onBindView(View view) {
-            // PageHero built it with its name; it has none of a row's parts to fill in.
+            // It has none of a row's parts to fill in.
         }
     }
 

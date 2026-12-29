@@ -9,7 +9,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.addFreeRegisters
-import app.morphe.patcher.util.p0Register
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -20,7 +19,6 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import hooman.morphe.patches.swiftkey.Localized
 import hooman.morphe.patches.swiftkey.addLocalizedStrings
 import hooman.morphe.patches.swiftkey.swiftKeyCompatibility
-import org.w3c.dom.Element
 
 private const val TOOLBAR = "Lcom/touchtype/keyboard/toolbar/Toolbar;"
 private const val BRIDGE = "Lapp/morphe/extension/swiftkey/ToolbarBridge;"
@@ -80,24 +78,7 @@ private val customToolbarResources = resourcePatch {
                 setAttribute("android:parentActivityName", "com.touchtype.materialsettingsx.NavigationActivity")
             })
         }
-        document("res/xml/prefsx_home_screen.xml").use { doc ->
-            val preference = doc.createElement("Preference").apply {
-                setAttribute("android:key", "swiftkey_clean_toolbar_editor")
-                setAttribute("android:title", "@string/clean_toolbar_title")
-                setAttribute("android:summary", "@string/clean_toolbar_summary")
-                setAttribute("android:icon", "@drawable/clean_toolbar_icon")
-                setAttribute("android:persistent", "false")
-                appendChild(doc.createElement("intent").apply {
-                    setAttribute("android:targetPackage", packageName)
-                    setAttribute("android:targetClass", ACTIVITY)
-                })
-            }
-            val root = doc.documentElement
-            val anchor = (0 until root.childNodes.length).mapNotNull { root.childNodes.item(it) as? Element }
-                .singleOrNull { it.getAttribute("android:key") == "@string/pref_home_launch_layout_and_keys_prefs" }
-                ?: throw PatchException("SwiftKey layout/settings preference changed")
-            root.insertBefore(preference, anchor.nextSibling)
-        }
+
     }
 }
 
@@ -184,20 +165,29 @@ val customToolbarPatch = bytecodePatch(
                 return${if (objectResult) "-object" else ""} v0
             """)
         }
-        rewrite("transform", """
+        rewrite("transformState", """
+            if-nez p0, :non_null
+            return-object p0
+            :non_null
             check-cast p0, $state
             iget-object v0, p0, $state->a:Ljava/util/List;
             iget-object v1, p0, $state->b:Ljava/util/ArrayList;
             iget-object v2, p0, $state->c:Ljava/util/List;
-            invoke-static {v0, v1, v2, p1}, $HOOKS->select(Ljava/util/List;Ljava/util/List;Ljava/util/List;Landroid/view/View;)Ljava/util/ArrayList;
-            move-result-object v0
-            new-instance v1, $state
-            new-instance v2, Ljava/util/ArrayList;
-            invoke-direct {v2}, Ljava/util/ArrayList;-><init>()V
-            iget-object v3, p0, $state->c:Ljava/util/List;
-            iget v4, p0, $state->d:I
-            invoke-direct {v1, v0, v2, v3, v4}, $ctor
-            return-object v1
+            invoke-static {v0, v1, v2}, $HOOKS->transformState(Ljava/util/List;Ljava/util/List;Ljava/util/List;)[Ljava/util/ArrayList;
+            move-result-object v3
+            if-nez v3, :apply_parts
+            return-object p0
+            :apply_parts
+            const/4 v4, 0x0
+            aget-object v1, v3, v4
+            const/4 v4, 0x1
+            aget-object v2, v3, v4
+            const/4 v4, 0x2
+            aget-object v4, v3, v4
+            iget v5, p0, $state->d:I
+            new-instance v0, $state
+            invoke-direct {v0, v1, v2, v4, v5}, $ctor
+            return-object v0
         """)
         rewrite("refresh", """
             check-cast p0, $TOOLBAR
@@ -209,24 +199,47 @@ val customToolbarPatch = bytecodePatch(
             return-void
         """)
 
-        val scratch = originalRender.implementation!!.registerCount
-        // addFreeRegisters copies incoming parameters back to their original
-        // absolute registers. A p0 alias can then overlap a copied parameter.
-        val originalThis = originalRender.p0Register
-        val render = originalRender.addFreeRegisters(2).first
-        val index = render.instructions.indexOfFirst {
-            ((it as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == getter.toString()
+        val getterMethod = mutableClassDefBy(getter.definingClass).methods.single {
+            it.name == getter.name && it.parameterTypes.isEmpty() && it.returnType == state
         }
-        val result = render.instructions.getOrNull(index + 1)
-        if (index < 0 || result?.opcode != Opcode.MOVE_RESULT_OBJECT)
-            throw PatchException("SwiftKey toolbar getter result changed")
-        val register = (result as OneRegisterInstruction).registerA
-        render.addInstructions(index + 2, """
-            move-object/from16 v$scratch, v$register
-            move-object/from16 v${scratch + 1}, v$originalThis
-            invoke-static/range {v$scratch .. v${scratch + 1}}, $BRIDGE->transform(Ljava/lang/Object;Landroid/view/View;)Ljava/lang/Object;
-            move-result-object v$register
-            check-cast v$register, $state
-        """)
+        val returnIndices = getterMethod.instructions.indices.filter {
+            getterMethod.instructions[it].opcode == Opcode.RETURN_OBJECT
+        }
+        if (returnIndices.isEmpty())
+            throw PatchException("SwiftKey toolbar getter has no return-object instruction")
+        for (retIdx in returnIndices.reversed()) {
+            val reg = (getterMethod.instructions[retIdx] as OneRegisterInstruction).registerA
+            val invoke = if (reg > 15) "invoke-static/range {v$reg .. v$reg}" else "invoke-static {v$reg}"
+            getterMethod.replaceInstruction(
+                retIdx,
+                "$invoke, $BRIDGE->transformState(Ljava/lang/Object;)Ljava/lang/Object;"
+            )
+            getterMethod.addInstructions(
+                retIdx + 1,
+                """
+                    move-result-object v$reg
+                    check-cast v$reg, $state
+                    return-object v$reg
+                """
+            )
+        }
+
+        originalRender.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $HOOKS->onToolbarRender(Landroid/view/View;)V"
+        )
+
+        // Enforce mod top-bar heights and candidate weights right before ConstraintLayout.onMeasure
+        // runs on SwiftKey's RootConstraintLayout and candidates_view, so Pass-1 measure, layout,
+        // and InputMethodService.onComputeInsets report the exact target height with zero host-app
+        // search-bar / insets jump on language switch.
+        classDefByOrNull("Landroidx/constraintlayout/widget/ConstraintLayout;")?.let { cl ->
+            mutableClassDefBy(cl.type).methods.firstOrNull {
+                it.name == "onMeasure" && it.parameterTypes == listOf("I", "I") && it.returnType == "V"
+            }?.addInstructions(
+                0,
+                "invoke-static/range {p0 .. p0}, $HOOKS->beforeConstraintLayoutMeasure(Landroid/view/View;)V"
+            )
+        }
     }
 }

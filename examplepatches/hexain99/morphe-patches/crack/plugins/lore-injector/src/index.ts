@@ -54,12 +54,8 @@ palace.plugin({
         if (event.kind === 'staged') {
           return app.hook.onScene(event.room);
         }
-        if (event.kind !== 'replied' || !event.ok) {
-          return;
-        }
-        const reply = toMessage(event.data);
-        if (reply) {
-          app.hook.onReply(event.room, reply);
+        if (event.kind === 'replied' && event.ok) {
+          app.hook.onReply(event.room, toMessage(event.data));
         }
       }),
     );

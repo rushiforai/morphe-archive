@@ -12,6 +12,7 @@ import kotlin.Unit;
 /** Remove the card-count clamp while leaving other number controls untouched. */
 public final class MonetDisplayedCardsPatch {
     public static final String NAME = "Monet - Unlimited displayed cards";
+    public static final String EXPERIMENTAL_NAME = NAME + " (Experimental, any version)";
     static final String MODEL = "Lsoftware/santodan/extension/monetcards/CardLimit;";
     static final String UI = "Lsoftware/santodan/extension/monetcards/DisplayedCards;";
     static final String CLAMP = "La/pt2;->k(I)I";
@@ -39,14 +40,19 @@ public final class MonetDisplayedCardsPatch {
         Map.entry("La/cm1;-><init>()V", "05a1a2286b291a24a338ea29d3b9028b5c312a056fadd6c3ded78a29635c0142"));
     private MonetDisplayedCardsPatch() {}
 
+    public static BytecodePatch getMonetDisplayedCardsPatch() { return create(false); }
+    public static BytecodePatch getMonetDisplayedCardsExperimentalPatch() { return create(true); }
+
     @SuppressWarnings({"unchecked", "deprecation"})
-    public static BytecodePatch getMonetDisplayedCardsPatch() {
-        return PatchKt.bytecodePatch(NAME,
-            "Remove the 20-card limit from Displayed Cards. Add -10, +10 and Max to the original themed picker, preserving its layout and single-card steps.", false, builder -> {
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? EXPERIMENTAL_NAME : NAME,
+            experimental ? "Remove the 20-card limit from Displayed Cards on any Monet version whose card selector can be recognised. If anything needed is missing, it stops without changing the app. Use the regular patch for a listed version. Select only one variant."
+                : "Remove the 20-card limit from Displayed Cards. Monet 1.1.10 gets larger values and Max in its original selector; older versions get -10, +10 and Max in the original themed picker.", false, builder -> {
                 builder.compatibleWith(new Compatibility("com.klevico.monet", "Monet", null, ApkFileType.APK,
-                    null, null, Arrays.asList(new AppTarget("1.0.97", null, false, 26, null),
+                    null, null, experimental ? List.of(new AppTarget(null, null, true, 26, null)) : Arrays.asList(new AppTarget("1.0.97", null, false, 26, null),
                         new AppTarget("1.1.0", null, false, 26, null), new AppTarget("1.1.1", null, false, 26, null),
-                        new AppTarget("1.1.2", null, false, 26, null)), FormFactor.TV, false));
+                        new AppTarget("1.1.2", null, false, 26, null),
+                        new AppTarget("1.1.10", null, false, 26, null)), FormFactor.TV, false));
                 builder.extendWith(() -> {
                     var input = MonetDisplayedCardsPatch.class.getClassLoader().getResourceAsStream("extensions/monet-displayed-cards.mpe");
                     if (input == null) throw new IllegalStateException("Missing Monet displayed cards extension");
@@ -54,49 +60,75 @@ public final class MonetDisplayedCardsPatch {
                 });
                 builder.execute(context -> {
                     if (!"com.klevico.monet".equals(context.getPackageMetadata().getPackageName())
-                        || !Set.of("1.0.97", "1.1.0", "1.1.1", "1.1.2").contains(context.getPackageMetadata().getVersionName())) throw unsupported("Unexpected package/version");
+                        || !experimental && !Set.of("1.0.97", "1.1.0", "1.1.1", "1.1.2", "1.1.10").contains(context.getPackageMetadata().getVersionName())) throw unsupported("Unexpected package/version");
                     List<ClassDef> classes = new ArrayList<>();
                     context.classDefForEach(c -> { classes.add(c); return Unit.INSTANCE; });
-                    if ("1.1.2".equals(context.getPackageMetadata().getVersionName())) {
-                        Map<String,Method> reviewed = MonetDisplayedCards112.validate(classes);
-                        MonetDisplayedCards110.selectLayout(context.mutableClassDefBy(MonetDisplayedCards112.LAYOUT));
-                        MonetDisplayedCards112.selectLayout(context.mutableClassDefBy(MonetDisplayedCards112.LAYOUT));
-                        for (String signature : MonetDisplayedCards112.TARGETS) {
-                            Method original = reviewed.get(signature);
-                            MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
-                                .filter(m -> m.equals(original)).findFirst().orElseThrow();
-                            MonetDisplayedCards112.apply(target);
-                        }
-                        return Unit.INSTANCE;
-                    }
-                    boolean latest = "1.1.1".equals(context.getPackageMetadata().getVersionName());
-                    if (latest) {
-                        Map<String,Method> reviewed = MonetDisplayedCards111.validate(classes);
-                        MonetDisplayedCards110.selectLayout(context.mutableClassDefBy(MonetDisplayedCards111.LAYOUT));
-                        MonetDisplayedCards111.selectLayout(context.mutableClassDefBy(MonetDisplayedCards111.LAYOUT));
-                        for (String signature : MonetDisplayedCards111.TARGETS) {
-                            Method original = reviewed.get(signature);
-                            MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
-                                .filter(m -> m.equals(original)).findFirst().orElseThrow();
-                            MonetDisplayedCards111.apply(target);
-                        }
-                        return Unit.INSTANCE;
-                    }
-                    boolean modern = "1.1.0".equals(context.getPackageMetadata().getVersionName());
-                    Map<String,Method> contracts = modern ? MonetDisplayedCards110.validate(classes) : validate(classes);
-                    if (modern) {
-                        MonetDisplayedCards110.selectLayout(context.mutableClassDefBy(MonetDisplayedCards110.LAYOUT));
-                    }
-                    for (String signature : modern ? MonetDisplayedCards110.TARGETS : TARGETS) {
-                        Method original = contracts.get(signature);
-                        MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
-                            .filter(m -> m.equals(original)).findFirst().orElseThrow();
-                        if (modern) MonetDisplayedCards110.apply(target); else apply(target);
-                    }
+                    if (experimental) applyAny(context, classes);
+                    else applyReviewed(context, classes, context.getPackageMetadata().getVersionName());
                     return Unit.INSTANCE;
                 });
                 return Unit.INSTANCE;
             });
+    }
+    /** Any version: an exact older +/- picker by contract, otherwise the value selector by structure. */
+    private static void applyAny(BytecodePatchContext context, List<ClassDef> classes) {
+        String reviewed = reviewedPicker(classes);
+        if (reviewed != null) applyReviewed(context, classes, reviewed);
+        else MonetDisplayedCardsAny.resolve(classes).commit(context, null);
+    }
+    /** The reviewed +/- picker layout these classes match completely, whatever version the APK declares. */
+    static String reviewedPicker(List<? extends ClassDef> classes) {
+        Map<String,Runnable> layouts = new LinkedHashMap<>();
+        layouts.put("1.1.2", () -> MonetDisplayedCards112.validate(classes)); layouts.put("1.1.1", () -> MonetDisplayedCards111.validate(classes));
+        layouts.put("1.1.0", () -> MonetDisplayedCards110.validate(classes)); layouts.put("1.0.97", () -> validate(classes));
+        return MonetBytecode.reviewed(layouts);
+    }
+    private static void applyReviewed(BytecodePatchContext context, List<ClassDef> classes, String version) {
+        if ("1.1.10".equals(version)) {
+            Map<String,Method> reviewed = MonetDisplayedCards1110.validate(classes);
+            for (String signature : MonetDisplayedCards1110.TARGETS) {
+                Method original = reviewed.get(signature);
+                MonetDisplayedCards1110.apply(context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                    .filter(m -> m.equals(original)).findFirst().orElseThrow());
+            }
+            return;
+        }
+        if ("1.1.2".equals(version)) {
+            Map<String,Method> reviewed = MonetDisplayedCards112.validate(classes);
+            MonetDisplayedCards110.selectLayout(context.mutableClassDefBy(MonetDisplayedCards112.LAYOUT));
+            MonetDisplayedCards112.selectLayout(context.mutableClassDefBy(MonetDisplayedCards112.LAYOUT));
+            for (String signature : MonetDisplayedCards112.TARGETS) {
+                Method original = reviewed.get(signature);
+                MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                    .filter(m -> m.equals(original)).findFirst().orElseThrow();
+                MonetDisplayedCards112.apply(target);
+            }
+            return;
+        }
+        boolean latest = "1.1.1".equals(version);
+        if (latest) {
+            Map<String,Method> reviewed = MonetDisplayedCards111.validate(classes);
+            MonetDisplayedCards110.selectLayout(context.mutableClassDefBy(MonetDisplayedCards111.LAYOUT));
+            MonetDisplayedCards111.selectLayout(context.mutableClassDefBy(MonetDisplayedCards111.LAYOUT));
+            for (String signature : MonetDisplayedCards111.TARGETS) {
+                Method original = reviewed.get(signature);
+                MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                    .filter(m -> m.equals(original)).findFirst().orElseThrow();
+                MonetDisplayedCards111.apply(target);
+            }
+            return;
+        }
+        boolean modern = "1.1.0".equals(version);
+        Map<String,Method> contracts = modern ? MonetDisplayedCards110.validate(classes) : validate(classes);
+        if (modern) {
+            MonetDisplayedCards110.selectLayout(context.mutableClassDefBy(MonetDisplayedCards110.LAYOUT));
+        }
+        for (String signature : modern ? MonetDisplayedCards110.TARGETS : TARGETS) {
+            Method original = contracts.get(signature);
+            MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                .filter(m -> m.equals(original)).findFirst().orElseThrow();
+            if (modern) MonetDisplayedCards110.apply(target); else apply(target);
+        }
     }
     static IllegalStateException unsupported(String reason) {
         return new IllegalStateException("Unsupported Monet displayed cards bytecode: " + reason + ". Use a supported original Monet APK.");

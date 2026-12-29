@@ -9,7 +9,7 @@
 // states. A free reply pays the extras alone. Thinking has no price of its own: its tokens count
 // towards the length, and the charge states their share of the reply, so its cost is that share of
 // what the length cost, an estimate.
-import { CHARGE_WINDOW_MS, START_PRECISION_MS } from '../../lib/crack-chat.ts';
+import { CHARGE_WINDOW_MS, START_PRECISION_MS } from '../../lib/usage-history.ts';
 
 export interface Mode {
   id: string;

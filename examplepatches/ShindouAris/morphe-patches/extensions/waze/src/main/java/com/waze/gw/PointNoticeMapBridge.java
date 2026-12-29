@@ -390,25 +390,25 @@ final class PointNoticeMapBridge {
 
         Reflection(ClassLoader loader) throws Exception {
             this.loader = loader;
-            // Waze 5.27.90.900 contract, mapped from 5.24 through the marker-view constructor descriptor
+            // Waze 5.30.5.0 contract, mapped from 5.24 through the marker-view constructor descriptor
             // (map.ap(coordinate, dn, ad, ai, en, F, Point, an, ag, ah)) and the map-content constructor.
             Class<?> coordinate = Class.forName("com.waze.shared_infra.h.b", false, loader);
-            Class<?> gasRenderable = Class.forName("com.waze.map.dn", false, loader);
-            Class<?> alignment = Class.forName("com.waze.map.ad", false, loader);
-            Class<?> priority = Class.forName("com.waze.map.ai", false, loader);
+            Class<?> gasRenderable = Class.forName("com.waze.main_screen.l.b.b", false, loader);
+            Class<?> alignment = Class.forName("com.waze.map.af", false, loader);
+            Class<?> priority = Class.forName("com.waze.map.ak", false, loader);
             Class<?> zoom = Class.forName("com.waze.map.b.en", false, loader);
-            Class<?> showAnimation = Class.forName("com.waze.map.an", false, loader);
-            Class<?> hitBox = Class.forName("com.waze.map.ag", false, loader);
-            Class<?> rotation = Class.forName("com.waze.map.ah", false, loader);
-            Class<?> markerView = Class.forName("com.waze.map.ap", false, loader);
-            Class<?> markerWrapper = Class.forName("com.waze.native_managers.b", false, loader);
-            Class<?> markerAction = Class.forName("com.waze.google_assistant.ac", false, loader);
+            Class<?> showAnimation = Class.forName("com.waze.map.aq", false, loader);
+            Class<?> hitBox = Class.forName("com.waze.map.ai", false, loader);
+            Class<?> rotation = Class.forName("com.waze.map.aj", false, loader);
+            Class<?> markerView = Class.forName("com.waze.map.as", false, loader);
+            Class<?> markerWrapper = Class.forName("com.waze.map.e.a", false, loader);
+            Class<?> markerAction = Class.forName("com.waze.map.e.a", false, loader);
             mapContentClass = Class.forName("com.waze.map.b.be", false, loader);
             Class<?> additionalClass = Class.forName("com.waze.map.b.bv", false, loader);
             Class<?> navigationClass = Class.forName("com.waze.map.b.di", false, loader);
             Class<?> schemeClass = Class.forName("com.waze.map.b.bd", false, loader);
             function1Class = Class.forName("g.h.a.l", false, loader);
-            Class<?> bitmapRenderable = Class.forName("com.waze.map.aj", false, loader);
+            Class<?> bitmapRenderable = Class.forName("com.waze.map.am", false, loader);
 
             coordinateCtor = coordinate.getConstructor(double.class, double.class);
             bitmapRenderableCtor = bitmapRenderable.getConstructor(function1Class);

@@ -49,10 +49,12 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * Everything here uses reflection because the patches module cannot compile against Walmart's
  * internal (obfuscated, renamed-per-release) classes. Field/method/class names below match
- * Walmart Android v26.38 (versionCode 26380016) exactly, as traced from a jadx decompile of that
- * build, cross-checked against real call sites in glass/lists/view/lists/C0.java and
- * glass/instoremaps/view/InStoreMapsBaseFragment.java. They WILL need re-verification against
- * logcat output ("WalmartRouteMyList" tag) on first run, and updating for any other app version.
+ * Walmart Android v26.49.1 (versionCode 26490119), mapped from the v26.38 names by diffing both
+ * builds' dex. Main renames from 26.38: route view model instoremaps.viewmodel.j -> t (Me -> of,
+ * Ne -> pf, Y -> Z, Z -> a0, t1 -> y1, z1 -> D1, C1 -> E1, r1 -> w1), InStoreMapsBaseFragment
+ * cf -> Uf and Ve -> Nf, ChecklistFragment Te/Ue/Ve -> Lf/Mf/Nf, ListDetailItem A/F/w -> o/r/n,
+ * ListItemProduct D3/K/P -> s/z/T2. They need updating for any other app version; failures log
+ * under the "WalmartRouteMyList" tag.
  */
 @SuppressWarnings("unused")
 public class WalmartRouteMyList {
@@ -137,7 +139,7 @@ public class WalmartRouteMyList {
             View resetView = null;
             if (fragment != null) {
                 try {
-                    Object binding = callNoArg(fragment, "Te");
+                    Object binding = callNoArg(fragment, "Lf");
                     if (binding != null) {
                         resetView = (View) readField(binding, "k");
                     }
@@ -148,7 +150,7 @@ public class WalmartRouteMyList {
                 if (resetId != 0) resetView = root.findViewById(resetId);
             }
             if (resetView == null) {
-                resetView = root.findViewById(0x7f0a5023);
+                resetView = root.findViewById(0x7f0a7d79);
             }
             if (resetView == null) {
                 resetView = findViewByResourceName(root, "reset_checklist");
@@ -169,9 +171,26 @@ public class WalmartRouteMyList {
                 return;
             }
 
-            ImageView mapIcon = new ImageView(context);
+            // Blue "Map" pill (same blue as Walmart's primary buttons) instead of a bare icon,
+            // so it reads as the way into Route My List.
+            float density = context.getResources().getDisplayMetrics().density;
+            int heightPx = (int) (36 * density);
+            int marginPx = (int) (10 * density);
+            LinearLayout mapIcon = new LinearLayout(context);
             mapIcon.setTag(mapIconTag);
-            mapIcon.setContentDescription("Plan my route");
+            mapIcon.setOrientation(LinearLayout.HORIZONTAL);
+            mapIcon.setGravity(Gravity.CENTER_VERTICAL);
+            mapIcon.setContentDescription("Map my list");
+            mapIcon.setPadding((int) (12 * density), 0, (int) (14 * density), 0);
+            android.graphics.drawable.GradientDrawable pillBg = new android.graphics.drawable.GradientDrawable();
+            pillBg.setColor(Color.parseColor("#0071DC"));
+            pillBg.setCornerRadius(heightPx / 2f);
+            android.graphics.drawable.GradientDrawable pillMask = new android.graphics.drawable.GradientDrawable();
+            pillMask.setColor(Color.WHITE);
+            pillMask.setCornerRadius(heightPx / 2f);
+            mapIcon.setBackground(new android.graphics.drawable.RippleDrawable(
+                    android.content.res.ColorStateList.valueOf(0x55FFFFFF), pillBg, pillMask));
+            mapIcon.setElevation(2 * density);
 
             int drawableId = context.getResources().getIdentifier("ui_shared_ic_map", "drawable", context.getPackageName());
             if (drawableId == 0) {
@@ -180,57 +199,46 @@ public class WalmartRouteMyList {
             if (drawableId == 0) {
                 drawableId = context.getResources().getIdentifier("wcp_ic_store_map", "drawable", context.getPackageName());
             }
-
-            float density = context.getResources().getDisplayMetrics().density;
-            int sizePx = (int) (36 * density);
-            int padPx = (int) (6 * density);
-            int marginPx = (int) (8 * density);
-
-            if (drawableId != 0) {
-                Drawable d = context.getDrawable(drawableId);
-                if (d != null) {
-                    d = d.mutate();
-                    d.setColorFilter(Color.parseColor("#0071DC"), android.graphics.PorterDuff.Mode.SRC_IN);
-                    mapIcon.setImageDrawable(d);
-                }
-            } else {
-                mapIcon.setImageResource(android.R.drawable.ic_dialog_map);
-                mapIcon.setColorFilter(Color.parseColor("#0071DC"), android.graphics.PorterDuff.Mode.SRC_IN);
+            ImageView mapGlyph = new ImageView(context);
+            Drawable d = drawableId != 0 ? context.getDrawable(drawableId) : context.getDrawable(android.R.drawable.ic_dialog_map);
+            if (d != null) {
+                d = d.mutate();
+                d.setColorFilter(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_IN);
+                mapGlyph.setImageDrawable(d);
             }
-
-            TypedValue outValue = new TypedValue();
-            if (context.getTheme().resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, outValue, true)) {
-                mapIcon.setBackgroundResource(outValue.resourceId);
-            }
+            int glyph = (int) (20 * density);
+            mapIcon.addView(mapGlyph, new LinearLayout.LayoutParams(glyph, glyph));
+            TextView mapLabel = new TextView(context);
+            mapLabel.setText("Map");
+            mapLabel.setTextColor(Color.WHITE);
+            mapLabel.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            mapLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            labelLp.leftMargin = (int) (6 * density);
+            mapIcon.addView(mapLabel, labelLp);
             mapIcon.setClickable(true);
             mapIcon.setFocusable(true);
-            mapIcon.setPadding(padPx, padPx, padPx, padPx);
 
-            parent.addView(mapIcon, new ViewGroup.LayoutParams(sizePx, sizePx));
+            parent.addView(mapIcon, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, heightPx));
 
             final View finalResetView = resetView;
-            final ImageView finalMapIcon = mapIcon;
+            final View finalMapIcon = mapIcon;
             Runnable alignPosition = () -> {
                 int left = finalResetView.getLeft();
                 int top = finalResetView.getTop();
                 int height = finalResetView.getHeight();
-                if (left > 0 && height > 0) {
-                    float targetX = left - sizePx - marginPx;
-                    float targetY = top + (height - sizePx) / 2f;
-                    finalMapIcon.setTranslationX(targetX);
-                    finalMapIcon.setTranslationY(targetY);
+                int w = finalMapIcon.getWidth();
+                if (left > 0 && height > 0 && w > 0) {
+                    finalMapIcon.setTranslationX(left - w - marginPx);
+                    finalMapIcon.setTranslationY(top + (height - heightPx) / 2f);
                     finalMapIcon.bringToFront();
                 }
             };
 
-            finalResetView.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
-                if (left > 0 && (bottom - top) > 0) {
-                    float targetX = left - sizePx - marginPx;
-                    float targetY = top + (bottom - top - sizePx) / 2f;
-                    finalMapIcon.setTranslationX(targetX);
-                    finalMapIcon.setTranslationY(targetY);
-                    finalMapIcon.bringToFront();
-                }
+            finalResetView.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> finalResetView.post(alignPosition));
+            finalMapIcon.addOnLayoutChangeListener((v, l, t, r, bt, ol, ot, or, ob) -> {
+                if (r - l != or - ol) finalResetView.post(alignPosition);
             });
 
             parent.post(alignPosition);
@@ -369,6 +377,7 @@ public class WalmartRouteMyList {
      */
     public static void onNativeRouteMyListViewDestroyed() {
         Log.i(TAG, "onNativeRouteMyListViewDestroyed: map exited, syncing checklist items to checklist fragment");
+        RouteCartCard.detach();
         if (cachedListFragment != null) {
             new Handler(Looper.getMainLooper()).postDelayed(() -> syncChecklistItemsFromSavedState(cachedListFragment), 250L);
         }
@@ -381,17 +390,18 @@ public class WalmartRouteMyList {
             // actual DOM/CSS instead of guessing. Remove once that's root-caused.
             WebView.setWebContentsDebuggingEnabled(true);
             cachedMapFragment = routeFragment;
-            Object viewModel = callNoArg(routeFragment, "cf");
+            Object viewModel = callNoArg(routeFragment, "Uf");
             for (String checkedId : ALREADY_CHECKED_ITEM_IDS) {
                 try {
-                    viewModel.getClass().getMethod("Ne", Boolean.class, String.class)
+                    viewModel.getClass().getMethod("pf", Boolean.class, String.class)
                             .invoke(viewModel, Boolean.TRUE, checkedId);
                 } catch (Throwable ignored) {}
             }
-            viewModel.getClass().getMethod("Me").invoke(viewModel);
+            viewModel.getClass().getMethod("of").invoke(viewModel);
             View root = (View) callNoArg(routeFragment, "getView");
             if (root == null) return;
             final long session = routeSessionId;
+            RouteCartCard.attach(routeFragment, root);
             tryApplyCoordinateRouteOrder(routeFragment, session);
             root.post(() -> waitForCoordinateRouteOrder(root, routeFragment, session, 0));
             // Cached geometry can finish before the WebView even exists. Wait separately for
@@ -463,9 +473,9 @@ public class WalmartRouteMyList {
         Object viewModel = null;
         boolean nativeStateMutated = false;
         try {
-            viewModel = callNoArg(routeFragment, "cf");
-            Object mapDataReady = readField(viewModel, "Y");
-            Object selectedMapArea = readField(viewModel, "Z");
+            viewModel = callNoArg(routeFragment, "Uf");
+            Object mapDataReady = readField(viewModel, "Z");
+            Object selectedMapArea = readField(viewModel, "a0");
             String storeId = getCurrentStoreId(cachedListFragment);
 
             List<RouteMyListGeometry.ItemLocation> items = geometryItems(cachedPinItems);
@@ -508,8 +518,8 @@ public class WalmartRouteMyList {
 
             previousPins = cachedPinItems;
             List<Object> reordered = RouteMyListGeometry.reorder(previousPins, orderedIndexes);
-            previousNativePins = (List<?>) readField(viewModel, "t1");
-            previousCarouselItems = (List<?>) readField(viewModel, "z1");
+            previousNativePins = (List<?>) readField(viewModel, "y1");
+            previousCarouselItems = (List<?>) readField(viewModel, "D1");
             if (reordered == null || previousNativePins == null || previousCarouselItems == null) return false;
             List<?> reorderedNativePins = reorderNativePins(previousNativePins, reordered);
             List<Object> reorderedCarouselItems = reorderCarouselItems(previousCarouselItems, reordered);
@@ -517,19 +527,17 @@ public class WalmartRouteMyList {
 
             cachedPinItems = reordered;
             nativeStateMutated = true;
-            writeField(viewModel, "t1", reorderedNativePins);
-            writeField(viewModel, "z1", reorderedCarouselItems);
-            writeField(viewModel, "A1", null);
-            writeField(viewModel, "B1", 0L);
-            writeField(viewModel, "C1", false);
+            writeField(viewModel, "y1", reorderedNativePins);
+            writeField(viewModel, "D1", reorderedCarouselItems);
+            writeField(viewModel, "E1", false);
             currentIndex = 0;
             for (String checkedId : ALREADY_CHECKED_ITEM_IDS) {
                 try {
-                    viewModel.getClass().getMethod("Ne", Boolean.class, String.class)
+                    viewModel.getClass().getMethod("pf", Boolean.class, String.class)
                             .invoke(viewModel, Boolean.TRUE, checkedId);
                 } catch (Throwable ignored) {}
             }
-            viewModel.getClass().getMethod("Me").invoke(viewModel);
+            viewModel.getClass().getMethod("of").invoke(viewModel);
             syncCarouselSelection(routeFragment, reordered);
             coordinateOrderApplied = true;
             try {
@@ -550,9 +558,9 @@ public class WalmartRouteMyList {
                 try {
                     cachedPinItems = previousPins;
                     currentIndex = previousIndex;
-                    writeField(viewModel, "t1", previousNativePins);
-                    writeField(viewModel, "z1", previousCarouselItems);
-                    viewModel.getClass().getMethod("Me").invoke(viewModel);
+                    writeField(viewModel, "y1", previousNativePins);
+                    writeField(viewModel, "D1", previousCarouselItems);
+                    viewModel.getClass().getMethod("of").invoke(viewModel);
                     renderMountedMapWithFocusedPin();
                 } catch (Throwable rollbackFailure) {
                     Log.w(TAG, "Unable to restore native Route My List order", rollbackFailure);
@@ -567,7 +575,7 @@ public class WalmartRouteMyList {
     private static void syncCarouselSelection(Object routeFragment, List<Object> reorderedPins) {
         if (routeFragment == null || reorderedPins == null || reorderedPins.isEmpty()) return;
         try {
-            Object binding = callNoArg(routeFragment, "Ve");
+            Object binding = callNoArg(routeFragment, "Nf");
             Object carouselBinding = readField(binding, "h");
             Object carousel = readField(carouselBinding, "b");
             if (carousel != null) {
@@ -612,7 +620,7 @@ public class WalmartRouteMyList {
 
         Class<?> pinItemCls = Class.forName("com.walmart.glass.instoremaps.api.model.StoreMapPinItemDetails");
         Class<?> pinOptionsCls = Class.forName("com.walmart.glass.instoremaps.api.PinOptions");
-        Class<?> pinTypeCls = Class.forName("com.walmart.glass.instoremaps.api.l0");
+        Class<?> pinTypeCls = Class.forName("com.walmart.glass.instoremaps.api.o0");
         Class<?> itemDetailsCls = Class.forName("com.walmart.glass.instoremaps.api.model.InstoreMapsItemDetails");
         Constructor<?> pinOptionsCtor = pinOptionsCls.getConstructor(
                 String.class, String.class, String.class, String.class, Boolean.class,
@@ -673,6 +681,18 @@ public class WalmartRouteMyList {
             reordered.add(carouselItem);
         }
         return reordered.size() == carouselItems.size() ? reordered : null;
+    }
+
+    /** The cached map pin (StoreMapPinItemDetails) for an item id, or null. */
+    static Object findPinItem(String itemId) {
+        List<Object> pins = cachedPinItems;
+        if (pins == null || itemId == null) return null;
+        for (Object pin : pins) {
+            try {
+                if (itemId.equals(routeItemId(pin))) return pin;
+            } catch (Throwable ignored) {}
+        }
+        return null;
     }
 
     private static String routeItemId(Object pinItem) throws Exception {
@@ -807,10 +827,10 @@ public class WalmartRouteMyList {
     private static void refreshRouteFlashCapabilityWhenReady(View root, Object viewModel, int attempt) {
         if (!root.isAttachedToWindow() || attempt >= 6) return;
         try {
-            Object flashConfigState = readField(viewModel, "r1");
+            Object flashConfigState = readField(viewModel, "w1");
             Object flashConfig = callNoArg(flashConfigState, "getValue");
             if (flashConfig != null) {
-                viewModel.getClass().getMethod("Me").invoke(viewModel);
+                viewModel.getClass().getMethod("of").invoke(viewModel);
                 Log.i(TAG, "Route My List flash capability became available after " + attempt + " check(s)");
                 return;
             }
@@ -990,7 +1010,7 @@ public class WalmartRouteMyList {
 
     private static void advanceToNextUnchecked(Object routeFragment) {
         try {
-            Object binding = callNoArg(routeFragment, "Ve");
+            Object binding = callNoArg(routeFragment, "Nf");
             Object carouselBinding = readField(binding, "h");
             Object carousel = readField(carouselBinding, "b");
             String completedItemId = (String) readField(carousel, "b");
@@ -1052,6 +1072,49 @@ public class WalmartRouteMyList {
      * wired to any patch hook and so never renders. Advances currentIndex to match and redraws
      * the route connector so legs already walked grey out as the shopper swipes forward.
      */
+    /**
+     * Called from the patched ItemCarouselView.setOnItemFocused(Function2). In 26.49 R8 merged
+     * Route My List's focus lambda into a class shared with unrelated screens, so instead of
+     * hooking that lambda we wrap the callback Walmart installs and run ours after it, only for
+     * the carousel owned by the active Route My List fragment.
+     */
+    public static Object wrapOnItemFocused(Object carouselView, Object original) {
+        if (original == null) return null;
+        try {
+            Class<?> function2 = Class.forName("kotlin.jvm.functions.Function2");
+            if (!function2.isInstance(original)) return original;
+            return Proxy.newProxyInstance(function2.getClassLoader(), new Class<?>[]{function2},
+                    (proxy, method, args) -> {
+                        if ("invoke".equals(method.getName()) && args != null && args.length == 2) {
+                            Object result = method.invoke(original, args);
+                            if (isRouteCarousel(carouselView)) onCarouselItemFocused(args[1]);
+                            return result;
+                        }
+                        if (method.getDeclaringClass() == Object.class) {
+                            if ("equals".equals(method.getName())) return proxy == args[0];
+                            if ("hashCode".equals(method.getName())) return System.identityHashCode(proxy);
+                            return "RouteMyListFocusWrapper(" + original + ")";
+                        }
+                        return method.invoke(original, args);
+                    });
+        } catch (Throwable t) {
+            Log.w(TAG, "Unable to wrap carousel focus callback", t);
+            return original;
+        }
+    }
+
+    private static boolean isRouteCarousel(Object carouselView) {
+        Object routeFragment = cachedMapFragment;
+        if (routeFragment == null || carouselView == null) return false;
+        try {
+            Object binding = callNoArg(routeFragment, "Nf");
+            Object carouselBinding = readField(binding, "h");
+            return readField(carouselBinding, "b") == carouselView;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     public static void onCarouselItemFocused(Object focusedCarouselItem) {
         try {
             Log.i(TAG, "onCarouselItemFocused: fired, cachedPinItems=" +
@@ -1072,6 +1135,7 @@ public class WalmartRouteMyList {
                 }
             }
             Log.i(TAG, "onCarouselItemFocused: itemId=" + itemId + " matchedIndex=" + matchedIndex);
+            RouteCartCard.refresh();
 
             WebView map = null;
             try {
@@ -1284,9 +1348,9 @@ public class WalmartRouteMyList {
         Class<?> routeDetailsCls = Class.forName("com.walmart.glass.instoremaps.api.model.RouteMyListAnalyticsDetails");
         Class<?> contextEnumCls = Class.forName("com.walmart.analytics.schema.ContextEnum");
         Class<?> multiItemMapCls = Class.forName("com.walmart.glass.instoremaps.view.InStoreMapsMultiItemLocatorFragment");
-        Class<?> routeArgsCls = Class.forName("com.walmart.glass.instoremaps.view.g0");
-        Class<?> navigationApiCls = Class.forName("glass.platform.navigation.api.f");
-        Class<?> navigationActionsCls = Class.forName("glass.platform.navigation.api.e");
+        Class<?> routeArgsCls = Class.forName("com.walmart.glass.instoremaps.view.F0");
+        Class<?> navigationApiCls = Class.forName("glass.platform.navigation.api.g");
+        Class<?> navigationActionsCls = Class.forName("glass.platform.navigation.api.f");
         Class<?> registryCls = Class.forName("glass.platform.registry.api.a");
         Class<?> function1Cls = Class.forName("kotlin.jvm.functions.Function1");
 
@@ -1311,14 +1375,14 @@ public class WalmartRouteMyList {
         Object navigationCallback = Proxy.newProxyInstance(
                 function1Cls.getClassLoader(), new Class[]{function1Cls}, (proxy, method, args) -> {
                     if ("invoke".equals(method.getName()) && args != null && args.length == 1) {
-                        return navigationActionsCls.getMethod("Q", Class.forName("androidx.fragment.app.Fragment"), boolean.class)
+                        return navigationActionsCls.getMethod("X", Class.forName("androidx.fragment.app.Fragment"), boolean.class)
                                 .invoke(args[0], routeFragment, true);
                     }
                     if ("toString".equals(method.getName())) return "RouteMyListNavigationCallback";
                     return null;
                 });
         Context androidContext = (Context) callNoArg(cachedListFragment, "requireContext");
-        navigationApiCls.getMethod("O2", Context.class, function1Cls)
+        navigationApiCls.getMethod("a3", Context.class, function1Cls)
                 .invoke(navigationApi, androidContext, navigationCallback);
         Log.i(TAG, "Opened native Route My List with " + cachedPinItems.size() + " pin(s)");
     }
@@ -1326,7 +1390,7 @@ public class WalmartRouteMyList {
     /** Gets the active shopping-list store ID using the same view-model path as Walmart's UI. */
     public static String getCurrentStoreId(Object listDetailFragment) {
         try {
-            Object viewModel = tryCallNoArg(listDetailFragment, "Ve");
+            Object viewModel = tryCallNoArg(listDetailFragment, "Nf");
             if (viewModel == null) {
                 viewModel = tryCallNoArg(listDetailFragment, "Ye");
             }
@@ -1366,12 +1430,34 @@ public class WalmartRouteMyList {
         });
     }
 
+    /** How long a direct FlashShelfLabel request asks the tag to flash ("duration", seconds). */
+    static final int DIRECT_FLASH_SECONDS = 30;
+
+    /** itemId -> wall-clock ms when its direct flash ends; shared by the list chips and the cart card. */
+    static final Map<String, Long> FLASH_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Seconds left on an item's direct flash, or 0 when it can be flashed again. */
+    static int flashSecondsLeft(String itemId) {
+        Long until = itemId == null ? null : FLASH_UNTIL.get(itemId);
+        if (until == null) return 0;
+        long left = until - System.currentTimeMillis();
+        if (left <= 0) { FLASH_UNTIL.remove(itemId); return 0; }
+        return (int) ((left + 999) / 1000);
+    }
+
+    /** True when the item's electronic shelf tags are known (prefetched when the route opens). */
+    static boolean hasEslTags(String itemId) {
+        List<String> tags = itemId == null ? null : ESL_TAGS.get(itemId);
+        return tags != null && !tags.isEmpty();
+    }
+
     public static void flashShelfTagDirectly(final Context context, final String itemId) {
         if (context == null || isEmpty(itemId)) {
             Log.w(TAG, "flashShelfTagDirectly: context or itemId is null/empty");
             return;
         }
         postToast(context, "Looking up shelf tag...");
+        FLASH_UNTIL.put(itemId, System.currentTimeMillis() + DIRECT_FLASH_SECONDS * 1000L);
         new Thread(() -> {
             try {
                 List<String> tags = ESL_TAGS.get(itemId);
@@ -1387,6 +1473,7 @@ public class WalmartRouteMyList {
                 }
 
                 if (tags == null || tags.isEmpty()) {
+                    FLASH_UNTIL.remove(itemId);
                     postToast(context, "No electronic shelf tag for this item");
                     return;
                 }
@@ -1407,9 +1494,9 @@ public class WalmartRouteMyList {
                         Class.forName("com.apollographql.apollo3.api.Optional"),
                         Class.forName("com.apollographql.apollo3.api.Optional")
                 );
-                Object operation = flashCtor.newInstance(tags, storeId, 30, absent, absent);
+                Object operation = flashCtor.newInstance(tags, storeId, DIRECT_FLASH_SECONDS, absent, absent);
 
-                Object client = Class.forName("com.walmart.glass.item.repository.f").getMethod("t").invoke(null);
+                Object client = Class.forName("com.walmart.glass.item.repository.d").getMethod("w").invoke(null);
                 Class<?> callCls = Class.forName("com.apollographql.apollo3.a");
                 Object call = null;
                 for (Constructor<?> ctor : callCls.getConstructors()) {
@@ -1421,6 +1508,7 @@ public class WalmartRouteMyList {
                 }
                 if (call == null) {
                     Log.w(TAG, "No Apollo call constructor matched for FlashShelfLabel");
+                    FLASH_UNTIL.remove(itemId);
                     return;
                 }
 
@@ -1436,6 +1524,7 @@ public class WalmartRouteMyList {
                 postToast(context, "Tag flashing (" + tags.get(0) + ")!");
             } catch (Throwable t) {
                 Log.e(TAG, "Error in flashShelfTagDirectly for item " + itemId, t);
+                FLASH_UNTIL.remove(itemId);
                 postToast(context, "Flash tag failed: " + t.getMessage());
             }
         }, "FlashTagDirectThread").start();
@@ -1480,7 +1569,7 @@ public class WalmartRouteMyList {
         Log.i(TAG, "findProducts returned " + products.size() + " product(s)");
 
         Class<?> pinOptionsCls = Class.forName("com.walmart.glass.instoremaps.api.PinOptions");
-        Class<?> pinTypeCls = Class.forName("com.walmart.glass.instoremaps.api.l0");
+        Class<?> pinTypeCls = Class.forName("com.walmart.glass.instoremaps.api.o0");
         Class<?> itemDetailsCls = Class.forName("com.walmart.glass.instoremaps.api.model.InstoreMapsItemDetails");
         Class<?> storeMapPinItemDetailsCls = Class.forName("com.walmart.glass.instoremaps.api.model.StoreMapPinItemDetails");
 
@@ -1498,12 +1587,12 @@ public class WalmartRouteMyList {
             // Real compiled getter names differ from jadx's Kotlin-metadata display names
             // (e.g. getName() is really "e", getUsItemId() is really "D3"); both are tried.
             String name = (String) tryCallAny(product, "getName", "e");
-            String itemId = (String) tryCallAny(product, "getUsItemId", "D3");
+            String itemId = (String) tryCallAny(product, "getUsItemId", "s");
             if (isEmpty(itemId)) {
                 itemId = (String) tryCallAny(product, "getId", "d");
             }
 
-            Object productLocation = tryCallAny(product, "getProductLocation", "K");
+            Object productLocation = tryCallAny(product, "getProductLocation", "z");
             if (productLocation == null) {
                 Log.i(TAG, "Skipping '" + name + "': no productLocation");
                 continue;
@@ -1528,7 +1617,7 @@ public class WalmartRouteMyList {
             }
             if (itemId == null) itemId = "";
             if (name == null) name = "";
-            Object imageInfo = tryCallAny(product, "getImageInfo", "P", "g2");
+            Object imageInfo = tryCallAny(product, "getImageInfo", "T2");
             String thumbnailUrl = imageInfo == null ? null : (String) tryCallAny(
                     imageInfo, "getThumbnailUrl", "a", "i");
             String preciseLocation = aisleNumber;
@@ -1629,7 +1718,7 @@ public class WalmartRouteMyList {
     private static void applyEslTags(View root) {
         try {
             if (ESL_TAGS.isEmpty() || cachedMapFragment == null) return;
-            Object viewModel = callNoArg(cachedMapFragment, "cf");
+            Object viewModel = callNoArg(cachedMapFragment, "Uf");
             Class<?> pinCls = Class.forName("com.walmart.glass.instoremaps.api.model.StoreMapPinItemDetails");
             List<Object> detailsList = new ArrayList<>();
             List<Object> pins = cachedPinItems;
@@ -1637,7 +1726,7 @@ public class WalmartRouteMyList {
                 Field pinDetails = pinCls.getField("b");
                 for (Object pin : pins) detailsList.add(pinDetails.get(pin));
             }
-            Object models = readField(viewModel, "z1");
+            Object models = readField(viewModel, "D1");
             if (models instanceof List) {
                 for (Object model : (List<?>) models) detailsList.add(readField(model, "a"));
             }
@@ -1646,7 +1735,7 @@ public class WalmartRouteMyList {
                 if (details != null && attachEslTags(details)) changed = true;
             }
             if (changed) {
-                viewModel.getClass().getMethod("Me").invoke(viewModel);
+                viewModel.getClass().getMethod("of").invoke(viewModel);
                 Log.i(TAG, "ESLFETCH applied shelf-label tags; view model refreshed");
             }
         } catch (Throwable t) {
@@ -1679,7 +1768,7 @@ public class WalmartRouteMyList {
         Class<?> productCls = Class.forName(
                 "com.walmart.glass.featureitem.orchestration.graphql.generated.GetProduct");
         Object operation = buildGetProduct(productCls, itemId);
-        Object client = Class.forName("com.walmart.glass.item.repository.f").getMethod("t").invoke(null);
+        Object client = Class.forName("com.walmart.glass.item.repository.d").getMethod("w").invoke(null);
         Class<?> callCls = Class.forName("com.apollographql.apollo3.a");
         Object call = null;
         for (Constructor<?> ctor : callCls.getConstructors()) {
@@ -2019,7 +2108,7 @@ public class WalmartRouteMyList {
                     null));
         }
 
-        Class<?> jsMessageCls = Class.forName("com.walmart.glass.instoremaps.z");
+        Class<?> jsMessageCls = Class.forName("com.walmart.glass.instoremaps.F");
         String script = (String) jsMessageCls.getMethod("a", List.class).invoke(null, renderedPins);
         WebView webView = (WebView) cachedMapFragment.getClass().getField("i").get(cachedMapFragment);
         if (webView == null) {
@@ -2038,7 +2127,7 @@ public class WalmartRouteMyList {
         String title = (String) itemDetails.getClass().getField("c").get(itemDetails);
         String location = (String) itemDetails.getClass().getField("d").get(itemDetails);
 
-        Object fragmentBinding = callNoArg(cachedMapFragment, "Ve");
+        Object fragmentBinding = callNoArg(cachedMapFragment, "Nf");
         Object itemCardBinding = fragmentBinding.getClass().getField("g").get(fragmentBinding);
         TextView titleView = (TextView) itemCardBinding.getClass().getField("j").get(itemCardBinding);
         TextView locationView = (TextView) itemCardBinding.getClass().getField("h").get(itemCardBinding);
@@ -2058,7 +2147,7 @@ public class WalmartRouteMyList {
     private static List<Object> findProducts(Object fragment) {
         List<Object> results = new ArrayList<>();
 
-        Object viewModel = tryCallNoArg(fragment, "Ve");
+        Object viewModel = tryCallNoArg(fragment, "Nf");
         if (viewModel == null) {
             viewModel = tryCallNoArg(fragment, "Ye");
         }
@@ -2088,7 +2177,7 @@ public class WalmartRouteMyList {
 
             Object product = tryCallNoArg(detailItem, "getProduct");
             if (product == null) {
-                product = tryCallAny(detailItem, "A", "g", "e");
+                product = tryCallAny(detailItem, "o");
             }
             if (product == null) {
                 try {
@@ -2101,9 +2190,9 @@ public class WalmartRouteMyList {
             if (product != null) {
                 results.add(product);
 
-                String itemId = (String) tryCallAny(product, "getUsItemId", "D3", "u");
+                String itemId = (String) tryCallAny(product, "getUsItemId", "s");
                 if (isEmpty(itemId)) {
-                    itemId = (String) tryCallAny(product, "getId", "d", "k");
+                    itemId = (String) tryCallAny(product, "getId", "d");
                 }
 
                 Object listItemIdObj = null;
@@ -2111,7 +2200,7 @@ public class WalmartRouteMyList {
                     listItemIdObj = readField(detailItem, "a");
                 } catch (Throwable ignored) {}
                 if (listItemIdObj == null || !(listItemIdObj instanceof String)) {
-                    listItemIdObj = tryCallAny(detailItem, "getListItemId", "w", "getId");
+                    listItemIdObj = tryCallAny(detailItem, "getListItemId", "n", "getId");
                 }
                 String listItemId = listItemIdObj != null ? listItemIdObj.toString() : null;
 
@@ -2119,7 +2208,7 @@ public class WalmartRouteMyList {
                     ALREADY_CHECKED_ITEM_IDS.add(itemId);
                 }
 
-                Object requestedQuantity = tryCallAny(detailItem, "getRequestedQuantity", "F", "e", "d");
+                Object requestedQuantity = tryCallAny(detailItem, "getRequestedQuantity", "r");
                 if (requestedQuantity == null) {
                     try {
                         requestedQuantity = readField(detailItem, "d");
@@ -2137,7 +2226,7 @@ public class WalmartRouteMyList {
             }
         }
         // Extract checked state directly from ChecklistViewModel (Ue()) if available
-        Object checklistVm = tryCallNoArg(fragment, "Ue");
+        Object checklistVm = tryCallNoArg(fragment, "Mf");
         if (checklistVm != null) {
             try {
                 Object useCase = readField(checklistVm, "l");
@@ -2156,14 +2245,14 @@ public class WalmartRouteMyList {
                                 detail = readField(chk, "b");
                             }
                             if (detail != null) {
-                                String listItemId = (String) tryCallAny(detail, "w", "getListItemId");
+                                String listItemId = (String) tryCallAny(detail, "n", "getListItemId");
                                 if (listItemId == null) {
                                     Object a = readField(detail, "a");
                                     if (a instanceof String) listItemId = (String) a;
                                 }
                                 Object product = tryCallNoArg(detail, "getProduct");
-                                if (product == null) product = tryCallAny(detail, "A", "g", "e");
-                                String itemId = product != null ? (String) tryCallAny(product, "getUsItemId", "D3", "u", "getId") : null;
+                                if (product == null) product = tryCallAny(detail, "o");
+                                String itemId = product != null ? (String) tryCallAny(product, "getUsItemId", "s", "getId") : null;
 
                                 if (itemId != null && listItemId != null) {
                                     MAP_ITEM_TO_LIST_ITEM.put(itemId, listItemId);
@@ -2197,7 +2286,7 @@ public class WalmartRouteMyList {
         try {
             if (fragment == null) return;
             loadCheckedItemsFromPreferences(fragment);
-            Object c = tryCallNoArg(fragment, "Ue");
+            Object c = tryCallNoArg(fragment, "Mf");
             if (c == null) return;
             Object useCase = readField(c, "l");
             if (useCase == null) return;
@@ -2216,7 +2305,7 @@ public class WalmartRouteMyList {
                     Object d = tryCallNoArg(chk, "g");
                     if (d == null) d = readField(chk, "b");
                     if (d != null) {
-                        String lid = (String) tryCallAny(d, "w", "getListItemId");
+                        String lid = (String) tryCallAny(d, "n", "getListItemId");
                         if (lid == null) {
                             Object a = readField(d, "a");
                             if (a instanceof String) lid = (String) a;
@@ -2246,7 +2335,7 @@ public class WalmartRouteMyList {
                     detail = readField(chk, "b");
                 }
                 if (detail == null) continue;
-                String listItemId = (String) tryCallAny(detail, "w", "getListItemId");
+                String listItemId = (String) tryCallAny(detail, "n", "getListItemId");
                 if (listItemId == null) {
                     Object a = readField(detail, "a");
                     if (a instanceof String) listItemId = (String) a;
@@ -2373,7 +2462,7 @@ public class WalmartRouteMyList {
 
     private static boolean hasGetProduct(Object element) {
         if (element == null) return false;
-        return findMethodAny(element.getClass(), "getProduct", "A") != null;
+        return findMethodAny(element.getClass(), "getProduct", "o") != null;
     }
 
     /** Finds a public zero-arg method by any of the candidate names (jadx's display name may
@@ -2490,7 +2579,7 @@ public class WalmartRouteMyList {
         try {
             Set<String> checkedItemIds = new HashSet<>();
             try {
-                Object binding = callNoArg(routeFragment, "Ve");
+                Object binding = callNoArg(routeFragment, "Nf");
                 Object carouselBinding = readField(binding, "h");
                 Object carousel = readField(carouselBinding, "b");
                 Object adapter = readField(carousel, "a");

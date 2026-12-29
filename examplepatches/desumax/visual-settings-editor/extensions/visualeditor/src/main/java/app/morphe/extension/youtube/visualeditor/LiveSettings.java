@@ -94,7 +94,7 @@ final class LiveSettings {
                         putText(m, "summaryOn", t.getSummaryOn());
                         putText(m, "summaryOff", t.getSummaryOff());
                     }
-                    if (!(p instanceof ListPreference)) putText(m, "summary", p.getSummary());
+                    if (!(p instanceof ListPreference)) putText(m, "summary", p.getSummary() == null ? null : FolderNames.readable(p.getSummary().toString()));
                     if (p instanceof ListPreference l) putEntries(m, l.getEntries(), l.getEntryValues());
                     putText(m, "screenTitle", r.screen);
                     putText(m, "subScreenTitle", r.sub);
@@ -207,7 +207,7 @@ final class LiveSettings {
                 m.put("type", "action");
                 m.put("available", p.isEnabled());
                 putText(m, "title", p.getTitle());
-                putText(m, "summary", p.getSummary());
+                putText(m, "summary", p.getSummary() == null ? null : FolderNames.readable(p.getSummary().toString()));
                 putText(m, "screenTitle", r.screen);
                 putText(m, "subScreenTitle", r.sub);
                 out.put(key, m);
@@ -227,7 +227,7 @@ final class LiveSettings {
         for (Map.Entry<String, WeakReference<Preference>> e : ACTIONS.entrySet()) {
             try {
                 Preference p = e.getValue().get();
-                if (p != null && p.getSummary() != null) out.put(e.getKey(), p.getSummary().toString());
+                if (p != null && p.getSummary() != null) out.put(e.getKey(), FolderNames.readable(p.getSummary().toString()));
             } catch (Exception ex) {
                 Logger.printException(() -> "Visual editor: could not read the summary of " + e.getKey(), ex);
             }
@@ -287,6 +287,15 @@ final class LiveSettings {
                 // a setting whose availability can't be read stays as the page has it
             }
         }
+        // (and of Morphe's action rows: Yandex account opens once Voice over translation is on)
+        for (Map.Entry<String, WeakReference<Preference>> e : new ArrayList<>(ACTIONS.entrySet())) {
+            try {
+                Preference p = e.getValue().get();
+                if (p != null) out.put(e.getKey(), p.isEnabled());
+            } catch (Exception ignored) {
+                // as above
+            }
+        }
         return out;
     }
 
@@ -340,9 +349,16 @@ final class LiveSettings {
         List<Setting<?>> parents = rule.getParentSettings();
         if (parents != null && !parents.isEmpty()) {
             // one of Setting's own rules over a single switch: unmet, so it needs the other value
-            boolean sure = parents.size() == 1 && parents.get(0) instanceof BooleanSetting
-                    && rule.getClass().getName().startsWith(Setting.class.getName() + "$");
+            boolean own = rule.getClass().getName().startsWith(Setting.class.getName() + "$"), oneIsOn = false;
             for (Setting<?> parent : parents) {
+                own &= parent instanceof BooleanSetting;
+                oneIsOn |= parent instanceof BooleanSetting b && b.get();
+            }
+            // several, one of them on and still unmet: parentsAll(), so the ones that are off are what it needs
+            // (Player and miniplayer buttons, Dec 28, was said to need Liquid glass, which was on)
+            boolean all = own && oneIsOn && parents.size() > 1, sure = own && (all || parents.size() == 1);
+            for (Setting<?> parent : parents) {
+                if (all && ((BooleanSetting) parent).get()) continue;
                 out.put(parent.key, sure ? (Object) !((BooleanSetting) parent).get() : JSONObject.NULL);
             }
             return;

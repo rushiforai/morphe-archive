@@ -832,4 +832,106 @@ public final class TurnPreviewV2Test {
         double deg = TurnPreviewData.computeMapApproachBearing(xs, ys, 3, 60.0, false, false);
         assertAngle("Single 28m straight segment before 90deg bend aligns to 0 deg", deg, 0.0, 2.0);
     }
+
+    private static void addArcPoints(PolyBuilder pb, double cx, double cy, double r,
+            double startDeg, double endDeg, double stepDeg) {
+        int n = Math.max(2, (int) Math.round(Math.abs(endDeg - startDeg) / stepDeg));
+        for (int i = 0; i <= n; i++) {
+            double rad = Math.toRadians(startDeg + (endDeg - startDeg) * i / n);
+            pb.curX = cx + r * Math.cos(rad);
+            pb.curY = cy + r * Math.sin(rad);
+            pb.pts.add(PolyBuilder.toPoint(pb.curX, pb.curY));
+        }
+    }
+
+    @Test
+    public void testRoundaboutExit3FlaredCentering() {
+        // RHT Exit 3 (~250 deg CCW, R = 11.4m) with straight North approach and CW exit flare.
+        {
+            PolyBuilder pb = new PolyBuilder().addLeg(70, 0, 5);
+            double centerX = pb.curX;
+            double centerY = pb.curY + 11.4;
+            int enterIdx = pb.lastIndex();
+            addArcPoints(pb, centerX, centerY, 11.4, -80.0, 170.0, 25.0);
+            // Exit flare (~18m past rim before Maps places ROUNDABOUT_EXIT) + WNW exit leg
+            pb.addCurve(18, 260, 282, 4.5);
+            int pairExitIdx = pb.lastIndex();
+            pb.addLeg(70, 282, 5);
+            FakePoint[] pts = pb.build();
+
+            // Case 1: ROUNDABOUT_ENTER_AND_EXIT
+            FakeStep enterExit = new FakeStep(ManeuverType.ROUNDABOUT_ENTER_AND_EXIT,
+                    TurnSide.SIDE_LEFT, TurnShape.TURN_NORMAL, 0, enterIdx, enterIdx);
+            enterExit.g = 3;
+            FakeStep dest1 = new FakeStep(ManeuverType.DESTINATION, TurnSide.SIDE_UNSPECIFIED,
+                    TurnShape.TURN_UNKNOWN, 1, pts.length - 1, 150);
+            TurnPreviewData.Snapshot s1 = readRoute(new FakeRoute(new FakeStep[] {enterExit, dest1}, pts), 0);
+            assertNotNull(s1.data);
+            assertNotNull(s1.data.mapPreview);
+            assertTrue(s1.data.mapPreview.isRoundabout);
+            assertTrue(s1.data.mapPreview.roundaboutCenterResolved);
+            assertEquals("3", s1.data.mapPreview.roundaboutExit);
+            assertEquals(140f, s1.data.mapPreview.spanMeters, 0.01f);
+            double focusErr1 = Math.hypot(
+                    ((long) s1.data.mapPreview.focusX - (ORIGIN_X + centerX * UPM)) / UPM,
+                    ((long) s1.data.mapPreview.focusY - (ORIGIN_Y + centerY * UPM)) / UPM);
+            assertTrue("ENTER_AND_EXIT Exit 3 focus off-center by " + focusErr1 + "m", focusErr1 < 2.5);
+
+            // Case 2: ROUNDABOUT_ENTER + ROUNDABOUT_EXIT pair with exit vertex ~18m past rim
+            FakeStep enter = new FakeStep(ManeuverType.ROUNDABOUT_ENTER,
+                    TurnSide.SIDE_LEFT, TurnShape.TURN_NORMAL, 0, enterIdx, enterIdx);
+            enter.g = 3;
+            FakeStep exit = new FakeStep(ManeuverType.ROUNDABOUT_EXIT,
+                    TurnSide.SIDE_LEFT, TurnShape.TURN_NORMAL, 1, pairExitIdx, 68);
+            exit.g = 3;
+            FakeStep dest2 = new FakeStep(ManeuverType.DESTINATION, TurnSide.SIDE_UNSPECIFIED,
+                    TurnShape.TURN_UNKNOWN, 2, pts.length - 1, 70);
+            TurnPreviewData.Snapshot s2 = readRoute(new FakeRoute(new FakeStep[] {enter, exit, dest2}, pts), 0);
+            assertNotNull(s2.data);
+            assertNotNull(s2.data.mapPreview);
+            assertTrue(s2.data.mapPreview.isRoundabout);
+            assertTrue(s2.data.mapPreview.roundaboutCenterResolved);
+            assertEquals("3", s2.data.mapPreview.roundaboutExit);
+            assertEquals(140f, s2.data.mapPreview.spanMeters, 0.01f);
+            double focusErr2 = Math.hypot(
+                    ((long) s2.data.mapPreview.focusX - (ORIGIN_X + centerX * UPM)) / UPM,
+                    ((long) s2.data.mapPreview.focusY - (ORIGIN_Y + centerY * UPM)) / UPM);
+            assertTrue("ENTER+EXIT pair Exit 3 focus off-center by " + focusErr2 + "m", focusErr2 < 2.5);
+        }
+
+        // LHT mirror (~250 deg CW, R = 11.4m)
+        {
+            PolyBuilder pb = new PolyBuilder().addLeg(70, 0, 5);
+            double centerX = pb.curX;
+            double centerY = pb.curY + 11.4;
+            int enterIdx = pb.lastIndex();
+            addArcPoints(pb, centerX, centerY, 11.4, 260.0, 10.0, 25.0);
+            pb.addCurve(18, 100, 78, 4.5);
+            int pairExitIdx = pb.lastIndex();
+            pb.addLeg(70, 78, 5);
+            FakePoint[] pts = pb.build();
+
+            FakeStep enter = new FakeStep(ManeuverType.ROUNDABOUT_ENTER,
+                    TurnSide.SIDE_RIGHT, TurnShape.TURN_NORMAL, 0, enterIdx, enterIdx);
+            enter.g = 3;
+            enter.I = DrivingSide.LEFT;
+            FakeStep exit = new FakeStep(ManeuverType.ROUNDABOUT_EXIT,
+                    TurnSide.SIDE_RIGHT, TurnShape.TURN_NORMAL, 1, pairExitIdx, 68);
+            exit.g = 3;
+            exit.I = DrivingSide.LEFT;
+            FakeStep dest = new FakeStep(ManeuverType.DESTINATION, TurnSide.SIDE_UNSPECIFIED,
+                    TurnShape.TURN_UNKNOWN, 2, pts.length - 1, 70);
+            dest.I = DrivingSide.LEFT;
+            TurnPreviewData.Snapshot sLht = readRoute(new FakeRoute(new FakeStep[] {enter, exit, dest}, pts), 0);
+            assertNotNull(sLht.data);
+            assertNotNull(sLht.data.mapPreview);
+            assertTrue(sLht.data.mapPreview.isRoundabout);
+            assertTrue(sLht.data.mapPreview.roundaboutCenterResolved);
+            assertEquals("3", sLht.data.mapPreview.roundaboutExit);
+            double focusErrLht = Math.hypot(
+                    ((long) sLht.data.mapPreview.focusX - (ORIGIN_X + centerX * UPM)) / UPM,
+                    ((long) sLht.data.mapPreview.focusY - (ORIGIN_Y + centerY * UPM)) / UPM);
+            assertTrue("LHT Exit 3 focus off-center by " + focusErrLht + "m", focusErrLht < 2.5);
+        }
+    }
 }

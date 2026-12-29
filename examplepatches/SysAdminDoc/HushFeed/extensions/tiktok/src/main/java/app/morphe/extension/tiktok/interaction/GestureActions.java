@@ -582,7 +582,7 @@ public final class GestureActions {
     }
 
     /** {@link #sideOf(float)} for a press that may have no event to place. */
-    private static int sideOf(MotionEvent event) {
+    static int sideOf(MotionEvent event) {
         return event == null ? SIDE_UNKNOWN : sideOf(event.getX());
     }
 
@@ -600,10 +600,12 @@ public final class GestureActions {
      * Runs before TikTok's own long press handling. Returning true swallows the gesture,
      * which is what keeps the 2x hold and the quick share sheet from also firing. A double tap
      * Hushfeed took keeps its second touch: the press is swallowed and nothing else runs. So is a
-     * press TikTok already plays at the hold speed, which its menu would open over (#780).
+     * press TikTok already plays at the hold speed, which its menu would open over (#780), and a
+     * press on the system's gesture strip, which is the handle's to hold (#819).
      */
     public static boolean onLongPress(MotionEvent event) {
-        boolean taken = (event == null ? isTakenDoubleTap() : isTakenDoubleTap(event.getDownTime()))
+        boolean taken = GestureStrip.pressed()
+                || (event == null ? isTakenDoubleTap() : isTakenDoubleTap(event.getDownTime()))
                 || handleLongPress(edgeSeekDelta(event), sideOf(event)) || RailHold.holdsPress();
         logPress("detector", event == null ? Float.NaN : event.getX(), taken);
         return taken;
@@ -611,7 +613,8 @@ public final class GestureActions {
 
     /** Ordinary feed cells deliver the saved local DOWN x through their native timer. */
     public static boolean onLongPress(float x) {
-        boolean taken = isTakenDoubleTap() || handleLongPress(edgeSeekDelta(x), sideOf(x)) || RailHold.holdsPress();
+        boolean taken = GestureStrip.pressed() || isTakenDoubleTap()
+                || handleLongPress(edgeSeekDelta(x), sideOf(x)) || RailHold.holdsPress();
         logPress("timer", x, taken);
         return taken;
     }
@@ -1370,6 +1373,7 @@ public final class GestureActions {
         if (event == null) return;
         swipeLastX = event.getX();
         if (event.getActionMasked() != MotionEvent.ACTION_DOWN) return;
+        if (pager instanceof View) GestureStrip.notePress((View) pager, event);
         swipeDownTime = event.getDownTime();
         swipeDownX = event.getX();
         swipeDownY = event.getY();
@@ -1392,7 +1396,7 @@ public final class GestureActions {
 
     /**
      * Whether this gesture starts on a video opened from its author's profile, with its comments
-     * closed. TikTok keeps the pager off there for good (DetailFragment.sT on 48.3.3: a
+     * closed. TikTok keeps the pager off there for good (DetailFragment.sT on 48.4.2: a
      * from_profile source and the post's author the account it was opened from), since the profile
      * is what you just came from, and your own videos have no profile page behind them at all. So
      * its no says nothing about the swipe, and waiting for a yes left Swipe left on profile
@@ -1613,9 +1617,9 @@ public final class GestureActions {
     static final String FAVORITE_SERVICE = "com.ss.android.ugc.aweme.favorites.service.IFavoriteService";
     static final String ACCOUNT_SERVICE = "com.ss.android.ugc.aweme.IAccountUserService";
     /** The view TikTok's own long press on Favorites places its popup beside (i_0 on 47.9.3). */
-    static final String[] FAVORITE_POPUP_ANCHOR_IDS = {"48.3.3:jtw"};
+    static final String[] FAVORITE_POPUP_ANCHOR_IDS = {"48.4.2:kfk"};
     /** The Favorites button itself, for a cell where that view isn't laid out. */
-    static final String[] FAVORITE_BUTTON_IDS = {"48.3.3:jv0"};
+    static final String[] FAVORITE_BUTTON_IDS = {"48.4.2:kgo"};
     static final ResourceIdCache ANCHOR_IDS = new ResourceIdCache();
     /** What TikTok's feed calls itself when it opens the popup with no cell to ask. */
     static final String FEED_ENTER_FROM = "homepage_hot";

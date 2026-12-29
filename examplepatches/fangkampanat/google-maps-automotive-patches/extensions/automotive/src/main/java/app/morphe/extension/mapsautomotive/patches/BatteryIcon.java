@@ -468,7 +468,7 @@ public final class BatteryIcon {
             String unavailable = null;
             if (!SafeMode.on(host, SafeMode.BATTERY_ICON) || !MapChip.installed()) {
                 unavailable = (thai ? "ปิดชั่วคราว (เปิดคืนใน " : "Off for now (back on in ") + ReportPatch.reportPlace(host, thai) + ")";
-            } else if (!BydBatteryPatch.isActive()) {
+            } else if (!BydBatteryPatch.reads()) {
                 unavailable = thai ? "ใช้ได้เมื่อแบตเตอรี่ BYD ทำงาน" : "Needs BYD battery running";
             }
             mapRow.setEnabled(unavailable == null);

@@ -412,6 +412,12 @@ Telegram asks the screen for 60 Hz instead of its top rate. It uses less battery
 the phone's speed rating	手机性能评级
 # context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that caps the screen at 60 Hz (the Limit the screen to 60 Hz switch).
 the 60 Hz limit	60 Hz 上限
+# context: Switch title on the Look and feel page, under Allow chat blur on slower phones. On a tablet, Telegram then shows one screen at a time like on a phone, instead of the chat list beside the open chat
+Use the phone layout on a tablet	在平板上使用手机布局
+# context: Summary under Use the phone layout on a tablet.
+On a tablet, Telegram shows one screen at a time like it does on a phone, instead of the chat list beside the open chat. Phones don't change. Restart Telegram to see the change.	在平板上，Telegram 会像在手机上一样一次显示一个界面，而不是在打开的聊天旁边显示聊天列表。手机不受影响。重启 Telegram 后生效.
+# context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that gives a tablet the phone layout (the Use the phone layout on a tablet switch).
+the phone layout on a tablet	平板上的手机布局
 Play voice messages one at a time	逐条播放语音消息
 When a voice or video message ends, the next one doesn't start by itself.	语音或视频消息播放结束后，下一条不会自动开始播放.
 # context: Playback page switch title, under Play voice messages one at a time and independent of it. When on, voice and round video messages can't be started while the phone's lock screen shows.
@@ -1727,6 +1733,20 @@ Play videos in another app	在其他应用中播放视频
 Tapping a video in a chat opens it in a player app like VLC or MX Player. Videos that aren't downloaded stream as they play. Secret, view-once and protected videos stay in Telegram's player.	点按聊天中的视频，会在 VLC 或 MX Player 等播放器应用中打开。尚未下载的视频会边播放边串流。私密、仅看一次和受保护的视频仍在 Telegram 的播放器中播放.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that lets you pick a video's audio track and subtitles.
 audio track and subtitle choice	选择音轨和字幕
+# context: a switch under Keep videos muted on volume keys (#185). With it on, Telegram's video viewer gets a speaker button at the top that mutes or unmutes the video playing.
+Mute button for videos	视频静音按钮
+# context: that switch's summary. The settings button is the one at the top of Telegram's video viewer that shows the speed and quality.
+A speaker button sits beside a video's settings button at the top while it plays. One tap mutes or unmutes that video without changing the phone's volume. The next video plays as usual, and a volume key brings the sound back.	视频播放时，顶部的设置按钮旁会有一个扬声器按钮。点一下即可将该视频静音或取消静音，不会改变手机音量。下一个视频照常播放，按音量键也会恢复声音.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that adds a mute button to the video viewer.
+the mute button for videos	视频静音按钮
+# context: read aloud by a screen reader for the video viewer's speaker button while the video has sound. It says what a tap does
+Mute	静音
+# context: read aloud by a screen reader for the video viewer's speaker button while the video is muted. It says what a tap does
+Unmute	取消静音
+# context: Short message when the video viewer's mute button is tapped before the video has started playing. Must fit two short toast lines
+Start the video first	请先播放视频
+# context: Short message when the video viewer's mute button is tapped while Telegram itself keeps the video muted, such as while it plays on a cast device. Must fit two short toast lines
+Telegram keeps this video muted right now	Telegram 目前让此视频保持静音
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that opens videos in a player app
 opening videos in another app	在其他应用中打开视频
 # context: a switch under Keep videos muted on volume keys, on the Playback page (#121). With it on, a video someone sent as a file (a document, not as a video) plays in Telegram's own player while it loads instead of downloading first
@@ -2746,6 +2766,16 @@ Couldn't set the reminder. Try again.	无法设置提醒，请重试.
 Add Remind me to the message menu	在消息菜单中添加“提醒我”
 # context: Summary of the Add Remind me to the message menu switch. Saved Messages is Telegram's own chat (use its translation)
 Pick a time, and Telegram sends the message to your Saved Messages then, as one of its scheduled messages. From a group or channel that doesn't allow saving, only a link is sent. Secret chats don't have it.	选个时间，Telegram 会在那时把这条消息作为定时消息发送到“我的收藏”。来自不允许保存的群组或频道时，只发送链接。私密聊天没有此功能.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Message history in the message menu
+searching a sender's messages	搜索某位发送者的消息
+# context: Item in a message's long-press menu. It opens Telegram's search in that chat with the message's sender already picked, to show everything they sent there
+Message history	消息历史
+# context: Short message when the chat's search couldn't be opened for that sender. Must fit two short toast lines
+Can't search this chat right now	现在无法搜索此聊天
+# context: Title of the switch on the Conversations page that adds Message history to a message's long-press menu. Message history is the menu item (use its translation)
+Add Message history to the message menu	在消息菜单中添加“消息历史”
+# context: Summary of the Add Message history to the message menu switch. Saved Messages and Secret chats are Telegram's own (use their translations)
+Opens Telegram's search in the chat with the message's sender already picked, so you see everything they sent there. Works on your own messages and on posts sent as a channel. Secret chats, Saved Messages and channel posts don't have it.	在聊天中打开 Telegram 的搜索，并已选好这条消息的发送者，让你看到对方在这里发过的全部内容。也适用于你自己的消息和以频道身份发送的帖子。私密聊天、“我的收藏”和频道帖子没有此功能.
 # context: Item in a message's long-press menu. It saves a bookmark of that message on this phone only, to open again later from the Bookmarks page
 Bookmark	加入书签
 # context: Item in a message's long-press menu when that message already has a bookmark. It removes the bookmark from this phone
@@ -3367,14 +3397,18 @@ This bot has no topics yet.	此机器人还没有话题.
 Couldn't switch the view. Try again.	无法切换视图，请重试.
 # context: Title of the notice card under the header on the settings main page, about what Telegram can see and account risk.
 About your account	关于你的账号
-# context: Text of the "About your account" notice on the settings main page. The red ! is the red exclamation mark icon drawn on some switches; keep the ! as is.
+# context: Text of the "About your account" dialog that the About your account row under About in settings opens. The red ! is the red exclamation mark drawn on some switches; keep the ! as is.
 HushTelegram is a changed version of Telegram's app. So far we haven't seen any reports of Telegram accounts being banned for using these patches. Switches with a red ! change what the app tells Telegram, so Telegram can see when they're on. Leave those off if you'd rather keep that private.	HushTelegram 是 Telegram 应用的修改版。到目前为止，我们还没有看到有人因使用这些补丁而被封禁 Telegram 账号的报告。带红色 ! 的开关会改变应用告诉 Telegram 的内容，因此 Telegram 能看到它们何时开启。如果你想保持私密，请让它们保持关闭.
 # context: Button on the "About your account" notice that hides the notice for good.
 Got it	知道了
+# context: Button on the "About your account" notice on the settings main page, beside Got it. It opens the settings search showing only the switches marked with a red !.
+See them	查看
+# context: The one line of the "About your account" notice on the settings main page. The red ! is the red exclamation mark drawn on some switches; keep the ! as is.
+Telegram can see the switches with a red !, so leave those off if you'd rather keep that private.	Telegram 能看到带红色 ! 的开关，所以如果你想保持私密，请让它们保持关闭.
+# context: Line under a greyed-out switch in settings. %s is the name of the switch that has to be turned on before this one can be used.
+Turn on %s first.	请先开启%s.
 # context: Red line under the description of a switch marked with a red !, saying Telegram's servers can tell the switch is on.
 Telegram can see this.	Telegram 能看到这一点.
-# context: Line under the HushTelegram name in the settings header. %1$s is the patches' version, %2$s the Telegram version they were made for.
-Version %1$s for Telegram %2$s	适用于 Telegram %2$s 的版本 %1$s
 # context: Group label on the settings main page, over Chat list, Conversations, Notifications and Links.
 Content	内容
 # context: Group label on the settings main page, over Playback.

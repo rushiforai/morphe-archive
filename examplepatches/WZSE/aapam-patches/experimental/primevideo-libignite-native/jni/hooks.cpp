@@ -164,6 +164,11 @@ std::atomic<uint64_t> g_skipped_chunk{0};
 #define PV_CORRUPT_GVA_SESSION 0
 #endif
 
+// Empty pauseBehavior / pauseAdsResolutionUrl fields inside the schedule.
+#ifndef PV_STRIP_PAUSE_ADS
+#define PV_STRIP_PAUSE_ADS 0
+#endif
+
 size_t library_offset(const void* caller) {
     Dl_info di;
     if (caller && dladdr(caller, &di) && di.dli_fbase)
@@ -367,6 +372,14 @@ void maybe_strip(const void* src, size_t n, const void* caller, const char* entr
     if (n < kMinScanLen) return;
     if (is_decompress_chunk(n)) { g_skipped_chunk.fetch_add(1, std::memory_order_relaxed); return; }
     maybe_empty_regolith(const_cast<void*>(src), n, caller, entry);   // TV response (dst-side)
+#if PV_STRIP_PAUSE_ADS
+    if (kApplyWrites) {
+        int pause_stripped = pvfilter::strip_pause_ad_urls(const_cast<char*>(static_cast<const char*>(src)), n, true);
+        if (pause_stripped > 0) {
+            LOGI("PVPAUSE stripped=%d n=%zu entry=%s", pause_stripped, n, entry);
+        }
+    }
+#endif
     g_calls_in_gate.fetch_add(1, std::memory_order_relaxed);
 
     uint64_t prev_max = g_max_n.load(std::memory_order_relaxed);

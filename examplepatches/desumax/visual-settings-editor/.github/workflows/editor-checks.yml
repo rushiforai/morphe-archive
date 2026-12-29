@@ -20,17 +20,23 @@ concurrency:
   group: editor-checks-${{ github.ref }}
   cancel-in-progress: true
 
+# a download of the repository that stands still is given up after 20 seconds and tried again (one stood for 7 minutes, Dec 28)
+env:
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 20
+
 jobs:
-  # the regression checks take longer than one job's 30 minutes, so they run in four parts side by side
-  # (regress.js --shard N/4 takes every fourth check)
+  # about 600 checks, each in a real browser: some 95 minutes one after another. They run in twelve parts side by side,
+  # each part in three browsers at once on its machine's four cores. The parts are made about equally long from the times in
+  # tools/regress/times.json; a check that fails beside others runs again alone, and counts only if it fails there too
   regress:
-    name: Regression checks (part ${{ matrix.shard }} of 4)
+    name: Regression checks (part ${{ matrix.shard }} of 12)
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,12 +61,12 @@ jobs:
 
       - name: Regression checks
         working-directory: editor
-        run: node tools/regress/regress.js --shard ${{ matrix.shard }}/4
+        run: node tools/run-parallel.js --only regress --part ${{ matrix.shard }}/12 --shards 3
 
   checks:
-    name: Static and animation checks
+    name: Static checks
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -104,22 +110,49 @@ jobs:
           node tools/esm/navstate.js
           node tools/esm/waits.js
 
-      - name: Animation check (phone size, web and App view)
-        if: always()
-        working-directory: editor
-        run: node tools/animcheck/animcheck.js --out ${{ runner.temp }}/animcheck
+  # every animated setting and option, in both sizes, in the web page and in the App view side by side
+  animation:
+    name: Animation check (${{ matrix.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: "phone size, web", size: "--target web", out: animcheck-web }
+          - { name: "phone size, App view", size: "--target app", out: animcheck-app }
+          - { name: "small phone, web", size: "--size 360x740 --target web", out: animcheck-small-web }
+          - { name: "small phone, App view", size: "--size 360x740 --target app", out: animcheck-small-app }
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-      - name: Animation check (small phone)
-        if: always()
-        working-directory: editor
-        run: node tools/animcheck/animcheck.js --size 360x740 --out ${{ runner.temp }}/animcheck-small
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
-      - name: Keep the reports
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # in a folder of its own, so the release tooling's packages are not installed
+      # (and Roboto, the phone's font, which the checks draw in on every machine: tools/fonts.js)
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-package-lock playwright@1.63.0 @fontsource/roboto@5.1.0 espree@11.2.0 eslint-scope@9.1.2
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+
+      - name: Animation check
+        working-directory: editor
+        run: node tools/animcheck/animcheck.js ${{ matrix.size }} --out ${{ runner.temp }}/${{ matrix.out }}
+
+      - name: Keep the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: animcheck-reports
-          path: |
-            ${{ runner.temp }}/animcheck/report.md
-            ${{ runner.temp }}/animcheck-small/report.md
+          name: ${{ matrix.out }}-report
+          path: ${{ runner.temp }}/${{ matrix.out }}/report.md
           if-no-files-found: ignore

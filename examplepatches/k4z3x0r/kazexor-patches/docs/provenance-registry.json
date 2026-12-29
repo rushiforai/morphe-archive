@@ -5749,7 +5749,7 @@
       "classification": "ORIGINAL",
       "declaration": {
         "path": "patches/src/main/kotlin/app/zaxor/patches/netflix/playback/PlayerGesturesSuitePatch.kt",
-        "line": 20,
+        "line": 29,
         "commit": "6c1b69ce5ebaebcee3b2c3e235649da3f9c934b7",
         "anchor": "name = \"MX Brightness/Volume Swipes, Seek & Touch Lock\",",
         "originalLine": 24
@@ -10423,7 +10423,7 @@
       "implementation": [
         {
           "path": "patches/src/main/kotlin/app/zaxor/patches/zalo/CustomLocationPickerPatch.kt",
-          "line": 127,
+          "line": 280,
           "commit": "a367e61645b795a7c795de898a535ade9ddfe77c",
           "anchor": "invoke-static {p0, v$listReg}, $CUSTOM_LOCATION_PICKER->attachToPicker(Ljava/lang/Object;Landroid/widget/ListView;)V",
           "originalLine": 127

@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.4.0** (`main`) · **81 patches** across **12 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.5.0** (`main`) · **85 patches** across **13 apps** · back to [README](README.md)
 
 ---
 
@@ -50,6 +50,19 @@
 | **Remove consent prompt** | Skips the "How we use your data" consent dialog, so the app opens straight to its content without a consent prompt. |
 | **Remove license check** | Removes the Play Integrity licence check that blocks the app from opening when it is not installed from Google Play. |
 | **Remove tracking** | Stops the AppsFlyer, comScore, Marfeel and Treasure Data SDKs and the Facebook SDK's automatic event logging and advertiser ID collection. |
+
+---
+
+## Notícias ao Minuto (com.noticiasaominuto.pt)
+
+**Supported versions:** `2.0.7`
+
+| Patch | Details |
+|---|---|
+| **Remove Firebase and analytics** | Removes the Firebase Analytics connector, Measurement and Sessions components, turns Firebase Analytics and Crashlytics collection off and silences the app's crash forwarder and analytics event sender, so no analytics or crash data is gathered or sent. Messaging and Installations stay, so OneSignal push keeps working. |
+| **Remove ads** | Stops Google Mobile Ads from starting and removes its components, the advertising ID permission and the ad configuration, no-ops the app-open, banner and interstitial loaders so nothing is requested, and strips the SAPO and third-party ad and tracking markup from the article HTML before it is shown. |
+| **Remove consent prompt** | Stops the InMobi Choice consent dialog from being shown on first launch, so no consent prompt appears. The app keeps its denied consent defaults. |
+| **Remove tracking** | Starves the advertising-ID header that is otherwise added to every API request and removes the install-referrer binding used for attribution. OneSignal stays for push notifications and still registers the device. |
 
 ---
 

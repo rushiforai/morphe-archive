@@ -77,8 +77,9 @@ public enum PatchFamily {
     SMOOTH_STORY_OPEN(FamilyNames.SMOOTH_STORY_OPEN, "smoothStoryOpen", null, Settings.SMOOTH_STORY_OPEN),
     STORY_ZOOM_PLAY(FamilyNames.STORY_ZOOM_PLAY, "storyZoomPlay", null, Settings.KEEP_STORIES_PLAYING_ON_ZOOM),
     STORY_PRIORITY(FamilyNames.STORY_PRIORITY, "storyPriority", null, Settings.STORY_PRIORITY),
+    POST_PRIORITY(FamilyNames.POST_PRIORITY, "postPriority", null, Settings.POST_PRIORITY),
     STORY_SOUND(FamilyNames.STORY_SOUND, "storySound", null, Settings.START_STORIES_WITH_SOUND,
-            Settings.START_STORIES_ON_SILENT),
+            Settings.START_STORIES_ON_SILENT, Settings.SOUND_BUTTON_ON_STORIES),
     STORY_SWIPE_REPLY(FamilyNames.STORY_SWIPE_REPLY, "storySwipeReply", null, Settings.STOP_STORY_SWIPE_REPLY,
             Settings.STOP_STORY_SIDE_TAPS, Settings.STORY_MIDDLE_TAP_PAUSE, Settings.STORY_REEL_SHARE_PAUSE,
             Settings.STORY_DOUBLE_TAP_SKIP, Settings.STORY_MOVE_BUTTONS, Settings.STORY_FULL_REEL_MENU),
@@ -119,6 +120,7 @@ public enum PatchFamily {
     AD_DATA_REMINDER(FamilyNames.AD_DATA_REMINDER, "adDataReminder", null, Settings.SKIP_AD_DATA_REMINDER),
     PHOTO_LOCATIONS(FamilyNames.PHOTO_LOCATIONS, "photoLocations", null, Settings.KEEP_PHOTO_LOCATIONS),
     BLOCKED_SEARCH(FamilyNames.BLOCKED_SEARCH, "blockedSearch", null, Settings.BLOCKED_SEARCH),
+    SWITCHER_ACCOUNTS(FamilyNames.SWITCHER_ACCOUNTS, "switcherAccounts", null, Settings.HIDE_SWITCHER_ACCOUNTS),
     THREAD_SEEN(FamilyNames.THREAD_SEEN, "threadSeen", null, Settings.READ_WITHOUT_SEEN_RECEIPT,
             Settings.KEEP_CHATS_UNREAD, Settings.MARK_SEEN_ON_REPLY, Settings.MARK_SEEN_ON_REACTION, Settings.MARK_READ_IN_CHAT,
             Settings.SEEN_PER_CHAT),
@@ -146,6 +148,7 @@ public enum PatchFamily {
     CALL_RECORDER(FamilyNames.CALL_RECORDER, "callRecorder", null, Settings.CALL_RECORDER),
     KINDNESS_REMINDER(FamilyNames.KINDNESS_REMINDER, "kindnessReminder", null, Settings.HIDE_KINDNESS_REMINDER),
     MESSAGE_BOX(FamilyNames.MESSAGE_BOX, "messageBox", null),
+    KEYBOARD_MEDIA(FamilyNames.KEYBOARD_MEDIA, "keyboardMedia", null, Settings.KEYBOARD_MEDIA),
     PLUS_MENU(FamilyNames.PLUS_MENU, "plusMenu", null, Settings.HIDE_PLUS_SAVED, Settings.HIDE_PLUS_AI_IMAGES,
             Settings.HIDE_PLUS_DRAW, Settings.MOVE_TO_PLUS_MENU),
     GLASS_CHAT(FamilyNames.GLASS_CHAT, "glassChat", null, Settings.GLASS_CHAT, Settings.GLASS_CHAT_TOP_BAR,
@@ -361,7 +364,7 @@ public enum PatchFamily {
             Settings.TURN_OFF_DOUBLE_TAP_LIKE_ON_POSTS, Settings.TURN_OFF_DOUBLE_TAP_LIKE_ON_REELS,
             Settings.TURN_OFF_DOUBLE_TAP_LIKE_ON_COMMENTS, Settings.TURN_OFF_DOUBLE_TAP_LIKE_ON_MESSAGES),
     LIKE_ANIMATION(FamilyNames.LIKE_ANIMATION, "likeAnimation", null, Settings.CHANGE_LIKE_ANIMATION,
-            Settings.GROW_LIKE_HEART),
+            Settings.GROW_LIKE_HEART, Settings.FLY_LIKE_HEART),
     REELS_TAB(FamilyNames.REELS_TAB, "reelsTab", null, Settings.HIDE_REELS_TAB, Settings.HIDE_SEARCH_TAB,
             Settings.HIDE_CREATE_TAB, Settings.HIDE_PROFILE_TAB, Settings.HIDE_HOME_CREATE_BUTTON,
             Settings.HIDE_HOME_NOTIFICATIONS_BUTTON, Settings.HEART_COUNT, Settings.SEARCH_BUTTON_ON_HOME, Settings.GHOST_BUTTON_ON_HOME,
@@ -1685,6 +1688,8 @@ public enum PatchFamily {
         anyOn |= this == NOTIFICATION_GROUPS && !Settings.MUTED_NOTIFICATION_CHANNELS.savedValue().trim().isEmpty();
         // Notification kinds picked to hide act with every switch of the family off (#756).
         anyOn |= this == PROFILE_SUGGESTIONS && !Settings.HIDDEN_NOTIFICATION_KINDS.savedValue().trim().isEmpty();
+        // Tabs picked to lose their badge act with every switch of the family off.
+        anyOn |= this == REELS_TAB && !Settings.HIDDEN_TAB_BADGES.savedValue().trim().isEmpty();
         // A picked tab bar acts with Docked tab bar off (#1134).
         anyOn |= this == TAB_BAR_LAYOUT
                 && Settings.TAB_BAR_LAYOUT.savedValue() != app.hushgram.extension.instagram.reels.TabBarLayoutChoice.INSTAGRAM;

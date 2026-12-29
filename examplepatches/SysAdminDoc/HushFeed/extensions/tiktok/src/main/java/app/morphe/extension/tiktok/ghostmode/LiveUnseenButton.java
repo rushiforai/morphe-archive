@@ -78,6 +78,10 @@ public final class LiveUnseenButton {
     private static boolean revealing;
     /** Whether the button on screen draws the open eye, so a tick redraws it only on a change. */
     private static Boolean drawnRevealed;
+    /** Whether the eye's hint was shown since TikTok started (#834). */
+    private static boolean hinted;
+    /** The room page the pager last said it moved onto, for when no page is mostly on screen (#834). */
+    private static WeakReference<Object> shownPage = new WeakReference<>(null);
 
     /** Called as a LIVE room's page begins to resume, with that page. */
     public static void noteRoomFragment(Object fragment) {
@@ -99,7 +103,10 @@ public final class LiveUnseenButton {
         try {
             if (fragment == null || shown == 0) return;
             // Posted: the pager says which page is shown before it commits the pages it just made.
-            HANDLER.post(() -> onRoomPage(fragment));
+            HANDLER.post(() -> {
+                shownPage = new WeakReference<>(fragment);
+                onRoomPage(fragment);
+            });
         } catch (Throwable failure) {
             Logger.printException(() -> "Could not note the LIVE room page shown for Ghost mode", failure);
         }
@@ -239,9 +246,13 @@ public final class LiveUnseenButton {
      */
     static void refresh(Activity activity) {
         if (activity == null) return;
-        LiveUnseenRoomBar.refresh(activity, pageInFront(activity));
-        boolean room = !activity.isFinishing() && !activity.isDestroyed() && !FeedVisibility.isFeedWindow(activity);
-        if (room && doubleTapInstead()) watchTaps(activity);
+        Object page = pageInFront(activity);
+        LiveUnseenRoomBar.refresh(activity, page);
+        boolean room = roomWindow(activity, page);
+        if (room && doubleTapInstead()) {
+            watchTaps(activity);
+            if (LiveUnseen.unbuilt(roomInFront(activity))) hintOnce(true);
+        }
         // In the long-press menu, the eye is a row there and nothing covers the stream (D#359).
         // A held room has no such menu, so there the eye stays: it's the only way out of the hold,
         // unless a double tap is.
@@ -259,12 +270,43 @@ public final class LiveUnseenButton {
             button = showButton(activity);
             if (button == null) return;
         }
-        draw(button, LiveUnseen.revealed(roomInFront(activity)));
+        String front = roomInFront(activity);
+        draw(button, LiveUnseen.revealed(front));
         // Clear screen hides the room's controls, and a screen recording hides Hushfeed's own
         // buttons so they aren't filmed (#265); the eye goes with them.
         boolean hidden = LiveRecordChip.clearScreenOn() || LiveRecordChip.filmingScreen();
         button.setVisibility(hidden ? View.INVISIBLE : View.VISIBLE);
         if (button.getParent() instanceof ViewGroup) LiveRecordChip.restack((ViewGroup) button.getParent());
+        if (!hidden && LiveUnseen.unbuilt(front)) hintOnce(false);
+    }
+
+    /**
+     * Whether {@code activity} shows {@code page} as a room of its own. The main feed and the
+     * detail pager play LIVEs inside the feed, with the feed's own buttons, and those send no
+     * enter. A LIVE opened from search results plays in the detail pager too, but TikTok enters
+     * its room there, and while that enter is held the room had no eye, host or close button,
+     * just the video, with no way to join it (#834).
+     */
+    static boolean roomWindow(Activity activity, Object page) {
+        if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+        if (!FeedVisibility.isFeedWindow(activity)) return true;
+        return FeedVisibility.isDetailPager(activity) && page != null
+                && LiveUnseen.enterTried(LiveRecordChip.roomKey(LiveRecordChip.roomOf(page)))
+                && LiveRecordChip.heightOnScreen(page) > 0;
+    }
+
+    /**
+     * Says once a start what the eye is for, the first time a held room shows it. A room watched
+     * unseen has no chat, comment box or share button, which read as a blank LIVE (#834).
+     */
+    private static void hintOnce(boolean doubleTap) {
+        if (hinted) return;
+        hinted = true;
+        // Two toasts, one sentence each: together they ran past the two lines a toast shows.
+        Utils.showToastLong(L10n.t("You're watching unseen"));
+        Utils.showToastLong(L10n.t(doubleTap
+                ? "Double tap to join, chat and share"
+                : "Tap the eye to join, chat and share"));
     }
 
     private static boolean inPictureInPicture(Activity activity) {
@@ -402,6 +444,7 @@ public final class LiveUnseenButton {
         Object page = pageInFront(activity);
         String room = page == null ? null : LiveRecordChip.roomKey(LiveRecordChip.roomOf(page));
         if (room == null) {
+            Logger.printInfo(() -> "LIVE eye tapped with no room in front: " + pagesSeen(activity, page));
             Utils.showToastShort(L10n.t("Couldn't tell which LIVE this is. Open it again."));
             return;
         }
@@ -474,7 +517,53 @@ public final class LiveUnseenButton {
         if (best == null && pages == 1 && (small || !Boolean.FALSE.equals(Reflect.invoke(only, "isResumed")))) {
             best = only;
         }
+        if (best == null && pages > 0 && !small && !FeedVisibility.isFeedWindow(activity)) {
+            best = heldPageInFront(activity);
+        }
         return best;
+    }
+
+    /**
+     * A LIVE opened from search on 48.4.2 plays in a room window whose held room page has none of
+     * itself mostly on screen, beside the next room's page, which TikTok resumes too. The eye
+     * showed, but read no room: no host, no close button, and its tap said it couldn't tell which
+     * LIVE this was (#834). There the page in front is the one the pager last said it moved onto,
+     * else the only resumed page. The feed's windows never get here: one of their pages that
+     * isn't on screen isn't the LIVE in front.
+     */
+    private static Object heldPageInFront(Activity activity) {
+        Object shown = shownPage.get();
+        if (shown != null && PAGES.containsKey(shown) && Reflect.invoke(shown, "getActivity") == activity
+                && !Boolean.TRUE.equals(Reflect.invoke(shown, "isRemoving"))
+                && !Boolean.TRUE.equals(Reflect.invoke(shown, "isDetached"))) {
+            return shown;
+        }
+        Object resumed = null;
+        for (Object fragment : new ArrayList<>(PAGES.keySet())) {
+            if (fragment == null || Reflect.invoke(fragment, "getActivity") != activity
+                    || !Boolean.TRUE.equals(Reflect.invoke(fragment, "isResumed"))) {
+                continue;
+            }
+            if (resumed != null) return null;
+            resumed = fragment;
+        }
+        return resumed;
+    }
+
+    /** What the eye knew of the room window's pages, for the log when it can't name the room. */
+    static String pagesSeen(Activity activity, Object page) {
+        int pages = 0;
+        int resumed = 0;
+        int onScreen = 0;
+        for (Object fragment : new ArrayList<>(PAGES.keySet())) {
+            if (fragment == null || Reflect.invoke(fragment, "getActivity") != activity) continue;
+            pages++;
+            if (Boolean.TRUE.equals(Reflect.invoke(fragment, "isResumed"))) resumed++;
+            if (LiveRecordChip.heightOnScreen(fragment) > 0) onScreen++;
+        }
+        String front = page == null ? "none in front" : "the one in front has no room ID";
+        return pages + " room pages in " + activity.getClass().getSimpleName() + ", " + resumed + " resumed, "
+                + onScreen + " mostly on screen, " + front;
     }
 
     /**
@@ -499,10 +588,12 @@ public final class LiveUnseenButton {
         HANDLER.removeCallbacksAndMessages(null);
         ticking = false;
         PAGES.clear();
+        shownPage = new WeakReference<>(null);
         removeButton();
         LiveUnseenRoomBar.resetForTests();
         host = new WeakReference<>(null);
         watchedWindow = new WeakReference<>(null);
         revealing = false;
+        hinted = false;
     }
 }

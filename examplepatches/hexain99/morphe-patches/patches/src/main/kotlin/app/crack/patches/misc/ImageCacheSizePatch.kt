@@ -48,7 +48,7 @@ internal object ImageMemoryCacheFingerprint : Fingerprint(
 @Suppress("unused")
 val imageCacheSizePatch = patch(
     name = "Image cache size",
-    description = "Adds \"이미지 캐시\" to the app's settings to choose how much storage Crack uses to keep images it has loaded, and sets how much memory it uses.",
+    description = "Adds \"이미지 캐시\" to the app's settings to choose how much storage Crack uses to keep images it has loaded and to clear them, and sets how much memory it uses.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRACK)

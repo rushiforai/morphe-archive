@@ -100,8 +100,24 @@ class ReleaseMppIntegrityTest(unittest.TestCase):
         self.assertIn('File(args[0])', source)
         self.assertNotIn('File("build/libs/")', source)
         main = (ROOT / ".github/workflows/verify-main.yml").read_text()
-        self.assertIn('generatePatchesList changed the compiled Android MPP', main)
-        self.assertIn('python3 .github/scripts/verify_android_mpp.py "$bundle" "$version"', main)
+        # The active main preparation now reproduces the pinned Android MPP
+        # directly, rather than running the JVM metadata generator. Verify the
+        # actual replacement route and the before/after output identity gate.
+        self.assertNotIn('generatePatchesList', main)
+        self.assertIn('current_stable.py prepare', main)
+        self.assertIn('current_stable.py check', main)
+        router=(ROOT/'porting/patcher-compat/ci/current_stable.py').read_text()
+        self.assertIn("'GITHUB_REF')=='refs/heads/main'", router)
+        self.assertIn("NICOID_OFFICIAL_RELEASE_APPROVED':'VERIFY'", router)
+        current=(ROOT/'porting/patcher-compat/ci/current_build.py').read_text()
+        self.assertIn("verify_android_mpp.py', out,v", current)
+        self.assertIn("digest(out)==c['sha256']", current)
+        self.assertGreaterEqual(current.count('output_ok()'),3) # definition + before and after all checks
+        prepare=(ROOT/'.github/scripts/prepare-v2.6.7-mpp.sh').read_text()
+        self.assertIn('current_build.py --build', prepare)
+        self.assertNotIn('generatePatchesList', prepare)
+        self.assertIn('verify-release-mpp.py record 2.6.7', prepare)
+        self.assertIn('verify-release-mpp.py check 2.6.7', prepare)
 
     def test_unstaged_mpp_is_rejected(self):
         self.create_bundle(markers=False)
@@ -137,6 +153,19 @@ class ReleaseMppIntegrityTest(unittest.TestCase):
                 out.writestr(name, payload)
         with self.assertRaisesRegex(ValueError, "Unreviewed v2.3.1 MPP"):
             validator.inspect(candidate, "2.3.1")
+
+    def test_unreviewed_v267_mpp_is_rejected(self):
+        self.create_bundle()
+        candidate=self.folder/'patches-2.6.7.mpp'
+        with ZipFile(self.bundle) as original, ZipFile(candidate,'w') as out:
+            for n in original.namelist():
+                d=original.read(n)
+                if n=='META-INF/MANIFEST.MF':d=d.replace(b'2.1.1',b'2.6.7')
+                out.writestr(n,d)
+            for i in range(154-len(original.namelist())):
+                out.writestr('padding/'+str(i),b'not the reviewed candidate')
+        with self.assertRaisesRegex(ValueError,'Unreviewed v2.6.7 MPP'):
+            validator.inspect(candidate,'2.6.7')
 
     def test_release_configuration_never_runs_gradle_publish(self):
         cfg = json.loads((ROOT / ".releaserc").read_text(encoding="utf-8"))

@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
   <img src="https://img.shields.io/badge/Telegram-13.4.6%20Play%20%7C%20telegram.org-2AABEE" alt="Telegram 13.4.6 from Google Play and telegram.org">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.12.0%2B-8A2BE2" alt="For Morphe Manager 2.12.0 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.13.0%2B-8A2BE2" alt="For Morphe Manager 2.13.0 or newer">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 HushTelegram is a set of [Morphe](https://morphe.software) patches for Telegram on Android. It takes the sponsored messages and search ads out of Telegram and keeps the app's usage reports on your phone. Everything else is a switch in its own settings screen, so you can hide Stories and the Premium upsells, keep messages other people delete, translate a whole chat, get notifications through UnifiedPush, go AMOLED black and plenty more. It doesn't give away paid Premium features. The switches that save, screenshot or keep what a chat doesn't allow (view-once media and secret chats included) all start off.
 
-The latest release is [v0.0.29](https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.29), with 81 patches for Telegram 13.4.6 from Google Play and telegram.org. That release works with Morphe Manager 2.11.0 and up, and the next one will need 2.12.0. What changed in each version is in the [changelog](CHANGELOG.md).
+The latest release is [v0.0.29](https://github.com/SysAdminDoc/HushTelegram/releases/tag/v0.0.29), with 81 patches for Telegram 13.4.6 from Google Play and telegram.org. That release works with Morphe Manager 2.11.0 and up, and the next one will need 2.13.0. What changed in each version is in the [changelog](CHANGELOG.md).
 
 **[Add HushTelegram to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushTelegram)** | [Download a release](https://github.com/SysAdminDoc/HushTelegram/releases/latest) | [Browse the patches](#patches)
 
@@ -31,7 +31,7 @@ The latest release is [v0.0.29](https://github.com/SysAdminDoc/HushTelegram/rele
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.13.0 or newer.
 2. Open the [add-source link](https://morphe.software/add-source?github=SysAdminDoc%2FHushTelegram) on your phone to add HushTelegram as a patch source.
 3. Get Telegram 13.4.6 from [Google Play](https://play.google.com/store/apps/details?id=org.telegram.messenger) (version code 74211), or from telegram.org's [Download button](https://telegram.org/android) (version code 74219). [APKMirror](https://www.apkmirror.com/apk/telegram-fz-llc/telegram/) carries the Google Play build too. telegram.org always hands out its newest build, so once it moves past 13.4.6, Telegram's own [Telegram APKs for Android](https://t.me/TAndroidAPK) channel still has this one. Check the [checksum](#supported-telegram-builds) before you patch.
 4. Pick the file in Morphe Manager, keep the default selection and patch. It has every patch that comes with a switch.
@@ -47,7 +47,7 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
 
 Open Telegram's Settings and tap **HushTelegram settings**, or press and hold the **Telegram** title at the top of your chat list. Long-pressing Telegram's icon and tapping **HushTelegram** works too, and so does **Additional settings in the app** on Telegram's App info page (Samsung calls it **Configure in Telegram**).
 
-Tap a category to open its page, and use the chips along the top to jump to another one. The **?** beside a switch explains what it does, often with a picture of Telegram before and after, and a red **!** marks a switch Telegram can see. **Reset to defaults** at the end of a page puts its switches and choices back the way they started, and Undo brings yours back. When a change needs a restart, a green **Tap to apply changes** button shows up, and you land on the same page again afterward. The **Pause** button at the top turns HushTelegram's changes off from the next start and keeps your choices for when you resume. **Changed switches** lists only what you've changed, and **Report a problem** opens a GitHub bug report with your versions and switches already filled in. In v0.0.29 the settings still look like they do in these pictures, with sections that open in place.
+Tap a category to open its page, and use the tabs along the top to jump to another one. The search button in the top bar finds a switch by name. The **?** beside a switch explains what it does, often with a picture of Telegram before and after, and a red **!** marks a switch Telegram can see. **Reset to defaults** at the end of a page puts its switches and choices back the way they started, and Undo brings yours back. When a change needs a restart, a green **Tap to apply changes** button shows up, and you land on the same page again afterward. The **Pause** button at the top turns HushTelegram's changes off from the next start and keeps your choices for when you resume. **Changed switches** lists only what you've changed, and **Report a problem** opens a GitHub bug report with your versions and switches already filled in. In v0.0.29 the settings still look like they do in these pictures, with sections that open in place.
 
 <p><img src="assets/settings-overview.png" width="320" alt="HushTelegram settings in Telegram blue, with search, Pause and the settings sections"><img src="assets/settings-ads.png" width="320" alt="The Ads section open in place, with Hide ads turned on"></p>
 

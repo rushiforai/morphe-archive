@@ -34,6 +34,8 @@ final class CameraPlace {
     /** Whether speed is measured there, and the limit in km/h, or 0 when unknown. */
     final boolean speed;
     final int limit;
+    /** The limits of the fast and of the slow lane where they differ, or 0. */
+    private final int fast, slow;
     /** Of which this is the start, or null: a zone whose length is not known is a place like any other. */
     final RouteZones.Match zone;
     /** Whether this is where [zone] ends: a mark on the map and nothing else, with no camera to warn of. */
@@ -53,6 +55,16 @@ final class CameraPlace {
         int limit = match == null ? 0 : match.zone.limit;
         for (Camera c : cameras) if (limit == 0 && measures(c)) limit = c.limit;
         this.limit = limit;
+        int fast = 0, slow = 0;
+        // A stretch has one limit.
+        for (Camera c : cameras) {
+            if (match == null && slow == 0 && c.slow > 0) {
+                fast = speed && limit > 0 ? limit : c.limit;
+                slow = c.slow < fast ? c.slow : 0;
+            }
+        }
+        this.fast = fast;
+        this.slow = slow;
     }
 
     private static boolean measures(Camera c) { return c.kinds.contains("speed") || c.kinds.contains("average"); }
@@ -76,7 +88,29 @@ final class CameraPlace {
         return false;
     }
 
-    String title(boolean chinese) {
+    /**
+     * The limits as the card and the voice give them. Where the slow lane has its own both are given, for cars and
+     * two-wheelers alike, as either may be in it; also where no speed is measured, for they are those of the road.
+     * Which limits whom to show is decided here and nowhere else.
+     */
+    private String limits(boolean chinese, boolean spoken) {
+        if (slow > 0 && spoken) return (chinese ? " 速限 " : " ") + fast + (chinese ? "，慢車道 " : ", slow lane ") + slow;
+        // On two lines each number stays with what it is the limit of.
+        if (slow > 0) return " " + whole((chinese ? "速限 " : "") + fast + (chinese ? "／" : " /")) + (chinese ? "" : " ") + whole((chinese ? "慢車道 " : "slow lane ") + slow);
+        if (!speed || limit <= 0) return "";
+        String one = (chinese ? "速限 " : "") + limit + " km/h";
+        return " " + (spoken ? one : whole(one));
+    }
+
+    /** Not to be broken into two lines: between two Chinese characters, or after a slash, that takes a word joiner. */
+    private static String whole(String text) { return text.replace(' ', '\u00A0').replaceAll("(?<=[^\\x00-.0-\\xFF])(?=.)|(?<=.)(?=[^\\x00-\\xFF])", "\u2060"); }
+
+    String title(boolean chinese) { return title(chinese, false); }
+
+    /** The title for the voice. */
+    String spoken(boolean chinese) { return title(chinese, true); }
+
+    private String title(boolean chinese, boolean spoken) {
         if (end) return chinese ? "區間測速終點" : "End of the average speed check";
         String title;
         switch (kind) {
@@ -84,7 +118,7 @@ final class CameraPlace {
             case SPEED: title = chinese ? "測速照相" : "Speed camera"; break;
             default: title = enforcement(chinese);
         }
-        return speed && limit > 0 ? title + (chinese ? " 速限 " : " ") + limit + " km/h" : title;
+        return title + limits(chinese, spoken);
     }
 
     private String enforcement(boolean chinese) {
@@ -104,12 +138,15 @@ final class CameraPlace {
 
     /** Whose data it is, as its licence asks for. */
     String source(boolean chinese) {
-        boolean national = false, local = false;
+        boolean national = false, local = false, reported = false;
         for (Camera c : cameras) {
             national |= c.national;
             local |= c.county;
+            reported |= c.reported;
         }
-        return (chinese ? "資料來源：" : "Source: ") + (national ? "警政署" : "") + (national && local ? "、" : "") + (local ? "縣市警察局" : "");
+        String police = (national ? "警政署" : "") + (national && local ? "、" : "") + (local ? "縣市警察局" : "");
+        String users = !reported ? "" : chinese ? (police.isEmpty() ? "" : "、") + "網友回報" : police.isEmpty() ? "Reported by users" : ", reported by users";
+        return (chinese ? "資料來源：" : "Source: ") + police + users;
     }
 
     /** The line under the title: how long a zone is, and the source. */

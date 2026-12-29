@@ -92,7 +92,7 @@ module.exports = [{
         const ev = [], on = e => ev.push(...e.value); cdp.on("Tracing.dataCollected", on);
         await cdp.send("Tracing.start", { transferMode: "ReportEvents", traceConfig: { includedCategories: ["devtools.timeline"] } });
         const r = await p.evaluate(async () => {
-          const t = [...document.querySelectorAll("#list .row:not(.dis) .lt7[data-sw]")].find(e => e.offsetParent), row = t.closest(".row").dataset.row, on = () => document.querySelector(`#list .row[data-row="${row}"] .lt7`).getAttribute("aria-checked"), was = on(), old = new Set(document.querySelectorAll("#list *"));
+          const t = [...document.querySelectorAll("#list .row:not(.dis) .lt7[data-sw]")].find(e => e.offsetParent && !SCN[e.dataset.sw]) /* (a story's phones are drawn anew too) */, row = t.closest(".row").dataset.row, on = () => document.querySelector(`#list .row[data-row="${row}"] .lt7`).getAttribute("aria-checked"), was = on(), old = new Set(document.querySelectorAll("#list *"));
           t.click(); void document.body.offsetHeight; await new Promise(y => requestAnimationFrame(y)); const all = document.querySelectorAll("#list *");
           return { moved: on() !== was, fresh: [...all].filter(e => !old.has(e)).length, all: all.length };
         });

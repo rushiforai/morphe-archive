@@ -198,6 +198,18 @@ export function EditorScreen(props: {
       setSetup(renameParam(setup, from, name));
     }
   };
+  const editTemplate = (text: string) => {
+    const next = importSiranLink(text) ?? withTemplate(setup, text);
+    // A refused name goes away once its card is another parameter's.
+    setBadNames((names) =>
+      Object.fromEntries(
+        Object.entries(names).filter(
+          ([at]) => next.params[Number(at)]?.name === setup.params[Number(at)].name,
+        ),
+      ),
+    );
+    setSetup(next);
+  };
   const namesOk = setup.params.every((_, at) => !badNames[at]);
   const storyId = chat.kind === 'episode' ? chat.storyId : undefined;
   /** Whose setup this is: a story chat edits its story's, which every chat of the story shows. */
@@ -219,7 +231,7 @@ export function EditorScreen(props: {
           multiline
           value={setup.template}
           placeholder="https://…/{캐릭터}_{컷}.webp"
-          onChange={(text) => setSetup(importSiranLink(text) ?? withTemplate(setup, text))}
+          onChange={editTemplate}
         />
         <ButtonRow>
           <Button

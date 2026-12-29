@@ -9,23 +9,40 @@ import app.aapam.patches.cred.shared.DexGuardSecurityResultToStringFingerprint
 import app.aapam.patches.cred.shared.MinkasuRootCheckFingerprint
 import app.aapam.patches.cred.shared.TapAndPayFragmentFactoryFingerprint
 import app.aapam.patches.cred.shared.WibmoInstalledAppsFingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
-import app.aapam.patches.util.returnEarly
+import app.morphe.patcher.patch.classDefByStrings
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.p0Register
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21s
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 @Suppress("unused")
-val credPatch = bytecodePatch(
+val credPatch = patch(
     name = "Disable Spying & Security Checks",
     description = "Removes other app querying & root checks, for NFC support check the our readme file.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_CRED)
     dependsOn(manifestFixPatch)
@@ -37,11 +54,23 @@ val credPatch = bytecodePatch(
         mutableClassDefByOrNull("Lcom/dreamplug/androidapp/DreamApplication;")?.let { dreamApp ->
             dreamApp.methods.forEach { method ->
                 if (method.name == "attachBaseContext" || method.name == "onCreate") {
-                    method.addInstructions(
+                    method.addInstruction(
                         0,
-                        """
-                            invoke-static {}, Lapp/aapam/extension/cred/ImmunityExceptionHandler;->install()V
-                        """,
+                        BuilderInstruction35c(
+                            Opcode.INVOKE_STATIC,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            ImmutableMethodReference(
+                                "Lapp/aapam/extension/cred/ImmunityExceptionHandler;",
+                                "install",
+                                emptyList(),
+                                "V",
+                            ),
+                        ),
                     )
                 }
             }
@@ -52,25 +81,71 @@ val credPatch = bytecodePatch(
             dfp.methods.forEach { method ->
                 when (method.name) {
                     "checkForSusApps" -> {
+                        val p0 = method.p0Register
                         method.addInstructions(
                             0,
-                            """
-                                new-instance v0, Ljava/util/ArrayList;
-                                invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
-                                iput-object v0, p0, Lcom/dreamplug/deviceattributes/DeviceFingerPrint;->secApps:Ljava/util/List;
-                                return-void
-                            """,
+                            listOf(
+                                BuilderInstruction21c(
+                                    Opcode.NEW_INSTANCE,
+                                    0,
+                                    ImmutableTypeReference("Ljava/util/ArrayList;"),
+                                ),
+                                BuilderInstruction35c(
+                                    Opcode.INVOKE_DIRECT,
+                                    1,
+                                    0,
+                                    0,
+                                    0,
+                                    0,
+                                    0,
+                                    ImmutableMethodReference("Ljava/util/ArrayList;", "<init>", emptyList(), "V"),
+                                ),
+                                BuilderInstruction22c(
+                                    Opcode.IPUT_OBJECT,
+                                    0,
+                                    p0,
+                                    ImmutableFieldReference(
+                                        "Lcom/dreamplug/deviceattributes/DeviceFingerPrint;",
+                                        "secApps",
+                                        "Ljava/util/List;",
+                                    ),
+                                ),
+                                BuilderInstruction10x(Opcode.RETURN_VOID),
+                            ),
                         )
                     }
                     "checkForSusBinaries" -> {
+                        val p0 = method.p0Register
                         method.addInstructions(
                             0,
-                            """
-                                new-instance v0, Ljava/util/ArrayList;
-                                invoke-direct {v0}, Ljava/util/ArrayList;-><init>()V
-                                iput-object v0, p0, Lcom/dreamplug/deviceattributes/DeviceFingerPrint;->secBinaries:Ljava/util/List;
-                                return-void
-                            """,
+                            listOf(
+                                BuilderInstruction21c(
+                                    Opcode.NEW_INSTANCE,
+                                    0,
+                                    ImmutableTypeReference("Ljava/util/ArrayList;"),
+                                ),
+                                BuilderInstruction35c(
+                                    Opcode.INVOKE_DIRECT,
+                                    1,
+                                    0,
+                                    0,
+                                    0,
+                                    0,
+                                    0,
+                                    ImmutableMethodReference("Ljava/util/ArrayList;", "<init>", emptyList(), "V"),
+                                ),
+                                BuilderInstruction22c(
+                                    Opcode.IPUT_OBJECT,
+                                    0,
+                                    p0,
+                                    ImmutableFieldReference(
+                                        "Lcom/dreamplug/deviceattributes/DeviceFingerPrint;",
+                                        "secBinaries",
+                                        "Ljava/util/List;",
+                                    ),
+                                ),
+                                BuilderInstruction10x(Opcode.RETURN_VOID),
+                            ),
                         )
                     }
                     "isRooted" -> method.returnEarly(false)
@@ -86,7 +161,7 @@ val credPatch = bytecodePatch(
                     }
                 }
                 rootFieldIndices.asReversed().forEach { (idx, reg) ->
-                    method.addInstructions(idx, "const/16 v$reg, 0x0")
+                    method.addInstruction(idx, BuilderInstruction21s(Opcode.CONST_16, reg, 0))
                 }
             }
         }
@@ -115,16 +190,61 @@ val credPatch = bytecodePatch(
                     if (method.name == "getSignatures") {
                         method.addInstructions(
                             0,
-                            """
-                                const-string v0, "$dreamPlugCertBase64"
-                                const/4 v1, 0x0
-                                invoke-static {v0, v1}, Landroid/util/Base64;->decode(Ljava/lang/String;I)[B
-                                move-result-object v0
-                                new-instance v1, Ljava/util/ArrayList;
-                                invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
-                                invoke-virtual {v1, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
-                                return-object v1
-                            """,
+                            listOf(
+                                BuilderInstruction21c(
+                                    Opcode.CONST_STRING,
+                                    0,
+                                    ImmutableStringReference(dreamPlugCertBase64),
+                                ),
+                                BuilderInstruction11n(Opcode.CONST_4, 1, 0),
+                                BuilderInstruction35c(
+                                    Opcode.INVOKE_STATIC,
+                                    2,
+                                    0,
+                                    1,
+                                    0,
+                                    0,
+                                    0,
+                                    ImmutableMethodReference(
+                                        "Landroid/util/Base64;",
+                                        "decode",
+                                        listOf("Ljava/lang/String;", "I"),
+                                        "[B",
+                                    ),
+                                ),
+                                BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                                BuilderInstruction21c(
+                                    Opcode.NEW_INSTANCE,
+                                    1,
+                                    ImmutableTypeReference("Ljava/util/ArrayList;"),
+                                ),
+                                BuilderInstruction35c(
+                                    Opcode.INVOKE_DIRECT,
+                                    1,
+                                    1,
+                                    0,
+                                    0,
+                                    0,
+                                    0,
+                                    ImmutableMethodReference("Ljava/util/ArrayList;", "<init>", emptyList(), "V"),
+                                ),
+                                BuilderInstruction35c(
+                                    Opcode.INVOKE_VIRTUAL,
+                                    2,
+                                    1,
+                                    0,
+                                    0,
+                                    0,
+                                    0,
+                                    ImmutableMethodReference(
+                                        "Ljava/util/ArrayList;",
+                                        "add",
+                                        listOf("Ljava/lang/Object;"),
+                                        "Z",
+                                    ),
+                                ),
+                                BuilderInstruction11x(Opcode.RETURN_OBJECT, 1),
+                            ),
                         )
                     }
                 }
@@ -165,7 +285,7 @@ val credPatch = bytecodePatch(
                         if (ins.opcode == Opcode.IF_NE) idx else null
                     }
                     ifNeIndices.reversed().forEach { idx ->
-                        method.replaceInstruction(idx, "nop")
+                        method.replaceInstruction(idx, BuilderInstruction10x(Opcode.NOP))
                     }
                 }
             }
@@ -286,7 +406,7 @@ val credPatch = bytecodePatch(
 
             if (trapIndices.isNotEmpty()) {
                 trapIndices.asReversed().forEach { idx ->
-                    method.replaceInstruction(idx, "nop")
+                    method.replaceInstruction(idx, BuilderInstruction10x(Opcode.NOP))
                 }
             }
         }
@@ -342,10 +462,14 @@ val credPatch = bytecodePatch(
                     method.returnType == "Lkotlin/Unit;" -> {
                         method.addInstructions(
                             0,
-                            """
-                                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
-                                return-object v0
-                            """,
+                            listOf(
+                                BuilderInstruction21c(
+                                    Opcode.SGET_OBJECT,
+                                    0,
+                                    ImmutableFieldReference("Lkotlin/Unit;", "INSTANCE", "Lkotlin/Unit;"),
+                                ),
+                                BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                            ),
                         )
                     }
                     method.returnType == "Ljava/lang/Object;" && method.name != "invoke" && method.name != "create" ->
@@ -361,12 +485,7 @@ val credPatch = bytecodePatch(
             val resultClass = mutableClassDefBy(classDef)
             resultClass.methods.firstOrNull {
                 it.name == "<init>" && it.parameterTypes.map { p -> p.toString() } == listOf("Z", "Z", "Z", "Z", "Z", "Z")
-            }?.addInstructions(
-                1,
-                """
-                    return-void
-                """,
-            )
+            }?.addInstruction(1, BuilderInstruction10x(Opcode.RETURN_VOID))
         }
 
         // 11. Stub CredVisaSDK device security check to always return true

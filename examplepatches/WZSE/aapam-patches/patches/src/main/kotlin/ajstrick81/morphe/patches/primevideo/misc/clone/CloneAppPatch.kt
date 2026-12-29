@@ -1,7 +1,9 @@
 package ajstrick81.morphe.patches.primevideo.misc.clone
 
-import app.morphe.patcher.patch.resourcePatch
 import ajstrick81.morphe.patches.primevideo.shared.Constants
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 // Suffix appended to the original applicationId for the cloned package, e.g.
@@ -45,7 +47,7 @@ private const val CLONE_SUFFIX = "mod"
 // write time. Opt-in (default = false): only clone when explicitly selected.
 // ─────────────────────────────────────────────────────────────────────────────
 @Suppress("unused")
-val cloneAppPatch = resourcePatch(
+val cloneAppPatch = patch(
     name = "Clone Prime Video",
     description = "Renames the package to <original>.$CLONE_SUFFIX (and its provider " +
         "authorities / custom permissions) so the patched app installs side-by-side " +

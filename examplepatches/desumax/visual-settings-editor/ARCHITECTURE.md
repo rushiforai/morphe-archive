@@ -125,5 +125,5 @@ Backfilled from earlier project notes (Nov 18 to Dec 11). Names can drift: grep 
 - Phone debug run: `adb shell setprop debug.morphe.ve 1`, reopen settings (WebView remote debugging, `MorpheApp.debug()`,
   logcat tag `MorpheVE`). `window.__trace` (`mark/dump/start/stop/flags`) costs about 10 dropped frames per open: stop it
   before measuring. See `editor/tools/device/README.md`.
-- `editor-checks.yml` runs regress in 4 shards with a 120 s per-check limit; `tools/fonts.js routeFonts` serves Roboto so
+- `editor-checks.yml` runs regress in 12 parts of 3 browsers each (`tools/run-parallel.js --part`, balanced by `tools/regress/times.json`) and the animation check in four jobs, with a 120 s per-check limit; `tools/fonts.js routeFonts` serves Roboto so
   layout checks don't depend on fallback fonts. Install `@fontsource/roboto` locally to match CI.

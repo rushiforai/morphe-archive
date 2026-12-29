@@ -145,6 +145,13 @@ abstract class SettingsListCore extends SettingsRowBasics {
     @Nullable PreferenceCategory about;
 
     String searchQuery = "";
+    /**
+     * Whether the bar's search button opened the field on a category's page, where it otherwise
+     * folds away (the 2026-12-28 redesign). [searchOpenedOn] is the page it was opened on, so
+     * another page starts folded again.
+     */
+    boolean searchOpened;
+    @Nullable private Object searchOpenedOn;
     @Nullable SearchRow search;
     @Nullable Row noSearchResults;
     /** The home page's last row, which opens the Ko-fi page in a browser. */
@@ -287,27 +294,65 @@ abstract class SettingsListCore extends SettingsRowBasics {
         if (list != null) list.invalidateViews();
     }
 
-    /** The bar's title: the search while there is one, else HushGram unless the header shows it. */
+    /**
+     * The bar's title: the search while there is one, the page's name on a category's page, else
+     * HushGram's logo and name. HushGram's name, like the risk notice, is the main page's alone
+     * (Matt, 2026-12-03); a category's page is named in the bar next to Back since the 2026-12-28
+     * redesign, and the main page's name moved up into the bar beside Back after its review.
+     */
     void showTitle() {
         if (!(getParentFragment() instanceof SettingsDialog)) return;
         boolean searching = !searchText(searchQuery).trim().isEmpty();
-        // HushGram's name, like its header and the risk notice, is the main page's alone: a category's
-        // own page starts with Search and names itself in its hero, so the bar over it stays empty
-        // (Matt, 2026-12-03).
-        boolean onPage = !searching && (metaShown || shownPage() != null);
+        PreferenceCategory page = searching ? null : pageOnShow();
         ((SettingsDialog) getParentFragment()).showTitle(searching ? L10n.t("Search settings") : null,
-                onPage || headerNameShown());
+                true, page == null ? null : page.getTitle());
+    }
+
+    /** The category or Settings Meta can see on its own page, or null on the home page. */
+    @Nullable PreferenceCategory pageOnShow() {
+        if (metaShown && metaSection != null) return metaSection;
+        return shownPage();
     }
 
     /**
-     * Whether some of the header's HushGram name is on the screen. A search that starts scrolls its
-     * field to the top and the header away, and so can a reader, and then the bar names the page.
+     * Whether the search field folds away: with nothing typed, until the bar's search button opens
+     * it, on the main page too since the 2026-12-28 review (its field took 54 dp over the rows).
      */
-    private boolean headerNameShown() {
+    boolean searchFolded() {
+        PreferenceCategory page = pageOnShow();
+        if (page != searchOpenedOn) {
+            searchOpened = false;
+            searchOpenedOn = null;
+        }
+        return searchQuery.isEmpty() && !searchOpened;
+    }
+
+    /** Folds an opened search with nothing typed in it away again. Answers whether one was open. */
+    boolean foldSearch() {
+        if (!searchOpened || !searchQuery.isEmpty()) return false;
+        searchOpened = false;
+        searchOpenedOn = null;
+        rebindRows();
+        return true;
+    }
+
+    /** The bar's search button: the field opens at the top of the page with the keyboard up. */
+    void openSearch() {
+        searchOpened = true;
+        searchOpenedOn = pageOnShow();
+        rebindRows();
         ListView list = listView();
-        if (list == null || header == null || header.getParent() != getPreferenceScreen()) return false;
-        View name = list.findViewWithTag(SettingsHeader.NAME);
-        return name != null && name.isShown() && name.getLocalVisibleRect(new android.graphics.Rect());
+        if (list == null) return;
+        list.post(() -> {
+            list.setSelection(0);
+            list.post(() -> {
+                View found = list.findViewWithTag("hushgram-settings-search");
+                if (!(found instanceof EditText) || !found.requestFocus()) return;
+                android.view.inputmethod.InputMethodManager keys = (android.view.inputmethod.InputMethodManager)
+                        found.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (keys != null) keys.showSoftInput(found, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            });
+        });
     }
 
     /** Keeps the screen's Restart now bar in step with what waits on a restart. */
@@ -1090,7 +1135,7 @@ abstract class SettingsListCore extends SettingsRowBasics {
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
             int touch = Math.round(48 * context.getResources().getDisplayMetrics().density);
             float density = context.getResources().getDisplayMetrics().density;
-            int inset = Math.round(18 * density);
+            int inset = Math.round(ScreenColors.CARD_SIDE_DP * density);
             int gap = Math.round(4 * density);
             paint(row);
             row.setAddStatesFromChildren(true);
@@ -1209,13 +1254,13 @@ abstract class SettingsListCore extends SettingsRowBasics {
             ScreenColors colors = ScreenColors.current();
             row.setTag(colors.rows);
             float density = row.getResources().getDisplayMetrics().density;
-            int inset = Math.round(18 * density);
+            int inset = Math.round(ScreenColors.CARD_SIDE_DP * density);
             int gap = Math.round(4 * density);
             android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
             for (boolean focused : new boolean[]{true, false}) {
                 android.graphics.drawable.GradientDrawable surface = new android.graphics.drawable.GradientDrawable();
                 surface.setColor(colors.rows);
-                surface.setCornerRadius(Math.round(12 * density));
+                surface.setCornerRadius(Math.round(ScreenColors.CARD_RADIUS_DP * density));
                 if (focused) surface.setStroke(Math.max(1, Math.round(2 * density)), colors.heading);
                 else if (colors.flat) surface.setStroke(Math.round(density), colors.outline);
                 states.addState(focused ? new int[]{android.R.attr.state_focused} : new int[]{},
@@ -1243,9 +1288,40 @@ abstract class SettingsListCore extends SettingsRowBasics {
                 field.setText(searchQuery);
                 field.setSelection(searchQuery.length());
             }
+            if (fold(view, searchFolded())) return;
             if (Integer.valueOf(ScreenColors.current().rows).equals(view.getTag())) return;
             paint(view);
             paintSearch(view);
+        }
+
+        /**
+         * Folds [view] to nothing while [folded], so a category's page starts with its tabs and rows,
+         * and puts it back as built otherwise. Answers whether it's folded. A folded view drops its
+         * paint, so the one that opens is painted afresh.
+         */
+        private boolean fold(View view, boolean folded) {
+            if (!(view instanceof LinearLayout)) return false;
+            LinearLayout row = (LinearLayout) view;
+            View field = row.findViewWithTag("hushgram-settings-search");
+            View clear = row.findViewWithTag(SEARCH_CLEAR);
+            if (folded) {
+                if (field != null) field.setVisibility(View.GONE);
+                if (clear != null) clear.setVisibility(View.GONE);
+                row.setBackground(null);
+                row.setTag(null);
+                row.setPadding(0, 0, 0, 0);
+                row.setMinimumHeight(0);
+                return true;
+            }
+            float density = row.getResources().getDisplayMetrics().density;
+            int inset = Math.round(ScreenColors.CARD_SIDE_DP * density);
+            int gap = Math.round(4 * density);
+            int touch = Math.round(48 * density);
+            if (field != null) field.setVisibility(View.VISIBLE);
+            if (clear != null) clear.setVisibility(searchQuery.isEmpty() ? View.INVISIBLE : View.VISIBLE);
+            row.setPaddingRelative(inset + Math.round(14 * density), gap, inset + Math.round(4 * density), gap);
+            row.setMinimumHeight(touch + 2 * gap);
+            return false;
         }
     }
 
@@ -1396,7 +1472,12 @@ abstract class SettingsListCore extends SettingsRowBasics {
             showAllText(view);
             ScreenColors.row(view, this);
             // A greyed-out row's line says why, so it stays in sight; one with a picture keeps its "?" for it.
-            DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, getSummary(), getKey());
+            // One that names the switch to turn on first has its own description behind its "?".
+            if (!isEnabled() && ScreenColors.restingLine(this) != getSummary()) {
+                DescriptionInfo.bindResting(view, getSummary(), getKey());
+            } else {
+                DescriptionInfo.bind(view, isEnabled() ? getSummary() : null, getSummary(), getKey());
+            }
             view.setAccessibilityDelegate(new RowSemantics(this, Switch.class));
         }
     }
@@ -1553,6 +1634,25 @@ abstract class SettingsListCore extends SettingsRowBasics {
         return row;
     }
 
+    /** The usernames Post priority puts first, typed the way Stories priority's are (#1279). */
+    static AccountsRow postPriorityAccountsRow(Context context) {
+        AccountsRow row = new AccountsRow(context);
+        row.setKey(Settings.POST_PRIORITY_ACCOUNTS.key);
+        row.setTitle(L10n.t("Priority accounts"));
+        row.setDialogTitle(L10n.t("Priority accounts"));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. The first line goes first. To rank them, put a number "
+                + "from 1 to 10 after a name, like anna 2. Lower numbers go first, and a name without a number counts "
+                + "as 5. A leading @ and capital letters don't matter."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setMaxLines(8);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.POST_PRIORITY_ACCOUNTS.savedValue());
+        return row;
+    }
+
     /** The people Call blocker's list reads, one to a line (#578). */
     static AccountsRow callBlockAccountsRow(Context context) {
         AccountsRow row = new AccountsRow(context);
@@ -1593,6 +1693,45 @@ abstract class SettingsListCore extends SettingsRowBasics {
         return row;
     }
 
+    /**
+     * The usernames Hide accounts from the switcher keeps out, one to a line (#1277). The list names
+     * them, so it opens only after [askFirst] says yes.
+     */
+    static AccountsRow switcherHiddenAccountsRow(Context context, java.util.function.Consumer<Runnable> askFirst) {
+        AccountsRow row = new AccountsRow(context);
+        row.askFirst = askFirst;
+        row.setKey(Settings.SWITCHER_HIDDEN_ACCOUNTS.key);
+        row.setTitle(L10n.t("Hidden accounts"));
+        row.setDialogTitle(L10n.t("Hidden accounts"));
+        row.setDialogMessage(L10n.t("Usernames, one on each line. A leading @ and capital letters don't matter."));
+        row.setPositiveButtonText(L10n.t("Save"));
+        row.setNegativeButtonText(L10n.t("Cancel"));
+        EditText field = row.getEditText();
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+        field.setMaxLines(8);
+        field.setFilters(new InputFilter[]{new InputFilter.LengthFilter(ConfigurationBackup.MAX_WORDS_TEXT)});
+        row.setText(Settings.SWITCHER_HIDDEN_ACCOUNTS.savedValue());
+        return row;
+    }
+
+    /** The key of the row that lets the switcher's hidden accounts back in for a while. */
+    static final String SHOW_HIDDEN_ACCOUNTS_ROW = "hushgram_show_hidden_accounts_row";
+
+    /** Show hidden accounts (#1277): [tapped] asks the PIN or the phone's lock, then lets them in for 5 minutes. */
+    static Row showHiddenAccountsRow(Context context, Runnable tapped) {
+        Row row = new Row(context);
+        row.actsAtOnce = true;
+        row.setKey(SHOW_HIDDEN_ACCOUNTS_ROW);
+        row.setPersistent(false);
+        row.setTitle(L10n.t("Show hidden accounts"));
+        row.setSummary(L10n.t("After your PIN or phone lock, the hidden accounts show in the switcher for 5 minutes."));
+        row.setOnPreferenceClickListener(preference -> {
+            tapped.run();
+            return true;
+        });
+        return row;
+    }
+
     /** What the priority accounts row says under its title: how many accounts it holds, or that it has none. */
     static String priorityAccountsSummary(String stored) {
         int count = StoryPriority.accounts(stored).size();
@@ -1608,8 +1747,18 @@ abstract class SettingsListCore extends SettingsRowBasics {
         /** What the summary says while the list holds no one, when that isn't No accounts yet. */
         @Nullable String whenEmpty;
 
+        /** Handed what opens the list, for a list that asks before it shows the names it holds; null opens it at once. */
+        @Nullable java.util.function.Consumer<Runnable> askFirst;
+
         AccountsRow(Context context) {
             super(context);
+        }
+
+        @Override
+        protected void onClick() {
+            java.util.function.Consumer<Runnable> ask = askFirst;
+            if (ask == null) super.onClick();
+            else ask.accept(super::onClick);
         }
 
         @Override protected View onCreateDialogView() { return editDialogBody(this); }
@@ -1732,6 +1881,12 @@ abstract class SettingsListCore extends SettingsRowBasics {
             SeekBar slider = slider(view);
             if (slider == null) return;
             TextView summary = view.findViewById(android.R.id.summary);
+            // Under the title when the number sits at the end of its line, else under the reason.
+            if (summary != null && slider.getLayoutParams() instanceof RelativeLayout.LayoutParams) {
+                RelativeLayout.LayoutParams below = (RelativeLayout.LayoutParams) slider.getLayoutParams();
+                below.addRule(RelativeLayout.BELOW, ScreenColors.atEnd(summary) ? android.R.id.title : android.R.id.summary);
+                slider.setLayoutParams(below);
+            }
             ScreenColors colors = ScreenColors.current();
             slider.setProgressTintList(ScreenColors.dimmedWhenDisabled(colors.accent));
             slider.setThumbTintList(ScreenColors.dimmedWhenDisabled(colors.accent));

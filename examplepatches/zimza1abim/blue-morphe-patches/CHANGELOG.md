@@ -1,3 +1,21 @@
+## [0.9.1](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.9.0...v0.9.1) (2026-12-29)
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.86 with automatic adapter builds
+
+
+## [0.9.0](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.8.0...v0.9.0) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* hide Titanium tab-close undo and fullscreen exit snackbars
+
+### 🚀 Updated App Support
+
+* support Orca 0.0.85
+
+
 ## [0.8.0](https://github.com/zimza1abim/blue-morphe-patches/compare/v0.7.6...v0.8.0) (2026-12-27)
 
 ### ✨ New Features

@@ -48,6 +48,16 @@ public class ModsToolbarTest {
         assertEquals(Arrays.asList(2, 25, 0), stock);
     }
 
+    @Test public void editingShortcutsPreserveExistingOrderAndAreRegisteredOnce() {
+        List<Integer> stock = Arrays.asList(2, 25, 0);
+        List<Integer> registered = ToolbarItems.addTextActions(stock);
+        assertEquals(Arrays.asList(2, 25, 0, 36, 92, 93, 94), registered);
+        assertEquals(registered, ToolbarItems.addTextActions(registered));
+        assertEquals(Arrays.asList(2, 36, 25, 92, 93, 94),
+                ToolbarItems.addTextActions(Arrays.asList(2, 36, 25)));
+        assertEquals(Arrays.asList(2, 25, 0), stock);
+    }
+
     @Test public void disablingCapitalILeavesExplicitUppercaseAndOtherWordsAlone() {
         Context context = RuntimeEnvironment.getApplication();
         context.createDeviceProtectedStorageContext().getSharedPreferences("revanced_swiftkey", 0)

@@ -3,9 +3,11 @@
 // finishes a reply, a decision model of an AI connection says how likely its footer is cut off,
 // judged against the endings of the replies before it. Above the chosen threshold, a text model
 // writes what comes after the reply's last character, and the reply is stored with it appended.
+// A reply the user has Crack continue meanwhile is left alone: Crack writes the rest of it itself.
 import * as v from 'valibot';
 import { aiHelpers } from '../../ai/src/api.ts';
 import type { Ai, AiChoice, AiFeature, AiFeatureRef, Provider } from '../../ai/src/api.ts';
+import type { WritesOn } from '../../chat/src/api.ts';
 import { isEventMessage } from '../../lib/crack-chat.ts';
 import type { CrackChat, RawChatMessage } from '../../lib/crack-chat.ts';
 import { errorMessage, isRecord, sleep } from '../../lib/util.ts';
@@ -141,6 +143,8 @@ export interface FillerDeps {
   chat: Pick<CrackChat, 'fetchLogs' | 'readMessage' | 'patchMessage'>;
   /** Shows a message's new text in the chat's screen. */
   show: (chatId: string, messageId: string, content: string) => void;
+  /** Keeps what writes on in the chat from reaching Crack's server until the promise settles. */
+  hold?: (chatId: string, until: Promise<unknown>) => void;
   settings: () => Settings;
   warn: (message: string) => void;
   /** Tells the user a reply was filled in. */
@@ -151,6 +155,8 @@ export interface FillerDeps {
 export interface Filler {
   /** The story finished a reply in the story chat. Looks at it when the chat turned the plugin on. */
   onReply(chatId: string, reply: RawChatMessage): void;
+  /** The user asks Crack to write on in the chat, after `prevMessageId` or else after its newest message. */
+  onLeaving(chatId: string, by: WritesOn, prevMessageId?: string): void;
   /** What happened to the last reply it looked at, in any chat. */
   last: () => Outcome | null;
   /** Calls back when the last outcome changes. Returns the undo. */
@@ -159,11 +165,18 @@ export interface Filler {
 
 /** Crack's server can list a reply a few seconds after its socket delivered it. */
 const NOT_LISTED_RETRY_MS = 3000;
+/** How many of the chat's newest messages are read. */
+const RECENT = 2 * EARLIER_REPLIES + 4;
+const CONTINUED = '그사이 응답이 이어서 생성되어 채우지 않음';
 
 export function createFiller(deps: FillerDeps): Filler {
   const { ai, chat, warn } = deps;
   const wait = deps.wait || sleep;
   const seen = new Set<string>();
+  /** For each chat, the newest reply it looks at. */
+  const newest = new Map<string, string>();
+  /** What the user asked Crack to write on with after a reply. Once it is 'continue', it stays that. */
+  const askedAfter = new Map<string, WritesOn>();
   const listeners = new Set<() => void>();
   let last: Outcome | null = null;
   let queue: Promise<void> = Promise.resolve();
@@ -200,21 +213,44 @@ export function createFiller(deps: FillerDeps): Filler {
   }
 
   /**
-   * Stores the filled reply in place of the one the models read. 'edited' when Crack holds another
-   * text by now, which stays. A reply Crack does not list yet is a 404, as it is to a PATCH.
+   * Whether the user had Crack continue the reply, also while the continuation is still written.
+   * When nothing was asked for in this app, a reply stored right after it was asked for elsewhere.
+   */
+  function isContinued(replyId: string, logs: ReadonlyArray<RawChatMessage>): boolean {
+    const asked = askedAfter.get(replyId);
+    if (asked) {
+      return asked === 'continue';
+    }
+    const at = logs.findIndex((message) => message.id === replyId);
+    const next = at < 0 ? undefined : logs[at + 1];
+    return !!next && next.role.toLowerCase() === 'assistant' && !isEventMessage(next);
+  }
+
+  /**
+   * Stores the filled reply in place of the one the models read. 'continued' when the user had Crack
+   * continue it, and 'edited' when Crack holds another text by now, which stays. A reply Crack does
+   * not list yet is a 404, as it is to a PATCH. What the user asks for during the PATCH goes out
+   * after it, so Crack continues the filled reply and not the cut-off one.
    */
   async function store(
     chatId: string,
     reply: RawChatMessage,
     filled: string,
-  ): Promise<'edited' | Awaited<ReturnType<CrackChat['patchMessage']>>> {
+  ): Promise<'continued' | 'edited' | Awaited<ReturnType<CrackChat['patchMessage']>>> {
+    const logs = await chat.fetchLogs(chatId, RECENT);
     const stored = await chat.readMessage(chatId, reply.id);
+    if (isContinued(reply.id, logs)) {
+      return 'continued';
+    }
     if (!stored) {
       return { ok: false, status: 404, error: '응답을 찾지 못함' };
     }
-    return stored.content === reply.content
-      ? chat.patchMessage(chatId, reply.id, filled)
-      : 'edited';
+    if (stored.content !== reply.content) {
+      return 'edited';
+    }
+    const patched = chat.patchMessage(chatId, reply.id, filled);
+    deps.hold?.(chatId, patched);
+    return patched;
   }
 
   async function fill(
@@ -223,7 +259,10 @@ export function createFiller(deps: FillerDeps): Filler {
     report: (text: string, tone?: Tone) => void,
   ): Promise<void> {
     const settings = deps.settings();
-    const logs = await chat.fetchLogs(chatId, 2 * EARLIER_REPLIES + 4);
+    const logs = await chat.fetchLogs(chatId, RECENT);
+    if (isContinued(reply.id, logs)) {
+      return report(CONTINUED);
+    }
     const earlier = logs
       .filter(
         (message) =>
@@ -247,6 +286,10 @@ export function createFiller(deps: FillerDeps): Filler {
     if (odds !== null && odds < settings.threshold) {
       return report(`하단이 잘렸을 확률 ${odds}%: 그대로 둠`);
     }
+    const judged = odds === null ? '' : `잘렸을 확률 ${odds}%, `;
+    if (isContinued(reply.id, logs)) {
+      return report(judged + CONTINUED);
+    }
 
     // The user may have removed the connection while the decision model answered.
     const chosen = writer();
@@ -266,16 +309,18 @@ export function createFiller(deps: FillerDeps): Filler {
       return report(`작성 모델 실패: ${answer.error.message}`, 'error');
     }
     const continuation = continuationOf(reply.content, answer.value.text);
-    const judged = odds === null ? '' : `잘렸을 확률 ${odds}%, `;
     if (!continuation) {
       return report(`${judged}작성 모델이 채울 내용이 없다고 답함`);
     }
 
     const filled = reply.content + continuation;
     let result = await store(chatId, reply, filled);
-    if (result !== 'edited' && !result.ok && result.status === 404) {
+    if (typeof result === 'object' && !result.ok && result.status === 404) {
       await wait(NOT_LISTED_RETRY_MS);
       result = await store(chatId, reply, filled);
+    }
+    if (result === 'continued') {
+      return report(judged + CONTINUED);
     }
     if (result === 'edited') {
       return report(`${judged}그사이 응답이 수정되어 채우지 않음`);
@@ -297,6 +342,7 @@ export function createFiller(deps: FillerDeps): Filler {
         return;
       }
       seen.add(reply.id);
+      newest.set(chatId, reply.id);
       const report = (text: string, tone: Tone = 'plain') => {
         last = { at: Date.now(), text, tone };
         listeners.forEach((listener) => listener());
@@ -307,6 +353,12 @@ export function createFiller(deps: FillerDeps): Filler {
           report(`채우지 못함: ${errorMessage(error)}`, 'error');
         }),
       );
+    },
+    onLeaving(chatId, by, prevMessageId) {
+      const replyId = (by === 'continue' && prevMessageId) || newest.get(chatId);
+      if (replyId && askedAfter.get(replyId) !== 'continue') {
+        askedAfter.set(replyId, by);
+      }
     },
     last: () => last,
     onChange(listener) {

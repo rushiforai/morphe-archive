@@ -9,6 +9,7 @@ object Constants {
     private const val VERSION_6_23 = "6.23.23+v15.5.0.70-armv7a"
     private const val VERSION_6_24 = "6.24.5+v16.0.0.231-allAbis"
     private const val VERSION_6_24_8 = "6.24.8+v16.0.0.361-allAbis"
+    private const val VERSION_6_24_15 = "6.24.15+v16.0.1.422-allAbis"
 
     private val TARGET_6_23 = AppTarget(
         version = VERSION_6_23,
@@ -21,6 +22,10 @@ object Constants {
 
     private val TARGET_6_24_8 = AppTarget(
         version = VERSION_6_24_8,
+    )
+
+    private val TARGET_6_24_15 = AppTarget(
+        version = VERSION_6_24_15,
     )
 
     val COMPATIBILITY_6_23 = Compatibility(
@@ -36,7 +41,7 @@ object Constants {
         packageName = PACKAGE_NAME,
         formFactor = FormFactor.TV,
         appIconColor = 0x177BCE,
-        targets = listOf(TARGET_6_24, TARGET_6_24_8),
+        targets = listOf(TARGET_6_24_15, TARGET_6_24_8, TARGET_6_24),
     )
 
     val COMPATIBILITY = Compatibility(
@@ -44,6 +49,6 @@ object Constants {
         packageName = PACKAGE_NAME,
         formFactor = FormFactor.TV,
         appIconColor = 0x177BCE,
-        targets = listOf(TARGET_6_23, TARGET_6_24, TARGET_6_24_8),
+        targets = listOf(TARGET_6_24_15, TARGET_6_24_8, TARGET_6_24, TARGET_6_23),
     )
 }

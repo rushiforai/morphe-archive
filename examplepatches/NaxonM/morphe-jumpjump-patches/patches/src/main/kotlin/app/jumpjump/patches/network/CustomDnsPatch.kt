@@ -18,7 +18,27 @@ private const val VPN_BUILDER_CLASS = "Landroid/net/VpnService\$Builder;"
 private const val STATE_BRIDGE = "$EXTENSION_PACKAGE/VpnStateBridge;"
 private const val DEFAULT_PRIMARY_DNS = "94.140.14.14"
 private const val DEFAULT_SECONDARY_DNS = "1.1.1.1"
-private val IPV4_REGEX = Regex("^((25[0-5]|2[0-4]\\d|[01]?\\d\\d?)\\.){3}(25[0-5]|2[0-4]\\d|[01]?\\d\\d?)$")
+
+internal fun parseCanonicalIpv4Dns(raw: String?): String? {
+    if (raw == null) return null
+    val trimmed = raw.trim()
+    val parts = trimmed.split('.')
+    if (parts.size != 4) return null
+    val octets = IntArray(4)
+    for (i in 0..3) {
+        val part = parts[i]
+        if (part.isEmpty() || part.length > 3 || !part.all { it in '0'..'9' }) return null
+        if (part.length > 1 && part[0] == '0') return null
+        val v = part.toIntOrNull() ?: return null
+        if (v !in 0..255) return null
+        octets[i] = v
+    }
+    val o0 = octets[0]
+    val o1 = octets[1]
+    // Reject unspecified (0/8), loopback (127/8), link-local (169.254/16), multicast (224/4), and reserved/broadcast (240/4).
+    if (o0 == 0 || o0 == 127 || (o0 == 169 && o1 == 254) || o0 >= 224) return null
+    return "${octets[0]}.${octets[1]}.${octets[2]}.${octets[3]}"
+}
 
 @Suppress("unused")
 val customDnsPatch = patch(
@@ -43,7 +63,7 @@ val customDnsPatch = patch(
         description = "Primary IPv4 DNS server used inside the VPN tunnel.",
         required = true,
     ) { value ->
-        value != null && IPV4_REGEX.matches(value.trim())
+        parseCanonicalIpv4Dns(value) != null
     }
 
     val secondaryDnsOption = stringOption(
@@ -59,14 +79,16 @@ val customDnsPatch = patch(
         description = "Fallback IPv4 DNS server used inside the VPN tunnel.",
         required = true,
     ) { value ->
-        value != null && IPV4_REGEX.matches(value.trim())
+        parseCanonicalIpv4Dns(value) != null
     }
 
     execute {
-        val primaryDns = primaryDnsOption.value?.trim() ?: DEFAULT_PRIMARY_DNS
-        val secondaryDns = secondaryDnsOption.value?.trim() ?: DEFAULT_SECONDARY_DNS
-        require(IPV4_REGEX.matches(primaryDns)) { "Invalid primary DNS IPv4: $primaryDns" }
-        require(IPV4_REGEX.matches(secondaryDns)) { "Invalid secondary DNS IPv4: $secondaryDns" }
+        val rawPrimary = primaryDnsOption.value ?: DEFAULT_PRIMARY_DNS
+        val rawSecondary = secondaryDnsOption.value ?: DEFAULT_SECONDARY_DNS
+        val primaryDns = parseCanonicalIpv4Dns(rawPrimary)
+            ?: throw IllegalArgumentException("Invalid or unusable primary DNS IPv4: $rawPrimary")
+        val secondaryDns = parseCanonicalIpv4Dns(rawSecondary)
+            ?: throw IllegalArgumentException("Invalid or unusable secondary DNS IPv4: $rawSecondary")
 
         val serviceClass = mutableClassDefBy(V2RAY_SERVICE_CLASS)
         var addedDns = false

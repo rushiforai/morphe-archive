@@ -224,7 +224,7 @@ Hide creator commission posts,Ẩn bài đăng có hoa hồng của nhà sáng t
 "Takes creator commission posts, paid partnerships and promotional music off profile pages too, each under its own switch above. Your own posts and the ones you liked or saved stay.","Ẩn cả trên trang cá nhân các bài đăng có hoa hồng của nhà sáng tạo, hợp tác trả phí và nhạc quảng bá, mỗi loại theo công tắc riêng ở trên. Bài đăng của bạn và những bài bạn đã thích hoặc đã lưu vẫn được giữ lại."
 "Hide creator posts labeled as earning a commission, including location-affiliate labels.","Ẩn bài đăng của nhà sáng tạo được gắn nhãn nhận hoa hồng, kể cả nhãn liên kết địa điểm."
 Hide the search bar on opened videos,Ẩn thanh tìm kiếm trên các video đã mở
-Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,Đồng thời thay thế mã vùng và mã quốc gia đã lưu mà TikTok gửi trong mọi yêu cầu. Đăng nhập vẫn sẽ gửi khu vực thực tế của bạn. Địa chỉ IP và các quy tắc riêng của tài khoản vẫn được áp dụng.
+Also replaces the saved region and country code TikTok sends with every request. Signing in and TikTok Rewards still send your real region. Your IP address and your account's own rules still apply.,Đồng thời thay thế mã vùng và mã quốc gia đã lưu mà TikTok gửi trong mọi yêu cầu. Đăng nhập và TikTok Rewards vẫn sẽ gửi khu vực thực tế của bạn. Địa chỉ IP và các quy tắc riêng của tài khoản vẫn được áp dụng.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,Đồng thời bật tính năng Tự động cuộn của riêng TikTok cho các video mở từ kết quả tìm kiếm. Khởi động lại TikTok để áp dụng.
 Slower swipes in the feed,Vuốt chậm hơn trên bảng tin
 "After you swipe, the next video takes this much longer to slide in, with a softer stop. It still follows your finger, and you can swipe again while it moves. Off is TikTok's own speed.","Sau khi bạn vuốt, video tiếp theo trượt vào chậm hơn bấy nhiêu lần và dừng êm hơn. Video vẫn đi theo ngón tay bạn và bạn có thể vuốt tiếp khi nó đang chạy. Tắt là tốc độ của TikTok."
@@ -974,8 +974,8 @@ Hide the restriction notice on your own profile on this phone. TikTok's restrict
 Hide the rewards shortcut,Ẩn lối tắt phần thưởng
 Hide the right column,Ẩn cột bên phải
 "Hide the row of LIVE and story circles across the top of the Following feed, and the pill that counts them. For You is left as it is.","Ẩn hàng vòng tròn LIVE và tin ở đầu bảng tin Đang theo dõi, cùng với thanh đếm số lượng. Thẻ Dành cho bạn được giữ nguyên."
-Hide the save button in the right column. Ticking Save in the list above hides it too.,"Ẩn nút lưu ở cột bên phải. Tích chọn ""Lưu"" trong danh sách phía trên cũng sẽ ẩn nút này."
-Hide the save button on the feed,Ẩn nút lưu trên bảng tin
+Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.,"Ẩn nút lưu ở cột bên phải. Tích chọn ""Lưu"" trong danh sách phía trên cũng sẽ ẩn nút này."
+Hide the Favorites button on the feed,Ẩn nút lưu trên bảng tin
 "Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.","Ẩn thanh tìm kiếm ở đầu các video bạn mở từ mục tìm kiếm, trang cá nhân hoặc lịch sử xem. Nút Quay lại vẫn được giữ nguyên."
 Hide the search bar below videos,Ẩn thanh tìm kiếm bên dưới video
 Hide the search button on the feed,Ẩn nút tìm kiếm trên bảng tin
@@ -2583,8 +2583,8 @@ Proxy %1$s needs a user name and password,Proxy %1$s cần tên người dùng v
 Proxy %1$s refused your user name or password,Proxy %1$s từ chối tên hoặc mật khẩu
 Save this video,Lưu video này
 Show the save button on videos,Hiển thị nút lưu trên video
-Hold TikTok's save button to download,Giữ nút lưu của TikTok để tải xuống
-Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.,Nhấn giữ nút lưu ở cột bên phải để lưu video theo cài đặt tải xuống của bạn. Chạm một lần vẫn thêm video vào Yêu thích. Nó được ưu tiên hơn Nhấn giữ mục Yêu thích để chỉnh tốc độ phát.
+Hold TikTok's Favorites button to download,Giữ nút lưu của TikTok để tải xuống
+Press and hold the Favorites button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.,Nhấn giữ nút lưu ở cột bên phải để lưu video theo cài đặt tải xuống của bạn. Chạm một lần vẫn thêm video vào Yêu thích. Nó được ưu tiên hơn Nhấn giữ mục Yêu thích để chỉnh tốc độ phát.
 Size of the buttons on videos,Kích thước nút trên video
 Size of the LIVE buttons,Kích thước nút LIVE
 Smallest,Nhỏ nhất
@@ -3841,7 +3841,7 @@ Hide the bubble above Inbox and keep the count on the tab.,Ẩn bong bóng phía
 Show full Activity text,Hiện toàn bộ nội dung trong Hoạt động
 Read long notifications in Activity without opening them.,Đọc thông báo dài trong Hoạt động mà không cần mở từng thông báo.
 Move video buttons to the bottom,Chuyển nút video xuống dưới
-"Put Like, Comments, Save and Share below the caption on the main feed.","Đặt Thích, Bình luận, Lưu và Chia sẻ bên dưới chú thích trên bảng tin chính."
+"Put Like, Comments, Favorites and Share below the caption on the main feed.","Đặt Thích, Bình luận, Lưu và Chia sẻ bên dưới chú thích trên bảng tin chính."
 Delay video covers,Hiện ảnh bìa video muộn hơn
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.,Ngăn ảnh bìa nhấp nháy khi vuốt. Ảnh bìa vẫn hiện nếu video tải chậm.
 Saved collections,Bộ sưu tập đã lưu
@@ -4061,7 +4061,7 @@ Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in 
 Turn off the pull-down speed lock,Tắt khóa tốc độ bằng thao tác vuốt xuống
 "Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.","Vuốt xuống khi đang giữ video sẽ không khóa tốc độ nữa. Giữ video vẫn tăng tốc như cũ, và thả tay ra là luôn trở lại bình thường. Tắt Khóa tốc độ phát giữ bằng thao tác vuốt xuống trong Màn hình bảng tin."
 Outlined video buttons,Nút video dạng viền
-"Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.","Vẽ các nút Thích, Bình luận, Lưu và Chia sẻ dạng viền. Video bạn đã thích hoặc đã lưu sẽ tô đầy nút bằng màu thường dùng. Dùng được cùng với màu cột bên phải."
+"Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.","Vẽ các nút Thích, Bình luận, Lưu và Chia sẻ dạng viền. Video bạn đã thích hoặc đã lưu sẽ tô đầy nút bằng màu thường dùng. Dùng được cùng với màu cột bên phải."
 Shift wide videos,Dịch chuyển video ngang
 "For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.","Dành cho màn hình OLED. Mỗi video ngang hoặc vuông nằm cao hơn hoặc thấp hơn video trước một chút, nên các cạnh không nằm mãi trên cùng điểm ảnh. Các nút và phần mô tả vẫn ở nguyên chỗ."
 Blurred backdrop for wide videos,Nền mờ cho video ngang
@@ -4139,3 +4139,60 @@ Search this image,Tìm kiếm hình ảnh này
 Image search is off for this post,Bài đăng này đã tắt tìm bằng hình ảnh
 Hide the + on my profile photo,Ẩn dấu + trên ảnh hồ sơ của tôi
 Take the small blue plus button off your picture on your own profile.,Bỏ nút dấu cộng nhỏ màu xanh khỏi ảnh của bạn trên hồ sơ của chính bạn.
+Keep your LIVE going in a small window,Giữ LIVE của bạn tiếp tục trong cửa sổ nhỏ
+"Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.","Trước khi phát LIVE, hãy bật cửa sổ nhỏ trong cài đặt LIVE của TikTok và cho phép TikTok hiển thị trên các ứng dụng khác. Khi đó LIVE bằng camera của bạn vẫn tiếp tục trong cửa sổ nhỏ khi bạn dùng ứng dụng khác. Tính năng này không dùng được khi có khách mời, người đồng dẫn hoặc LIVE Shop."
+Mark with a bin instead,Đánh dấu bằng thùng rác thay vào đó
+"A kept message ends with a small bin instead of the word (unsent), so it takes less room.","Tin nhắn được giữ lại kết thúc bằng một thùng rác nhỏ thay cho chữ (đã thu hồi), nên chiếm ít chỗ hơn."
+My profile photo on this phone,Ảnh hồ sơ của tôi trên điện thoại này
+"Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.","Chọn một ảnh để hiện làm ảnh hồ sơ của bạn, chỉ trên điện thoại này. Ảnh không bao giờ được tải lên, nên mọi người vẫn thấy ảnh thật của bạn."
+Remove my photo on this phone,Xóa ảnh của tôi trên điện thoại này
+Your real profile photo shows again on this phone.,Ảnh hồ sơ thật của bạn hiện lại trên điện thoại này.
+Your real photo is back,Ảnh thật của bạn đã trở lại
+Keep a notification log,Lưu nhật ký thông báo
+"Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.","Lưu thời gian, tiêu đề và nội dung của mỗi thông báo TikTok hiển thị, chỉ trên điện thoại này. Lượt thích hoặc yêu cầu theo dõi bị rút lại vẫn còn trong nhật ký sau khi TikTok xóa thông báo. Không lưu tải lên, LIVE và các thông báo đang diễn ra khác."
+Show the notification log,Xem nhật ký thông báo
+"Lists the notifications kept, newest first.","Liệt kê các thông báo đã lưu, mới nhất trước."
+The notification log is empty,Nhật ký thông báo trống
+Notification log,Nhật ký thông báo
+Notification log cleared,Đã xóa nhật ký thông báo
+Italic,Nghiêng
+Bold italic,Đậm nghiêng
+Bold without serifs,Đậm không chân
+Typewriter,Máy đánh chữ
+Outlined,Nét đôi
+Comment font,Phông chữ bình luận
+"Letters and numbers you type in a comment change to this style as you write, and everyone sees them that way. @mentions, #hashtags and links stay as typed. Styled letters take twice the room, so a long comment fits less.","Chữ và số bạn gõ trong bình luận đổi sang kiểu này khi bạn viết, và mọi người đều thấy như vậy. @nhắc tên, #hashtag và liên kết giữ nguyên như đã gõ. Chữ có kiểu chiếm gấp đôi chỗ, nên bình luận dài chứa được ít hơn."
+No room left in this comment for the font,Bình luận này không còn chỗ cho phông chữ
+You're watching unseen,Bạn đang xem mà không bị thấy
+"Tap the eye to join, chat and share","Chạm vào con mắt để tham gia, trò chuyện và chia sẻ"
+"Double tap to join, chat and share","Chạm hai lần để tham gia, trò chuyện và chia sẻ"
+Reply only from the Reply button,Chỉ trả lời bằng nút Trả lời
+"A tap on a comment's text, or one that misses the heart, no longer opens the reply box. Tap Reply under the comment to answer it. Holding a comment still opens its menu, and with a screen reader on, rows work as before.","Chạm vào chữ của bình luận, hoặc chạm trượt khỏi trái tim, sẽ không mở ô trả lời nữa. Chạm Trả lời dưới bình luận để trả lời. Nhấn giữ bình luận vẫn mở menu của nó, và khi bật trình đọc màn hình thì mọi thứ vẫn như cũ."
+Force this country,Ép dùng quốc gia này
+Region forced to %1$s,Đã ép khu vực thành %1$s
+Already forced to %1$s,Đã ép thành %1$s từ trước
+Unfollow everyone except the ones you keep,Bỏ theo dõi tất cả trừ những người bạn giữ lại
+"Lists everyone you follow so you can pick who to keep, then unfollows the rest one at a time.","Liệt kê mọi người bạn theo dõi để bạn chọn người giữ lại, rồi lần lượt bỏ theo dõi những người còn lại."
+Pick who to keep,Chọn người bạn muốn giữ lại
+Unfollow the rest (%1$d),Bỏ theo dõi số còn lại (%1$d)
+You don't follow anyone,Bạn không theo dõi ai cả
+Couldn't read who you follow. Try again.,Không thể đọc danh sách người bạn theo dõi. Hãy thử lại.
+Auto-advance slide speed,Tốc độ trượt khi tự động chuyển tiếp
+Fast,Nhanh
+Slow,Chậm
+How quickly the next video slides in when Auto-advance or Auto scroll moves on by itself. Your own swipes keep their speed.,Tốc độ video tiếp theo trượt vào khi Tự động chuyển tiếp hoặc Tự động cuộn tự chuyển. Các lần vuốt của bạn vẫn giữ tốc độ cũ.
+"Resource and battery governor, battery saver","Quản lý tài nguyên và pin, tiết kiệm pin"
+"launcher shortcut, home screen shortcut","lối tắt trình khởi chạy, lối tắt màn hình chính"
+Smaller (0.75x),Nhỏ hơn (0.75x)
+Small (0.85x),Nhỏ (0.85x)
+Hide your own videos in For You,Ẩn video của chính bạn trong Dành cho bạn
+"Your own posts that TikTok slips into For You stay out of it. Your profile, Following and posts you open from a link or a notification keep them.","Bài đăng của chính bạn mà TikTok chèn vào Dành cho bạn sẽ không xuất hiện ở đó. Hồ sơ của bạn, Đang theo dõi và bài đăng bạn mở từ liên kết hoặc thông báo vẫn giữ chúng."
+You're offline. It'll send once you're online.,Bạn đang ngoại tuyến. Sẽ gửi khi có mạng lại.
+Hushfeed is paused: TikTok kept closing at start,Hushfeed đang tạm dừng: TikTok cứ đóng khi khởi động
+Hushfeed is paused by the hushfeed-safe-mode file,Tệp hushfeed-safe-mode đã tạm dừng Hushfeed
+Turn it back on in Hushfeed settings,Bật lại trong cài đặt Hushfeed
+Proxy not in use: its host is empty,Không dùng proxy: máy chủ đang trống
+Proxy not in use: its port is empty,Không dùng proxy: cổng đang trống
+Proxy not in use: its host isn't valid,Không dùng proxy: máy chủ không hợp lệ
+Proxy not in use: its port isn't valid,Không dùng proxy: cổng không hợp lệ
+Proxy not in use: its type isn't valid,Không dùng proxy: loại không hợp lệ

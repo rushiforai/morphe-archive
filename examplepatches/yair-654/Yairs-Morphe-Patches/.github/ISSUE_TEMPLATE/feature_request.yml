@@ -1,0 +1,14 @@
+name: Feature request
+description: An idea for a patch, or for another app
+labels: ["enhancement"]
+body:
+  - type: input
+    attributes:
+      label: App
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What should the patch do?
+    validations:
+      required: true

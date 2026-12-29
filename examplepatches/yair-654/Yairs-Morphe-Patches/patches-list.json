@@ -1,0 +1,114 @@
+{
+  "NOTE": "Do NOT manually edit this file. It is generated with \"./gradlew generatePatchesList\" for every release. Manually editing it can break third party tools that use it.",
+  "version": "1.5.0",
+  "patches": [
+    {
+      "name": "Block online content",
+      "description": "RunCam doesn't connect to the internet, but it still needs the Network permission: Android requires it even to reach your camera over Wi-Fi. Facebook, Instagram, YouTube, Play Store and email links open in other apps, only after you confirm. Demo pictures come from inside the app. Profile's \"Like us on Facebook\" item becomes \"Privacy patches\", which lists what the patches changed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.runcam.runcam",
+          "name": "RunCam",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#D71920",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Connect without location",
+      "description": "Removes the location permission. The camera is found by its address (192.168.1.1) on Wi-Fi instead of by the Wi-Fi name, for both the Wi-Fi (Scope Cam 2S) and Bluetooth (Helmetcam2) ways of connecting. While connected, the app is locked to the camera's Wi-Fi, which has no internet. Adds a connection log to the Privacy patches screen, never sent anywhere.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.runcam.runcam",
+          "name": "RunCam",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#D71920",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Google",
+      "description": "The original app checks its license through the Play Store every time it opens. Removes that check and the built-in Google code. Required for a patched app to open.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.runcam.runcam",
+          "name": "RunCam",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#D71920",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove unused permissions",
+      "description": "Removes the camera and \"modify system settings\" permissions, which the app declares but never uses.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.runcam.runcam",
+          "name": "RunCam",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#D71920",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "1.0.9",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

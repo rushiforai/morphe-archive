@@ -253,6 +253,7 @@ final class FeatureCheck extends CloseupRules {
                 case "searchKeyboard": searchKeyboard(c); break;
                 case "navBadge": navBadge(c); break;
                 case "landingTab": landingTab(c); break;
+                case "barNames": barNames(c); break;
                 case "tips": tips(c); break;
                 case "pinMenuRows": pinMenuRows(c); break;
                 case "boardTabHeader": boardTabHeader(c); break;

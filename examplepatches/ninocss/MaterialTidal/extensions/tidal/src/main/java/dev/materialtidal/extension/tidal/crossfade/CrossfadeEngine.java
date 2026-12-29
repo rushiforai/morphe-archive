@@ -2,6 +2,10 @@ package dev.materialtidal.extension.tidal.crossfade;
 
 import java.util.Locale;
 
+import dev.materialtidal.extension.tidal.smartdj.SmartDjConfig;
+import dev.materialtidal.extension.tidal.smartdj.SmartDjRuntime;
+import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
+
 /**
  * Pure-Java crossfade audio gain math, gapless-album state tracking, and DE/EN UI copy helpers.
  */
@@ -33,7 +37,16 @@ public final class CrossfadeEngine {
         return targetVolume;
     }
 
+    public static void onCrossfadeTick(Object outPlayer, Object inPlayer, float progress) {
+        if (SmartDjConfig.isSmartDjActive()) {
+            SmartDjRuntime.onCrossfadeTick(outPlayer, inPlayer, progress);
+        }
+    }
+
     public static float computeFadeOutGain(float progress, float targetVolume) {
+        if (SmartDjConfig.isSmartDjActive()) {
+            return SmartDjRuntime.computeFadeOutGain(progress, targetVolume);
+        }
         return computeFadeOutGain(
                 progress,
                 targetVolume,
@@ -43,6 +56,9 @@ public final class CrossfadeEngine {
     }
 
     public static float computeFadeInGain(float progress, float targetVolume) {
+        if (SmartDjConfig.isSmartDjActive()) {
+            return SmartDjRuntime.computeFadeInGain(progress, targetVolume);
+        }
         return computeFadeInGain(
                 progress,
                 targetVolume,
@@ -161,7 +177,10 @@ public final class CrossfadeEngine {
     }
 
     public static boolean shouldSkipForGaplessAlbum(String nextTrackId) {
-        if (!CrossfadePrefs.isPreserveGaplessAlbums()) {
+        boolean preserve = SmartDjConfig.isSmartDjActive()
+                ? SmartDjConfig.isPreserveGaplessAlbums()
+                : CrossfadePrefs.isPreserveGaplessAlbums();
+        if (!preserve) {
             return false;
         }
         String matched = sameAlbumNextTrackId;
@@ -220,11 +239,20 @@ public final class CrossfadeEngine {
     }
 
     public static String getSettingsRowTitle() {
+        boolean smartDjInstalled = MaterialYouConfig.isSmartDjPatchInstalled();
+        if (smartDjInstalled) {
+            return isGermanLocale() ? "Übergangsstil (Legacy)" : "Crossfade style (Legacy)";
+        }
         return isGermanLocale() ? "Übergangsstil & Stärke" : "Crossfade style & curve";
     }
 
     public static String getSettingsRowSubtitle() {
         boolean de = isGermanLocale();
+        if (SmartDjConfig.isSmartDjActive()) {
+            return de
+                    ? "Smart DJ (AutoMix) ist aktiv"
+                    : "Smart DJ (AutoMix) is active";
+        }
         String curveName = getCurveDisplayName(CrossfadePrefs.getCurveType());
         int strength = CrossfadePrefs.getStrengthPercent();
         boolean gapless = CrossfadePrefs.isPreserveGaplessAlbums();

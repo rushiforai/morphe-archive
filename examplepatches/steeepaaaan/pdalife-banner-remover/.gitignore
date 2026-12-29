@@ -1,0 +1,9 @@
+*.apk
+*.apks
+*.xapk
+*.obb
+work/
+.gradle/
+build/
+local.properties
+!.gradle.properties.example

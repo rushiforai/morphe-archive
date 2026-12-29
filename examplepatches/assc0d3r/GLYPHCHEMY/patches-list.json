@@ -1,5 +1,5 @@
 {
-  "version": "1.7.0",
+  "version": "1.9.0",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -41,6 +41,20 @@
       "options": []
     },
     {
+      "name": "Add Gboard Signature Bypass",
+      "description": "Force Gboard's own signature whitelist checks to pass.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Advanced Voice Typing",
       "description": "啟用進階語音輸入（包含自動標點功能），並另外為不支援進階語音輸入的繁體中文語音啟用自動標點\nEnable Advanced Voice Typing with automatic punctuation, and separately enable automatic punctuation for Traditional Chinese voice typing, which does not support Advanced Voice Typing.",
       "use": true,
@@ -52,6 +66,39 @@
         ]
       },
       "options": []
+    },
+    {
+      "name": "App Name & ID",
+      "description": "Makes these patches work on their own: installs as \"Gboard Rambler\" next to Google's Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and GboardWu's name and ID are kept, so you can leave it on.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.5.4.993608717-release-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "app_display_name",
+          "title": "Keyboard name",
+          "description": "The name shown on your phone. Not used together with GboardWu.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Gboard Rambler",
+          "values": null
+        },
+        {
+          "key": "package_name",
+          "title": "App ID",
+          "description": "Leave this as it is, unless your keyboard already uses another ID. Android sees a different ID as a different app, which starts without your settings. Not used together with GboardWu.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "dev.jason.com.google.android.inputmethod.latin",
+          "values": null
+        }
+      ]
     },
     {
       "name": "At-Mention & Email Strip Suggestions",
@@ -89,6 +136,18 @@
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Autofill Toolbar Button",
+      "description": "Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -165,6 +224,20 @@
       "options": []
     },
     {
+      "name": "Change Emoji Size",
+      "description": "自訂 Gboard Emoji 顯示大小\nCustomize Gboard emoji display size.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Change package name",
       "description": "Installs Gboard under its own package name, alongside the stock Gboard that most phones have built in. Off by default: Gboard features that are tied to the stock package name keep working only when the package is left alone. Enabling it requires uninstalling the built-in Gboard first, because a patched copy is not signed with Google's key.",
       "use": true,
@@ -186,6 +259,18 @@
           "values": null
         }
       ]
+    },
+    {
+      "name": "Circle to Search Enter Key",
+      "description": "Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
     },
     {
       "name": "Clean clipboard links",
@@ -242,6 +327,19 @@
       "options": []
     },
     {
+      "name": "Clipboard Enhancements",
+      "description": "Enhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Clipboard history",
       "description": "延長剪貼簿歷史保留時間：永久，或指定小時數。\nKeep clipboard history longer: forever, or a chosen number of hours.",
       "use": true,
@@ -277,6 +375,18 @@
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Cursor Magnifier",
+      "description": "Show an adaptive floating cursor magnifier during spacebar cursor control across external apps and built-in Gboard editors, matching Liquid Glass, Frosted Glass, or Stock themes.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -430,6 +540,19 @@
       "options": []
     },
     {
+      "name": "Disable One-Handed Mode on Long-Press Enter",
+      "description": "Prevents long-pressing the Enter key from triggering one-handed mode while keeping toolbar and settings one-handed mode working (live toggleable under Encarnian Patches).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Disable Play Services",
       "description": "Runs without Google Play services. Also turns off inline Translate.",
       "use": true,
@@ -473,20 +596,6 @@
     {
       "name": "Emoji Kitchen Browse",
       "description": "啟用 Emoji Kitchen 瀏覽介面\nEnable Emoji Kitchen browse interface.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Change Emoji Size",
-      "description": "自訂 Gboard Emoji 顯示大小\nCustomize Gboard emoji display size.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -554,6 +663,20 @@
     {
       "name": "Enable accessibility layout",
       "description": "啟用無障礙鍵盤配置\nEnable accessibility layout.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Enable cursor trackpad mode",
+      "description": "Long-press the space bar to use cursor trackpad and lock modes.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -689,6 +812,18 @@
       "options": []
     },
     {
+      "name": "Full Transcript Chip",
+      "description": "Shows the undoable Full transcript chip whenever Gboard AI rewrites dictated text, suppressing dead chips on lone trailing periods.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "G Logo on Spacebar",
       "description": "Show a built-in icon or your own PNG, WebP, or JPEG on the spacebar. Keep its original colors or choose a single color, adjust its size, and hide the language label.",
       "use": true,
@@ -755,6 +890,37 @@
         ]
       },
       "options": []
+    },
+    {
+      "name": "GigaAM-Dev & Cloud Voice",
+      "description": "Lightweight offline GigaAM-Dev (transcribe.cpp), cloud ASR (ElevenLabs, Deepgram, Groq), dynamic dictation modal with pause/resume, and external offline YDIC dictionary for Gboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": [
+        {
+          "key": "package_name",
+          "title": "Package name override (optional)",
+          "description": "Rename the patched APK package, permissions, and provider authorities.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "app_display_name",
+          "title": "App display name override (optional)",
+          "description": "Override android:label on the patched application element.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Glass Panel",
@@ -840,8 +1006,34 @@
       "options": []
     },
     {
+      "name": "Hide Top Row Number Hints",
+      "description": "Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Immersive Keyboard",
       "description": "Extends the keyboard under the camera cutout in landscape instead of leaving an empty strip beside it.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Incognito Mode Toggle",
+      "description": "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -971,8 +1163,35 @@
       "options": []
     },
     {
+      "name": "Latin Globe Key Ignore Interval",
+      "description": "新增英文鍵盤地球鍵忽略時間覆寫，可獨立控制輸入後切語言延遲\nAdd an independent English globe key ignore interval override for post-typing language-switch delay.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Learn typed words",
       "description": "Gboard remembers the words you type (Arabic and English), stores them only on the phone, and suggests them from the first letters once you have typed a word twice.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Learned words backup",
+      "description": "Adds the Learned words backup settings screen.",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -1040,6 +1259,19 @@
       "options": []
     },
     {
+      "name": "Modern Keypress Haptics",
+      "description": "Enables crisp Android VibrationEffect primitives (PRIMITIVE_CLICK) on supported devices for keypress and backspace haptics, with a live toggle under Encarnian Patches.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "MultiGlide",
       "description": "Two-finger swipe and tap+swipe chorded gesture typing powered by the Kinetica algorithm and Gboard's own dictionary. Ported from GinType (srwi/GinType, GPLv3).",
       "use": true,
@@ -1066,6 +1298,18 @@
       "options": []
     },
     {
+      "name": "One-Tap AI Rewrite Button",
+      "description": "Adds a permanent ✨ AI Rewrite button beside Gboard's microphone icon (all languages), a Material You settings hub inside Patches & Rambler Enhancements, synced Rambler prompts, and optional Auto-Send.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Patch Conflict & Synergy Advisor",
       "description": "Adds an in-settings diagnostics page that reports missing companion patches, conflicting settings, overlapping gestures, and recommended pairings.",
       "use": true,
@@ -1074,6 +1318,19 @@
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Per-app keyboard language",
+      "description": "Adds an \"App keyboard language\" screen (under \"LW patch\" in Gboard settings): pick, for each installed app, which of your Gboard languages the keyboard switches to when it opens there (or Default to leave it). Apps set to Default get the previous language back.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -1470,6 +1727,43 @@
       "options": []
     },
     {
+      "name": "Shift Case Cycling",
+      "description": "Cycle the case of selected text by tapping Shift: lowercase, Capitalized, UPPERCASE. Keep selection when you cycle. Off by default.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Shift Recase Guard Selection Hook",
+      "description": "Resets Shift re-case when the selection or cursor changes.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Show All Emoji",
+      "description": "在表情符號面板中保留系統字型無法顯示的表情符號，通常顯示為方框。\nKeep emoji that the system font can't draw in the emoji panel. They usually appear as empty boxes.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Simple Calculator",
       "description": "Type an expression and show a scrollable equation plus its answer in Gboard's suggestion row.",
       "use": true,
@@ -1485,6 +1779,21 @@
     {
       "name": "Smart Pair Auto-Close & Wrap Selection",
       "description": "Typing (, [, {, \", or ` wraps the selected text or inserts the matching pair and places the cursor between them; backspacing between an empty pair deletes both characters.",
+      "use": true,
+      "dependencies": [
+        "Toolbar Text Action Service Capture"
+      ],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Smart Space Commit Hook",
+      "description": "Calls SmartSpaceRuntime.onPunctuationCommitted from Gboard's commit path.",
       "use": true,
       "dependencies": [
         "Toolbar Text Action Service Capture"
@@ -1580,8 +1889,34 @@
       "options": []
     },
     {
+      "name": "Stable Emoji Fast-Access Row",
+      "description": "Keeps Gboard's emoji fast-access row mounted while the keyboard stays visible, preventing the row from collapsing and re-animating on every keyboard-context switch.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Suggested Settings",
       "description": "Seeds Gboard's suggested defaults once: flick keys for symbols, touch & hold keys for numbers, the suggestion strip, grammar check and smart replies on, blocking offensive words and word suggestions off. Each value is written only while it is unset, so changing one in Gboard's own settings sticks.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Suggestion Strip Slots",
+      "description": "讓鍵盤上方的建議列可顯示 5 個字詞，而不是 3 個（預設仍為 3）。\nLets the suggestion strip above the keys show 5 words instead of 3 (3 by default).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -1670,6 +2005,20 @@
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Swipe Space to Switch Language",
+      "description": "在空白鍵上左右滑動切換鍵盤語言，而不是移動游標。\nSwipe left or right on the space bar to switch keyboard language instead of moving the cursor.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -1847,6 +2196,18 @@
       "options": []
     },
     {
+      "name": "Typing Statistics & Typo Analyze",
+      "description": "Inspired by Samsung Keys Cafe: local typing statistics dashboard (WPM speed, word count, accuracy %, Today/7-day toggle), visual mini-keyboard Typo Analyze heatmap (Typo vs Expected), Top-3 frequent typos, and a quick-access tile in the toolbar grid. Strictly privacy-first: never logs typed text and auto-pauses in passwords and Incognito mode.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Use Bluetooth Microphone",
       "description": "啟用 語音輸入 -> 使用藍芽麥克風\nEnable Voice typing -> Use Bluetooth microphone.",
       "use": true,
@@ -1855,6 +2216,20 @@
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Verbatim Mode",
+      "description": "Commits spoken ASR transcripts verbatim while keeping an undoable 'Cleaned up' chip for the AI-edited text and bypassing on-device Lite cleanup when enabled.",
+      "use": true,
+      "dependencies": [
+        "Full Transcript Chip"
+      ],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -1882,358 +2257,6 @@
         "com.google.android.inputmethod.latin": [
           "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Zhuyin Bottom Row Key Sizes",
-      "description": "調整注音鍵盤底排按鍵大小\nAdjust Zhuyin keyboard bottom-row key sizes.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Zhuyin Quick Traditional/Simplified Toggle",
-      "description": "注音 ㄥ 上滑快速切換繁簡\nSwipe up on Zhuyin ㄥ to quickly toggle Traditional and Simplified Chinese.",
-      "use": true,
-      "dependencies": [
-        "Zhuyin Slide Input"
-      ],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Zhuyin Slide Input",
-      "description": "注音鍵盤支持上下滑輸入\nEnable slide-up and slide-down input on the Zhuyin keyboard.",
-      "use": true,
-      "dependencies": [
-        "Zhuyin Slide Input Pointer Anchor"
-      ],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Zhuyin Slide Input Pointer Anchor",
-      "description": "在 18.0.3 pvi reset 前固定普通注音滑動的起始 key。",
-      "use": true,
-      "dependencies": [
-        "Gboard Pointer Owner Composer"
-      ],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "iOS QWERTY layout",
-      "description": "Puts the globe key of the letter keyboards at the bottom left, where it is on the Japanese 12-key keyboards, and lays out the English symbol keyboard like the iOS \"123\" and \"#+=\" pages. Gboard's number row setting keeps working.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "iOS flick layout",
-      "description": "Changes the Japanese 12-key keyboard to the layout of iOS with \"flick only\" enabled: 123, ABC and あいう keys and the globe key on the left, and backspace, space and a two-row enter key on the right.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Per-app keyboard language",
-      "description": "Adds an \"App keyboard language\" screen (under \"LW patch\" in Gboard settings): pick, for each installed app, which of your Gboard languages the keyboard switches to when it opens there (or Default to leave it). Apps set to Default get the previous language back.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Learned words backup",
-      "description": "Adds the Learned words backup settings screen.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Add Gboard Signature Bypass",
-      "description": "Force Gboard's own signature whitelist checks to pass.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Clipboard Enhancements",
-      "description": "Enhance clipboard retention time, item count limit, preview lines, countdown/creation time labels, order index, and column count.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Enable cursor trackpad mode",
-      "description": "Long-press the space bar to use cursor trackpad and lock modes.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Incognito Mode Toggle",
-      "description": "Add an Incognito toggle to the Access Point toolbar and configure clipboard and voice typing availability while Incognito mode is active.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Latin Globe Key Ignore Interval",
-      "description": "新增英文鍵盤地球鍵忽略時間覆寫，可獨立控制輸入後切語言延遲\nAdd an independent English globe key ignore interval override for post-typing language-switch delay.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Disable One-Handed Mode on Long-Press Enter",
-      "description": "Prevents long-pressing the Enter key from triggering one-handed mode while keeping toolbar and settings one-handed mode working (live toggleable under Encarnian Patches).",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Modern Keypress Haptics",
-      "description": "Enables crisp Android VibrationEffect primitives (PRIMITIVE_CLICK) on supported devices for keypress and backspace haptics, with a live toggle under Encarnian Patches.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Stable Emoji Fast-Access Row",
-      "description": "Keeps Gboard's emoji fast-access row mounted while the keyboard stays visible, preventing the row from collapsing and re-animating on every keyboard-context switch.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "App Name & ID",
-      "description": "Makes these patches work on their own: installs as \"Gboard Rambler\" next to Google's Gboard, with Rambler turned on. If you also use GboardWu, this does nothing and GboardWu's name and ID are kept, so you can leave it on.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.5.4.993608717-release-arm64-v8a",
-          "18.8.3.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": [
-        {
-          "key": "app_display_name",
-          "title": "Keyboard name",
-          "description": "The name shown on your phone. Not used together with GboardWu.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "Gboard Rambler",
-          "values": null
-        },
-        {
-          "key": "package_name",
-          "title": "App ID",
-          "description": "Leave this as it is, unless your keyboard already uses another ID. Android sees a different ID as a different app, which starts without your settings. Not used together with GboardWu.",
-          "required": true,
-          "type": "kotlin.String",
-          "default": "dev.jason.com.google.android.inputmethod.latin",
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Autofill Toolbar Button",
-      "description": "Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Circle to Search Enter Key",
-      "description": "Replace the newline key with a familiar Search button when typing follow-up queries in Google Circle to Search so you can submit with one tap.",
-      "use": false,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Cursor Magnifier",
-      "description": "Show an adaptive floating cursor magnifier during spacebar cursor control across external apps and built-in Gboard editors, matching Liquid Glass, Frosted Glass, or Stock themes.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Hide Top Row Number Hints",
-      "description": "Hide 0-9 digit hints on the top letter row while keeping all other symbol hints on the keyboard unchanged.",
-      "use": false,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "One-Tap AI Rewrite Button",
-      "description": "Adds a permanent ✨ AI Rewrite button beside Gboard's microphone icon (all languages), a Material You settings hub inside Patches & Rambler Enhancements, synced Rambler prompts, and optional Auto-Send.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Shift Case Cycling",
-      "description": "Cycle the case of selected text by tapping Shift: lowercase, Capitalized, UPPERCASE. Keep selection when you cycle. Off by default.",
-      "use": false,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Show All Emoji",
-      "description": "在表情符號面板中保留系統字型無法顯示的表情符號，通常顯示為方框。\nKeep emoji that the system font can't draw in the emoji panel. They usually appear as empty boxes.",
-      "use": true,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Typing Statistics & Typo Analyze",
-      "description": "Inspired by Samsung Keys Cafe: local typing statistics dashboard (WPM speed, word count, accuracy %, Today/7-day toggle), visual mini-keyboard Typo Analyze heatmap (Typo vs Expected), Top-3 frequent typos, and a quick-access tile in the toolbar grid. Strictly privacy-first: never logs typed text and auto-pauses in passwords and Incognito mode.",
-      "use": false,
-      "dependencies": [],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
@@ -2342,9 +2365,113 @@
       "options": []
     },
     {
-      "name": "Full Transcript Chip",
-      "description": "Shows the undoable Full transcript chip whenever Gboard AI rewrites dictated text, suppressing dead chips on lone trailing periods.",
+      "name": "Zhuyin Bottom Row Key Sizes",
+      "description": "調整注音鍵盤底排按鍵大小\nAdjust Zhuyin keyboard bottom-row key sizes.",
       "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Zhuyin Quick Traditional/Simplified Toggle",
+      "description": "注音 ㄥ 上滑快速切換繁簡\nSwipe up on Zhuyin ㄥ to quickly toggle Traditional and Simplified Chinese.",
+      "use": true,
+      "dependencies": [
+        "Zhuyin Slide Input"
+      ],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Zhuyin Slide Input",
+      "description": "注音鍵盤支持上下滑輸入\nEnable slide-up and slide-down input on the Zhuyin keyboard.",
+      "use": true,
+      "dependencies": [
+        "Zhuyin Slide Input Pointer Anchor"
+      ],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Zhuyin Slide Input Pointer Anchor",
+      "description": "在 18.0.3 pvi reset 前固定普通注音滑動的起始 key。",
+      "use": true,
+      "dependencies": [
+        "Gboard Pointer Owner Composer"
+      ],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "iOS QWERTY layout",
+      "description": "Puts the globe key of the letter keyboards at the bottom left, where it is on the Japanese 12-key keyboards, and lays out the English symbol keyboard like the iOS \"123\" and \"#+=\" pages. Gboard's number row setting keeps working.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "iOS flick layout",
+      "description": "Changes the Japanese 12-key keyboard to the layout of iOS with \"flick only\" enabled: 123, ABC and あいう keys and the globe key on the left, and backspace, space and a two-row enter key on the right.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Dictionaries & Predictions",
+      "description": "可選擇字典、預測及輸入修正的資源版本\nChoose resource versions for dictionaries, predictions, and input correction.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.1.1022711984-arm64-v8a",
+          "18.8.3.1022711984-arm64-v8a",
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Typing & Layout Flags (18.8.3)",
+      "description": "Typing and layout flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches:\nManual capitals are protected, physical-keyboard auto-capitalization is on, and Emoji Kitchen suggestions stay out of the typing strip.",
+      "use": false,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
@@ -2354,40 +2481,22 @@
       "options": []
     },
     {
-      "name": "Shift Recase Guard Selection Hook",
-      "description": "Resets Shift re-case when the selection or cursor changes.",
-      "use": true,
+      "name": "Paste, Privacy & Promo Flags (18.8.3)",
+      "description": "Clipboard, privacy and clutter flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches:\nA plain-text paste chip, no Rambler voice clips kept for training, and Gboard tips, promos, banners and tooltips turned off.",
+      "use": false,
       "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
           "18.8.3.1022711984-release-arm64-v8a"
         ]
       },
       "options": []
     },
     {
-      "name": "Smart Space Commit Hook",
-      "description": "Calls SmartSpaceRuntime.onPunctuationCommitted from Gboard's commit path.",
-      "use": true,
-      "dependencies": [
-        "Toolbar Text Action Service Capture"
-      ],
-      "compatiblePackages": {
-        "com.google.android.inputmethod.latin": [
-          "18.8.1.1022711984-arm64-v8a",
-          "18.8.3.1022711984-release-arm64-v8a"
-        ]
-      },
-      "options": []
-    },
-    {
-      "name": "Verbatim Mode",
-      "description": "Commits spoken ASR transcripts verbatim while keeping an undoable 'Cleaned up' chip for the AI-edited text and bypassing on-device Lite cleanup when enabled.",
-      "use": true,
-      "dependencies": [
-        "Full Transcript Chip"
-      ],
+      "name": "Voice & Rambler Flags (18.8.3)",
+      "description": "Voice and Rambler flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches:\nCalmer Rambler animations, no Rambler promos or survey, voice auto-punctuation and end beep, and an Enter key on the voice toolbar.",
+      "use": false,
+      "dependencies": [],
       "compatiblePackages": {
         "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
@@ -2396,8 +2505,20 @@
       "options": []
     },
     {
-      "name": "GigaAM-Dev & Cloud Voice",
-      "description": "Lightweight offline GigaAM-Dev (transcribe.cpp), cloud ASR (ElevenLabs, Deepgram, Groq), dynamic dictation modal with pause/resume, and external offline YDIC dictionary for Gboard.",
+      "name": "Full keyboard option (18.8.3)",
+      "description": "Gboard's own option for a full keyboard with Esc, Tab, Ctrl and arrow keys, which it hides behind the enable_pk_simulator flag. Ported from bin0culars/bin0culars-patches.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Mozkey Japanese Engine",
+      "description": "Replace Gboard's Japanese IME engine with Mozkey + Zenz neural conversion, SoftCommit, SegmentStrip, and built-in Mozkey Settings (dictionary & Zenz model downloadable in-app).",
       "use": true,
       "dependencies": [],
       "compatiblePackages": {
@@ -2407,24 +2528,60 @@
       },
       "options": [
         {
-          "key": "package_name",
-          "title": "Package name override (optional)",
-          "description": "Rename the patched APK package, permissions, and provider authorities.",
+          "key": "mozc_data_path",
+          "title": "Optional mozc.data path",
+          "description": "Optional local path to mozc.data to embed at patch time. Leave empty to download or import mozc.data from Mozkey Settings after installation.",
           "required": false,
           "type": "kotlin.String",
           "default": null,
           "values": null
         },
         {
-          "key": "app_display_name",
-          "title": "App display name override (optional)",
-          "description": "Override android:label on the patched application element.",
+          "key": "zenz_model_path",
+          "title": "Optional zenz.gguf path",
+          "description": "Optional local path to zenz.gguf to embed at patch time. Leave empty to download or import zenz.gguf from Mozkey Settings after installation.",
           "required": false,
           "type": "kotlin.String",
           "default": null,
           "values": null
         }
       ]
+    },
+    {
+      "name": "Panta Branding",
+      "description": "Apply Panta launcher icon and labels across settings and keyboard UI.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Panta Offline Mode",
+      "description": "Remove the INTERNET permission: the keyboard cannot connect to any server. Online voice typing, GIF and sticker search, language pack downloads and in-app dictionary/model downloads stop working (import those files from storage instead).",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Panta Science Theme",
+      "description": "Add a built-in deep blue color theme to Gboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": [
+          "18.8.3.1022711984-release-arm64-v8a"
+        ]
+      },
+      "options": []
     }
   ]
 }

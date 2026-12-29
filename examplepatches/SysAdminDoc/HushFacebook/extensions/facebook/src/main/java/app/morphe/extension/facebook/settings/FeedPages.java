@@ -49,6 +49,7 @@ import app.morphe.extension.facebook.comments.CommentSheetOptions;
 import app.morphe.extension.facebook.feed.FeedTypeNames;
 import app.morphe.extension.facebook.feed.HiddenTally;
 import app.morphe.extension.facebook.feed.PostDates;
+import app.morphe.extension.facebook.feed.ReactionsLeftOut;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
 import app.morphe.extension.facebook.misc.BreakTimer;
@@ -249,7 +250,9 @@ final class FeedPages {
                     || build.contains(PatchFamily.AI_DETECTED_POSTS) || build.contains(PatchFamily.POST_WORDS)
                     || build.contains(PatchFamily.SEEN_POSTS)) {
                 // Read as the page is built, so leaving settings and coming back shows the count now.
-                feed.addPreference(info(context, L10n.t("Hidden since Facebook started"), HiddenTally.summary()));
+                // With nothing to list, its one line says so with no heading over it.
+                feed.addPreference(info(context, HiddenTally.anything() ? L10n.t("Hidden since Facebook started") : null,
+                        HiddenTally.summary()));
             }
             subheading(feed, L10n.t("Ads and suggestions"));
             if (build.contains(PatchFamily.SPONSORED_POSTS)) {
@@ -399,6 +402,8 @@ final class FeedPages {
                                 + "Like button, on it and under the post. Only the reaction icons and names are hidden. "
                                 + "A change shows on the posts drawn after it."))
                         .needs(Settings.HIDE_POST_REACTIONS));
+                feed.addPreference(leftOutReactionsRow(page, context));
+                feed.addPreference(HushfacebookPreferenceFragment.reactionFaceSizeRow(context));
                 feed.addPreference(toggle(context, Settings.REACTIONS_ON_LIKE_BUTTON,
                         L10n.t("Moves a post's reaction faces from the end of its button row onto the Like button, "
                                 + "right before the count. The Like button likes and reacts as before. A video showing "
@@ -833,6 +838,59 @@ final class FeedPages {
     }
 
     /** The row's key, for the settings search. The setting it writes is a list of codes. */
+    static final String LEFT_OUT_REACTIONS_ROW = "action_preview_left_out_reactions";
+
+    /** The reactions left out of the reaction previews, picked from a list of checkboxes (#721). */
+    static Preference leftOutReactionsRow(HushfacebookPreferenceFragment page, Context context) {
+        Row row = new Row(context);
+        row.setKey(LEFT_OUT_REACTIONS_ROW);
+        row.setTitle(L10n.t("Reactions to leave out of previews"));
+        row.setPersistent(false);
+        row.setSummary(leftOutReactionsSummary(Settings.PREVIEW_LEFT_OUT_REACTIONS.get()));
+        row.setOnPreferenceClickListener(p -> {
+            showLeftOutReactions(page, context, row);
+            return true;
+        });
+        return row;
+    }
+
+    /** The row's summary: the reactions [stored] leaves out, by their names, or none. */
+    static String leftOutReactionsSummary(String stored) {
+        List<String> codes = ReactionsLeftOut.codes(stored);
+        if (codes.isEmpty()) return L10n.t("None picked. Every reaction shows in the previews.");
+        List<String> names = new ArrayList<>();
+        for (String code : codes) names.add(ReactionsLeftOut.label(code));
+        return L10n.f("Left out: %s", L10n.join(names));
+    }
+
+    /** The list: every reaction, ticked when it's left out. Save keeps the ticks. */
+    private static void showLeftOutReactions(HushfacebookPreferenceFragment page, Context context, Preference row) {
+        List<String> codes = ReactionsLeftOut.choices();
+        List<String> picked = ReactionsLeftOut.codes(Settings.PREVIEW_LEFT_OUT_REACTIONS.get());
+        CharSequence[] names = new CharSequence[codes.size()];
+        boolean[] ticked = new boolean[codes.size()];
+        for (int i = 0; i < names.length; i++) {
+            names[i] = ReactionsLeftOut.label(codes.get(i));
+            ticked[i] = picked.contains(codes.get(i));
+        }
+        AlertDialog list = page.show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("Reactions to leave out of previews"))
+                .setMultiChoiceItems(names, ticked, (shown, which, isTicked) -> ticked[which] = isTicked)
+                .setPositiveButton(L10n.t("Save"), null)
+                .setNegativeButton(L10n.t("Cancel"), null));
+        if (list == null) return;
+        list.getButton(DialogInterface.BUTTON_POSITIVE).setOnClickListener(button -> {
+            List<String> left = new ArrayList<>();
+            for (int i = 0; i < ticked.length; i++) {
+                if (ticked[i]) left.add(codes.get(i));
+            }
+            Settings.PREVIEW_LEFT_OUT_REACTIONS.save(TextUtils.join(",", left));
+            row.setSummary(leftOutReactionsSummary(Settings.PREVIEW_LEFT_OUT_REACTIONS.get()));
+            list.dismiss();
+        });
+    }
+
+    /** The row's key, for the settings search. The setting it writes is a list of codes. */
     static final String LEAVE_ALONE_ROW = "action_translate_leave_alone";
 
     /** Feed types to hide: units hidden by the type name Debug logging records, picked from a list. */
@@ -992,7 +1050,7 @@ final class FeedPages {
     /** [reels]: the build has Clean up Reels, whose Reels pages can drop the reels you played (#783). */
     private static void seenPosts(PreferenceCategory feed, Context context, boolean reels) {
         SwitchPreference seen = toggle(context, Settings.HIDE_SEEN_POSTS,
-                L10n.t("Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. "
+                L10n.t("Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. "
                         + "Turning this off empties it."));
         // #186: a post only flicked past isn't lost for good. It shows once more, and the next
         // scroll past it hides it.
@@ -1004,6 +1062,11 @@ final class FeedPages {
                 L10n.t("Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab "
                         + "and after one you open from Home. The reel you opened and the one playing are kept."))
                 .needs(Settings.HIDE_SEEN_POSTS);
+        // Greyed out by the shared page while Hide reels you've already watched is off.
+        SwitchPreference swiped = !reels ? null : toggle(context, Settings.SEEN_POSTS_SWIPED_REELS,
+                L10n.t("A reel that plays on your screen for about a second counts as watched too, so one you swipe "
+                        + "past after a look stays out as well."))
+                .needs(Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_IN_REELS);
         Preference keep = seenKeepRow(context);
         Row forget = new Row(context);
         forget.setTitle(L10n.t("Forget seen posts"));
@@ -1019,11 +1082,15 @@ final class FeedPages {
         // works either way, so a list is never out of reach.
         onceMore.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         if (inReels != null) inReels.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
+        if (swiped != null) {
+            swiped.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue() && Settings.SEEN_POSTS_IN_REELS.savedValue());
+        }
         keep.setEnabled(Settings.HIDE_SEEN_POSTS.savedValue());
         seen.setOnPreferenceChangeListener((preference, value) -> {
             boolean now = Boolean.TRUE.equals(value);
             onceMore.setEnabled(now);
             if (inReels != null) inReels.setEnabled(now);
+            if (swiped != null) swiped.setEnabled(now && Settings.SEEN_POSTS_IN_REELS.savedValue());
             keep.setEnabled(now);
             // Off forgets the list. The file goes on a background thread.
             if (!now) SeenPosts.clear();
@@ -1032,6 +1099,7 @@ final class FeedPages {
         feed.addPreference(seen);
         feed.addPreference(onceMore);
         if (inReels != null) feed.addPreference(inReels);
+        if (swiped != null) feed.addPreference(swiped);
         feed.addPreference(keep);
         feed.addPreference(forget);
     }
@@ -1499,6 +1567,8 @@ final class FeedPages {
                     L10n.t("The thumbs-down on a comment becomes Block. One tap opens Facebook's own block screen for that person.")));
             comments.addPreference(toggle(context, Settings.REACTOR_BLOCK_BUTTON,
                     L10n.t("In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.")));
+            comments.addPreference(toggle(context, Settings.HOLD_REACTOR_PICTURE,
+                    L10n.t("In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.")));
             comments.addPreference(toggle(context, Settings.POST_MENU_BLOCK,
                     L10n.t("A post's menu gets Block and the name of the person who posted it. One tap opens Facebook's own block screen for that person.")));
             comments.addPreference(toggle(context, Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS,

@@ -2219,7 +2219,7 @@ public final class MobileSpeedCameras {
      * - Only on initial cold start (fetchedAtElapsed == 0L && lastLocation == null) or manual retry
      *   does it fall back to the live map camera viewport.
      */
-    private static double[] resolveQueryCoords(boolean preferMapOnManualRetry) {
+    static double[] resolveQueryCoords(boolean preferMapOnManualRetry) {
         Location l = lastLocation;
         MapViewport vp = (!navigating) ? readMapViewportOnly(null) : null;
         if (preferMapOnManualRetry && vp != null) {
@@ -2237,6 +2237,7 @@ public final class MobileSpeedCameras {
             lastCoordSource = "cached";
             return new double[]{BlitzerApiClient.fetchedLat, BlitzerApiClient.fetchedLng};
         }
+        if (vp == null) vp = readMapViewportOnly(null);
         if (vp != null) {
             lastCoordSource = "map";
             return new double[]{vp.lat, vp.lng};
@@ -2537,6 +2538,11 @@ public final class MobileSpeedCameras {
         if (cam.kind == KIND_FIXED_SPEED && SOURCE_MODE < SOURCE_BLITZER_ALL) return false;
         if (cam.kind != KIND_POLICE && cam.kind != KIND_FIXED_SPEED && cam.confirmations < minConfs) return false;
         return true;
+    }
+
+    static boolean passesCurrentMapFilter(MobileCamera cam) {
+        int idx = Math.max(0, Math.min(CONFIRM_THRESHOLDS.length - 1, MIN_CONFIRMS_IDX));
+        return passesTypeAndConfirmFilter(cam, CONFIRM_THRESHOLDS[idx], FILTER_REDLIGHT, POLICE);
     }
 
     /**

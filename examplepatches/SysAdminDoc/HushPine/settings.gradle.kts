@@ -12,14 +12,8 @@ pluginManagement {
         if (allowLocalPlugins) mavenLocal()
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                username = providers.gradleProperty("gpr.user").getOrElse(System.getenv("GITHUB_ACTOR"))
-                password = providers.gradleProperty("gpr.key").getOrElse(System.getenv("GITHUB_TOKEN"))
-            }
-        }
+        // No GitHub Packages here: plugin 2.3.1 is on the Gradle Plugin Portal, and the patcher
+        // comes from Maven Central (see the registry removal after the settings block).
         // baksmali and smali come from a source build, resolved as com.github.MorpheApp.smali
         // rather than from Maven Central. The comment used to name iBotPeaches/smali, which the
         // build stopped using when the patches plugin switched forks at 1.3.2.
@@ -64,7 +58,27 @@ pluginManagement {
 // CVE-2026-118042 (fixed in 33.8.0). The force keeps this classpath on the reviewed release
 // whichever plugin asks for less next. Same reason as Bouncy Castle for spelling the version out;
 // the catalog pins it too.
+//
+// The Android Gradle plugin brings jose4j 0.9.5 and jdom2 2.0.6 here, inside GHSA-3677-xxcr-wjqv
+// (CVE-2024-29371, fixed in jose4j 0.9.6) and GHSA-2363-cqg2-863c (CVE-2021-33813, fixed in jdom2
+// 2.0.6.1). Both fixes are patch releases of the same line (jose4j 0.9.7 also moves slf4j-api to
+// 2.x, so it isn't taken). Only those two requests are replaced, so a later plugin asking for a
+// newer version gets it. Take a replacement out once the plugin asks for a fixed version.
+//
+// The Android build tools' commons-compress 1.27.1 asks for commons-lang3 3.16.0, inside
+// GHSA-j288-q9x7-2f5v (CVE-2025-48924, 3.0 to 3.17.0, fixed in 3.18.0): ClassUtils.getClass
+// recurses without bound on a long name. The constraint is a floor at the newest release (3.22.0),
+// so it stops mattering once the tools ask for that or later. build.gradle.kts lifts the same
+// request in the lint tool's graph, which this block doesn't reach; move both together. All three
+// run in the build only, never in the bundle.
 buildscript {
+    dependencies {
+        constraints {
+            classpath("org.apache.commons:commons-lang3:3.22.0") {
+                because("GHSA-j288-q9x7-2f5v affects commons-lang3 3.0 to 3.17.0.")
+            }
+        }
+    }
     configurations.all {
         resolutionStrategy.eachDependency {
             if (requested.group == "org.bouncycastle") {
@@ -72,6 +86,12 @@ buildscript {
             }
             if (requested.group == "com.google.guava" && requested.name == "guava") {
                 useVersion("33.8.0-jre")
+            }
+            if (requested.group == "org.bitbucket.b_c" && requested.name == "jose4j" && requested.version == "0.9.5") {
+                useVersion("0.9.6")
+            }
+            if (requested.group == "org.jdom" && requested.name == "jdom2" && requested.version == "2.0.6") {
+                useVersion("2.0.6.1")
             }
         }
     }
@@ -108,6 +128,16 @@ if (!allowMavenLocal) {
     localRepositories.forEach { repository ->
         dependencyResolutionManagement.repositories.remove(repository)
     }
+}
+
+// The settings plugin (2.3.1 too) still adds MorpheApp's GitHub Packages registry, with a token from
+// GITHUB_TOKEN or gpr.key. Nothing resolves from it since the patcher moved to Maven Central as
+// io.github.morpheapp:morphe-patcher (2.8.2), so it goes, and a build needs no GitHub credentials.
+val gitHubPackages = dependencyResolutionManagement.repositories.filter { repository ->
+    repository is MavenArtifactRepository && repository.url.host == "maven.pkg.github.com"
+}
+gitHubPackages.forEach { repository ->
+    dependencyResolutionManagement.repositories.remove(repository)
 }
 
 include(":patches:stub")

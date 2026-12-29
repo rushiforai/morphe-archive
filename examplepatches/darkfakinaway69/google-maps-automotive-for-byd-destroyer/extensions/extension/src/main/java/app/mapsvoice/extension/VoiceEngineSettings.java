@@ -1,21 +1,16 @@
 package app.mapsvoice.extension;
 
 import android.app.Activity;
-import android.app.AlarmManager;
 import android.app.AlertDialog;
 
+import app.mapsvoice.extension.settings.RestartPrompt;
 import app.mapsvoice.extension.settings.SettingsPage;
 
-import android.app.PendingIntent;
 import android.content.Context;
-import android.content.ContextWrapper;
 import android.content.Intent;
-import android.os.Process;
-import android.os.SystemClock;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.util.Log;
-import android.view.View;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -93,28 +88,12 @@ public final class VoiceEngineSettings {
                 .setMessage("Maps restarts to use " + label(host, choice) + ". Active navigation stops.")
                 .setPositiveButton("Restart", (dialog, which) -> {
                     VoiceEngine.save(host, choice);
-                    restart(host);
+                    RestartPrompt.restart(host);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private static void restart(Activity host) {
-        try {
-            Intent launch = host.getPackageManager().getLaunchIntentForPackage(host.getPackageName());
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                PendingIntent pending = PendingIntent.getActivity(host, 0, launch,
-                        PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                AlarmManager alarms = (AlarmManager) host.getSystemService(Context.ALARM_SERVICE);
-                if (alarms != null) alarms.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 500, pending);
-            }
-        } catch (Throwable error) {
-            Log.w(VoiceEngine.TAG, "restart scheduling failed", error);
-        }
-        host.finishAffinity();
-        Process.killProcess(Process.myPid());
-    }
 
     private static void showStatus(Activity host) {
         String inUse = VoiceEngine.appliedOrNull();

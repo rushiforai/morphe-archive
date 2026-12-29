@@ -21,6 +21,14 @@ The default bundle and generated catalog include every supported app. New patche
 
 The pipeline and catalog generator are adapted from the [official Morphe patches template](https://github.com/MorpheApp/morphe-patches-template).
 
+## Commit names
+
+`<app>` is the exact name from the app's `Compatibility`, such as `Niagara Launcher`, also for `feat` and `fix`. A change to one existing patch adds its name, as in `Niagara Launcher - Unlock premium`, except for `Habit Tracker - Flame`, whose own ` - ` keeps Manager from recognizing it with a patch name. A change to several apps lists them, as in `StepsApp, MobiOffice`.
+
+Manager reads `CHANGELOG.md` from `main` and shows an update for a patched app only if a newer release has an entry for that name. With another name, such as `niagara`, it downloads the new patches but shows no update.
+
+The release workflow therefore stops before publishing if a commit since the last release names an unknown app, and warns if a commit names none. If the wrong commit is already on `main`, run the workflow with **Release even if a commit names an app that Manager does not know**, then correct the name in `CHANGELOG.md` on `main`.
+
 ## Signing releases
 
 A signed release lets Manager refuse a bundle that was changed or swapped after publishing. Releases stay unsigned until this is set up once:

@@ -30,6 +30,18 @@ public class Settings {
     public static final BooleanSetting DEVELOPER_OPTIONS = new BooleanSetting("enable_developer_options", true, NOT_REQUIRED);
     // One switch for the Instagram Plus / Aura feature gates, instead of hunting developer flags.
     public static final BooleanSetting LOCAL_PLUS = new BooleanSetting("local_instagram_plus", false, REQUIRED);
+    // One switch per Instagram Plus feature; LOCAL_PLUS was the single switch before them.
+    public static final BooleanSetting PLUS_STORY_PEEK = new BooleanSetting("plus_story_peek", false, REQUIRED);
+    public static final BooleanSetting PLUS_STORY_FONTS = new BooleanSetting("plus_story_fonts", false, REQUIRED);
+    public static final BooleanSetting PLUS_SILENT_HIGHLIGHT = new BooleanSetting("plus_silent_highlight", false, REQUIRED);
+    public static final BooleanSetting PLUS_VIEWER_SEARCH = new BooleanSetting("plus_viewer_search", false, REQUIRED);
+    public static final BooleanSetting PLUS_AUDIENCE_LISTS = new BooleanSetting("plus_audience_lists", false, REQUIRED);
+    public static final BooleanSetting PLUS_SUPER_LIKE = new BooleanSetting("plus_super_like", false, REQUIRED);
+    public static final BooleanSetting PLUS_MESSAGE_PEEK = new BooleanSetting("plus_message_peek", false, REQUIRED);
+    public static final BooleanSetting PLUS_CHAT_FONTS = new BooleanSetting("plus_chat_fonts", false, REQUIRED);
+    public static final BooleanSetting PLUS_SILENT_PROFILE = new BooleanSetting("plus_silent_profile", false, REQUIRED);
+    public static final BooleanSetting PLUS_BIO_FONT = new BooleanSetting("plus_bio_font", false, REQUIRED);
+    public static final BooleanSetting PLUS_APP_ICONS = new BooleanSetting("plus_app_icons", false, REQUIRED);
     public static final BooleanSetting DIRECTLY_OPEN_METACONFIG = new BooleanSetting("directly_open_metaconfig",true, NOT_REQUIRED);
     public static final BooleanSetting LIMIT_FOLLOWING_FEED = new BooleanSetting("limit_following_feed", false, REQUIRED);
     public static final BooleanSetting HIDE_FEED_POSTS = new BooleanSetting("hide_feed_posts", false, REQUIRED);

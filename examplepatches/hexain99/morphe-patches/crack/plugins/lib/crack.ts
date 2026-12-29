@@ -9,6 +9,7 @@ import type Clipboard from '@react-native-clipboard/clipboard';
 import type {
   BottomSheetModal,
   BottomSheetModalProps,
+  BottomSheetScrollView,
   BottomSheetView,
   useBottomSheetInternal,
 } from '@gorhom/bottom-sheet';
@@ -456,7 +457,6 @@ interface DesignSystem {
   Chip?: Component<ChipProps>;
 }
 
-const SELECT_PARTS = ['Root', 'Trigger', 'Content', 'Item', 'ItemText', 'ItemIndicator'] as const;
 const EXPORTS = [
   'Typo',
   'View',
@@ -478,30 +478,13 @@ const EXPORTS = [
   'Progress',
 ] as const;
 
-/** Whether a module exports everything the UI uses. What each export takes cannot be checked. */
-function isDesignSystem(exports: unknown): exports is DesignSystem {
-  if (!isRecord(exports) || !EXPORTS.every((name) => exports[name] != null)) {
-    return false;
-  }
-  const select = exports.Select;
-  return (
-    isRecord(select) &&
-    SELECT_PARTS.every((part) => select[part] != null) &&
-    typeof exports.showDialog === 'function'
-  );
-}
-
 let designSystem: DesignSystem | undefined;
 
 /** Crack's design system, or undefined when this version of Crack has none the UI can use. */
 export function findDesignSystem(): DesignSystem | undefined {
-  if (!designSystem) {
-    const [exports] = palace.modules.lookupModule(palace.modules.withProps(...EXPORTS));
-    if (isDesignSystem(exports)) {
-      designSystem = exports;
-    }
-  }
-  return designSystem;
+  return (designSystem ??= palace.modules.lookupModule(
+    palace.modules.withProps<DesignSystem>(...EXPORTS),
+  )[0]);
 }
 
 /** Crack's design system. The UI opens only when it was found (entry.tsx). */
@@ -520,10 +503,6 @@ interface ToastOptions {
   variant: 'default' | 'error';
 }
 
-function hasToasts(exports: unknown): exports is { showToast(options: ToastOptions): unknown } {
-  return isRecord(exports) && typeof exports.showToast === 'function';
-}
-
 /**
  * Tells the user something with one of Crack's toasts, which show on its own screens, under any
  * modal. What follows " — " in the message is the toast's second line. A Crack without toasts
@@ -531,13 +510,14 @@ function hasToasts(exports: unknown): exports is { showToast(options: ToastOptio
  */
 export function showToast(message: string, tone: 'info' | 'ok' | 'error'): void {
   const [exports] = palace.modules.lookupModule(
-    palace.modules.withProps('showToast', 'ToastHost', 'useColors'),
+    palace.modules.withProps<{ showToast(options: ToastOptions): void }>(
+      'showToast',
+      'ToastHost',
+      'useColors',
+    ),
   );
-  if (!hasToasts(exports)) {
-    return;
-  }
   const [title, ...rest] = message.split(' — ');
-  exports.showToast({
+  exports?.showToast({
     title,
     description: rest.join(' — ') || undefined,
     variant: tone === 'error' ? 'error' : 'default',
@@ -553,8 +533,8 @@ type Copy = (text: string) => void;
 export function findCopy(): Copy | undefined {
   // Not a hook despite its name: it returns the same function every time.
   const copy = crackExport<() => Copy | undefined>('useCopyClipboard')?.();
-  if (typeof copy === 'function') {
-    return (text) => copy(text);
+  if (copy) {
+    return copy;
   }
   const [library] = palace.modules.lookupModule(
     (exports): exports is { Clipboard: typeof Clipboard } =>
@@ -622,19 +602,18 @@ export interface BottomSheet {
     children?: Node;
   }>;
   BottomSheetView: typeof BottomSheetView;
+  /** A ScrollView whose drags the sheet leaves alone until it is scrolled to its top. */
+  BottomSheetScrollView: typeof BottomSheetScrollView;
   /** A hook for the sheet's content. A text box sets `target` to itself while it has focus, so the sheet makes room for the keyboard. */
   useBottomSheetInternal: typeof useBottomSheetInternal;
 }
 
-function isThemedSheet(exports: unknown): exports is Pick<BottomSheet, 'ThemedBottomSheetModal'> {
-  return isRecord(exports) && exports.ThemedBottomSheetModal != null;
-}
-
-const GORHOM_EXPORTS = ['BottomSheetModal', 'BottomSheetView', 'useBottomSheetInternal'] as const;
-
-function isGorhom(exports: unknown): exports is Omit<BottomSheet, 'ThemedBottomSheetModal'> {
-  return isRecord(exports) && GORHOM_EXPORTS.every((name) => exports[name] != null);
-}
+const GORHOM_EXPORTS = [
+  'BottomSheetModal',
+  'BottomSheetView',
+  'BottomSheetScrollView',
+  'useBottomSheetInternal',
+] as const;
 
 let bottomSheet: BottomSheet | undefined;
 
@@ -642,21 +621,44 @@ let bottomSheet: BottomSheet | undefined;
 export function findBottomSheet(): BottomSheet | undefined {
   if (!bottomSheet) {
     const { lookupModule, lookupModules, withProps } = palace.modules;
-    const [themed, themedId] = lookupModule(withProps('ThemedBottomSheetModal'));
+    const [themed, themedId] = lookupModule(
+      withProps<Pick<BottomSheet, 'ThemedBottomSheetModal'>>('ThemedBottomSheetModal'),
+    );
     // The bundle has several copies of the library. The sheet's content must use the copy the
     // sheet is drawn with, or its hooks find no sheet.
     const dependencies = (themedId !== undefined && palace.metro.dependencies.get(themedId)) || [];
     const [gorhom] =
-      lookupModules(withProps(...GORHOM_EXPORTS)).find(([, id]) => dependencies.includes(id)) ?? [];
-    if (isThemedSheet(themed) && isGorhom(gorhom)) {
+      lookupModules(withProps<Omit<BottomSheet, 'ThemedBottomSheetModal'>>(...GORHOM_EXPORTS)).find(
+        ([, id]) => dependencies.includes(id),
+      ) ?? [];
+    if (themed && gorhom) {
       bottomSheet = {
         ThemedBottomSheetModal: themed.ThemedBottomSheetModal,
         BottomSheetView: gorhom.BottomSheetView,
+        BottomSheetScrollView: gorhom.BottomSheetScrollView,
         useBottomSheetInternal: gorhom.useBottomSheetInternal,
       };
     }
   }
   return bottomSheet;
+}
+
+/**
+ * A hook for a text box in a sheet's content: the props that tell the sheet it has focus, so the
+ * sheet moves up with the keyboard. Crack's own sheets use text boxes that do this themselves.
+ */
+export function useSheetFocus(sheet: BottomSheet): Pick<TextInputProps, 'onFocus' | 'onBlur'> {
+  const { animatedKeyboardState } = sheet.useBottomSheetInternal();
+  return {
+    onFocus({ nativeEvent: { target } }) {
+      animatedKeyboardState.set((state) => ({ ...state, target }));
+    },
+    onBlur({ nativeEvent: { target } }) {
+      if (animatedKeyboardState.get().target === target) {
+        animatedKeyboardState.set((state) => ({ ...state, target: undefined }));
+      }
+    },
+  };
 }
 
 type ScreenLayout = Component<{ children?: Node }>;

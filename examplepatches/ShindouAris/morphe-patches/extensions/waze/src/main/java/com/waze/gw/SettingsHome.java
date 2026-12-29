@@ -171,7 +171,7 @@ final class SettingsHome {
         results.setPadding(0,dp(12),0,dp(16));
         resultsScroll.addView(results);
         panel.addView(resultsScroll,new LinearLayout.LayoutParams(MATCH_PARENT,0,1));
-        index = SettingsCatalog.index(host::title);
+        index = SettingsCatalog.index(host::title, Gateway.canReport());
         updateResults();
         ScrollView scroller = resultsScroll;
         scroller.post(() -> scroller.scrollTo(0, resultY));

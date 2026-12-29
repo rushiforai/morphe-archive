@@ -699,7 +699,6 @@ theme_cleared	De vuelta a los colores de tu fondo de pantalla
 theme_change	el cambio de tema
 theme_file_help	Un tema es un texto breve como {"name": "Sunset", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true}. El valor accent tiñe los azules de Messenger y neutral tiñe sus grises. Los dos mantienen el brillo propio de Messenger, así que el texto sigue siendo fácil de leer. Copiar tema te da los colores en uso para editarlos o compartirlos. Guardar tema en un archivo lo guarda como archivo .json, y Abrir un archivo de tema usa uno.
 about	Acerca de HushMessenger
-version	Versión
 installed	Controles instalados
 screen_art_blurry	Esta descarga de Messenger solo tiene iconos para pantallas de %1$s dpi, y la de este teléfono es de %2$s dpi, así que se ven borrosos. Para arreglarlo, parchea una versión de APKMirror marcada como nodpi o una hecha para tu pantalla.
 copy	Copiar configuración
@@ -1574,3 +1573,7 @@ forward_several_go	Reenviar
 forward_several_step	Mensaje %1$d de %2$d
 # context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
 forward_several_stopped	Detenido en %1$d de %2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta puede ver los interruptores con un ! rojo, así que déjalos desactivados si te preocupa.
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	Verlos

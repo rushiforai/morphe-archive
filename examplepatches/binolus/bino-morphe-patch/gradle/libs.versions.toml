@@ -5,9 +5,11 @@ smali = "a68ae1212f"
 gson = "2.15.0"
 animalsniffer = "2.0.1"
 gummy-bears = "0.16.0"
+aircompressor = "2.0.2"
 
 [libraries]
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+aircompressor = { module = "io.airlift:aircompressor", version.ref = "aircompressor" }
 android-api-signature = { module = "com.toasttab.android:gummy-bears-api-26", version.ref = "gummy-bears" }
 # Gradle plugins adds the dependency during build, this declaration is here only for dependabot to provide updates.
 #noinspection UnusedVersionCatalogEntry

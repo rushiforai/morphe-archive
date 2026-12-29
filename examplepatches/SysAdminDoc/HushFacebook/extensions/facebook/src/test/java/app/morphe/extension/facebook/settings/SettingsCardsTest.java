@@ -8,7 +8,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
-import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
@@ -23,7 +22,6 @@ import android.preference.PreferenceCategory;
 import android.text.Layout;
 import android.util.TypedValue;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.Switch;
@@ -44,7 +42,9 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.util.EnumSet;
 
+import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.SettingsContextRule;
+import app.morphe.extension.shared.settings.BooleanSetting;
 import app.morphe.extension.shared.settings.PauseForTests;
 
 /**
@@ -101,13 +101,16 @@ public class SettingsCardsTest {
             assertEquals(name + " bottom corners", closes ? radius : 0, radii[6], 0.01);
             assertEquals(name, colors.card, card.getColor().getDefaultColor());
             Rect drawn = drawn(row);
-            assertEquals(name + " is off the 18 dp line", dp(18), drawn.left);
-            assertEquals(name + " is off the 18 dp line", row.getWidth() - dp(18), drawn.right);
+            assertEquals(name + " is off the cards' line", dp(ScreenColors.CARD_SIDE_DP), drawn.left);
+            assertEquals(name + " is off the cards' line", row.getWidth() - dp(ScreenColors.CARD_SIDE_DP), drawn.right);
             assertEquals(name + " top", opens ? dp(4) : -dp(1), drawn.top);
             assertEquals(name + " bottom", closes ? row.getHeight() - dp(4) : row.getHeight(), drawn.bottom);
-            assertTrue(name + " is shorter than a touch target", row.getHeight() >= dp(52));
+            assertTrue(name + " is shorter than a touch target", row.getHeight() >= dp(ScreenColors.LINK_ROW_DP));
+            assertEquals(name, dp(ScreenColors.LINK_ROW_DP), row.getMinimumHeight());
             TextView title = row.findViewById(android.R.id.title);
-            assertEquals(name, sp(16), title.getTextSize(), 0.01);
+            assertEquals(name, sp(ScreenColors.TITLE_SP), title.getTextSize(), 0.01);
+            TextView purpose = row.findViewById(android.R.id.summary);
+            assertTrue(name + " shows its purpose line", purpose == null || purpose.getVisibility() != View.VISIBLE);
             sections++;
         }
         assertEquals("every section opens from a row on the page", page.sections().size(), sections);
@@ -148,6 +151,12 @@ public class SettingsCardsTest {
                 String name = section.getTitle() + " > " + item.getTitle();
                 boolean opens = !(item(at - 1).getParent() == section && !(item(at - 1) instanceof SettingsRows.Subheading));
                 boolean closes = !(at + 1 < end && !(item(at + 1) instanceof SettingsRows.Subheading));
+                if (opens && closes && item.getClass() == SettingsRows.Row.class && !item.isSelectable()
+                        && item.getIcon() == null) {
+                    // A plain line alone on its card is a note on the page instead.
+                    assertNull(name + " sits on a card of its own", render(at).getBackground());
+                    continue;
+                }
                 View row = render(at);
                 GradientDrawable card = card(row);
                 float[] radii = card.getCornerRadii();
@@ -157,15 +166,15 @@ public class SettingsCardsTest {
                 assertEquals(name + " bottom corners", closes ? dp(ScreenColors.CARD_RADIUS_DP) : 0, radii[6], 0.01);
                 assertEquals(name, colors.card, card.getColor().getDefaultColor());
                 Rect drawn = drawn(row);
-                assertEquals(name + " is off the 18 dp line", dp(18), drawn.left);
-                assertEquals(name + " is off the 18 dp line", row.getWidth() - dp(18), drawn.right);
+                assertEquals(name + " is off the cards' line", dp(ScreenColors.CARD_SIDE_DP), drawn.left);
+                assertEquals(name + " is off the cards' line", row.getWidth() - dp(ScreenColors.CARD_SIDE_DP), drawn.right);
                 assertEquals(name + " top", opens ? dp(4) : -dp(1), drawn.top);
                 assertEquals(name + " bottom", closes ? row.getHeight() - dp(4) : row.getHeight(), drawn.bottom);
-                assertEquals(name, dp(64), row.getMinimumHeight());
-                assertEquals(name, dp(30), row.getPaddingStart());
-                assertEquals(name, dp(30), row.getPaddingEnd());
+                assertEquals(name, dp(ScreenColors.ROW_DP), row.getMinimumHeight());
+                assertEquals(name, dp(ScreenColors.CARD_SIDE_DP + 16), row.getPaddingStart());
+                assertEquals(name, dp(ScreenColors.CARD_SIDE_DP + 16), row.getPaddingEnd());
                 TextView title = row.findViewById(android.R.id.title);
-                if (title != null) assertEquals(name, sp(16), title.getTextSize(), 0.01);
+                if (title != null) assertEquals(name, sp(ScreenColors.TITLE_SP), title.getTextSize(), 0.01);
                 if (opens) cards++;
                 rows++;
             }
@@ -175,52 +184,85 @@ public class SettingsCardsTest {
         assertTrue("a section is more than one card, or none: " + cards, cards >= page.sections().size());
     }
 
-    @Test public void everyRowLeadsWithAnIconAScreenReaderSkips() {
-        int rows = 0;
-        for (Preference section : page.sections()) {
-            PreferenceCategory group = (PreferenceCategory) section;
-            for (int i = 0; i < group.getPreferenceCount(); i++) {
-                Preference row = group.getPreference(i);
-                if (row instanceof SettingsRows.Subheading || row instanceof PreferenceCategory) continue;
-                assertNotNull(section.getTitle() + " > " + row.getTitle() + " has no icon", row.getIcon());
-                rows++;
+    /**
+     * With Pinch to zoom off, the first switch under it says to turn it on first and keeps its
+     * description behind a plain "?"; the next ones in its card don't say it again. A search still
+     * lists the whole line (HushGram's 2026-12-28 settings).
+     */
+    @Test public void greyedOutRowsSayWhyOnceACard() {
+        Settings.PINCH_TO_ZOOM.save(false);
+        try {
+            dialog.dismiss();
+            dialog = SettingsL10nTest.show(controller.get());
+            page = SettingsL10nTest.pageOf(dialog);
+            tap("section_" + page.navigation.sectionId(sectionHolding(Settings.PINCH_TO_ZOOM_KEEP.key)));
+            String why = L10n.f("Turn on %1$s first.", L10n.isolate(SwitchLabels.title(Settings.PINCH_TO_ZOOM)));
+            View first = render(position(Settings.PINCH_TO_ZOOM_KEEP.key));
+            TextView line = first.findViewById(android.R.id.summary);
+            assertEquals(View.VISIBLE, line.getVisibility());
+            assertEquals(why, line.getText().toString());
+            Drawable end = ((TextView) first.findViewById(android.R.id.title)).getCompoundDrawablesRelative()[2];
+            if (end instanceof DescriptionInfo.Beside) end = ((DescriptionInfo.Beside) end).second;
+            assertTrue("the description has no \"?\" to sit behind: " + end, end instanceof DescriptionInfo.Mark);
+            assertEquals("the \"?\" isn't plain hint grey", ScreenColors.current().hint, ((DescriptionInfo.Mark) end).color);
+            for (BooleanSetting next : new BooleanSetting[]{Settings.PINCH_TO_ZOOM_DOUBLE_TAP, Settings.PINCH_TO_ZOOM_DIM,
+                    Settings.PINCH_TO_ZOOM_REELS}) {
+                TextView again = render(position(next.key)).findViewById(android.R.id.summary);
+                assertTrue(next.key + " says why again: " + again.getText(),
+                        again.getVisibility() != View.VISIBLE || again.getText().length() == 0);
             }
+            assertTrue("search lost the line", String.valueOf(page.findPreference(Settings.PINCH_TO_ZOOM_DIM.key)
+                    .getSummary()).endsWith(L10n.f("Turn on %1$s to use this.", L10n.isolate(SwitchLabels.title(Settings.PINCH_TO_ZOOM)))));
+        } finally {
+            Settings.PINCH_TO_ZOOM.resetToDefault();
         }
-        assertTrue("too few rows to mean anything: " + rows, rows > 150);
+    }
 
+    /**
+     * A working row of choices shows its pick at the end of its title's line and what the pick does
+     * behind its "?" (HushGram's 2026-12-28 settings); the row keeps its whole line for search.
+     */
+    @Test public void aChoiceRowShowsItsPickAtTheEndOfItsTitlesLine() {
+        int checked = 0;
+        for (Preference section : page.sections()) {
+            String key = "section_" + page.navigation.sectionId(section);
+            tap(key);
+            for (int at = position(key) + 1; at < list().getCount() && item(at).getParent() == section; at++) {
+                if (!(item(at) instanceof ValueRows.PlainSummaryList) || !item(at).isEnabled()) continue;
+                android.preference.ListPreference choices = (android.preference.ListPreference) item(at);
+                CharSequence pick = choices.getEntry();
+                if (pick == null || pick.length() > RestingRows.VALUE_AT_END_CHARS) continue;
+                String name = section.getTitle() + " > " + choices.getTitle();
+                View row = render(at);
+                TextView title = row.findViewById(android.R.id.title);
+                TextView summary = row.findViewById(android.R.id.summary);
+                assertEquals(name, pick.toString(), summary.getText().toString());
+                assertEquals(name, View.VISIBLE, summary.getVisibility());
+                assertTrue(name + ": not at the end", RestingRows.atEnd(summary));
+                assertTrue(name + ": not past the title", summary.getLeft() >= title.getRight());
+                Drawable end = title.getCompoundDrawablesRelative()[2];
+                if (end instanceof DescriptionInfo.Beside) end = ((DescriptionInfo.Beside) end).second;
+                assertTrue(name + ": what the pick does has no \"?\"", end instanceof DescriptionInfo.Mark);
+                assertTrue(name + ": search lost the line", choices.getSummary().length() > 0);
+                checked++;
+            }
+            tap(key);
+        }
+        assertTrue("no row of choices to check", checked > 0);
+    }
+
+    /** A switch is its name, its "?" and the switch: no leading icon, so the names line up at the card's text edge. */
+    @Test public void aSwitchLeadsWithItsNameNotAnIcon() {
         String key = "section_" + page.navigation.sectionId(sectionHolding(Settings.TAP_TO_PLAY.key));
         tap(key);
+        assertNull(page.findPreference(Settings.TAP_TO_PLAY.key).getIcon());
         View row = render(position(Settings.TAP_TO_PLAY.key));
         ImageView icon = row.findViewById(android.R.id.icon);
-        assertNotNull(icon);
-        assertEquals(View.VISIBLE, icon.getVisibility());
-        assertEquals("the icon is decoration", View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
-        assertNull(icon.getContentDescription());
-        assertEquals(dp(24), icon.getLayoutParams().width);
-        assertEquals(dp(24), icon.getLayoutParams().height);
-        assertEquals(ImageView.ScaleType.CENTER_INSIDE, icon.getScaleType());
-        assertNull("the line icon has no tile behind it", icon.getBackground());
-        ViewGroup frame = (ViewGroup) icon.getParent();
-        assertEquals(dp(38), frame.getLayoutParams().width);
-        assertEquals(dp(14), frame.getPaddingEnd());
+        assertTrue("an icon shows", icon == null || !icon.isShown() || icon.getVisibility() != View.VISIBLE
+                || ((View) icon.getParent()).getVisibility() != View.VISIBLE);
     }
 
-    @Test public void aRowsIconFollowsTheWordsOfItsKey() {
-        String fallback = SettingsIcons.FEED;
-        assertSame(SettingsIcons.DOWNLOADS, SettingsIcons.forKey(Settings.POST_DOWNLOAD_BUTTON.key, fallback));
-        assertSame(SettingsIcons.BLOCK, SettingsIcons.forKey(Settings.HIDE_SPONSORED_POSTS.key, fallback));
-        assertSame(SettingsIcons.CHATS, SettingsIcons.forKey(Settings.HIDE_CHAT_TYPING.key, fallback));
-        assertSame(SettingsIcons.PLAYBACK, SettingsIcons.forKey(Settings.TAP_TO_PLAY.key, fallback));
-        assertSame("an earlier word still wins", SettingsIcons.COMMENTS,
-                SettingsIcons.forKey(Settings.DOUBLE_TAP_OPENS_COMMENTS.key, fallback));
-        assertSame("an earlier word still wins", SettingsIcons.REELS,
-                SettingsIcons.forKey(Settings.DONT_SEND_REEL_WATCH_HISTORY.key, fallback));
-        assertSame("whole words only: download isn't load", fallback, SettingsIcons.forKey("hushfacebook_load_more", fallback));
-        assertSame(fallback, SettingsIcons.forKey("hushfacebook_hide_people_you_may_know", fallback));
-        assertSame(fallback, SettingsIcons.forKey(null, fallback));
-    }
-
-    @Test public void aSectionTitleIsASmallCapsHeadingInTheHeadingColour() {
+    @Test public void aSectionTitleIsASentenceCaseLabelInTheSummaryGrey() {
         page.navigation.search("video");
         ShadowLooper.idleMainLooper();
         int headings = 0;
@@ -229,17 +271,59 @@ public class SettingsCardsTest {
             View row = render(at);
             TextView title = row.findViewById(android.R.id.title);
             String name = String.valueOf(item(at).getTitle());
-            assertEquals(name, ScreenColors.current().heading, title.getCurrentTextColor());
-            assertEquals(name, sp(12), title.getTextSize(), 0.01);
-            assertEquals(name, 0.055f, title.getLetterSpacing(), 0.0001f);
-            assertTrue(name + " isn't in capitals", title.isAllCaps());
-            assertEquals(name, dp(22), row.getPaddingStart());
-            assertEquals(name, dp(20), row.getPaddingTop());
-            assertEquals(name, dp(22), row.getPaddingEnd());
-            assertEquals(name, dp(8), row.getPaddingBottom());
+            assertEquals(name, ScreenColors.current().summary, title.getCurrentTextColor());
+            assertEquals(name, sp(ScreenColors.LABEL_SP), title.getTextSize(), 0.01);
+            assertEquals(name, 0f, title.getLetterSpacing(), 0.0001f);
+            assertFalse(name + " is in capitals", title.isAllCaps());
+            assertEquals(name, dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingStart());
+            assertEquals(name, dp(ScreenColors.LABEL_ABOVE_DP), row.getPaddingTop());
+            assertEquals(name, dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingEnd());
+            assertEquals(name, dp(ScreenColors.LABEL_BELOW_DP), row.getPaddingBottom());
+            assertEquals(name + " keeps a row's height", 0, row.getMinimumHeight());
+            // A category's row is its title alone; a subheading's title sits in a box of its own.
+            View box = (View) title.getParent();
+            if (box != null && box != row) {
+                assertEquals(name + " keeps the room above its text", 0, box.getPaddingTop());
+                assertEquals(name + " keeps the room under its text", 0, box.getPaddingBottom());
+            }
             headings++;
         }
         assertTrue("the search found no section", headings > 0);
+    }
+
+    /**
+     * A plain line a card would hold alone, as the feed's tally, is a grey note on the page. With
+     * nothing hidden yet it's that one line, with no "Hidden since Facebook started" over it.
+     */
+    @Test public void theFeedsTallyIsANoteOnThePageNotACard() {
+        tap("section_" + page.navigation.sectionId(sectionHolding(Settings.HIDE_SPONSORED_POSTS.key)));
+        int at = -1;
+        for (int i = 0; i < list().getCount(); i++) {
+            if ("Nothing hidden yet. Scroll Home and come back.".contentEquals(String.valueOf(item(i).getSummary()))) at = i;
+        }
+        assertTrue("no tally on the feed's page", at >= 0);
+        assertNull("a heading over nothing to list", item(at).getTitle());
+        View row = render(at);
+        assertNull("the tally sits on a card", row.getBackground());
+        TextView summary = row.findViewById(android.R.id.summary);
+        assertEquals(ScreenColors.current().summary, summary.getCurrentTextColor());
+        assertEquals(dp(ScreenColors.CARD_SIDE_DP + 4), row.getPaddingStart());
+        assertEquals("the tally touches the tabs' hairline", dp(ScreenColors.NOTE_TOP_DP), row.getPaddingTop());
+        View toggle = render(position(Settings.HIDE_SPONSORED_POSTS.key));
+        assertNotNull("the switches lost their card", toggle.getBackground());
+        // The subheading under it sits as close over its card as a group's name on the main page.
+        int label = -1;
+        for (int i = 0; i < list().getCount(); i++) {
+            if (item(i) instanceof SettingsRows.Subheading && label < 0) label = i;
+        }
+        assertTrue("no subheading on the feed's page", label >= 0);
+        View heading = render(label);
+        TextView name = heading.findViewById(android.R.id.title);
+        View box = (View) name.getParent();
+        assertEquals(0, heading.getMinimumHeight());
+        assertTrue("the subheading's title has no box of its own", box != null && box != heading);
+        assertEquals("room above the subheading's text", 0, box.getPaddingTop());
+        assertEquals("room under the subheading's text", 0, box.getPaddingBottom());
     }
 
     @Test public void theSwitchIsAGreenPillWithARoundKnob() {

@@ -6,12 +6,25 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.p0Register
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 private const val AAPAM_SETTINGS =
     "Lapp/aapam/extension/hotstar/AapamSettings;"
@@ -28,54 +41,60 @@ private const val BILLBOARD_ACTION_BASE =
 private const val HIDE_BILLBOARD_ACTION =
     "Lcom/hotstar/page/landing/billboard/a\$a;"
 
+private val IS_REMOVE_ADS_ENABLED_REF = ImmutableMethodReference(
+    AAPAM_SETTINGS,
+    "isRemoveAdsEnabled",
+    emptyList(),
+    "Z",
+)
+
+private fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.prependIfRemoveAdsEnabled(
+    body: List<BuilderInstruction>,
+) {
+    val impl = implementation!!
+    val skipLabel = impl.newLabelForIndex(0)
+    impl.addInstructions(
+        0,
+        buildList {
+            add(BuilderInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0, IS_REMOVE_ADS_ENABLED_REF))
+            add(BuilderInstruction11x(Opcode.MOVE_RESULT, 0))
+            add(BuilderInstruction21t(Opcode.IF_EQZ, 0, skipLabel))
+            addAll(body)
+        },
+    )
+}
+
 @Suppress("unused")
 val removeAdsPatch = patch(
     name = "Remove ads",
-    description = "Removes pre-roll, mid-roll, live-match, and billboard ads.",
+    description = "Removes video, live-match, and home-screen banner ads.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_HOTSTAR_TV)
+    category("Android TV")
     extendWith("extensions/extension.mpe")
 
     execute {
         val adMetaCtor = AdMetadataConstructorFingerprint.method
-        val adMetaOverrides = buildString {
-            appendLine("invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z")
-            appendLine("move-result v0")
-            appendLine("if-eqz v0, :skip_ad_meta")
+        val adMetaP0 = adMetaCtor.p0Register
+        val adMetaBody = buildList {
             adMetaCtor.parameterTypes.forEachIndexed { idx, type ->
-                val p = idx + 1
+                val p = adMetaP0 + idx + 1
                 when {
-                    idx < 2 && type == "Z" -> appendLine("const/4 p$p, 0x1")
-                    idx < 5 && type == "Z" -> appendLine("const/4 p$p, 0x0")
-                    type == "Ljava/lang/String;" -> appendLine("const-string p$p, \"\"")
+                    idx < 2 && type == "Z" -> add(BuilderInstruction11n(Opcode.CONST_4, p, 1))
+                    idx < 5 && type == "Z" -> add(BuilderInstruction11n(Opcode.CONST_4, p, 0))
+                    type == "Ljava/lang/String;" -> add(
+                        BuilderInstruction21c(Opcode.CONST_STRING, p, ImmutableStringReference("")),
+                    )
                 }
             }
-            appendLine(":skip_ad_meta")
-            append("nop")
         }
-        adMetaCtor.addInstructions(0, adMetaOverrides)
+        adMetaCtor.prependIfRemoveAdsEnabled(adMetaBody)
 
-        WatchLiveAdsInitDataFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                move-result v0
-                if-eqz v0, :skip_live_ads_data
-                return-void
-                :skip_live_ads_data
-                nop
-            """,
+        WatchLiveAdsInitDataFingerprint.method.prependIfRemoveAdsEnabled(
+            listOf(BuilderInstruction10x(Opcode.RETURN_VOID)),
         )
-        WatchLiveAdsInitSgaiFingerprint.matchOrNull()?.method?.addInstructions(
-            0,
-            """
-                invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                move-result v0
-                if-eqz v0, :skip_live_ads_sgai
-                return-void
-                :skip_live_ads_sgai
-                nop
-            """,
+        WatchLiveAdsInitSgaiFingerprint.matchOrNull()?.method?.prependIfRemoveAdsEnabled(
+            listOf(BuilderInstruction10x(Opcode.RETURN_VOID)),
         )
 
         val displayAdMethod = DisplayAdComposableFingerprint.method
@@ -97,17 +116,11 @@ val removeAdsPatch = patch(
             if (gateRef != null) {
                 mutableClassDefBy(gateRef.definingClass).methods
                     .first { it.name == gateRef.name && it.parameterTypes == gateRef.parameterTypes }
-                    .addInstructions(
-                        0,
-                        """
-                            invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                            move-result v0
-                            if-eqz v0, :skip_billboard_gate
-                            const/4 v0, 0x0
-                            return v0
-                            :skip_billboard_gate
-                            nop
-                        """,
+                    .prependIfRemoveAdsEnabled(
+                        listOf(
+                            BuilderInstruction11n(Opcode.CONST_4, 0, 0),
+                            BuilderInstruction11x(Opcode.RETURN, 0),
+                        ),
                     )
             }
         }
@@ -122,49 +135,76 @@ val removeAdsPatch = patch(
             it.returnType == "V" && it.parameterTypes == listOf(BILLBOARD_ACTION_BASE)
         }
         if (getVmMethod != null && dispatchMethod != null) {
-            displayAdMethod.addInstructions(
-                0,
-                """
-                    invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                    move-result v0
-                    if-eqz v0, :skip_hide_billboard
-                    invoke-virtual { p0 }, $BILLBOARD_FRAGMENT->${getVmMethod.name}()$BILLBOARD_VIEW_MODEL
-                    move-result-object v0
-                    new-instance v1, $HIDE_BILLBOARD_ACTION
-                    const/4 v2, 0x1
-                    invoke-direct { v1, v2 }, $HIDE_BILLBOARD_ACTION-><init>(Z)V
-                    invoke-virtual { v0, v1 }, $BILLBOARD_VIEW_MODEL->${dispatchMethod.name}($BILLBOARD_ACTION_BASE)V
-                    return-void
-                    :skip_hide_billboard
-                    nop
-                """,
+            val p0 = displayAdMethod.p0Register
+            displayAdMethod.prependIfRemoveAdsEnabled(
+                listOf(
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_VIRTUAL,
+                        1,
+                        p0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(BILLBOARD_FRAGMENT, getVmMethod.name, emptyList(), BILLBOARD_VIEW_MODEL),
+                    ),
+                    BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                    BuilderInstruction21c(Opcode.NEW_INSTANCE, 1, ImmutableTypeReference(HIDE_BILLBOARD_ACTION)),
+                    BuilderInstruction11n(Opcode.CONST_4, 2, 1),
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_DIRECT,
+                        2,
+                        1,
+                        2,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(HIDE_BILLBOARD_ACTION, "<init>", listOf("Z"), "V"),
+                    ),
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_VIRTUAL,
+                        2,
+                        0,
+                        1,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            BILLBOARD_VIEW_MODEL,
+                            dispatchMethod.name,
+                            listOf(BILLBOARD_ACTION_BASE),
+                            "V",
+                        ),
+                    ),
+                    BuilderInstruction10x(Opcode.RETURN_VOID),
+                ),
             )
         } else {
-            displayAdMethod.addInstructions(
-                0,
-                """
-                    invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                    move-result v0
-                    if-eqz v0, :skip_display_ad
-                    return-void
-                    :skip_display_ad
-                    nop
-                """,
+            displayAdMethod.prependIfRemoveAdsEnabled(
+                listOf(BuilderInstruction10x(Opcode.RETURN_VOID)),
             )
         }
 
-        SgaiPrefetcherGetAdFingerprint.matchOrNull()?.method?.addInstructions(
-            0,
-            """
-                invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                move-result v0
-                if-eqz v0, :skip_sgai_prefetch
-                invoke-static {}, Ljava/util/Collections;->emptyList()Ljava/util/List;
-                move-result-object v0
-                return-object v0
-                :skip_sgai_prefetch
-                nop
-            """,
+        SgaiPrefetcherGetAdFingerprint.matchOrNull()?.method?.prependIfRemoveAdsEnabled(
+            listOf(
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        "Ljava/util/Collections;",
+                        "emptyList",
+                        emptyList(),
+                        "Ljava/util/List;",
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ),
         )
 
         LiveAdsManagerProcessFingerprint.matchOrNull()?.method?.let { method ->
@@ -177,47 +217,33 @@ val removeAdsPatch = patch(
             }?.let { (it as ReferenceInstruction).reference as FieldReference }
 
             if (unitField != null) {
-                method.addInstructions(
-                    0,
-                    """
-                        invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                        move-result v0
-                        if-eqz v0, :skip_live_ads_mgr
-                        sget-object v0, ${unitField.definingClass}->${unitField.name}:${unitField.type}
-                        return-object v0
-                        :skip_live_ads_mgr
-                        nop
-                    """,
+                method.prependIfRemoveAdsEnabled(
+                    listOf(
+                        BuilderInstruction21c(
+                            Opcode.SGET_OBJECT,
+                            0,
+                            ImmutableFieldReference(unitField.definingClass, unitField.name, unitField.type),
+                        ),
+                        BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                    ),
                 )
             } else {
-                method.addInstructions(
-                    0,
-                    """
-                        invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                        move-result v0
-                        if-eqz v0, :skip_live_ads_mgr
-                        const/4 v0, 0x0
-                        return-object v0
-                        :skip_live_ads_mgr
-                        nop
-                    """,
+                method.prependIfRemoveAdsEnabled(
+                    listOf(
+                        BuilderInstruction11n(Opcode.CONST_4, 0, 0),
+                        BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                    ),
                 )
             }
         }
 
         // Force PauseAdManager state changes to treat playback as active when Remove ads is enabled,
         // canceling any pending pause-ad coroutine and preventing INSTREAM_DISPLAY requests.
-        PauseAdStateChangeFingerprint.matchOrNull()?.method?.addInstructions(
-            0,
-            """
-                invoke-static {}, $AAPAM_SETTINGS->isRemoveAdsEnabled()Z
-                move-result v0
-                if-eqz v0, :skip_pause_ad_block
-                const/4 p1, 0x1
-                :skip_pause_ad_block
-                nop
-            """,
-        )
+        PauseAdStateChangeFingerprint.matchOrNull()?.method?.let { method ->
+            method.prependIfRemoveAdsEnabled(
+                listOf(BuilderInstruction11n(Opcode.CONST_4, method.p0Register + 1, 1)),
+            )
+        }
 
         val cuePoints = AdCuePointsConverterFingerprint.matchOrNull()?.method ?: return@execute
         val cueInsns = cuePoints.instructions
@@ -230,12 +256,23 @@ val removeAdsPatch = patch(
                 .firstOrNull { cueInsns[it].opcode == Opcode.MOVE_RESULT_OBJECT }
             if (resultIndex != null) {
                 val listRegister = cuePoints.getInstruction<OneRegisterInstruction>(resultIndex).registerA
+                val maybeEmptyRef = ImmutableMethodReference(
+                    AAPAM_SETTINGS,
+                    "maybeEmptyList",
+                    listOf("Ljava/util/List;"),
+                    "Ljava/util/List;",
+                )
+                val invokeInsn = if (listRegister < 16) {
+                    BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, listRegister, 0, 0, 0, 0, maybeEmptyRef)
+                } else {
+                    BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, listRegister, 1, maybeEmptyRef)
+                }
                 cuePoints.addInstructions(
                     resultIndex + 1,
-                    """
-                        invoke-static { v$listRegister }, $AAPAM_SETTINGS->maybeEmptyList(Ljava/util/List;)Ljava/util/List;
-                        move-result-object v$listRegister
-                    """,
+                    listOf(
+                        invokeInsn,
+                        BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, listRegister),
+                    ),
                 )
             }
         }

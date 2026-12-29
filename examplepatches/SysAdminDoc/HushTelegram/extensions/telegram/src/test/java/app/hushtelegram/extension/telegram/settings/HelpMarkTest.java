@@ -130,7 +130,7 @@ public class HelpMarkTest {
         bitmap.getPixels(all, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
         int mark = 0, dot = 0;
         for (int pixel : all) {
-            if (pixel == ScreenColors.DEFAULT.heading) mark++;
+            if (pixel == ScreenColors.DEFAULT.hint) mark++;
             else if (pixel == DOT) dot++;
         }
         bitmap.recycle();

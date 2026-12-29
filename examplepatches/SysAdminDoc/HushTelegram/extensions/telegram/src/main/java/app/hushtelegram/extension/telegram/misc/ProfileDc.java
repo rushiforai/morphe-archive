@@ -10,6 +10,7 @@ import android.content.Context;
 import android.view.View;
 import android.widget.Toast;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -63,7 +64,7 @@ public final class ProfileDc {
                 if (clipboard == null) return;
                 clipboard.setPrimaryClip(ClipData.newPlainText(text, text));
                 LocalIds.nativeDismiss(menu);
-                Toast.makeText(clicked.getContext(), L10n.t(clicked.getContext(), "Data center copied"), Toast.LENGTH_SHORT).show();
+                ToastText.show(clicked.getContext(), L10n.t(clicked.getContext(), "Data center copied"), Toast.LENGTH_SHORT);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.SHOW_LOCAL_IDS, "data center copy", failure);
             }

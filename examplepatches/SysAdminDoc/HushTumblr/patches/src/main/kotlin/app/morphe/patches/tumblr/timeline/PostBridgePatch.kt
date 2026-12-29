@@ -54,6 +54,7 @@ internal const val HUSH_COMMUNITY_INFO = "$EXTENSION_PACKAGE/timeline/HushCommun
 internal const val HUSH_REBLOG_SOURCE = "$EXTENSION_PACKAGE/timeline/HushReblogSource;"
 internal const val HUSH_ACCOUNT_BLOG = "$EXTENSION_PACKAGE/timeline/HushAccountBlog;"
 internal const val HUSH_ACCOUNT_BLOGS = "$EXTENSION_PACKAGE/timeline/HushAccountBlogs;"
+internal const val HUSH_LAYOUT = "$EXTENSION_PACKAGE/timeline/HushLayout;"
 
 /** A blog as a post or an account names it, and the signed-in account Tumblr builds from user/info. */
 internal const val SHORT_BLOG_INFO = "Lcom/tumblr/rumblr/model/blog/ShortBlogInfo;"
@@ -169,6 +170,12 @@ internal val REBLOG_SOURCE_BRIDGES = listOf(
         ),
     ),
     ModelBridge(SHORT_BLOG_INFO, HUSH_ACCOUNT_BLOG, listOf(BridgeGetter("hushAccountBlogName", "name", STRING))),
+)
+
+/** How a post and each entry of its reblog trail lay their blocks out, an answered ask's layout among them. */
+internal val ASK_LAYOUT_BRIDGES = listOf(
+    ModelBridge(POST, HUSH_LAYOUT, listOf(BridgeGetter("hushLayout", "layout", LIST))),
+    ModelBridge(REBLOG_TRAIL, HUSH_LAYOUT, listOf(BridgeGetter("hushLayout", "layout", LIST))),
 )
 
 /** A bridge found in this build: each interface method with the getter it calls, `Lclass;->name()type`. */
@@ -293,6 +300,19 @@ internal val postIdBridgePatch = bytecodePatch {
 
     execute {
         resolveBridges(listOf(POST_ID_BRIDGE)).forEach { addBridge(it) }
+    }
+}
+
+/**
+ * Makes Tumblr's `Post` and `ReblogTrail` implement the extension's `HushLayout`, so Hide asks can
+ * tell an answered ask, or a reblog of one, by the ask part in its layout. Found by reading Tumblr
+ * 47.7.0.108 (2026-12-28), where Post's layout is `K()` and ReblogTrail's `b()`.
+ */
+internal val askLayoutBridgePatch = bytecodePatch {
+    dependsOn(tumblrExtensionPatch)
+
+    execute {
+        resolveBridges(ASK_LAYOUT_BRIDGES).forEach { addBridge(it) }
     }
 }
 

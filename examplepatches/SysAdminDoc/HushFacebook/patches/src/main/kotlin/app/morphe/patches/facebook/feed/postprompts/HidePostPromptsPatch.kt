@@ -67,8 +67,8 @@ internal const val STORY_MODEL = "Lcom/facebook/graphql/model/GraphQLStory;"
  * The third switch, also off by default, takes the numbers off a post's Like, Comment and Share
  * buttons by having their one text builder give its zero answer (PostCounts.kt, #180). The fourth,
  * also off, leaves the reaction faces and the reactions count under a post undrawn, and blanks the
- * count text beside the faces (ReactionPreview.kt, #158) and the reaction count on post cards in
- * search results (#778). The fifth, also off, takes the X off the top
+ * count text beside the faces (ReactionPreview.kt, #158) and the reaction count on post, video and
+ * reel cards in search results (#778). The fifth, also off, takes the X off the top
  * of feed posts by having the check that offers it answer no (PostXButton.kt, #389). The sixth, also
  * off, leaves out the friend bubbles Facebook lays over a post's photo or video by having their row's
  * render answer null (ReactionBubbles.kt, #483). The seventh, also off, leaves out the line under a
@@ -119,11 +119,41 @@ val hidePostPromptsPatch = patch(
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so the newer reaction bar keeps its count beside the hidden faces")
         }
+        // #778: the thumbs-up count over the video tiles in "You may also like", built from a
+        // result's reaction count with no text. First, since it reads the fixed-icon builder below
+        // before that builder's hook moves its text. A moved tile costs only that count.
+        try {
+            hideSearchTileCount()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so the video tiles in search results keep their reaction count")
+        }
+        // #778: the thumbs-up count on video and reel cards in search results, built from a result's
+        // own numbers. Before the post builders' hook, since that moves their text past a call and
+        // this reads where they put it. A moved builder costs only that count.
+        try {
+            hideSearchCardCount()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so videos and reels in search results keep their reaction count")
+        }
         // #778: the reaction count on post cards in search results. A moved card costs only that count.
         try {
             hideSearchReactionCount()
         } catch (missing: PatchException) {
             patchLog.warning("${missing.message}, so posts in search results keep their reaction count")
+        }
+        // #721: Reaction face size. A moved drawable costs only the bigger faces. It goes before
+        // Reactions to leave out, since it finds the token pile through the same walk of the bling
+        // bar's loops, which that patch then hooks.
+        try {
+            sizeReactionFaces()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so reaction faces keep Facebook's size")
+        }
+        // #721: Reactions to leave out of previews. A moved picker costs only that list.
+        try {
+            leaveOutReactions()
+        } catch (missing: PatchException) {
+            patchLog.warning("${missing.message}, so the reaction previews keep every reaction")
         }
         hideReactionBubbles()
         hideReactorNames()

@@ -137,6 +137,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_COMMENT_BUTTON, "Hide the comment button");
         ROW_TITLES.put(PatchFamily.HIDE_SHARE_BUTTON, "Hide the share button");
         ROW_TITLES.put(PatchFamily.HIDE_SAVE_BUTTON, "Hide the Save button");
+        ROW_TITLES.put(PatchFamily.FOOTER_BUTTONS_RIGHT, "Footer buttons on the right");
         // One row per tab's badge; the first stands for the patch.
         ROW_TITLES.put(PatchFamily.HIDE_UNREAD_DOTS, "Hide the Dashboard count");
         ROW_TITLES.put(PatchFamily.HIDE_REBLOGS, "Hide reblogs");
@@ -150,6 +151,7 @@ public class HushTumblrPreferenceFragmentTest {
         ROW_TITLES.put(PatchFamily.HIDE_VIDEO_POSTS, "Hide video posts");
         ROW_TITLES.put(PatchFamily.HIDE_PHOTO_POSTS, "Hide photo posts");
         ROW_TITLES.put(PatchFamily.HIDE_TEXT_POSTS, "Hide text posts");
+        ROW_TITLES.put(PatchFamily.HIDE_ASKS, "Hide asks");
         ROW_TITLES.put(PatchFamily.HIDE_POSTS_WITH_WORDS, "Hide posts with these words");
         ROW_TITLES.put(PatchFamily.HIDE_FILTERED_POSTS, "Hide filtered posts");
         ROW_TITLES.put(PatchFamily.SHOW_FILTERED_POST_TAGS, "Show tags on filtered posts");

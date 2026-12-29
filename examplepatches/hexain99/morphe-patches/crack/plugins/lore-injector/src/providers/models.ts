@@ -9,6 +9,7 @@ import type { Config, ThinkingFeature } from '../defaults.ts';
 import {
   configuredModel,
   CUSTOM_MODEL_SETTING,
+  featureModel,
   generationFallbackModel,
   MODEL_SETTINGS,
   providerOf,
@@ -69,12 +70,10 @@ export interface ReasoningChoice {
  */
 export function reasoningChoice(config: Config, feature: ThinkingFeature): ReasoningChoice {
   const ai = getAi();
-  const name =
-    configuredModel(config, FEATURE_MODEL[feature] ?? 'autoExtModel') || config.autoExtModel;
   const model = ai.describeModel(
     'generate',
     { provider: providerOf(config.autoExtApiType) ?? 'gemini' },
-    name,
+    featureModel(config, FEATURE_MODEL[feature] ?? 'autoExtModel'),
   );
   const saved = savedReasoning(config, feature);
   if (!model) {
@@ -202,7 +201,8 @@ export function normalizeApiModelDefaults(config: Config): void {
       config.autoExtModel = fallback;
     }
     for (const key of ['rerankModel', 'temporalRecallJudgeModel', 'refinerModel'] as const) {
-      if (!config[key] || !compatible(config[key], apiType)) {
+      const model = configuredModel(config, key);
+      if (!model || !compatible(model, apiType)) {
         config[key] = fallback;
       }
     }

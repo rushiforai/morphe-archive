@@ -128,6 +128,7 @@ import app.hushtumblr.extension.tumblr.ui.ReadableTextTest;
 import app.hushtumblr.extension.tumblr.ui.ReaderName;
 import app.hushtumblr.extension.tumblr.ui.ReplyKeyboard;
 import app.hushtumblr.extension.tumblr.ui.NameBadges;
+import app.hushtumblr.extension.tumblr.ui.FooterButtons;
 import app.hushtumblr.extension.tumblr.ui.FilteredCoverTags;
 import app.hushtumblr.extension.tumblr.ui.SelectableTextForTests;
 import app.hushtumblr.extension.tumblr.ui.TagPress;
@@ -366,6 +367,10 @@ public class PausedHooksTest {
                 Collections.singletonList(() -> PostFooterForTests.askedAfresh(PostFooter::hideShareButton)));
         probes.put(Settings.HIDE_SAVE_BUTTON,
                 Collections.singletonList(() -> PostFooterForTests.askedAfresh(PostFooter::hideSaveButton)));
+        // The footer row is packed against its right edge, and reply, reblog and like lose their share.
+        Object start = new Object(), end = new Object(), weighted = new Object(), plain = new Object();
+        probes.put(Settings.FOOTER_BUTTONS_RIGHT, Arrays.asList(() -> FooterButtons.arrangement(start, end) == end,
+                () -> FooterButtons.width(weighted, plain) == plain));
         // The bottom bar gets no unread badge to pop in on that switch's tab.
         probes.put(Settings.HIDE_DASHBOARD_COUNT, Collections.singletonList(BottomBarForTests::hidesTheDashboardCount));
         probes.put(Settings.HIDE_COMMUNITIES_COUNT, Collections.singletonList(BottomBarForTests::hidesTheCommunitiesCount));
@@ -400,6 +405,7 @@ public class PausedHooksTest {
         probes.put(Settings.TEXT_POSTS_ONLY_FOLLOWED, Collections.singletonList(TimelineItems::aDashboardLosesAnUnfollowedTextPost));
         // A dashboard page with a text post in a community comes back without it.
         probes.put(Settings.HIDE_COMMUNITY_TEXT_POSTS, Collections.singletonList(TimelineItems::aDashboardLosesACommunityTextPost));
+        probes.put(Settings.HIDE_ASKS, Collections.singletonList(TimelineItems::aDashboardLosesAnAsk));
         // A page with a post holding the saved word comes back without it. The word is saved here,
         // with the context and unpaused; paused, the list answers empty like a switch answers off.
         TextSettings.HIDDEN_WORDS.save(TimelineItems.PROBE_WORD);

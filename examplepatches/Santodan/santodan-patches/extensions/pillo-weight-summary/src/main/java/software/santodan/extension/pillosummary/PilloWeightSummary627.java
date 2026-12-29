@@ -28,6 +28,14 @@ public final class PilloWeightSummary627 {
         RENAMED_630.put("kotlin.comparisons.ComparisonsKt", "l8.d"); // StateFlow.collectAsState
         RENAMED_630.put("kotlin.comparisons.ComparisonsKt.t", "v");
     }
+    /** 0.6.31 names: the 0.6.30 table plus the symbols R8 renamed again. */
+    private static final Map<String, String> RENAMED_631 = new HashMap<>(RENAMED_630);
+    static {
+        RENAMED_631.put("z0.l", "i4.c");
+        RENAMED_631.put("z0.l.c", "a");
+        RENAMED_631.put("kotlin.comparisons.ComparisonsKt", "jx.a");
+        RENAMED_631.put("kotlin.comparisons.ComparisonsKt.t", "q");
+    }
     private PilloWeightSummary627() {}
 
     public static final class History extends ArrayList<Object> {
@@ -48,10 +56,11 @@ public final class PilloWeightSummary627 {
             Object composer, int flags, int defaults) throws Exception {
         Object options = function(1, args -> {
             List<Object> result = new ArrayList<>();
-            Class<?> option = Class.forName(ROOT + "filter.TakeLastOption");
+            Class<?> option = Class.forName(NativeNames.type(ROOT + "filter.TakeLastOption"));
             result.add(option.getConstructor(int.class, String.class).newInstance(ALL, "All"));
             Object original = provider == null
-                ? invoke(ROOT + "filter.ChooseTakeLastLayoutKt", "rememberChooseTakeLastLayout$lambda$0$0", args[0])
+                ? invoke(ROOT + "filter.ChooseTakeLastLayoutKt", NativeNames.member(ROOT + "filter.ChooseTakeLastLayoutKt",
+                    "rememberChooseTakeLastLayout$lambda$0$0"), args[0])
                 : call(provider, "invoke", args[0]);
             result.addAll((List<?>) original);
             return result;
@@ -76,8 +85,8 @@ public final class PilloWeightSummary627 {
         Object previous = rendering.get();
         rendering.set(new Object[]{recordsState, unit});
         try {
-            return invoke("xyz.rtrvr.pillo.ui.tracker.common.components.weight.WeightLineChartKt",
-                "WeightLineChart_TN_CM5M$lambda$12$0", record, unit, average, min, max, height,
+            String card = "xyz.rtrvr.pillo.ui.tracker.common.components.weight.WeightLineChartKt";
+            return invoke(card, NativeNames.member(card, "WeightLineChart_TN_CM5M$lambda$12$0"), record, unit, average, min, max, height,
                 brush, x, y, z, premium, recordsState, composer, flags);
         } finally { if (previous == null) rendering.remove(); else rendering.set(previous); }
     }
@@ -214,24 +223,41 @@ public final class PilloWeightSummary627 {
         invoke("xyz.rtrvr.pillo.ui.components.row.DividedRowKt", "DividedRow-Ou1YvPQ",
             modifier, 0f, 0L, null, content, composer, 0, 14);
     }
-    /** The composer is always the native ComposerImpl, whose R8 name identifies the release. */
-    static boolean latest(Object composer) {
+    /**
+     * Names for the running release. The composer is always the native ComposerImpl; 0.6.30 and 0.6.31 share
+     * its R8 name, so the declared type of the local-context field tells them apart.
+     */
+    private static Map<String, String> names(Object composer) {
         String type = composer.getClass().getName();
-        if (type.equals("e3.v")) return true;
-        if (type.equals("g3.v")) return false;
-        throw new IllegalStateException("Unsupported Pillo Compose runtime " + type);
+        if (type.equals("g3.v")) return Collections.emptyMap();
+        if (!type.equals("e3.v")) throw new IllegalStateException("Unsupported Pillo Compose runtime " + type);
+        try {
+            return names(Class.forName("androidx.compose.ui.platform.AndroidCompositionLocals_androidKt")
+                .getField("b").getType().getName());
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Unsupported Pillo Compose runtime " + type, error);
+        }
+    }
+    /** @param localType R8 name of the static composition local type next to an {@code e3.v} composer */
+    static Map<String, String> names(String localType) {
+        if (localType.equals("e3.k3")) return RENAMED_630;
+        if (localType.equals("e3.l3")) return RENAMED_631;
+        throw new IllegalStateException("Unsupported Pillo Compose locals " + localType);
     }
     /** Release-specific class name for a 0.6.27 R8 owner. */
     static String owner(Object composer, String owner) {
-        return latest(composer) ? RENAMED_630.getOrDefault(owner, owner) : owner;
+        if (NativeNames.resolved()) return NativeNames.type(owner);
+        return names(composer).getOrDefault(owner, owner);
     }
     /** Release-specific method name for a 0.6.27 R8 member. */
     static String member(Object composer, String owner, String name) {
-        return latest(composer) ? RENAMED_630.getOrDefault(owner + "." + name, name) : name;
+        if (NativeNames.resolved()) return NativeNames.member(owner, name);
+        return names(composer).getOrDefault(owner + "." + name, name);
     }
     static Context context(Object composer) throws Exception {
-        Object local = Class.forName("androidx.compose.ui.platform.AndroidCompositionLocals_androidKt").getField("b").get(null);
-        return (Context) call(composer, "k", local);
+        String locals = "androidx.compose.ui.platform.AndroidCompositionLocals_androidKt";
+        Object local = Class.forName(locals).getField(NativeNames.member(locals, "b")).get(null);
+        return (Context) call(composer, NativeNames.member("g3.v", "k"), local);
     }
     interface Action { Object run(Object[] args) throws Exception; }
     static Object function(int arity, Action action) throws Exception {
@@ -244,12 +270,14 @@ public final class PilloWeightSummary627 {
             throw new UnsupportedOperationException(method.getName());
         });
     }
-    static Object unit() throws Exception { return Class.forName("kotlin.Unit").getField("a").get(null); }
+    static Object unit() throws Exception { return Class.forName("kotlin.Unit").getField(NativeNames.member("kotlin.Unit", "a")).get(null); }
     /** Empty Compose modifier: the companion instance of the obfuscated Modifier interface. */
     static Object defaultModifier(Object composer) throws Exception {
-        return Class.forName(owner(composer, "s3.p")).getField("a").get(null);
+        return Class.forName(owner(composer, "s3.p")).getField(NativeNames.member("s3.p", "a")).get(null);
     }
     static Object invoke(String owner, String name, Object... args) throws Exception {
+        // Callers pass app classes by their 0.6.27 name; library owners are already translated.
+        if (owner.startsWith("xyz.rtrvr.pillo.")) owner = NativeNames.type(owner);
         return method(Class.forName(owner), name, args).invoke(null, args);
     }
     static Object call(Object receiver, String name, Object... args) throws Exception {

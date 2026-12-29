@@ -506,13 +506,48 @@ public class ScreenBuilder {
     }
 
     public void buildLocalPlusSection() {
-        addPreference(
-                helper.switchPreference(
-                        str("piko_local_plus"),
-                        str("piko_local_plus_desc"),
-                        Settings.LOCAL_PLUS
-                )
-        );
+        java.util.List<android.preference.TwoStatePreference> switches = new java.util.ArrayList<>();
+        PreferenceCategory stories = addCategory(str("piko_plus_cat_stories"));
+        addPlusSwitch(stories, switches, "piko_plus_story_peek", Settings.PLUS_STORY_PEEK);
+        addPlusSwitch(stories, switches, "piko_plus_story_fonts", Settings.PLUS_STORY_FONTS);
+        addPlusSwitch(stories, switches, "piko_plus_silent_highlight", Settings.PLUS_SILENT_HIGHLIGHT);
+        addPlusSwitch(stories, switches, "piko_plus_viewer_search", Settings.PLUS_VIEWER_SEARCH);
+        addPlusSwitch(stories, switches, "piko_plus_audience_lists", Settings.PLUS_AUDIENCE_LISTS);
+        addPlusSwitch(stories, switches, "piko_plus_super_like", Settings.PLUS_SUPER_LIKE);
+        PreferenceCategory messages = addCategory(str("piko_plus_cat_messages"));
+        addPlusSwitch(messages, switches, "piko_plus_message_peek", Settings.PLUS_MESSAGE_PEEK);
+        addPlusSwitch(messages, switches, "piko_plus_chat_fonts", Settings.PLUS_CHAT_FONTS);
+        PreferenceCategory general = addCategory(str("piko_plus_cat_general"));
+        addPlusSwitch(general, switches, "piko_plus_silent_profile", Settings.PLUS_SILENT_PROFILE);
+        addPlusSwitch(general, switches, "piko_plus_bio_font", Settings.PLUS_BIO_FONT);
+        addPlusSwitch(general, switches, "piko_plus_app_icons", Settings.PLUS_APP_ICONS);
+        PreferenceCategory actions = addCategory(str("piko_plus_cat_actions"));
+        addPlusAction(actions, "piko_plus_all_on", () -> {
+            for (android.preference.TwoStatePreference s : switches) s.setChecked(true);
+        });
+        addPlusAction(actions, "piko_plus_all_off", () -> {
+            for (android.preference.TwoStatePreference s : switches) s.setChecked(false);
+        });
+        addPlusAction(actions, "piko_plus_restart",
+                () -> app.morphe.extension.instagram.utils.InstaUtils.restartApp(context));
+    }
+
+    private void addPlusSwitch(PreferenceCategory category,
+                               java.util.List<android.preference.TwoStatePreference> switches,
+                               String name, app.morphe.extension.instagram.settings.BooleanSetting setting) {
+        Preference preference = helper.switchPreference(str(name), str(name + "_desc"), setting);
+        switches.add((android.preference.TwoStatePreference) preference);
+        addPreference(category, preference);
+    }
+
+    private void addPlusAction(PreferenceCategory category, String name, Runnable action) {
+        Preference preference = new Preference(context);
+        preference.setTitle(str(name));
+        preference.setOnPreferenceClickListener(p -> {
+            action.run();
+            return true;
+        });
+        addPreference(category, preference);
     }
 
     public void dmSection() {

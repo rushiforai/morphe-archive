@@ -1,0 +1,536 @@
+package app.crimera.patches.newx.models
+
+import app.crimera.bytecode.methodReference
+import app.crimera.patches.common.ApkScoped
+import app.crimera.patches.common.requireExactlyOne
+import app.crimera.patches.common.scopedMatchAll
+import app.crimera.patches.common.valueReachesRegister
+import app.crimera.patches.newx.misc.extension.newXExtensionPatch
+import app.crimera.patches.newx.utils.Constants.TIMELINE_FILTER_DESCRIPTOR
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.string
+import app.morphe.patcher.util.getReference
+import app.morphe.patcher.util.p0Register
+import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.smali.toInstruction
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.MethodImplementationBuilder
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+
+private const val OBJECT_DESCRIPTOR = "Ljava/lang/Object;"
+private const val STRING_DESCRIPTOR = "Ljava/lang/String;"
+private const val LIST_DESCRIPTOR = "Ljava/util/List;"
+private const val ITERABLE_DESCRIPTOR = "Ljava/lang/Iterable;"
+private const val X_PACKAGE_SCOPE = "Lcom/x/"
+
+private const val IMMUTABLE_COLLECTIONS_SCOPE = "Lkotlinx/collections/immutable/"
+
+// 12.52 R8 moved the converter from an X utility class into kotlinx.collections.immutable.
+private object TimelineItemsImmutableListConverterFingerprint : Fingerprint(
+    parameters = listOf(ITERABLE_DESCRIPTOR),
+    custom = { method, _ ->
+        (
+            method.definingClass.startsWith(X_PACKAGE_SCOPE) ||
+                method.definingClass.startsWith(IMMUTABLE_COLLECTIONS_SCOPE)
+        ) &&
+            AccessFlags.STATIC.isSet(method.accessFlags) &&
+            method.returnType.startsWith("Lkotlinx/collections/immutable/")
+    },
+)
+
+private object TimelinePostModelFingerprint : Fingerprint(
+    definingClass = "Lcom/x/models/timelines/items/",
+    name = "toString",
+    returnType = STRING_DESCRIPTOR,
+    parameters = emptyList(),
+    filters = listOf(string("UrtTimelinePost(postResult="), string(", promotedMetadata=")),
+)
+
+private object TimelineModuleModelFingerprint : Fingerprint(
+    definingClass = "Lcom/x/models/timelines/items/",
+    name = "toString",
+    returnType = STRING_DESCRIPTOR,
+    parameters = emptyList(),
+    filters = listOf(string("UrtTimelineModule(innerContent="), string(", moduleHeader=")),
+)
+
+private object TimelineModuleItemModelFingerprint : Fingerprint(
+    definingClass = "Lcom/x/models/timelines/items/",
+    name = "toString",
+    returnType = STRING_DESCRIPTOR,
+    parameters = emptyList(),
+    filters = listOf(string("UrtTimelineModuleItem(item="), string(", isDispensable=")),
+)
+
+private object VerticalConversationModelFingerprint : Fingerprint(
+    definingClass = "Lcom/x/models/timelinemodule/",
+    name = "toString",
+    returnType = STRING_DESCRIPTOR,
+    parameters = emptyList(),
+    filters = listOf(string("VerticalConversation(allTweetIds=")),
+)
+
+private object ClientEventInfoModelFingerprint : Fingerprint(
+    definingClass = "Lcom/x/models/",
+    name = "toString",
+    returnType = STRING_DESCRIPTOR,
+    parameters = emptyList(),
+    filters = listOf(string("ClientEventInfo(component=")),
+)
+
+internal data class ModuleConstructorParam(
+    val slotOffset: Int,
+    val type: String,
+    val field: FieldReference,
+)
+
+/** Immutable release facts shared by timeline adapters and timeline feature patches. */
+internal data class ResolvedNewXTimelineModels(
+    val postDescriptor: String,
+    val postResultField: FieldReference,
+    val postEntryIdField: FieldReference,
+    val postClientEventInfoField: FieldReference,
+    val postPromotedMetadataField: FieldReference,
+    val clientEventInfoDescriptor: String,
+    val clientEventInfoComponentField: FieldReference,
+    val postIdGetter: MethodReference,
+    val postTextGetter: MethodReference,
+    val moduleDescriptor: String,
+    val moduleItemDescriptor: String,
+    val verticalConversationDescriptor: String,
+    val verticalConversationPostIdsField: FieldReference,
+    val verticalConversationConstructor: MethodReference,
+    val moduleInnerContentField: FieldReference,
+    val moduleHeaderField: FieldReference,
+    val moduleFooterField: FieldReference,
+    val moduleDisplayTypeField: FieldReference,
+    val moduleSortIndexField: FieldReference,
+    val moduleEntryIdField: FieldReference,
+    val moduleClientEventInfoField: FieldReference,
+    val moduleItemField: FieldReference,
+    val moduleItemDispensableField: FieldReference,
+    val moduleConstructor: MethodReference,
+    val moduleConstructorParams: List<ModuleConstructorParam>,
+    val moduleConstructorTotalSlots: Int,
+    val moduleItemConstructor: MethodReference,
+)
+
+private val timelineModels = ApkScoped(::resolveTimelineModels)
+
+internal val newXTimelineModelResolutionPatch =
+    patch(default = false) {
+        execute {
+            resolvedNewXTimelineModels()
+        }
+    }
+
+internal val newXTimelineModelAdapterPatch =
+    patch(default = false) {
+        dependsOn(newXTimelineModelResolutionPatch, newXExtensionPatch)
+
+        execute {
+            patchTimelineModelBridges(resolvedNewXTimelineModels())
+        }
+    }
+
+internal fun resolvedNewXTimelineModels(): ResolvedNewXTimelineModels = timelineModels.get()
+
+private fun resolveTimelineModels(): ResolvedNewXTimelineModels {
+    val postMatch = TimelinePostModelFingerprint.requireSingle("timeline post model")
+    val moduleMatch = TimelineModuleModelFingerprint.requireSingle("timeline module model")
+    val moduleItemMatch = TimelineModuleItemModelFingerprint.requireSingle("timeline module-item model")
+    val verticalConversationMatch =
+        VerticalConversationModelFingerprint.requireSingle("vertical-conversation display model")
+    val clientEventInfoMatch = ClientEventInfoModelFingerprint.requireSingle("client-event-info model")
+
+    val postClass = postMatch.originalClassDef
+    val moduleClass = moduleMatch.originalClassDef
+    val moduleItemClass = moduleItemMatch.originalClassDef
+    val verticalConversationClass = verticalConversationMatch.originalClassDef
+
+    val postIdGetter = postClass.methods.singleOrNull { method ->
+        method.name == "getId" &&
+            method.parameterTypes.isEmpty() &&
+            method.returnType.startsWith("L")
+    } ?: throw PatchException(
+        "Expected one NewX timeline post getId() in $postClass: " +
+            postClass.methods.joinToString(),
+    )
+    val postTextGetter = postClass.methods.singleOrNull { method ->
+        method.name == "getText" &&
+            method.parameterTypes.isEmpty() &&
+            method.returnType == STRING_DESCRIPTOR
+    } ?: throw PatchException(
+        "Expected one NewX timeline post getText() in $postClass: " +
+            postClass.methods.joinToString(),
+    )
+
+    val postResultField = postMatch.fieldForToStringLabel("UrtTimelinePost(postResult=")
+    val postEntryIdField = postMatch.fieldForToStringLabel(", entryId=")
+    val postClientEventInfoField = postMatch.fieldForToStringLabel(", clientEventInfo=")
+    val postPromotedMetadataField = postMatch.fieldForToStringLabel(", promotedMetadata=")
+    val clientEventInfoComponentField =
+        clientEventInfoMatch.fieldForToStringLabel("ClientEventInfo(component=")
+    if (clientEventInfoComponentField.type != STRING_DESCRIPTOR) {
+        throw PatchException(
+            "NewX client-event-info component is not a String: $clientEventInfoComponentField",
+        )
+    }
+
+    val verticalConversationPostIdsField =
+        verticalConversationClass.requireSingleInstanceField(
+            LIST_DESCRIPTOR,
+            "vertical-conversation post IDs",
+        )
+    val verticalConversationConstructor = verticalConversationClass.methods.singleOrNull { method ->
+        method.name == "<init>" &&
+            method.parameterTypes.map(CharSequence::toString) == listOf(LIST_DESCRIPTOR) &&
+            method.returnType == "V"
+    } ?: throw PatchException(
+        "Expected one NewX vertical-conversation constructor in $verticalConversationClass",
+    )
+
+    val moduleInnerContentField =
+        moduleMatch.fieldForToStringLabel("UrtTimelineModule(innerContent=").also { field ->
+            if (field.type != LIST_DESCRIPTOR) {
+                throw PatchException("NewX timeline module children field is not a List: $field")
+            }
+        }
+    val moduleHeaderField = moduleMatch.fieldForToStringLabel(", moduleHeader=")
+    val moduleFooterField = moduleMatch.fieldForToStringLabel(", moduleFooter=")
+    val moduleDisplayTypeField = moduleMatch.fieldForToStringLabel(", displayType=")
+    val moduleSortIndexField = moduleClass.requireSingleInstanceField("J", "timeline module sort index")
+    val moduleEntryIdField =
+        moduleMatch.originalMethod.fieldForOutlinedToStringLabel(", entryId=").also { field ->
+            if (field.type != STRING_DESCRIPTOR) {
+                throw PatchException("NewX timeline module entry ID field is not a String: $field")
+            }
+        }
+    val moduleClientEventInfoField = moduleMatch.fieldForToStringLabel(", clientEventInfo=")
+    val clientEventInfoDescriptor = clientEventInfoMatch.originalClassDef.type
+    if (postClientEventInfoField.type != clientEventInfoDescriptor ||
+        moduleClientEventInfoField.type != clientEventInfoDescriptor
+    ) {
+        throw PatchException(
+            "NewX client-event-info field types changed: " +
+                "post=${postClientEventInfoField.type}, module=${moduleClientEventInfoField.type}, " +
+                "model=$clientEventInfoDescriptor",
+        )
+    }
+
+    val moduleConstructor =
+        requireExactlyOne(
+            label = "NewX timeline module primary constructor in $moduleClass",
+            candidates =
+                moduleClass.methods.filter { method ->
+                    method.name == "<init>" &&
+                        method.returnType == "V" &&
+                        !AccessFlags.SYNTHETIC.isSet(method.accessFlags) &&
+                        method.parameterTypes.firstOrNull()?.toString() != "I"
+                },
+        )
+    val moduleCtorInstructions = moduleConstructor.instructions.toList()
+    val moduleCtorThis = moduleConstructor.p0Register
+    var nextSlotOffset = 0
+    val moduleConstructorParams =
+        moduleConstructor.parameterTypes.map { rawType ->
+            val type = rawType.toString()
+            val slotOffset = nextSlotOffset
+            nextSlotOffset += if (type == "J" || type == "D") 2 else 1
+            val paramReg = moduleCtorThis + 1 + slotOffset
+            val writeIndex =
+                requireExactlyOne(
+                    label = "NewX timeline module field write for param slot $slotOffset ($type) in $moduleConstructor",
+                    candidates =
+                        moduleCtorInstructions.indices.filter { index ->
+                            val insn = moduleCtorInstructions[index]
+                            if (insn.opcode !in INSTANCE_FIELD_WRITE_OPCODES) return@filter false
+                            val twoReg = insn as? TwoRegisterInstruction ?: return@filter false
+                            if (twoReg.registerB != moduleCtorThis) return@filter false
+                            val ref = insn.getReference<FieldReference>() ?: return@filter false
+                            ref.definingClass == moduleClass.type &&
+                                moduleCtorInstructions.valueReachesRegister(-1, paramReg, index, twoReg.registerA)
+                        },
+                )
+            val fieldRef = moduleCtorInstructions[writeIndex].getReference<FieldReference>()!!
+            ModuleConstructorParam(
+                slotOffset = slotOffset,
+                type = type,
+                field = ImmutableFieldReference(fieldRef.definingClass, fieldRef.name, fieldRef.type),
+            )
+        }
+    val requiredModuleFields =
+        listOf(
+            moduleInnerContentField,
+            moduleHeaderField,
+            moduleFooterField,
+            moduleDisplayTypeField,
+            moduleSortIndexField,
+            moduleEntryIdField,
+            moduleClientEventInfoField,
+        )
+    requiredModuleFields.forEach { required ->
+        requireExactlyOne(
+            label = "NewX timeline module constructor param for ${required.name}:${required.type}",
+            candidates =
+                moduleConstructorParams.filter { param ->
+                    param.field.name == required.name && param.field.type == required.type
+                },
+        )
+    }
+    val moduleConstructorTotalSlots = nextSlotOffset
+
+    val moduleItemField = moduleItemMatch.fieldForToStringLabel("UrtTimelineModuleItem(item=")
+    val moduleItemDispensableField =
+        moduleItemClass.requireSingleInstanceField("Z", "timeline module-item dispensable")
+    val moduleItemConstructorParameters = listOf(moduleItemField.type, "Z")
+    val moduleItemConstructor = moduleItemClass.methods.singleOrNull { method ->
+        method.name == "<init>" &&
+            method.parameterTypes.map(CharSequence::toString) == moduleItemConstructorParameters &&
+            method.returnType == "V"
+    } ?: throw PatchException(
+        "Expected one NewX timeline module-item constructor with " +
+            "$moduleItemConstructorParameters in $moduleItemClass",
+    )
+
+    return ResolvedNewXTimelineModels(
+        postDescriptor = postClass.type,
+        postResultField = postResultField,
+        postEntryIdField = postEntryIdField,
+        postClientEventInfoField = postClientEventInfoField,
+        postPromotedMetadataField = postPromotedMetadataField,
+        clientEventInfoDescriptor = clientEventInfoDescriptor,
+        clientEventInfoComponentField = clientEventInfoComponentField,
+        postIdGetter = postIdGetter,
+        postTextGetter = postTextGetter,
+        moduleDescriptor = moduleClass.type,
+        moduleItemDescriptor = moduleItemClass.type,
+        verticalConversationDescriptor = verticalConversationClass.type,
+        verticalConversationPostIdsField = verticalConversationPostIdsField,
+        verticalConversationConstructor = verticalConversationConstructor,
+        moduleInnerContentField = moduleInnerContentField,
+        moduleHeaderField = moduleHeaderField,
+        moduleFooterField = moduleFooterField,
+        moduleDisplayTypeField = moduleDisplayTypeField,
+        moduleSortIndexField = moduleSortIndexField,
+        moduleEntryIdField = moduleEntryIdField,
+        moduleClientEventInfoField = moduleClientEventInfoField,
+        moduleItemField = moduleItemField,
+        moduleItemDispensableField = moduleItemDispensableField,
+        moduleConstructor = moduleConstructor,
+        moduleConstructorParams = moduleConstructorParams,
+        moduleConstructorTotalSlots = moduleConstructorTotalSlots,
+        moduleItemConstructor = moduleItemConstructor,
+    )
+}
+
+private fun patchTimelineModelBridges(models: ResolvedNewXTimelineModels) {
+    // Resolve public fields and generated getters into one stable extension-facing contract.
+    val immutableListMatches = TimelineItemsImmutableListConverterFingerprint.scopedMatchAll()
+    val immutableListConverterCandidates = immutableListMatches.mapNotNull { match ->
+        val method = match.originalMethod
+        val instructions = method.implementation?.instructions?.toList() ?: return@mapNotNull null
+        if (!isJavaListType(method.returnType) ||
+            instructions.count { instruction ->
+                instruction.opcode == Opcode.INSTANCE_OF &&
+                    instruction.getReference<TypeReference>()?.type == method.returnType
+            } != 1
+        ) {
+            return@mapNotNull null
+        }
+        val fallbackCalls = instructions.mapNotNull { instruction ->
+            val reference = instruction.getReference<MethodReference>() ?: return@mapNotNull null
+            reference.takeIf {
+                instruction.opcode == Opcode.INVOKE_STATIC &&
+                    it.definingClass == method.definingClass &&
+                    it.parameterTypes.map(CharSequence::toString) == listOf(ITERABLE_DESCRIPTOR) &&
+                    isJavaListType(it.returnType)
+            }
+        }
+        if (fallbackCalls.size != 1) return@mapNotNull null
+        method
+    }
+    val immutableListConverter = requireExactlyOne(
+        "NewX timeline immutable-list converter",
+        immutableListConverterCandidates,
+    )
+    val filterClass = mutableClassDefBy(TIMELINE_FILTER_DESCRIPTOR)
+    fun patchAccessor(
+        name: String,
+        modelClass: MutableClass,
+        field: FieldReference,
+        label: String,
+        returnType: String = OBJECT_DESCRIPTOR,
+    ): ModelFieldAccessor {
+        val accessor = modelClass.resolveFieldAccessor(field, label)
+        when (returnType) {
+            "Z" -> filterClass.patchBooleanAccessorGetter(name, modelClass.type, accessor)
+            "J" -> filterClass.patchWideAccessorGetter(name, modelClass.type, accessor)
+            else -> filterClass.patchObjectAccessorGetter(name, modelClass.type, accessor, returnType)
+        }
+        return accessor
+    }
+
+    val postClass = mutableClassDefBy(models.postDescriptor)
+    val clientEventInfoClass = mutableClassDefBy(models.clientEventInfoDescriptor)
+    val clientEventInfoComponentAccessor =
+        clientEventInfoClass.resolveFieldAccessor(models.clientEventInfoComponentField, "client-event-info component")
+    val verticalConversationClass = mutableClassDefBy(models.verticalConversationDescriptor)
+    val moduleClass = mutableClassDefBy(models.moduleDescriptor)
+    val moduleItemClass = mutableClassDefBy(models.moduleItemDescriptor)
+
+    val immutableListBridge = filterClass.requireBridge("immutableList", LIST_DESCRIPTOR, OBJECT_DESCRIPTOR)
+    immutableListBridge.patchBridge {
+        val receiver = immutableListBridge.p0Register
+        checkCast(receiver, ITERABLE_DESCRIPTOR)
+        invokeStatic(immutableListConverter, receiver)
+        moveResult(receiver, immutableListConverter.returnType)
+        returnObject(receiver)
+    }
+    filterClass.patchInstanceOfBridge("isTimelineModuleItem", models.moduleItemDescriptor)
+    filterClass.patchInstanceOfBridge("isTimelinePost", models.postDescriptor)
+    filterClass.patchInstanceOfBridge("isTimelineModule", models.moduleDescriptor)
+    val isPromotedClientEventInfo =
+        filterClass.requireBridge("isPromotedClientEventInfo", OBJECT_DESCRIPTOR, "Z")
+    isPromotedClientEventInfo.patchBridge {
+        val receiver = isPromotedClientEventInfo.p0Register
+        val componentCheck = methodReference(
+            "$TIMELINE_FILTER_DESCRIPTOR->hasPromotedClientEventInfoComponent(Ljava/lang/String;)Z",
+        )
+        checkCast(receiver, models.clientEventInfoDescriptor)
+        readModelAccessor(clientEventInfoComponentAccessor, receiver)
+        invokeStatic(componentCheck, receiver)
+        moveResult(receiver, componentCheck.returnType)
+        returnValue(receiver)
+    }
+    val getPostId = filterClass.requireBridge("getPostId", OBJECT_DESCRIPTOR, OBJECT_DESCRIPTOR)
+    getPostId.patchBridge {
+        val receiver = getPostId.p0Register
+        checkCast(receiver, models.postDescriptor)
+        invokeVirtual(models.postIdGetter, receiver)
+        moveResult(receiver, models.postIdGetter.returnType)
+        returnObject(receiver)
+    }
+    filterClass.patchInstanceOfBridge("isVerticalConversation", models.verticalConversationDescriptor)
+    patchAccessor("getVerticalConversationPostIds", verticalConversationClass, models.verticalConversationPostIdsField, "vertical-conversation post IDs", LIST_DESCRIPTOR)
+    val copyVerticalConversation =
+        filterClass.requireBridge("copyVerticalConversation", "$OBJECT_DESCRIPTOR$LIST_DESCRIPTOR", OBJECT_DESCRIPTOR)
+    copyVerticalConversation.patchBridge {
+        val receiver = copyVerticalConversation.p0Register
+        newInstance(receiver, models.verticalConversationDescriptor)
+        invokeDirect(models.verticalConversationConstructor, receiver, receiver + 1)
+        returnObject(receiver)
+    }
+    patchAccessor("getModuleItem", moduleItemClass, models.moduleItemField, "timeline module item")
+    patchAccessor("isModuleItemDispensable", moduleItemClass, models.moduleItemDispensableField, "timeline module-item dispensable flag", "Z")
+    val copyModuleItem =
+        filterClass.requireBridge("copyModuleItem", "$OBJECT_DESCRIPTOR${OBJECT_DESCRIPTOR}Z", OBJECT_DESCRIPTOR)
+    copyModuleItem.patchBridge {
+        val receiver = copyModuleItem.p0Register
+        checkCast(receiver + 1, models.moduleItemField.type)
+        newInstance(receiver, models.moduleItemDescriptor)
+        invokeDirect(models.moduleItemConstructor, receiver, receiver + 1, receiver + 2)
+        returnObject(receiver)
+    }
+    patchAccessor("getModuleInnerContent", moduleClass, models.moduleInnerContentField, "timeline module inner content", LIST_DESCRIPTOR)
+    patchAccessor("getModuleHeader", moduleClass, models.moduleHeaderField, "timeline module header")
+    patchAccessor("getModuleFooter", moduleClass, models.moduleFooterField, "timeline module footer")
+    patchAccessor("getModuleDisplayType", moduleClass, models.moduleDisplayTypeField, "timeline module display type")
+    patchAccessor("getModuleSortIndex", moduleClass, models.moduleSortIndexField, "timeline module sort index", "J")
+    patchAccessor("getModuleEntryId", moduleClass, models.moduleEntryIdField, "timeline module entry ID", STRING_DESCRIPTOR)
+    patchAccessor("getModuleClientEventInfo", moduleClass, models.moduleClientEventInfoField, "timeline module client-event info")
+    patchAccessor("getPostEntryId", postClass, models.postEntryIdField, "timeline post entry ID", STRING_DESCRIPTOR)
+    patchAccessor("getPostClientEventInfo", postClass, models.postClientEventInfoField, "timeline post client-event info")
+    patchAccessor("getPostPromotedMetadata", postClass, models.postPromotedMetadataField, "timeline post promoted metadata")
+    val copyModuleStub = filterClass.requireBridge(
+        "copyModule",
+        "$OBJECT_DESCRIPTOR$LIST_DESCRIPTOR$OBJECT_DESCRIPTOR$OBJECT_DESCRIPTOR${OBJECT_DESCRIPTOR}J$STRING_DESCRIPTOR$OBJECT_DESCRIPTOR",
+        OBJECT_DESCRIPTOR,
+    )
+    // Locals: v0 = original module (4-bit for iget), v1..v2 = 4-bit wide/object scratch,
+    // v3 = new UrtTimelineModule, v4..(3 + totalSlots) = ctor args. Params start at bridgeParamStart.
+    val bridgeParamStart = 4 + models.moduleConstructorTotalSlots
+    val copyModuleImpl = MethodImplementationBuilder(bridgeParamStart + 9).apply {
+        addInstruction("return-void".toInstruction())
+    }.methodImplementation
+    val copyModule = MutableMethod(
+        ImmutableMethod(
+            copyModuleStub.definingClass,
+            copyModuleStub.name,
+            copyModuleStub.parameterTypes.map { ImmutableMethodParameter(it.toString(), emptySet(), null) },
+            copyModuleStub.returnType,
+            copyModuleStub.accessFlags,
+            copyModuleStub.annotations,
+            copyModuleStub.hiddenApiRestrictions,
+            copyModuleImpl,
+        ),
+    )
+    copyModule.implementation!!.removeInstruction(copyModule.implementation!!.instructions.lastIndex)
+    val overridesByField = mapOf(
+        models.moduleInnerContentField.toString() to Triple(1, LIST_DESCRIPTOR, true),
+        models.moduleHeaderField.toString() to Triple(2, OBJECT_DESCRIPTOR, true),
+        models.moduleFooterField.toString() to Triple(3, OBJECT_DESCRIPTOR, true),
+        models.moduleDisplayTypeField.toString() to Triple(4, OBJECT_DESCRIPTOR, true),
+        models.moduleSortIndexField.toString() to Triple(5, "J", false),
+        models.moduleEntryIdField.toString() to Triple(7, STRING_DESCRIPTOR, false),
+        models.moduleClientEventInfoField.toString() to Triple(8, OBJECT_DESCRIPTOR, true),
+    )
+    copyModule.patchBridge {
+        move(0, bridgeParamStart, OBJECT_DESCRIPTOR)
+        checkCast(0, models.moduleDescriptor)
+        newInstance(3, models.moduleDescriptor)
+        for (param in models.moduleConstructorParams) {
+            val destReg = 4 + param.slotOffset
+            val override = overridesByField[param.field.toString()]
+            if (override != null) {
+                move(destReg, bridgeParamStart + override.first, override.second)
+                if (override.third) checkCast(destReg, param.type)
+            } else {
+                iget(1, 0, param.field)
+                move(destReg, 1, param.type)
+            }
+        }
+        invokeDirect(models.moduleConstructor, *IntArray(models.moduleConstructorTotalSlots + 1) { 3 + it })
+        returnObject(3)
+    }
+    filterClass.methods.remove(copyModuleStub)
+    filterClass.methods.add(copyModule)
+}
+
+private val INSTANCE_FIELD_WRITE_OPCODES =
+    setOf(
+        Opcode.IPUT,
+        Opcode.IPUT_WIDE,
+        Opcode.IPUT_OBJECT,
+        Opcode.IPUT_BOOLEAN,
+        Opcode.IPUT_BYTE,
+        Opcode.IPUT_CHAR,
+        Opcode.IPUT_SHORT,
+    )
+
+private fun isJavaListType(type: String): Boolean {
+    if (type == LIST_DESCRIPTOR) return true
+    if (!type.startsWith("L")) return false
+    return isJavaListType(type, mutableSetOf())
+}
+
+private fun isJavaListType(type: String, visitedTypes: MutableSet<String>): Boolean {
+    if (type == LIST_DESCRIPTOR) return true
+    if (!visitedTypes.add(type)) return false
+    val definition = classDefByOrNull(type) ?: return false
+    if (definition.interfaces.any { isJavaListType(it, visitedTypes) }) return true
+    return definition.superclass?.let { isJavaListType(it, visitedTypes) } == true
+}

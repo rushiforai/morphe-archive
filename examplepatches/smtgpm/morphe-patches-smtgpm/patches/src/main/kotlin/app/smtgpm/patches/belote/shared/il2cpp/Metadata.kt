@@ -12,10 +12,12 @@ import java.nio.ByteOrder
 
 internal class TargetException(message: String) : Exception(message)
 
-/** IL2CPP global-metadata.dat reader, versions 29 and 31 (same logic as tools/belote_targets.py). */
+/** IL2CPP global-metadata.dat reader, versions 29, 31 and compact 39. */
 internal class Metadata(bytes: ByteArray) {
     private val buf: ByteBuffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
     val version: Int
+    private val compact get() = version == 39
+    private fun ushort(offset: Int) = buf.getShort(offset).toInt() and 0xffff
 
     class Type(
         val index: Int, val name: String, val namespace: String,
@@ -36,22 +38,34 @@ internal class Metadata(bytes: ByteArray) {
             throw TargetException("global-metadata.dat is not plain IL2CPP metadata (encrypted?)")
         }
         version = buf.getInt(4)
-        if (version != 29 && version != 31) throw TargetException("IL2CPP metadata version $version is not supported (29/31 are)")
-        SECTIONS.forEachIndexed { i, name -> sections[name] = buf.getInt(8 + i * 8) to buf.getInt(12 + i * 8) }
+        if (version !in listOf(29, 31, 39)) throw TargetException("Unsupported IL2CPP metadata version $version")
+        // v39 adds a record count to each section. Larger builds can use wider indices.
+        val stride = if (compact) 12 else 8
+        SECTIONS.forEachIndexed { i, name ->
+            val header = 8 + i * stride
+            val size = buf.getInt(header + 4)
+            sections[name] = buf.getInt(header) to size
+            val width = COMPACT_WIDTHS[name]
+            if (compact && width != null && size != width * buf.getInt(header + 8)) {
+                throw TargetException("Unsupported v39 record width for $name")
+            }
+        }
 
         val (typeOffset, typeSize) = section("typeDefinitions")
-        types = List(typeSize / TYPE_SIZE) { t ->
-            val o = typeOffset + t * TYPE_SIZE
+        val typeWidth = if (compact) 76 else TYPE_SIZE
+        types = List(typeSize / typeWidth) { t ->
+            val o = typeOffset + t * typeWidth
+            val fields = o + if (compact) 20 else 32
             Type(
                 index = t,
                 name = string(buf.getInt(o)),
                 namespace = string(buf.getInt(o + 4)),
-                fieldStart = buf.getInt(o + 32),
-                methodStart = buf.getInt(o + 36),
-                nestedStart = buf.getInt(o + 48),
-                methodCount = buf.getShort(o + 64).toInt() and 0xffff,
-                fieldCount = buf.getShort(o + 68).toInt() and 0xffff,
-                nestedCount = buf.getShort(o + 72).toInt() and 0xffff,
+                fieldStart = buf.getInt(fields),
+                methodStart = buf.getInt(fields + 4),
+                nestedStart = buf.getInt(fields + 16),
+                methodCount = ushort(fields + 32),
+                fieldCount = ushort(fields + 36),
+                nestedCount = ushort(fields + 40),
             )
         }
         // Nested types are named Outer/Inner, assigned from the outermost type inwards.
@@ -66,9 +80,11 @@ internal class Metadata(bytes: ByteArray) {
         for (t in types) if (t.index !in nestedIndices) nameNested(t)
 
         val (imageOffset, imageSize) = section("images")
-        images = List(imageSize / IMAGE_SIZE) { i ->
-            val o = imageOffset + i * IMAGE_SIZE
-            Triple(string(buf.getInt(o)), buf.getInt(o + 8), buf.getInt(o + 12))
+        val imageWidth = if (compact) 36 else IMAGE_SIZE
+        images = List(imageSize / imageWidth) { i ->
+            val o = imageOffset + i * imageWidth
+            if (compact) Triple(string(buf.getInt(o)), ushort(o + 8), buf.getInt(o + 10))
+            else Triple(string(buf.getInt(o)), buf.getInt(o + 8), buf.getInt(o + 12))
         }
     }
 
@@ -86,20 +102,24 @@ internal class Metadata(bytes: ByteArray) {
 
     fun nested(t: Type): List<Type> {
         val base = section("nestedTypes").first
-        return List(t.nestedCount) { types[buf.getInt(base + 4 * (t.nestedStart + it))] }
+        return List(t.nestedCount) {
+            val index = t.nestedStart + it
+            types[buf.getInt(base + 4 * index)]
+        }
     }
 
     fun methods(t: Type): List<Method> {
         val base = section("methods").first
         return List(t.methodCount) {
-            val o = base + (t.methodStart + it) * METHOD_SIZE
-            Method(string(buf.getInt(o)), buf.getInt(o + 24), buf.getShort(o + 34).toInt() and 0xffff)
+            val o = base + (t.methodStart + it) * (if (compact) 30 else METHOD_SIZE)
+            if (compact) Method(string(buf.getInt(o)), buf.getInt(o + 18), ushort(o + 28))
+            else Method(string(buf.getInt(o)), buf.getInt(o + 24), buf.getShort(o + 34).toInt() and 0xffff)
         }
     }
 
     fun fields(t: Type): List<String> {
         val base = section("fields").first
-        return List(t.fieldCount) { string(buf.getInt(base + (t.fieldStart + it) * FIELD_SIZE)) }
+        return List(t.fieldCount) { string(buf.getInt(base + (t.fieldStart + it) * (if (compact) 10 else FIELD_SIZE))) }
     }
 
     fun imageOf(t: Type): String? = images.firstOrNull { t.index >= it.second && t.index < it.second + it.third }?.first
@@ -114,6 +134,7 @@ internal class Metadata(bytes: ByteArray) {
             "genericParameterConstraints", "genericContainers", "nestedTypes", "interfaces",
             "vtableMethods", "interfaceOffsets", "typeDefinitions", "images", "assemblies",
         )
+        val COMPACT_WIDTHS = mapOf("typeDefinitions" to 76, "images" to 36, "methods" to 30, "fields" to 10, "nestedTypes" to 4)
         const val TYPE_SIZE = 88
         const val METHOD_SIZE = 36
         const val FIELD_SIZE = 12

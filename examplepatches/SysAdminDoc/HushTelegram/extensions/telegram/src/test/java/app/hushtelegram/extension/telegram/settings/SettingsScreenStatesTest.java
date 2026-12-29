@@ -159,9 +159,13 @@ public class SettingsScreenStatesTest {
 
             row.setEnabled(false);
             android.view.View off = row.getView(null, list);
-            assertEquals(ScreenColors.DISABLED_TEXT, ((android.widget.TextView) off.findViewById(android.R.id.title)).getCurrentTextColor());
-            assertEquals(ScreenColors.DISABLED_TEXT, ((android.widget.TextView) off.findViewById(android.R.id.summary)).getCurrentTextColor());
-            assertTrue(ScreenColorsTest.contrast(ScreenColors.DISABLED_TEXT, ScreenColors.DEFAULT.card) >= 4.5);
+            // The title at 60% and its line at 75%, so the line saying why still reads.
+            ScreenColors colors = ScreenColors.DEFAULT;
+            assertEquals((colors.title & 0x00FFFFFF) | 0x99000000,
+                    ((android.widget.TextView) off.findViewById(android.R.id.title)).getCurrentTextColor());
+            assertEquals((colors.summary & 0x00FFFFFF) | 0xBF000000,
+                    ((android.widget.TextView) off.findViewById(android.R.id.summary)).getCurrentTextColor());
+            assertTrue(ScreenColorsTest.contrast(ScreenColorsTest.over(colors.summary, 0xBF, colors.card), colors.card) >= 4.5);
 
             row.setEnabled(true);
             android.view.View on = row.getView(null, list);

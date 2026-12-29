@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Feed tidak akan meny
 The feed will hide posts with more than %1$s reactions.	Feed akan menyembunyikan postingan dengan lebih dari %1$s reaksi.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Sembunyikan kiriman yang sudah dilihat
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Postingan yang sudah kamu lewati tidak muncul lagi saat feed dimuat ulang. Daftarnya tetap di ponsel ini. Mematikannya akan mengosongkan daftar.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Postingan yang sudah kamu lewati atau kamu beri reaksi tidak muncul lagi saat feed dimuat ulang. Daftarnya tetap di ponsel ini. Mematikannya akan mengosongkan daftar.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Sembunyikan kiriman yang dilihat selama
 Turn on %1$s to use this.	Nyalakan %1$s untuk menggunakannya.
@@ -1971,7 +1971,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	Sembunyikan bilah atas
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Menghapus seluruh bilah atas Beranda beserta ruangnya, sehingga feed dimulai dari bagian atas layar. Semua yang ada di bilah ikut hilang, dan tab tetap ada jika berada di atas. Bilah tetap ada jika “Menu” ada di dalamnya. Pengaturan Hushfacebook tetap bisa dibuka dari pintasan di ikon aplikasi Facebook. Mulai ulang Facebook untuk melihat perubahannya.
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Menghapus seluruh bilah atas Beranda beserta ruangnya, sehingga feed dimulai dari bagian atas layar. Semua yang ada di bilah ikut hilang, dan tab tetap ada jika berada di atas. “Menu” juga ikut hilang, tetapi tetap ada di bagian atas setiap tab lainnya. Pengaturan Hushfacebook tetap bisa dibuka dari pintasan di ikon aplikasi Facebook. Mulai ulang Facebook untuk melihat perubahannya.
 Hide the Create button	Sembunyikan tombol Buat
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Menghapus tombol + untuk membuat postingan, reel, dan cerita dari bilah atas. Mulai ulang Facebook untuk melihat perubahannya.
 Hide the search button	Sembunyikan tombol cari
@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	Belum ada jenis yang terlihat. Gulir Beranda lalu kembali ke sini.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	Daftar jenis feed yang disembunyikan akan kosong.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	Semua reaksi akan tampil di pratinjau.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	Pratinjau tidak akan menampilkan %1$s.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	Daftar jenis feed yang disembunyikan akan berisi %1$d jenis.
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2804,6 +2808,8 @@ Block	Blokir
 Couldn't open Block for this comment.	Tidak bisa membuka Blokir untuk komentar ini.
 Block button on reaction lists	Tombol blokir di daftar reaksi
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Di daftar orang yang bereaksi pada postingan, tombol di setiap baris, seperti Tambahkan teman atau Kirim pesan, menjadi Blokir. Satu ketukan membuka layar blokir Facebook.
+Hold a profile picture to see it bigger	Tahan foto profil untuk melihatnya lebih besar
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Di daftar orang yang menanggapi postingan, tahan foto seseorang untuk melihatnya dalam ukuran besar. Ketuk atau Kembali untuk menutupnya, dan ketukan biasa tetap membuka profilnya. Selama ini aktif, daftar memuat foto yang lebih besar.
 Couldn't open Block for this person.	Tidak bisa membuka Blokir untuk orang ini.
 this person	orang ini
 Most viewed on profile Reels	Paling banyak dilihat di Reels profil
@@ -2902,7 +2908,6 @@ Open in Facebook from the share menu	Open in Facebook di menu berbagi
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	Bagikan tautan Facebook dari browser Messenger atau aplikasi lain, lalu pilih Open in Facebook agar terbuka di sini.
 GmsCore support	Dukungan GmsCore
 Clone install under another package name	Instal klon dengan nama paket lain
-Version %1$s for Facebook %2$s	Versi %1$s untuk Facebook %2$s
 Show all settings as a list	Tampilkan semua pengaturan sebagai daftar
 Show settings by category	Tampilkan pengaturan per kategori
 Story play button	Tombol putar cerita
@@ -3592,8 +3597,8 @@ Sections as tiles	Bagian sebagai ubin
 Descriptions behind an info button	Deskripsi di balik tombol info
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Tentang akun Anda
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook tidak mengizinkan versi aplikasinya yang diubah. Sejauh ini kami belum melihat laporan akun Facebook diblokir karena menggunakan patch ini. Sakelar dengan tanda ! merah mengubah apa yang dikirim aplikasi ke Meta, jadi Meta dapat melihat saat sakelar itu aktif. Biarkan nonaktif jika Anda lebih suka hal itu tetap pribadi.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Sejauh ini belum ada laporan akun Facebook diblokir, tetapi Meta dapat melihat sakelar dengan tanda ! merah saat aktif.
 # context: button that closes the notice under the settings header for good
 Got it	Mengerti
 Show About your account	Tampilkan “Tentang akun Anda”
@@ -3783,7 +3788,7 @@ Upload photos in HD	Unggah foto dalam HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Foto yang kamu posting ke feed diunggah lewat unggahan HD milik Facebook sendiri, hingga 6144 piksel di sisi panjang, bukan 2048. Berlaku untuk foto berikutnya yang kamu posting.
 Appear offline	Tampil offline
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Teman kamu tidak melihat kamu aktif saat kamu memakai Facebook, dan kamu tetap melihat siapa yang aktif. Berlaku saat Facebook berikutnya masuk ke latar belakang atau kembali.
-Show them	Tampilkan
+See them	Lihat
 Turn them all off	Matikan semua
 None of them are on.	Tidak ada yang aktif.
 Switches Meta can see are off.	Sakelar yang bisa dilihat Meta sudah mati.
@@ -4047,6 +4052,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	Sembunyikan reel yang sudah ditonton
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reel yang sudah kamu putar beberapa detik tidak muncul di reel yang dimuat berikutnya, di tab Reels dan setelah reel yang kamu buka dari Beranda. Reel yang kamu buka dan yang sedang diputar tetap ada.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	Hitung reel yang kamu lewati
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	Reel yang diputar di layarmu sekitar satu detik juga dihitung sudah ditonton, jadi reel yang kamu lewati setelah melihat sekilas juga tidak muncul lagi.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Nyalakan %1$s di Kabar Beranda agar tidak muncul lagi di Reels.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4120,3 +4129,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s simpanan
 %1$s saves	%1$s simpanan
+Run Reels behind the tab bar	Reels di belakang bilah tab
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	Dengan Bilah tembus pandang atau Bilah tab membulat aktif dan tab di bawah, reel menempel di tepi bawah layar, di belakang bilah tab, dan pita hitam dari Facebook pindah ke atasnya, bukan di bawah keterangan. Reel yang menunggu ketukan menampilkan sampulnya di tempat yang ditentukan Facebook sampai diputar. Saat "Penuhi layar dengan reels" aktif, reel yang memenuhi layar sudah berada di belakang bilah tab, jadi ini hanya memindahkan reel yang tidak memenuhi layar.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Reaksi yang tidak ditampilkan di pratinjau
+None picked. Every reaction shows in the previews.	Belum ada yang dipilih. Semua reaksi tampil di pratinjau.
+Left out: %s	Tidak ditampilkan: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Nyalakan %1$s dulu.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Ukuran ikon reaksi
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Seberapa besar ikon reaksi di bawah postingan, di atas komentar, dan pada komentar, dalam persen dari ukuran Facebook, dari %1$s sampai %2$s. Kosongkan untuk %3$s. Perubahan terlihat pada postingan yang ditampilkan setelahnya.
+Reaction faces show at %1$s percent of Facebook's size.	Ikon reaksi tampil pada %1$s persen dari ukuran Facebook.

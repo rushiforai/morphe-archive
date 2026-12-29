@@ -67,7 +67,8 @@ val batteryIconPatch = bytecodePatch(
     name = "Battery icon",
     description = "Shows the battery on arrival and at chargers as a horizontal battery with the percentage inside, green, " +
         "yellow or red by level, where Maps shows the percentage beside its battery icon (guidance card, stops, search " +
-        "results). On BYD the map also shows the car's speed and battery in a bottom corner. A Battery icon row in " +
+        "results). On BYD the map also shows the car's speed and battery, and a plug-in hybrid's fuel level, in a bottom " +
+        "corner. A Battery icon row in " +
         "Settings switches back to Maps' icon, moves the speed and battery to the top or turns them off.",
     default = true,
 ) {

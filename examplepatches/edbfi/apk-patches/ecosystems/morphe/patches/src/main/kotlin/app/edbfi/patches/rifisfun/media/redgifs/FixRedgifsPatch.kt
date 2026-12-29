@@ -47,6 +47,19 @@ val fixRedgifsPatch =
             }
             // The API knows gif IDs only in lowercase; the app keeps the case of the link it took one from.
             RifMembers.REDGIFS_PATH.mutable().pass(0, "p0", REDGIFS.method("gifId"))
+            // The player asks each video whether it has sound before it plays: one with sound waits for a tap by default. For
+            // Redgifs it always heard no, and started such a video muted. The API's reply says so, but the app doesn't read
+            // that: the extension takes it from the reply on its way to the parser, and answers with it.
+            RifMembers.PARSE_REDGIFS.mutable().pass(0, "p1", REDGIFS.method("reply"))
+            RifMembers.REDGIFS_GIF_ID.smali()
+            RifMembers.REDGIFS_HAS_SOUND.mutable().replaceBody(
+                """
+                    iget-object p0, p0, ${RifMembers.REDGIFS_GIF.smali()}
+                    invoke-static { p0 }, ${REDGIFS["hasSound"]}
+                    move-result p0
+                    return p0
+                """,
+            )
             // The app pins api.redgifs.com to keys Redgifs no longer uses, so every request there fails. OkHttp's method
             // that adds a host's pins passes them all through the extension, which drops only that host's: it is still
             // checked against the system's CAs.

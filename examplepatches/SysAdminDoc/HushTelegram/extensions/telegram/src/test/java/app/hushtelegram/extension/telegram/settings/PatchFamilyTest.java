@@ -131,6 +131,7 @@ public class PatchFamilyTest {
         Settings.VIDEO_ONLY_FROM_BUTTON.resetToDefault();
         Settings.VIDEO_STARTS_SILENT.resetToDefault();
         Settings.VIDEO_TRACKS.resetToDefault();
+        Settings.VIDEO_MUTE_BUTTON.resetToDefault();
         Settings.EXTERNAL_PLAYER.resetToDefault();
         Settings.VIDEO_FILES.resetToDefault();
         Settings.SWIPE_BACK_ON_PROFILES.resetToDefault();
@@ -139,6 +140,7 @@ public class PatchFamilyTest {
         Settings.ALLOW_CHAT_BLUR.resetToDefault();
         Settings.SLOWER_PHONE.resetToDefault();
         Settings.LIMIT_60_HZ.resetToDefault();
+        Settings.PHONE_LAYOUT.resetToDefault();
         Settings.VOICE_ONE_AT_A_TIME.resetToDefault();
         Settings.NO_HAPTICS.resetToDefault();
         Settings.REACTION_EFFECTS_OFF.resetToDefault();
@@ -264,6 +266,7 @@ public class PatchFamilyTest {
         Settings.MESSAGE_MENU_DELETE_FOR_THEM.resetToDefault();
         Settings.MESSAGE_MENU_BOOKMARKS.resetToDefault();
         Settings.MESSAGE_MENU_REMIND.resetToDefault();
+        Settings.MESSAGE_MENU_HISTORY.resetToDefault();
         Settings.MESSAGE_MENU_EDIT_COPY.resetToDefault();
         Settings.MESSAGE_MENU_READ_AS_TEXT.resetToDefault();
         Settings.READ_AS_TEXT_SERVICE.resetToDefault();
@@ -606,7 +609,7 @@ public class PatchFamilyTest {
         PatchFamily family = PatchFamily.MESSAGE_MENU_REPEAT;
         assertEquals("Add Repeat to the message menu", family.patchName);
         assertEquals(Arrays.asList(Settings.MESSAGE_MENU_REPEAT, Settings.MESSAGE_MENU_COPY_PHOTO, Settings.MESSAGE_MENU_DETAILS,
-                Settings.MESSAGE_MENU_QUICK_FORWARD, Settings.MESSAGE_MENU_COPY_PROTECTED, Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.MESSAGE_MENU_FORWARD_COPY, Settings.MESSAGE_MENU_FAST_FORWARD, Settings.MESSAGE_MENU_FORWARD_SAVED, Settings.MESSAGE_MENU_SAVE_COVER, Settings.MESSAGE_MENU_SAVE_ART, Settings.MESSAGE_MENU_CLEAR_CACHE, Settings.MESSAGE_MENU_HIDE, Settings.MESSAGE_MENU_PLAIN_FORWARD, Settings.MESSAGE_MENU_DELETE_FOR_THEM, Settings.MESSAGE_MENU_BOOKMARKS, Settings.MESSAGE_MENU_REMIND, Settings.MESSAGE_MENU_EDIT_COPY, Settings.MESSAGE_MENU_READ_AS_TEXT, Settings.READ_AS_TEXT_SERVICE, Settings.ALLOW_SCREENSHOTS, Settings.SECRET_CHAT_SCREENSHOTS, Settings.TIMED_MEDIA_SCREENSHOTS, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECTION_REDACTION, Settings.SELECT_ALL, Settings.SELECTION_HIDE, Settings.ALSO_DELETE_CHECKED, Settings.LINK_PREVIEW_PHOTO, Settings.VIEW_JSON, Settings.MESSAGE_MENU_ASSISTANT, Settings.MESSAGE_MENU_ASSISTANT_FILES, Settings.MESSAGE_MENU_ASSISTANT_UNREAD, Settings.MESSAGE_COMBINE, Settings.HIDE_PICKED, Settings.MESSAGE_MENU_ADD_FILTER, Settings.MESSAGE_MENU_RELOAD, Settings.MESSAGE_MENU_VIEW_THREAD, Settings.CHAT_SEARCH_BUTTON, Settings.CHAT_MEDIA_BUTTON, Settings.MESSAGE_MENU_GROUP), family.switches);
+                Settings.MESSAGE_MENU_QUICK_FORWARD, Settings.MESSAGE_MENU_COPY_PROTECTED, Settings.MESSAGE_MENU_SAVE_PROTECTED, Settings.MESSAGE_MENU_FORWARD_COPY, Settings.MESSAGE_MENU_FAST_FORWARD, Settings.MESSAGE_MENU_FORWARD_SAVED, Settings.MESSAGE_MENU_SAVE_COVER, Settings.MESSAGE_MENU_SAVE_ART, Settings.MESSAGE_MENU_CLEAR_CACHE, Settings.MESSAGE_MENU_HIDE, Settings.MESSAGE_MENU_PLAIN_FORWARD, Settings.MESSAGE_MENU_DELETE_FOR_THEM, Settings.MESSAGE_MENU_BOOKMARKS, Settings.MESSAGE_MENU_REMIND, Settings.MESSAGE_MENU_HISTORY, Settings.MESSAGE_MENU_EDIT_COPY, Settings.MESSAGE_MENU_READ_AS_TEXT, Settings.READ_AS_TEXT_SERVICE, Settings.ALLOW_SCREENSHOTS, Settings.SECRET_CHAT_SCREENSHOTS, Settings.TIMED_MEDIA_SCREENSHOTS, Settings.SELECT_BETWEEN, Settings.SELECTION_SCREENSHOT, Settings.SELECTION_REDACTION, Settings.SELECT_ALL, Settings.SELECTION_HIDE, Settings.ALSO_DELETE_CHECKED, Settings.LINK_PREVIEW_PHOTO, Settings.VIEW_JSON, Settings.MESSAGE_MENU_ASSISTANT, Settings.MESSAGE_MENU_ASSISTANT_FILES, Settings.MESSAGE_MENU_ASSISTANT_UNREAD, Settings.MESSAGE_COMBINE, Settings.HIDE_PICKED, Settings.MESSAGE_MENU_ADD_FILTER, Settings.MESSAGE_MENU_RELOAD, Settings.MESSAGE_MENU_VIEW_THREAD, Settings.CHAT_SEARCH_BUTTON, Settings.CHAT_MEDIA_BUTTON, Settings.MESSAGE_MENU_GROUP), family.switches);
         for (BooleanSetting setting : family.switches) {
             assertFalse(setting.key, setting.defaultValue);
             assertFalse(setting.key, setting.rebootApp);
@@ -614,7 +617,7 @@ public class PatchFamilyTest {
         assertEquals(EnumSet.of(PatchFamily.Capability.COPY_SELECTION,
                 PatchFamily.Capability.SCREENSHOTS, PatchFamily.Capability.TIMED_SCREENSHOTS, PatchFamily.Capability.SELECT_BETWEEN, PatchFamily.Capability.SELECTION_SCREENSHOT, PatchFamily.Capability.SELECTION_REDACTION, PatchFamily.Capability.SELECT_ALL,
                 PatchFamily.Capability.SHARED_MEDIA_SELECT_ALL,
-                PatchFamily.Capability.HIDE_FOR_ME, PatchFamily.Capability.SELECTION_HIDE, PatchFamily.Capability.ALSO_DELETE_CHECKED, PatchFamily.Capability.BOOKMARKS, PatchFamily.Capability.REMIND_ME,
+                PatchFamily.Capability.HIDE_FOR_ME, PatchFamily.Capability.SELECTION_HIDE, PatchFamily.Capability.ALSO_DELETE_CHECKED, PatchFamily.Capability.BOOKMARKS, PatchFamily.Capability.REMIND_ME, PatchFamily.Capability.MESSAGE_HISTORY,
                 PatchFamily.Capability.PHOTO_EDIT, PatchFamily.Capability.READ_AS_TEXT, PatchFamily.Capability.LINK_PREVIEW_PHOTO, PatchFamily.Capability.VIEW_JSON, PatchFamily.Capability.RELOAD_MESSAGE, PatchFamily.Capability.ASSISTANT, PatchFamily.Capability.ASSISTANT_UNREAD, PatchFamily.Capability.MESSAGE_COMBINE,
                 PatchFamily.Capability.VIEW_THREAD, PatchFamily.Capability.CHAT_BUTTONS, PatchFamily.Capability.MENU_GROUP),
                 family.expectedCapabilities());
@@ -625,6 +628,7 @@ public class PatchFamilyTest {
         assertEquals("hideForMe", PatchFamily.Capability.HIDE_FOR_ME.statusMethod);
         assertEquals("bookmarks", PatchFamily.Capability.BOOKMARKS.statusMethod);
         assertEquals("remindMe", PatchFamily.Capability.REMIND_ME.statusMethod);
+        assertEquals("messageHistory", PatchFamily.Capability.MESSAGE_HISTORY.statusMethod);
         assertEquals("photoEdit", PatchFamily.Capability.PHOTO_EDIT.statusMethod);
         assertEquals("readAsText", PatchFamily.Capability.READ_AS_TEXT.statusMethod);
         assertEquals("linkPreviewPhoto", PatchFamily.Capability.LINK_PREVIEW_PHOTO.statusMethod);
@@ -1205,17 +1209,23 @@ public class PatchFamilyTest {
         PatchFamily family = PatchFamily.ALLOW_CHAT_BLUR;
         assertEquals("Allow chat blur on slower phones", family.patchName);
         // The slower-phone and 60 Hz switches ride on the same patch, off by default too (#166).
-        assertEquals(Arrays.asList(Settings.ALLOW_CHAT_BLUR, Settings.SLOWER_PHONE, Settings.LIMIT_60_HZ), family.switches);
+        assertEquals(Arrays.asList(Settings.ALLOW_CHAT_BLUR, Settings.SLOWER_PHONE, Settings.LIMIT_60_HZ, Settings.PHONE_LAYOUT),
+                family.switches);
         for (BooleanSetting setting : family.switches) assertFalse(setting.key, setting.defaultValue);
         assertFalse(Settings.ALLOW_CHAT_BLUR.rebootApp);
         // Telegram rates the phone once and sets its screens' rate as they open.
         assertTrue(Settings.SLOWER_PHONE.rebootApp);
         assertTrue(Settings.LIMIT_60_HZ.rebootApp);
-        assertEquals(EnumSet.of(PatchFamily.Capability.SLOWER_PHONE, PatchFamily.Capability.LIMIT_60_HZ), family.expectedCapabilities());
+        // Telegram lays itself out as a tablet or a phone as it starts (#181).
+        assertTrue(Settings.PHONE_LAYOUT.rebootApp);
+        assertEquals(EnumSet.of(PatchFamily.Capability.SLOWER_PHONE, PatchFamily.Capability.LIMIT_60_HZ, PatchFamily.Capability.PHONE_LAYOUT),
+                family.expectedCapabilities());
         assertEquals("slowerPhone", PatchFamily.Capability.SLOWER_PHONE.statusMethod);
         assertEquals("limit60Hz", PatchFamily.Capability.LIMIT_60_HZ.statusMethod);
+        assertEquals("phoneLayout", PatchFamily.Capability.PHONE_LAYOUT.statusMethod);
         assertTrue(PatchFamily.Capability.SLOWER_PHONE.rowOnly);
         assertTrue(PatchFamily.Capability.LIMIT_60_HZ.rowOnly);
+        assertTrue(PatchFamily.Capability.PHONE_LAYOUT.rowOnly);
         assertOnItsPage(family);
     }
 
@@ -1328,13 +1338,14 @@ public class PatchFamilyTest {
     public void keepVideosMutedHasItsOwnOffByDefaultSwitchThatAppliesAtOnce() {
         PatchFamily family = PatchFamily.KEEP_VIDEOS_MUTED;
         assertEquals("Keep videos muted on volume keys", family.patchName);
-        assertEquals(Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO), family.switches);
-        for (BooleanSetting setting : Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO)) {
+        assertEquals(Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO), family.switches);
+        for (BooleanSetting setting : Arrays.asList(Settings.KEEP_VIDEOS_MUTED, Settings.VIDEO_EITHER_LANDSCAPE, Settings.VIDEO_ONLY_FROM_BUTTON, Settings.VIDEO_STARTS_SILENT, Settings.VIDEO_TRACKS, Settings.VIDEO_MUTE_BUTTON, Settings.EXTERNAL_PLAYER, Settings.VIDEO_FILES, Settings.PAUSE_BACKGROUND_VIDEO)) {
             assertFalse(setting.key, setting.defaultValue);
             assertFalse(setting.key, setting.rebootApp);
         }
         assertEquals(EnumSet.of(PatchFamily.Capability.VIDEO_EITHER_LANDSCAPE, PatchFamily.Capability.VIDEO_ONLY_FROM_BUTTON,
-                PatchFamily.Capability.VIDEO_STARTS_SILENT, PatchFamily.Capability.VIDEO_TRACKS, PatchFamily.Capability.EXTERNAL_PLAYER,
+                PatchFamily.Capability.VIDEO_STARTS_SILENT, PatchFamily.Capability.VIDEO_TRACKS, PatchFamily.Capability.VIDEO_MUTE_BUTTON,
+                PatchFamily.Capability.EXTERNAL_PLAYER,
                 PatchFamily.Capability.VIDEO_SEEK, PatchFamily.Capability.VIDEO_FILES, PatchFamily.Capability.BACKGROUND_VIDEO), family.expectedCapabilities());
         assertEquals("backgroundVideo", PatchFamily.Capability.BACKGROUND_VIDEO.statusMethod);
         assertEquals("videoFiles", PatchFamily.Capability.VIDEO_FILES.statusMethod);
@@ -1342,6 +1353,7 @@ public class PatchFamilyTest {
         assertEquals("videoOnlyFromButton", PatchFamily.Capability.VIDEO_ONLY_FROM_BUTTON.statusMethod);
         assertEquals("videoStartsSilent", PatchFamily.Capability.VIDEO_STARTS_SILENT.statusMethod);
         assertEquals("videoTracks", PatchFamily.Capability.VIDEO_TRACKS.statusMethod);
+        assertEquals("videoMuteButton", PatchFamily.Capability.VIDEO_MUTE_BUTTON.statusMethod);
         assertEquals("externalPlayer", PatchFamily.Capability.EXTERNAL_PLAYER.statusMethod);
         assertEquals("videoEitherLandscape", PatchFamily.Capability.VIDEO_EITHER_LANDSCAPE.statusMethod);
         assertOnItsPage(family);

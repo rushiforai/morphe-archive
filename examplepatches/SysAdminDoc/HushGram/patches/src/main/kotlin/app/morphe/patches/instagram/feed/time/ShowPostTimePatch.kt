@@ -73,8 +73,8 @@ internal const val LONG_AGO_PATTERN = "MMMM d"
 internal const val FEED_FOOTER = "CoalescedFooterUseCase#getUiState"
 
 /**
- * What the builder of the line under a feed post's comments traces. 452 moved the post's second
- * time out of the footer builder into this one, which the footer builder calls.
+ * What the builder of the line under a feed post's comments traces. It holds the post's second
+ * time, and the footer builder calls it.
  */
 internal const val FEED_LABEL = "LabelBelowCommentUseCase#getUiState"
 
@@ -184,8 +184,7 @@ internal class PostTimes(
  *  - the comment header: the one method loading one of [COMMENT_HEADER_KEYS]. Up to 451
  *    it called the formatter itself. From 452 its callers hand it the time's formatting as a
  *    lambda, so the calls are the formatter's static resources overload in the classes those
- *    callers create, themselves or through a static method that only makes one and returns it
- *    (454's 386014759: LX/0Wtj;->A00 gets its lambda LX/0BZ7 from LX/0AxE;->A19);
+ *    callers create, themselves or through a static method that only makes one and returns it;
  *  - the comment row: the one class whose render loads [COMMENT_ROW_TIME] and that keeps one Long,
  *    the comment's time, and each call, wherever it is, whose time is that Long read and unboxed in
  *    straight code just before it.
@@ -395,7 +394,10 @@ private fun lastWrite(code: List<Instruction>, before: Int, register: Int, pair:
 
 /**
  * The class [call] answers when it's a static method doing nothing but make one, construct it and
- * return it, a constructor Redex moved out of its caller; otherwise null.
+ * return it, a constructor Redex moved out of its caller; otherwise null. Between the constructor
+ * and the return it may hand the new one to one of its parameters through a void interface call,
+ * the Compose composer keeping it (460's x86_64 build 386614101: LX/0cKB;->A1D makes LX/0ma6 and
+ * gives it to the composer's I6J).
  */
 private fun madeBy(call: MethodReference): String? {
     val shape = call.parameterTypes.map(CharSequence::toString)
@@ -404,13 +406,22 @@ private fun madeBy(call: MethodReference): String? {
     } ?: return null
     if (!AccessFlags.STATIC.isSet(method.accessFlags)) return null
     val code = method.code().filter { it.opcode != Opcode.NOP }
-    if (code.size != 3 || code[0].opcode != Opcode.NEW_INSTANCE || code[2].opcode != Opcode.RETURN_OBJECT) return null
+    if (code.size !in 3..4 || code[0].opcode != Opcode.NEW_INSTANCE || code.last().opcode != Opcode.RETURN_OBJECT) return null
     val made = (code[0].reference() as? TypeReference)?.type ?: return null
+    val held = (code[0] as OneRegisterInstruction).registerA
     val constructor = code[1].call()
     if (made != call.returnType || (code[1].opcode != Opcode.INVOKE_DIRECT && code[1].opcode != Opcode.INVOKE_DIRECT_RANGE) ||
         constructor?.definingClass != made || constructor.name != "<init>" ||
-        (code[0] as OneRegisterInstruction).registerA != (code[2] as OneRegisterInstruction).registerA
+        held != (code.last() as OneRegisterInstruction).registerA
     ) return null
+    if (code.size == 4) {
+        val kept = code[2] as? FiveRegisterInstruction ?: return null
+        val registers = method.implementation!!.registerCount
+        val first = registers - shape.sumOf { if (it == "J" || it == "D") 2L else 1L }.toInt()
+        if (code[2].opcode != Opcode.INVOKE_INTERFACE || code[2].call()?.returnType != "V" || kept.registerCount != 2 ||
+            kept.registerC !in first until registers || kept.registerD != held
+        ) return null
+    }
     return made
 }
 

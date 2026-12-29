@@ -192,7 +192,7 @@ final class ModReport {
 
             // The phone UI is now entered from Waze's native report grid.  Keep the standalone
             // trigger only on the mirrored HUD, whose report UI is a separate rendering path.
-            if (!hud) return;
+            if (!hud || !Gateway.canReport()) return;
 
             TextView trig = new TextView(c);
             trig.setTag("mod_report");
@@ -231,7 +231,7 @@ final class ModReport {
     /** Open the existing Mod sheet directly at the category selected in Waze's report grid. */
     static void openFromReportMenu(FrameLayout root, String key) {
         try {
-            if (root == null || key == null) return;
+            if (root == null || key == null || !Gateway.canReport()) return;
             attach(root, false);
             View rawScrim = root.findViewWithTag("mod_report_scrim");
             if (!(rawScrim instanceof FrameLayout)) return;
@@ -279,6 +279,7 @@ final class ModReport {
 
     /** Slide the sheet up from the bottom + fade the scrim in. */
     private static void reveal(final FrameLayout scrim, final View sheet) {
+        if (!Gateway.canReport()) return;
         armIdleClose(scrim, sheet);
         scrim.setAlpha(0f);
         scrim.setVisibility(View.VISIBLE);

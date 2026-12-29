@@ -1,8 +1,6 @@
 package app.hushmessenger.extension;
 
 import android.app.Dialog;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
 import android.graphics.Color;
 import android.os.Looper;
 import android.view.View;
@@ -23,8 +21,8 @@ import org.robolectric.shadows.ShadowDialog;
 import static org.junit.Assert.*;
 
 /**
- * HushGram's gradient titles on every HushMessenger title: the bar, the header's name, the empty search, a sheet and
- * the restart screen, each in its own look's stops, since the other look's stops read at about 1:1 on its page.
+ * HushGram's gradient titles on the empty search, a sheet and the restart screen, each in its own look's stops, since
+ * the other look's stops read at about 1:1 on its page. The bar's names are plain since the 2026-12-28 redesign.
  */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -45,13 +43,14 @@ public class SettingsGradientTitlesTest {
         if (dialog != null && dialog.isShowing()) dialog.dismiss();
     }
 
-    @Test public void theBarTheHeaderAndTheEmptySearchWearTheirLooksStops() {
+    @Test public void theEmptySearchWearsItsLooksStopsAndTheBarsNamesArePlain() {
         for (boolean light : new boolean[] {false, true}) {
             look(light);
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                for (String tag : new String[] {"wordmark", SettingsHeader.NAME, "empty_title"})
-                    assertArrayEquals(name(light) + " " + tag, stops(light), ShimmerTitle.stopsOf(root.findViewWithTag(tag)));
+                assertArrayEquals(name(light), stops(light), ShimmerTitle.stopsOf(root.findViewWithTag("empty_title")));
+                for (String tag : new String[] {SettingsHeader.NAME, "page_name", "search_title"})
+                    assertNull(name(light) + " " + tag, ShimmerTitle.stopsOf(root.findViewWithTag(tag)));
             }
         }
     }
@@ -81,8 +80,8 @@ public class SettingsGradientTitlesTest {
         }
     }
 
-    /** The bar's words change to Search settings, and the gradient spans the new words, not a plain color. */
-    @Test public void searchSettingsInTheBarIsDrawnInTheGradient() {
+    /** The bar's words change to Search settings, in the title color like every name in the bar. */
+    @Test public void searchSettingsInTheBarIsPlainTitleText() {
         for (boolean light : new boolean[] {false, true}) {
             look(light);
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
@@ -90,14 +89,11 @@ public class SettingsGradientTitlesTest {
                 EditText search = root.findViewWithTag("find_control");
                 search.setText("Stickers");
                 lay(root);
-                TextView wordmark = root.findViewWithTag("wordmark");
-                assertEquals(new SettingsText(screen.get()).get("search_settings"), wordmark.getText().toString());
-                assertArrayEquals(stops(light), ShimmerTitle.stopsOf(wordmark));
-                // A whole drift round on and between sweeps, the words run from sky blue at the start to royal at the end.
-                ShimmerTitle.frameFor(wordmark, ShimmerTitle.DRIFT_MS);
-                Bitmap pixels = Bitmap.createBitmap(wordmark.getWidth(), wordmark.getHeight(), Bitmap.Config.ARGB_8888);
-                wordmark.draw(new Canvas(pixels));
-                assertTrue(name(light) + ": sky to royal letters", hueSpread(pixels) >= 20f);
+                TextView title = root.findViewWithTag("search_title");
+                assertTrue(title.isShown());
+                assertEquals(new SettingsText(screen.get()).get("search_settings"), title.getText().toString());
+                assertNull(ShimmerTitle.stopsOf(title));
+                assertEquals(new SettingsUi(screen.get(), light).text, title.getCurrentTextColor());
             }
         }
     }
@@ -120,23 +116,6 @@ public class SettingsGradientTitlesTest {
     private static int[] stops(boolean light) { return light ? ShimmerTitle.LIGHT : ShimmerTitle.DARK; }
 
     private static String name(boolean light) { return light ? "light" : "dark"; }
-
-    /** Whether a solid letter pixel is clearly warm (red over blue) or, for not warm, clearly cool. */
-    /** How many degrees of hue the solid, colored letters span. Soft edges and anything near white don't count. */
-    private static float hueSpread(Bitmap bitmap) {
-        float low = 360f, high = 0f;
-        float[] hsv = new float[3];
-        for (int x = 0; x < bitmap.getWidth(); x++)
-            for (int y = 0; y < bitmap.getHeight(); y++) {
-                int pixel = bitmap.getPixel(x, y);
-                if (Color.alpha(pixel) < 250) continue;
-                Color.colorToHSV(pixel, hsv);
-                if (hsv[1] < 0.4f) continue;
-                low = Math.min(low, hsv[0]);
-                high = Math.max(high, hsv[0]);
-            }
-        return high < low ? 0f : high - low;
-    }
 
     private static View lay(View root) {
         float density = root.getResources().getDisplayMetrics().density;

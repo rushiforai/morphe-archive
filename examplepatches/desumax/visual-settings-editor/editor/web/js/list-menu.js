@@ -10,6 +10,7 @@ import { I, esc, SECTIONS, GROUPS, grouped, groupOf, tabsOf, section, PREF, mode
 import { SCENES } from "./scenes/shared.js";
 import { pickerOpen, fading, setPickerOpen } from "./scenes/sections.js";
 import { flySub } from "./scenes/extras.js";
+import { NEW_TAB, newOrigin } from "./stories/misc.js";
 import { MEMBERS } from "./demos/more.js";
 import { sectionKeys } from "./stories/members.js";
 import { pickDirty, paintPicker, screenMark } from "./list.js";
@@ -356,7 +357,7 @@ function renderStage() {
   const flyFrom = same && section === "flyout" ? { sub: st.dataset.flysub || "", html: st.querySelector(".inner-scroll")?.outerHTML, top: st.querySelector(".inner-scroll")?.scrollTop || 0 } : null;
   // greying is a mark pass (see paint): set after a style read, .fixed7 played its opacity transition and
   // every redraw faded the greyed parts (times, seekbar, Cast): Player icon style
-  const swapFrom = same ? slotParts(st) : null;
+  const swapFrom = same ? slotParts(st) : null, moveFrom = same ? movable(st) : null;
   const src = scene(); st._scene = src; // (what it was drawn from: commitAnswer compares)
   paint(st, src.replace(/background:#0f0f0f/g, "background:var(--yt-bg,#0f0f0f)"), markFixed, fillFingers, stage => {
     // Set the final height before paint flushes styles for the transition.
@@ -368,6 +369,7 @@ function renderStage() {
   st.querySelectorAll(".hs7").forEach((e, i) => { e.dataset.hs = ""; if (hscroll[i]) e.scrollLeft = hscroll[i]; });
   hugComponents(st);
   if (swapFrom) slotSwap(st, swapFrom);
+  if (moveFrom) barMove(st, moveFrom);
   // A new preview has no visible rings on ordinary, unselected parts.
   // Selection, ghost reveal and flash fit those parts when they are used.
   st.querySelectorAll(".c.sel, .c.ghost, .c.flash").forEach(fitRing);
@@ -404,6 +406,27 @@ function slotSwap(st, before) {
     e.animate([{ opacity: 0, scale: ".6" }, { opacity: 0, scale: ".6", offset: .3 }, { opacity: 1, scale: "1" }], { duration: SLOT_MS, easing: ease });
   });
 }
+// A button that goes to the other bar (Move You button to toolbar) travels there, and the buttons of both bars glide to their
+// new places with it. All of them jumped in one frame (Max, Dec 28: "smooth out the UI icon live preview animation, it has
+// hitches"). Only the compositor's own properties move, over the final layout.
+const BAR_MOVE = { duration: 420, easing: "cubic-bezier(.3,0,.1,1)", fill: "backwards" };
+const iconOf = e => e.querySelector("svg, .av") || e;
+function movable(st) {
+  const out = new Map(), s = st.getBoundingClientRect();
+  st.querySelectorAll(".pbtn, .ntab").forEach(b => { const e = b.closest(".c[data-k]"); if (!e || e.classList.contains("leaving")) return;
+    const r = iconOf(e).getBoundingClientRect(); if (r.width > 2) out.set(e.dataset.k, { x: r.left + r.width / 2 - s.left, y: r.top + r.height / 2 - s.top, e }); });
+  return out;
+}
+function barMove(st, was) {
+  const now = movable(st), far = [...now].filter(([k, n]) => was.has(k) && Math.abs(was.get(k).y - n.y) > 100); if (!far.length) return;
+  for (const [k, n] of now) { const o = was.get(k); if (!o) continue;
+    const dx = o.x - n.x, dy = o.y - n.y, goes = Math.abs(dy) > 100; if (Math.abs(dx) < .5 && !goes) continue;
+    // (over the page it crosses, whose list is drawn after the top bar)
+    const over = goes ? [n.e.closest(".fitrow"), n.e].filter(Boolean) : []; over.forEach(x => { x.style.position ||= "relative"; x.style.zIndex = 6; });
+    n.e.animate([{ translate: `${dx.toFixed(1)}px ${goes ? dy.toFixed(1) : 0}px` }, { translate: "0px 0px" }], BAR_MOVE).onfinish = () => over.forEach(x => { x.style.zIndex = ""; });
+    // (its name comes in once it is nearly there)
+    if (goes) n.e.querySelectorAll("span:not(:has(svg))").forEach(x => x.closest("svg, .av") || x.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], BAR_MOVE)); }
+}
 // Opening a sheet: the menu row is tapped, the menu slides down and the sheet slides up, as in the
 // app. Going back to the menu plays it the other way. The old sheet is a copy without settings on it.
 const FLY_ROW = { quality: "morphe_hide_player_flyout_quality", captions: "morphe_hide_player_flyout_captions", audio: "morphe_hide_player_flyout_audio_track" };
@@ -430,11 +453,13 @@ function flyTransition(st, from, to) {
 const FIXED_SEL = ".pbtn, .bigbtn, .time, .seek, .chip, svg.ico, .tb, .badge-txt";
 const fillFingers = st => st.querySelectorAll(".finger").forEach(f => { if (!f.firstChild) f.innerHTML = I("gesture"); });
 function markFixed(st) {
-  const mine = new Set(sectionKeys()), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
+  // (New shows the preview of the selected setting's own tab: its parts count as they do there)
+  const mine = new Set(sectionKeys(section === NEW_TAB ? newOrigin(selected) : section)), ours = e => mine.has(e.dataset.k) || (e.dataset.also || "").split(" ").some(x => mine.has(x));
+  const lives = e => { const l = e.closest("[data-live]"); return !!l && mine.has(l.dataset.live); }; // (no setting of its own, changed by one of this tab: the player's pause button)
   const cs = [...st.querySelectorAll(".c[data-k]")];
-  cs.forEach(c => { if (!ours(c) && !c.classList.contains("ghost") && !c.querySelector("[data-k], [data-also]") && !c.closest(".finger")) c.classList.add("fixed7"); });
+  cs.forEach(c => { if (!ours(c) && !(selected && lives(c) && c.closest("[data-live]").dataset.live === selected) && !c.classList.contains("ghost") && !c.querySelector("[data-k], [data-also]") && !c.closest(".finger")) c.classList.add("fixed7"); });
   st.querySelectorAll(FIXED_SEL).forEach(e => {
-    const live = e.closest("[data-live]"); if (live && mine.has(live.dataset.live)) return; // (no setting of its own, changed by one of this tab: the player's pause button)
+    if (lives(e)) return;
     const host = e.closest(".c[data-k]");
     if (host) return; // inside a component: it follows that component (greyed above if it isn't ours)
     if ([...e.querySelectorAll("[data-k], [data-also]")].some(ours)) return;
@@ -459,6 +484,7 @@ expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () =
   renderCount: () => renderCount, stageStale: () => stageStale, setStageStale: () => setStageStale,
   SCENE_H: () => SCENE_H, ownHeight: () => ownHeight, stickFor: () => stickFor, stageTake: () => stageTake,
   renderStage: () => renderStage, SLOT_MS: () => SLOT_MS, slotParts: () => slotParts, slotSwap: () => slotSwap,
+  BAR_MOVE: () => BAR_MOVE, iconOf: () => iconOf, movable: () => movable, barMove: () => barMove,
   FLY_ROW: () => FLY_ROW, FLY_MS: () => FLY_MS, flyTransition: () => flyTransition, FIXED_SEL: () => FIXED_SEL,
   fillFingers: () => fillFingers, markFixed: () => markFixed },
   { renderTabs: v => (renderTabs = v), markTab: v => (markTab = v), customOrder: v => (customOrder = v),
@@ -471,4 +497,5 @@ expose({ renderTabs: () => renderTabs, markTab: () => markTab, customOrder: () =
   menuSwap: v => (menuSwap = v), stageHold: v => (stageHold = v), setStageHold: v => (setStageHold = v),
   renderCount: v => (renderCount = v), stageStale: v => (stageStale = v), setStageStale: v => (setStageStale = v),
   stageTake: v => (stageTake = v), renderStage: v => (renderStage = v), slotParts: v => (slotParts = v),
-  slotSwap: v => (slotSwap = v), flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v) });
+  slotSwap: v => (slotSwap = v), movable: v => (movable = v), barMove: v => (barMove = v),
+  flyTransition: v => (flyTransition = v), markFixed: v => (markFixed = v) });

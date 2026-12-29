@@ -77,7 +77,13 @@ Adımlar:
     <string name="morphe_music_crossfade_about_credit_title">Takdir</string>
     <string name="morphe_music_crossfade_about_how_summary">"Crossfade, bir şarkının sonunu sonrakinin başlangıcıyla üst üste bindirir, sürenizi ve eğrinizi kullanır
 
-Otomatik ilerleme ve manuel atlama üzerinde çalışır, her birinin kendi anahtarı vardır. Otomatik ilerlemede, karışım şarkı bitmeden birkaç saniye önce başlar"</string>
+Otomatik ilerlemede (şarkı kendi kendine bittiğinde) ve manuel atlamalarda çalışır, her birinin yukarıda kendi<!--
+    --> anahtarı vardır. Otomatik ilerlemede karışım, şarkı bitmeden birkaç saniye önce başlar
+
+Belirli bir akış istemcisi veya sahtecilik ayarı gerekmez. Sonraki şarkı 10 saniye sonra hazır değilse,
+çapraz geçiş olmadan normal şekilde çalar.
+
+YouTube Music 9.x veya üzeri gerekir"</string>
     <string name="morphe_music_crossfade_about_how_title">Nasıl çalışır</string>
     <string name="morphe_music_crossfade_about_known_summary">"İlk şarkı olarak ayarlanan — veya mevcut kuyruğun dışından başlatılan — müzik videosu yalnızca ses modu devreye girmeden önce kısa bir süre video olarak görünebilir
 
@@ -2115,4 +2121,11 @@ Uygulamayı yeniden başlatın, davranışın mevcut olup olmadığına bakın, 
     <string name="gms_core_dialog_other_installed_message">%1$s (%2$s) yüklü ancak bu uygulama farklı bir GmsCore<!--
     --> için yamalandı. Yukarıda belirtilen GmsCore\'u yükleyin veya uygulamayı yeniden yamalayıp \"GmsCore vendor<!--
     --> group ID\" seçeneğinden yüklü olanı seçin.</string>
+    <string name="morphe_comment_translate_language_default">Uygulama dili</string>
+    <string name="morphe_comment_translate_language_title">Yorum çeviri dili</string>
+    <string name="morphe_comment_translate_style_original_and_translated">Orijinal (çevrilmiş)</string>
+    <string name="morphe_comment_translate_style_title">Yorum çeviri stili</string>
+    <string name="morphe_comment_translate_style_translated_only">Yalnızca çevrilmiş</string>
+    <string name="morphe_comment_translate_summary">Görünen yorumların metnini Google Çeviri\'ye gönderir</string>
+    <string name="morphe_comment_translate_title">Yorumları çevir</string>
 </resources>

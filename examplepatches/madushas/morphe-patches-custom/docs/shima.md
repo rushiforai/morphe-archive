@@ -22,7 +22,7 @@ app and are deliberately not pinned.
 | **Unlock Pro** | ✅ | `shimaUnlockPro` | 0.7.0: forces the Pro state store to status `0` and the lifetime plan at construction and on every update. 0.5.1: forces all ten `contains("pro_unlock")` checks to true. |
 | **Remove ads** | ✅ | — | Defensive: no ad SDK ships; disables any ad-init provider and strips ad/attribution permissions should one appear. |
 | **Disable trackers** | ✅ | — | Defensive: no telemetry SDK ships; adds the official opt-out flags, disables Google measurement components if declared, and strips install-referrer. |
-| **Morphe settings** | ✅ | — | Adds the Morphe settings activity/provider and the "M" FAB entry point. |
+| **Morphe settings** | ✅ | — | Adds the Morphe settings activity/provider and launcher long-press shortcut. No FAB is shown on the main screen. |
 | **Debloat** | ✅ | — | Removes storage/Bluetooth permissions capped below minSdk 32 and disables Google DataTransport plus the exported baseline-profile receiver. |
 
 ## Protection map (recon of 0.7.0)
@@ -165,8 +165,8 @@ In the patch worktree (static only; no device was used):
 - Signed 0.7.0 build installed and launched on Android 15: main UI reached with
   no PairIP/licence dialog, crash, ANR or FATAL log.
 - Shima Pro settings shows "Everything is unlocked. Thank you!" without a
-  purchase; Morphe `M` FAB appears on the Settings screen and opens
-  `HostMorpheSettingsActivity`; the `morphe_settings` launcher shortcut exists.
+  purchase; the `morphe_settings` launcher shortcut targets
+  `HostMorpheSettingsActivity`, and no Morphe FAB is shown on the main screen.
 
 ## Limitations
 

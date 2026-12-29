@@ -1,4 +1,4 @@
-"""Regenerate the Waze 5.27.90.900 ARM64 traffic resources from wazemod527 (3fb2764)."""
+"""Regenerate the Waze 5.30.5.0 ARM64 traffic resources from wazemod530 (e972ad6)."""
 from hashlib import sha256
 from pathlib import Path
 from shutil import copyfile
@@ -15,10 +15,10 @@ with TemporaryDirectory() as tmp:
     work = Path(tmp)
     payload, symbols = native.build_payload(native.DEFAULT_NDK, work)
     from zipfile import ZipFile
-    with ZipFile(root / "original_apk/5.27.90.900" / native.ARM64_SPLIT) as split:
+    with ZipFile(root / "original_apk/5.30.5.0" / native.ARM64_SPLIT) as split:
         stock = split.read(native.BINARY_MODULE)
     patched = native.patch_library(stock, payload, symbols)
-    if sha256(patched).hexdigest() != "4abb573ce75c6f93755104d5d139c540fd9cde6a8494e301888429254ca43409":
+    if sha256(patched).hexdigest() != "a4607e78e04e7cb10157d954b0cf9052d72ea985b6528e452834a3d4565d5f1b":
         raise ValueError("Unexpected native output. Review the toolchain and WazeAssetsPatch first.")
     delta = bytearray()
     for page in range(0, len(stock), 4096):

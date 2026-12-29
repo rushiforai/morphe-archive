@@ -40,6 +40,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 /** For You put back where it was left after the app was closed (#761). */
@@ -97,6 +98,9 @@ public class KeptFeedTest {
 
     private final List<String> written = new ArrayList<>();
     private String padding = "";
+    /** A video whose turning into text waits for {@link #slowGo}, as a slow phone's would. */
+    private volatile String slowVideo;
+    private final CountDownLatch slowGo = new CountDownLatch(1);
     private ActivityController<Activity> main;
     /** The extension only holds the feed on screen weakly, and so would this test. */
     private Panel shown;
@@ -105,10 +109,11 @@ public class KeptFeedTest {
     public void setUp() {
         Utils.setContext(RuntimeEnvironment.getApplication());
         KeptFeed.restartForTests();
-        KeptFeed.versionForTests = "48.3.3";
+        KeptFeed.versionForTests = "48.4.2";
         KeptFeed.codecForTests = new KeptFeed.Codec() {
-            @Override public String write(Object video) {
+            @Override public String write(Object video) throws Exception {
                 Video item = (Video) video;
+                if (item.id.equals(slowVideo)) slowGo.await(5, TimeUnit.SECONDS);
                 synchronized (written) {
                     written.add(item.id);
                 }
@@ -362,9 +367,9 @@ public class KeptFeedTest {
         leaveAt(videos(0, 9), 4);
         KeptFeed.Saved saved = KeptFeed.read(KeptFeed.file());
         long hour = 60 * 60 * 1000L;
-        assertNull(KeptFeed.reject(saved, "48.3.3", saved.at + 47 * hour));
-        assertEquals("it's too old", KeptFeed.reject(saved, "48.3.3", saved.at + 49 * hour));
-        assertEquals("a clock set back", "it's too old", KeptFeed.reject(saved, "48.3.3", saved.at - hour));
+        assertNull(KeptFeed.reject(saved, "48.4.2", saved.at + 47 * hour));
+        assertEquals("it's too old", KeptFeed.reject(saved, "48.4.2", saved.at + 49 * hour));
+        assertEquals("a clock set back", "it's too old", KeptFeed.reject(saved, "48.4.2", saved.at - hour));
     }
 
     /** #790 */
@@ -375,12 +380,12 @@ public class KeptFeedTest {
         long hour = 60 * 60 * 1000L;
         for (int hours : new int[]{6, 12, 24, 72}) {
             Settings.KEEP_FOR_YOU_LIST_HOURS.save(String.valueOf(hours));
-            assertNull(hours + " hours", KeptFeed.reject(saved, "48.3.3", saved.at + (hours - 1) * hour));
-            assertEquals(hours + " hours", "it's too old", KeptFeed.reject(saved, "48.3.3", saved.at + (hours + 1) * hour));
+            assertNull(hours + " hours", KeptFeed.reject(saved, "48.4.2", saved.at + (hours - 1) * hour));
+            assertEquals(hours + " hours", "it's too old", KeptFeed.reject(saved, "48.4.2", saved.at + (hours + 1) * hour));
         }
         Settings.KEEP_FOR_YOU_LIST_HOURS.save("a while");
-        assertNull("no number is two days", KeptFeed.reject(saved, "48.3.3", saved.at + 47 * hour));
-        assertEquals("it's too old", KeptFeed.reject(saved, "48.3.3", saved.at + 49 * hour));
+        assertNull("no number is two days", KeptFeed.reject(saved, "48.4.2", saved.at + 47 * hour));
+        assertEquals("it's too old", KeptFeed.reject(saved, "48.4.2", saved.at + 49 * hour));
     }
 
     /** #790: TikTok started on another tab, and Refresh For You came before the feed was ever up. */
@@ -521,6 +526,38 @@ public class KeptFeedTest {
         Panel panel = new Panel(new ArrayList<>(list.items), 0);
         KeptFeed.arrived(panel, list.items, "moveTo");
         assertEquals(List.of("11 false"), panel.moves);
+    }
+
+    /**
+     * #761: the place is written before the videos on screen are turned into text again, which
+     * takes a moment on a phone. TikTok swiped out of Recents in that moment opened at an older
+     * video, four back on the reporter's phone.
+     */
+    @Test
+    public void thePlaceIsWrittenBeforeTheVideosAreTurnedIntoTextAgain() throws Exception {
+        show(videos(0, 14), 0);
+        swipeTo(1);
+        slowVideo = "v2";
+        shown.current = 2;
+        KeptFeed.pageSelected();
+        shadowOf(Looper.getMainLooper()).idleFor(KeptFeed.SETTLE_MS, TimeUnit.MILLISECONDS);
+        String current = null;
+        try {
+            long until = System.currentTimeMillis() + 3000;
+            while (!"v2".equals(current) && System.currentTimeMillis() < until) {
+                Thread.sleep(20);
+                try {
+                    current = KeptFeed.read(KeptFeed.file()).current;
+                } catch (java.io.IOException notThereYet) {
+                    // Read again.
+                }
+            }
+        } finally {
+            slowGo.countDown();
+            Utils.awaitBackgroundTasksForTests();
+        }
+        assertEquals("the place waited for the video on screen to be turned into text", "v2", current);
+        assertEquals("v2", KeptFeed.read(KeptFeed.file()).current);
     }
 
     @Test

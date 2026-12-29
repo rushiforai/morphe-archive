@@ -53,12 +53,13 @@ export function recordStore({ orm, ready }: Database): RecordStore {
     async read() {
       await ready;
       const rows = await orm.select().from(message).orderBy(asc(message.id));
-      return rows.map(({ kind, chatId, messageId, original, blocks, text, attempts }) => ({
+      return rows.map(({ kind, chatId, messageId, original, blocks, text, tried, attempts }) => ({
         room: { kind, chatId },
         messageId,
         original,
         blocks,
         text,
+        tried,
         attempts,
       }));
     },

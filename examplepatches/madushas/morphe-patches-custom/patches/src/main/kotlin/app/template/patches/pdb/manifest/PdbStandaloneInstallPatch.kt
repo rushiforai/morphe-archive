@@ -1,60 +1,42 @@
 package app.template.patches.pdb.manifest
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
+import app.template.patches.pdb.applyPdbStandaloneSplitRemoval
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
-import org.w3c.dom.Attr
-import org.w3c.dom.Element
+import app.template.patches.shared.patchLog
 
 /**
- * Makes the patched APK installable on its own.
+ * Makes the rebuilt base APK installable without the Play split bundle.
  *
- * `pdb_original.apk` is the **base** APK of an App Bundle: its `<manifest>`
- * declares `android:requiredSplitTypes="base__abi,base__density"`, so Android
- * refuses a single-APK install with `INSTALL_FAILED_MISSING_SPLIT`.
- *
- * Morphe produces one APK, so this removes the split requirement. It is safe here
- * because the base APK already carries what is needed to run: Pdb's only native
- * libraries (`libmmkv_32.so` / `libmmkv_64.so`) ship inside `assets/`, and the
- * default-density resources are in the base.
- *
- * The attribute is matched by name suffix and removed from both `<manifest>`
- * (where `requiredSplitTypes` actually lives) and `<application>`, because the
- * resource decoder may expose it either as `android:requiredSplitTypes` or by
- * local name.
+ * Pdb 2.145.0 is distributed as an APKS whose base `<manifest>` carries
+ * `android:requiredSplitTypes="base__abi,base__density"`. Android rejects a
+ * single-APK install of that base with INSTALL_FAILED_MISSING_SPLIT. Pdb's
+ * native libraries (MMKV) ship in `assets/` and the base already carries the
+ * default-density resources, so removing the split requirements is sufficient
+ * for a standalone patched APK.
  */
 @Suppress("unused")
 val pdbStandaloneInstallPatch = resourcePatch(
     name = "Allow standalone install (split-less APK)",
     description = "Removes Pdb's base-APK split requirement " +
-        "(requiredSplitTypes=base__abi,base__density) so the single patched APK " +
-        "installs. Required when patching the App Bundle's base APK.",
+        "(requiredSplitTypes=base__abi,base__density) so the single patched APK installs. " +
+        "Required when patching the APKS/base APK outside Play.",
     default = true,
 ) {
+    category("Compatibility")
     compatibleWith(PDB_COMPATIBILITY)
 
     execute {
+        var removed = emptyList<String>()
         document("AndroidManifest.xml").use { doc ->
-            val elements = mutableListOf<Element>(doc.documentElement)
-            val applications = doc.getElementsByTagName("application")
-            for (i in 0 until applications.length) {
-                (applications.item(i) as? Element)?.let(elements::add)
-            }
-
-            for (element in elements) {
-                val attributes = element.attributes
-                val toRemove = buildList {
-                    for (j in 0 until attributes.length) {
-                        val attr = attributes.item(j) as? Attr ?: continue
-                        val name = attr.name ?: continue
-                        if (name.endsWith("requiredSplitTypes") ||
-                            name.endsWith("isSplitRequired")
-                        ) {
-                            add(name)
-                        }
-                    }
-                }
-                toRemove.forEach { attributes.removeNamedItem(it) }
-            }
+            removed = applyPdbStandaloneSplitRemoval(doc)
         }
+        if (removed.isEmpty()) {
+            throw PatchException(
+                "Pdb split requirement not found — re-audit the 2.145.0 base manifest before shipping",
+            )
+        }
+        patchLog("Pdb standalone install: removed ${removed.joinToString()}")
     }
 }

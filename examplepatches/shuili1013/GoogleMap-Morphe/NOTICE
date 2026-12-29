@@ -73,9 +73,11 @@ Shizuku API 13.1.5  (https://github.com/RikkaApps/Shizuku-API) - used by the Pam
 Taiwan speed camera and technology enforcement data (bundled, not covered by GPLv3)
 Files: patch/patches/src/main/resources/tw_points/official.points (also packed into Pamogug), tw_speed_cameras/ and
 tw_tech_enforcement/ beside it, and the .json files under patch/tools/camera_points/.
-Compiled and modified by the programs under patch/tools/ on 2026-12-25 to 2026-12-27: rows put into one format, directions
+Compiled and modified by the programs under patch/tools/ on 2026-12-25 to 2026-12-28: rows put into one format, directions
 worked out, the same place in two lists merged, positions checked. The agencies do not endorse this project.
 Every source, with its agency, title, date, address and terms, is also in the field "sources" of official.points.
+Points and corrections marked "Reported by users" (網友回報) are not government data. They are in community.json and
+corrections.json there, and in community.points beside official.points.
 
 Made available under the Open Government Data License, version 1.0 (https://data.gov.tw/license):
   - 內政部警政署「測速執法設置點」 https://data.gov.tw/dataset/7320

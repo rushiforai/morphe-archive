@@ -1,6 +1,6 @@
 "use strict";
 // The first-run tutorial.
-import "./liquid.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./stage-glass.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { INAPP, expose } from "./env.js";
 import { $, paint } from "./dom.js";
 import { I, esc, ART, AV, SECTIONS, GROUPS, grouped, NEW_TAG, PREF, CAT, LS, store, design, setDesign,
@@ -52,7 +52,8 @@ function runTutorial(startAt) {
   const appTabs = [...GROUPS.find(g => g.id === "g_app").tabs.map(([, n]) => n).filter(n => n !== "New"), "New"]; // (the real tab is there only while something is new)
   const tabCount = Math.max(playerTabs.length, watchTabs.length, appTabs.length);
   const pickGroups = GROUPS.map(g => `<span data-g="${g.id}">${I(g.icon)}${esc(g.title)}</span>`).join("");
-  const pickScreens = SECTIONS.filter(x => x.id !== "misc").slice(0, 12).map(s => `<span class="sm" data-s="${s.id}">${esc(s.title)}</span>`).join("");
+  // (twelve fit; New settings is one of them wherever the menu has it, as its page presses it)
+  const pickAll = SECTIONS.filter(x => x.id !== "misc"), pickNew = pickAll.findIndex(x => x.id === "new"), pickScreens = pickAll.filter((x, i) => pickNew < 12 ? i < 12 : i < 11 || i === pickNew).map(s => `<span class="sm" data-s="${s.id}">${esc(s.title)}</span>`).join("");
   const total = CAT.preferences.filter(p => inYtVersion(p.key) && p.locationConfidence !== "root" && !(p.type === "screen" && offDevice(p.key))).length; // as search counts them (renderSearch)
   const castWhere = esc(placeLabel(sectionOf("morphe_hide_cast_button")) || "Player");
   paint(t, `<h2>Visual settings</h2><p class="tsub">See what each Morphe setting changes</p>

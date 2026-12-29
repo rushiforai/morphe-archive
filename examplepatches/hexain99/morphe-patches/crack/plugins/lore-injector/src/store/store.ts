@@ -1,7 +1,8 @@
 // Everything the injector persists, in the plugin's SQLite database through Drizzle (schema.ts): a
 // table for each of its tables (key, value), `state` for the settings and the tables' next numbers,
 // and `kv` for the values. All of it is read once at startup and kept in memory; a change schedules
-// a save, which writes what changed since the last one in one transaction.
+// a save, which writes what changed since the last one in one transaction. A save that fails is tried
+// again later, also when nothing else changes.
 import { migrate, palaceOrm } from '../../../lib/database.ts';
 import { errorMessage, isRecord } from '../../../lib/util.ts';
 import { sql } from 'drizzle-orm/sql';
@@ -21,11 +22,16 @@ export interface Store {
   values: Values;
   /** Reads what the database holds. Rejects when it cannot be read, and saves are then refused. */
   load(): Promise<void>;
-  /** Resolves when every change is in the database. Rejects with the last save's error. */
+  /**
+   * Resolves when every change is in the database, trying again what an earlier save failed to store.
+   * Rejects with the last save's error, and nothing is then saved until the next change or flush.
+   */
   flush(): Promise<void>;
 }
 
 const SAVE_DELAY_MS = 250;
+/** Far apart, since a save after a failed one writes everything. */
+const RETRY_DELAY_MS = 30_000;
 
 export function createStore(
   db: PalaceDatabase,
@@ -35,6 +41,7 @@ export function createStore(
   const orm = palaceOrm(db);
   const write = writer(orm);
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let retryTimer: ReturnType<typeof setTimeout> | null = null;
   let writing: Promise<void> = Promise.resolve();
   let lastError: unknown = null;
   /** Why the database could not be read. Saving would then store changes to data never loaded. */
@@ -81,6 +88,10 @@ export function createStore(
           // The transaction stored none of it, so the next save stores everything.
           parts.forEach((part) => part.changedAll());
           onError(`Cannot save the lore injector's data: ${errorMessage(error)}`);
+          retryTimer ??= setTimeout(() => {
+            retryTimer = null;
+            changed();
+          }, RETRY_DELAY_MS);
         },
       );
     });
@@ -124,12 +135,14 @@ export function createStore(
       values.load(Object.fromEntries(kv.map((row) => [String(row.key), row.value])));
     },
     async flush() {
-      if (timer != null) {
-        clearTimeout(timer);
+      if (timer != null || lastError) {
+        clearTimeout(timer ?? undefined);
         startSave();
       }
       await writing;
       if (lastError) {
+        clearTimeout(retryTimer ?? undefined);
+        retryTimer = null;
         throw lastError instanceof Error ? lastError : new Error(errorMessage(lastError));
       }
     },

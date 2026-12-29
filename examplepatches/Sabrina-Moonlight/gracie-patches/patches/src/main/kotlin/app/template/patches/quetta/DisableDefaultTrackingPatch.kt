@@ -1,6 +1,7 @@
 package app.template.patches.quetta
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.ApkFileType
@@ -10,47 +11,21 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.BuilderInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 /**
- * Quetta Browser — Disable default tracking
+ * Quetta Browser — privacy defaults + setup/help toggles off
  *
- * From gracie-quetta-v15: Part 3/4 (confirmed in code) + Pending item 0.
- *
- * A) Lft;->a(Landroid/content/Context;)V  [base]
- *    Reads three SharedPreferences, all defaulting to `true`:
- *      cloak_report_crash_enable, cloak_report_daily_enable,
- *      cloak_report_analytics_enable
- *    All three share one `const/4 vX, 0x1` default-value instruction
- *    (same register, loaded once, reused for all three getBoolean calls).
- *    Flipping that single literal to 0x0 turns off, out of the box:
- *      - the Mixpanel ingress master switch (Ll25;->b)
- *      - the daily ping (Ll25;->e)
- *      - crash reporting, and with it Firebase Analytics (ft.java enables
- *        Firebase if either analytics or daily-ping is on)
- *    Nothing else in the method is touched — a user who already flipped
- *    the setting themselves keeps whatever they chose.
- *
- * B) Lmdq;->b(Ljava/lang/String;Ljava/lang/String;Ljava/util/HashMap;Lvth;)V
- *    [split_chrome]
- *    The yt-proxy tunnel gate reads: wx4.a("cloak_block_yt_proxy", false)
- *    i.e. allowed by default. Flipping that default to 0x1 blocks it by
- *    default (relays player-list video through the server, forwarding
- *    cookies on fallback — see list Part 4).
- *
- * Both literals are located by pattern (string-key load, then the next
- * instruction) instead of a hardcoded instruction index, so the patch
- * keeps working if a future Quetta build reorders unrelated code without
- * changing this logic.
- *
- * NOT included here (left for the next patch): favicon via
- * f.quetta.net (cp9.java always builds the URL — no default to flip at
- * this call site), account sync/login, and the AdServices/QUERY_ALL_PACKAGES
- * manifest permissions.
+ * A) Lft;->a — shared const/4 default for crash/daily/analytics → 0
+ * B) Lwn1;->b — crash-enable getBoolean default → 0 (welcome left check)
+ * C) Lmdq;->b — yt-proxy blocked by default
+ * D) Lrm5;->a — welcome analytics selected-state default → 0
+ * E) Luc5;->u1 — Help improve shared const true → 0
+ * F) Lx7o;->f — setup sheet shared const true → 0
  */
-
 private val QUETTA_BROWSER = Compatibility(
     packageName = "net.quetta.browser",
     name = "Quetta Browser",
@@ -59,9 +34,13 @@ private val QUETTA_BROWSER = Compatibility(
     targets = listOf(AppTarget(version = "2.2.7", versionCode = 1560295)),
 )
 
-// ---------------------------------------------------------------------------
-// Fingerprints
-// ---------------------------------------------------------------------------
+
+private val wn1PrefsInitFingerprint = Fingerprint(
+    definingClass = "Lwn1;",
+    name = "a",
+    returnType = "Landroid/content/SharedPreferences;",
+    parameters = listOf("Landroid/content/Context;"),
+)
 
 private val ftReportFlagsFingerprint = Fingerprint(
     definingClass = "Lft;",
@@ -73,6 +52,14 @@ private val ftReportFlagsFingerprint = Fingerprint(
         "cloak_report_daily_enable",
         "cloak_report_analytics_enable",
     ),
+)
+
+private val wn1CrashDefaultFingerprint = Fingerprint(
+    definingClass = "Lwn1;",
+    name = "b",
+    returnType = "Z",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("cloak_report_crash_enable"),
 )
 
 private val mdqYtProxyGateFingerprint = Fingerprint(
@@ -88,13 +75,42 @@ private val mdqYtProxyGateFingerprint = Fingerprint(
     strings = listOf("cloak_block_yt_proxy"),
 )
 
-// ---------------------------------------------------------------------------
-// Helper: find the default-value literal right after a given key string
-// ---------------------------------------------------------------------------
+private val rm5WelcomeFlagsFingerprint = Fingerprint(
+    definingClass = "Lrm5;",
+    name = "a",
+    returnType = "V",
+    parameters = listOf(),
+    strings = listOf("cloak_report_analytics_enable", "welcome"),
+)
 
-private fun List<BuilderInstruction>.defaultValueIndexAfterKey(
-    key: String,
-): Int {
+private val uc5HelpImproveFingerprint = Fingerprint(
+    definingClass = "Luc5;",
+    name = "u1",
+    returnType = "V",
+    parameters = listOf("I"),
+    strings = listOf(
+        "cloak_report_analytics_enable",
+        "cloak_report_daily_enable",
+    ),
+)
+
+private val x7oSetupSheetFingerprint = Fingerprint(
+    definingClass = "Lx7o;",
+    name = "f",
+    returnType = "Ldif;",
+    parameters = listOf(
+        "Ljava/lang/String;",
+        "Ldif;",
+        "Lorg/chromium/chrome/browser/tab/Tab;",
+        "Lkbh;",
+    ),
+    strings = listOf(
+        "cloak_report_analytics_enable",
+        "cloak_block_yt_proxy",
+    ),
+)
+
+private fun List<BuilderInstruction>.defaultValueIndexAfterKey(key: String): Int {
     val keyIndex = indexOfFirst {
         it.opcode == Opcode.CONST_STRING &&
             ((it as ReferenceInstruction).reference as StringReference).string == key
@@ -102,30 +118,93 @@ private fun List<BuilderInstruction>.defaultValueIndexAfterKey(
     return if (keyIndex == -1) -1 else keyIndex + 1
 }
 
-// ---------------------------------------------------------------------------
-// Patch
-// ---------------------------------------------------------------------------
+private fun List<BuilderInstruction>.constTrueNearKey(key: String, window: Int = 12): Int {
+    val keyIndex = indexOfFirst {
+        it.opcode == Opcode.CONST_STRING &&
+            ((it as ReferenceInstruction).reference as StringReference).string == key
+    }
+    if (keyIndex == -1) return -1
+    val after = keyIndex + 1
+    if (after < size && this[after].opcode == Opcode.CONST_4) {
+        if ((this[after] as NarrowLiteralInstruction).narrowLiteral == 1) return after
+    }
+    val from = (keyIndex - window).coerceAtLeast(0)
+    for (i in from until keyIndex) {
+        if (this[i].opcode == Opcode.CONST_4 &&
+            (this[i] as NarrowLiteralInstruction).narrowLiteral == 1
+        ) {
+            return i
+        }
+    }
+    return -1
+}
+
+private fun List<BuilderInstruction>.firstConstTrueForRegister(register: Int): Int =
+    indexOfFirst {
+        it.opcode == Opcode.CONST_4 &&
+            (it as OneRegisterInstruction).registerA == register &&
+            (it as NarrowLiteralInstruction).narrowLiteral == 1
+    }
 
 @Suppress("unused")
 val quettaDisableDefaultTrackingPatch = bytecodePatch(
     name = "Disable default tracking",
-    description = "Flips the shipped defaults so Mixpanel analytics, the daily ping, " +
-        "crash reporting and the yt-proxy tunnel are off/blocked out of the box. " +
-        "Settings toggles are left in place; a user can still turn things back on.",
+    description = "Turns off analytics, crash reports and related data sharing by default, " +
+        "and keeps the Setup and Help improve switches off.",
     default = true,
 ) {
     compatibleWith(QUETTA_BROWSER)
 
     execute {
+
+        // Every access to cloak SharedPreferences: force tracking keys false
+        wn1PrefsInitFingerprint.method.addInstructions(
+            0,
+            """
+            const/4 v0, 0x0
+            const-string v1, "cloak_preferences"
+            invoke-virtual {p0, v1, v0}, Landroid/content/Context;->getSharedPreferences(Ljava/lang/String;I)Landroid/content/SharedPreferences;
+            move-result-object v0
+            invoke-interface {v0}, Landroid/content/SharedPreferences;->edit()Landroid/content/SharedPreferences${'$'}Editor;
+            move-result-object v1
+            const-string v2, "cloak_report_crash_enable"
+            const/4 v3, 0x0
+            invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
+            const-string v2, "cloak_report_daily_enable"
+            invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
+            const-string v2, "cloak_report_analytics_enable"
+            invoke-interface {v1, v2, v3}, Landroid/content/SharedPreferences${'$'}Editor;->putBoolean(Ljava/lang/String;Z)Landroid/content/SharedPreferences${'$'}Editor;
+            invoke-interface {v1}, Landroid/content/SharedPreferences${'$'}Editor;->apply()V
+            sput-object v0, Lwn1;->a:Landroid/content/SharedPreferences;
+            return-object v0
+            """,
+        )
+
+        // Crash helper always false
+        wn1CrashDefaultFingerprint.method.addInstructions(
+            0,
+            """
+            const/4 v0, 0x0
+            return v0
+            """,
+        )
+        // A) Base report-flag defaults — shared const/4 after crash key
         ftReportFlagsFingerprint.method.apply {
             val defaultIndex = instructions.defaultValueIndexAfterKey("cloak_report_crash_enable")
             if (defaultIndex == -1) {
                 throw PatchException("cloak_report_crash_enable key not found in Lft;->a")
             }
-            val register = (instructions[defaultIndex] as OneRegisterInstruction).registerA
+            val ins = instructions[defaultIndex]
+            if (ins.opcode != Opcode.CONST_4) {
+                throw PatchException("expected const/4 after cloak_report_crash_enable in Lft;->a")
+            }
+            val register = (ins as OneRegisterInstruction).registerA
             replaceInstruction(defaultIndex, "const/4 v$register, 0x0")
         }
 
+        // B) wn1.b already force-returned false above
+
+        // C) yt-proxy blocked by default
         mdqYtProxyGateFingerprint.method.apply {
             val defaultIndex = instructions.defaultValueIndexAfterKey("cloak_block_yt_proxy")
             if (defaultIndex == -1) {
@@ -133,6 +212,40 @@ val quettaDisableDefaultTrackingPatch = bytecodePatch(
             }
             val register = (instructions[defaultIndex] as OneRegisterInstruction).registerA
             replaceInstruction(defaultIndex, "const/4 v$register, 0x1")
+        }
+
+        // D) Welcome analytics selected view
+        rm5WelcomeFlagsFingerprint.method.apply {
+            val idx = instructions.constTrueNearKey("cloak_report_analytics_enable")
+            if (idx == -1) {
+                throw PatchException("const/4 true for cloak_report_analytics_enable not found in Lrm5;->a")
+            }
+            val register = (instructions[idx] as OneRegisterInstruction).registerA
+            replaceInstruction(idx, "const/4 v$register, 0x0")
+        }
+
+        // E) Help improve Quetta page
+        uc5HelpImproveFingerprint.method.apply {
+            val idx = instructions.firstConstTrueForRegister(4)
+            if (idx == -1) {
+                throw PatchException("const/4 v4, 0x1 not found in Luc5;->u1")
+            }
+            replaceInstruction(idx, "const/4 v4, 0x0")
+        }
+
+        // F) Setup / services sheet
+        x7oSetupSheetFingerprint.method.apply {
+            val idx = instructions.firstConstTrueForRegister(11)
+            if (idx == -1) {
+                val near = instructions.constTrueNearKey("cloak_report_analytics_enable", 40)
+                if (near == -1) {
+                    throw PatchException("const/4 true default not found in Lx7o;->f")
+                }
+                val register = (instructions[near] as OneRegisterInstruction).registerA
+                replaceInstruction(near, "const/4 v$register, 0x0")
+            } else {
+                replaceInstruction(idx, "const/4 v11, 0x0")
+            }
         }
     }
 }

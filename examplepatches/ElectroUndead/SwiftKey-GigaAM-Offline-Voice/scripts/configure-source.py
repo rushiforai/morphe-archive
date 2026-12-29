@@ -24,7 +24,7 @@ metadata = {
     "created_at": datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None, microsecond=0).isoformat(),
     "page_url": f"{url}/releases/tag/v{version}",
     "description": "Offline GigaAM voice input (ONNX/GGUF), long dictation and SwiftKey setup patches: extra keyboard themes, long-press symbols, Microsoft sign-in without browser check, Mac clipboard sync, toolbar editor, log export and swiftkey-mods features.",
-    "download_url": f"{url}/releases/download/v{version}/swiftkey-clipboard-patches-{version}.mpp",
+    "download_url": f"{url}/releases/download/v{version}/swiftkey-reborn-patches-{version}.mpp",
     "signature_download_url": "",
     "version": version,
 }

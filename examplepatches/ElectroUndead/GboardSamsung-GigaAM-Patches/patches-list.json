@@ -1,5 +1,5 @@
 {
-  "version": "4.27.2",
+  "version": "4.27.2-voice.17",
   "patches": [
     {
       "name": "AI Writing Tools",
@@ -218,6 +218,16 @@
       "options": []
     },
     {
+      "name": "Disable telemetry & federated learning",
+      "description": "Forces Gboard usage-statistics and federated-learning flags off at startup.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
       "name": "Emoji Kitchen Browse",
       "description": "Restore the Emoji Kitchen expand browse button, mix animation, share confirmation preview popup, and search language support.\nВосстанавливает кнопку обзора Emoji Kitchen, анимацию смешивания, окно предпросмотра перед отправкой и поддержку языков поиска.",
       "use": true,
@@ -278,6 +288,16 @@
       "options": []
     },
     {
+      "name": "External YDIC Dictionary",
+      "description": "Adds an external offline .ydic dictionary strip with prefix/next-word suggestions, stock-strip hiding, and spacebar autocorrect (independent of Voice).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
       "name": "Floating Web Search",
       "description": "Open a floating web page directly from Gboard to quickly search for the information you need.\nОткрывает плавающее окно веб-поиска прямо из Gboard для быстрого поиска информации.",
       "use": true,
@@ -312,6 +332,31 @@
         ]
       },
       "options": []
+    },
+    {
+      "name": "GigaAM-Dev & Cloud Voice",
+      "description": "Offline ASR (GigaAM GGUF: GigaAM-Dev / Multilingual v2, TinyASR) and cloud ASR (ElevenLabs, Deepgram, Groq) for Gboard. Choose which offline native engines to bundle in patch options to control APK size.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": [
+        {
+          "key": "offline_engines",
+          "title": "Offline ASR engines / Офлайн-движки",
+          "description": "Select which native arm64-v8a ASR engines to bundle into the APK. Cloud providers (ElevenLabs, Deepgram, Groq) always remain available with zero native overhead.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "all",
+          "values": {
+            "GigaAM + TinyASR (~8 MB)": "all",
+            "GigaAM only (~6.1 MB)": "gigaam",
+            "TinyASR only (~1.9 MB)": "tinyasr",
+            "Cloud only (0 MB .so)": "none"
+          }
+        }
+      ]
     },
     {
       "name": "Grammar Checker",
@@ -474,6 +519,26 @@
       ]
     },
     {
+      "name": "Per-app keyboard language",
+      "description": "Adds an \"App keyboard language\" screen in Gboard ASR settings: pick which Gboard language activates automatically for each installed app (works standalone without Voice).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
+      "name": "Remove promotional banners",
+      "description": "Hides Gboard in-keyboard promotional banners by forcing their promo flags off.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
       "name": "Rounded Keyboard Panel",
       "description": "Customize which corners of the keyboard panel are rounded, and set the top and bottom radii separately.\nПозволяет выбрать скругляемые углы панели клавиатуры и отдельно задать верхний и нижний радиусы.",
       "use": true,
@@ -556,6 +621,43 @@
         ]
       },
       "options": []
+    },
+    {
+      "name": "Standalone Package Rename",
+      "description": "Version-independent package ID and app label override for cloning Gboard without GboardSamsung patches. Disabled by default to avoid duplicating GboardSamsung's Package Rename.",
+      "use": false,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": [
+        {
+          "key": "package_name",
+          "title": "Package name / Имя пакета",
+          "description": "Rename the patched APK package, permissions, provider authorities, and settings intents.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "gboardasr.com.google.android.inputmethod.latin",
+          "values": {
+            "gboardasr.com.google.android.inputmethod.latin": "gboardasr.com.google.android.inputmethod.latin",
+            "gboardsamsung.com.google.android.inputmethod.latin": "gboardsamsung.com.google.android.inputmethod.latin",
+            "com.google.android.inputmethod.latin": "com.google.android.inputmethod.latin"
+          }
+        },
+        {
+          "key": "app_display_name",
+          "title": "App name / Название приложения",
+          "description": "Override android:label on the patched application element.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "Gboard ASR",
+          "values": {
+            "Gboard ASR": "Gboard ASR",
+            "Gboard": "Gboard",
+            "Gboard Mod": "Gboard Mod"
+          }
+        }
+      ]
     },
     {
       "name": "Swipe Down to Dismiss Keyboard",
@@ -642,6 +744,16 @@
       "options": []
     },
     {
+      "name": "Voice Spacebar Trigger",
+      "description": "Adds push-to-talk voice dictation on the right edge of the spacebar and an option to hide the header microphone button.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
       "name": "WhatsApp Enter Key",
       "description": "Show the newline Enter key instead of the Send button in WhatsApp chats without affecting Search in other apps.\nПоказывает клавишу переноса строки (Enter) вместо кнопки отправки в чатах WhatsApp, не затрагивая поиск в других приложениях.",
       "use": true,
@@ -650,6 +762,26 @@
         "com.google.android.inputmethod.latin": [
           "18.8.3.1022711984-release-arm64-v8a"
         ]
+      },
+      "options": []
+    },
+    {
+      "name": "iOS Emoji",
+      "description": "Replaces Gboard's emoji rendering (emoji picker, popups, keys, and suggestions) with Apple Color Emoji (toggleable in settings).",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
+      },
+      "options": []
+    },
+    {
+      "name": "iOS Keyboard Sounds",
+      "description": "Bundles the iOS keyboard sound pack (key, backspace, function). Works with GboardSamsung Custom Key Sounds and also standalone on stock Gboard.",
+      "use": true,
+      "dependencies": [],
+      "compatiblePackages": {
+        "com.google.android.inputmethod.latin": null
       },
       "options": []
     }

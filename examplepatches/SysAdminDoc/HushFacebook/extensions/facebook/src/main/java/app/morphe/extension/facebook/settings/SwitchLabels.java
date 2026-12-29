@@ -100,6 +100,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_SEEN_POSTS) return L10n.t("Hide posts you've already seen");
         if (setting == Settings.SEEN_POSTS_COME_BACK_ONCE) return L10n.t("Let each post come back once");
         if (setting == Settings.SEEN_POSTS_IN_REELS) return L10n.t("Hide reels you've already watched");
+        if (setting == Settings.SEEN_POSTS_SWIPED_REELS) return L10n.t("Count reels you swipe past");
         if (setting == Settings.HIDE_META_AI_QUESTIONS) return L10n.t("Hide Meta AI questions under posts");
         if (setting == Settings.KEEP_POST_DATES) return L10n.t("Keep post dates");
         if (setting == Settings.HIDE_POST_SONGS) return L10n.t("Hide songs under names");
@@ -246,6 +247,7 @@ final class SwitchLabels {
         if (setting == Settings.HIDE_COMMENTER_BADGES) return L10n.t("Hide badges like Top fan on comments");
         if (setting == Settings.COMMENT_BLOCK_BUTTON) return L10n.t("Block button on comments");
         if (setting == Settings.REACTOR_BLOCK_BUTTON) return L10n.t("Block button on reaction lists");
+        if (setting == Settings.HOLD_REACTOR_PICTURE) return L10n.t("Hold a profile picture to see it bigger");
         if (setting == Settings.POST_MENU_BLOCK) return L10n.t("Block in a post's menu");
         if (setting == Settings.HIDE_RELATED_GROUPS_UNDER_COMMENTS) return L10n.t("Hide related groups");
         if (setting == Settings.HIDE_SHOP_LINK_COMMENTS) return L10n.t("Hide comments with shop links");
@@ -601,6 +603,7 @@ final class SwitchLabels {
         if (setting == Settings.FEED_BEHIND_STATUS_BAR) return L10n.t("Feed behind the status bar");
         if (setting == Settings.ROUNDED_TAB_BAR) return L10n.t("Rounded tab bar");
         if (setting == Settings.GLASS_TAB_BAR) return L10n.t("Glass tab bar");
+        if (setting == Settings.REELS_BEHIND_TAB_BAR) return L10n.t("Run Reels behind the tab bar");
         if (setting == Settings.SLIDE_TAB_BAR) return L10n.t("Slide along the tab bar");
         if (setting == Settings.HIDE_STATUS_BAR) return L10n.t("Hide the status bar");
         if (setting == Settings.REELS_BELOW_CAMERA) return L10n.t("Keep reels below the camera");

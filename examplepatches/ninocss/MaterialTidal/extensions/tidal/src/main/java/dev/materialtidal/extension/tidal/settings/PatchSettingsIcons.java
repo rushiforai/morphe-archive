@@ -59,6 +59,8 @@ public final class PatchSettingsIcons {
     public static final int ICON_POWER = 39;
     public static final int ICON_BOLT = 40;
     public static final int ICON_STAR = 41;
+    public static final int ICON_JAM = 42;
+    public static final int ICON_DJ_DECK = 43;
 
     private PatchSettingsIcons() {
     }
@@ -529,6 +531,28 @@ public final class PatchSettingsIcons {
                     strokePaint.setStrokeWidth(1.4f);
                     c.drawPath(path, strokePaint);
                     strokePaint.setStrokeWidth(2.0f);
+                    break;
+
+                case ICON_DJ_DECK:
+                    // Minimalist DJ turntable platter + tonearm
+                    c.drawCircle(11.0f, 12.5f, 7.2f, strokePaint);
+                    c.drawCircle(11.0f, 12.5f, 2.1f, strokePaint);
+                    c.drawLine(18.5f, 5.5f, 18.5f, 12.0f, strokePaint);
+                    c.drawLine(18.5f, 12.0f, 15.2f, 15.2f, strokePaint);
+                    break;
+
+                case ICON_JAM:
+                    // Two overlapping listeners with subtle live sound wave ring
+                    c.drawCircle(9.2f, 8.8f, 2.9f, strokePaint);
+                    path.moveTo(4.0f, 19.2f);
+                    path.quadTo(4.2f, 14.3f, 9.2f, 14.3f);
+                    path.quadTo(14.2f, 14.3f, 14.4f, 19.2f);
+                    c.drawPath(path, strokePaint);
+                    path.reset();
+                    c.drawCircle(16.0f, 9.6f, 2.2f, strokePaint);
+                    path.moveTo(15.2f, 14.6f);
+                    path.quadTo(19.6f, 14.8f, 20.0f, 19.2f);
+                    c.drawPath(path, strokePaint);
                     break;
 
                 default:

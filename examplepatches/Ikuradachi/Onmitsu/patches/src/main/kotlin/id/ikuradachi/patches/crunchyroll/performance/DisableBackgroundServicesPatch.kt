@@ -8,7 +8,7 @@ import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYR
 @Suppress("unused")
 val disableBackgroundServicesPatch = bytecodePatch(
     name = "Disable background services",
-    description = "Disables background broadcast receivers, schedulers, widget polling, Firebase sessions initialization, Razorpay startup initializers, and DataTransport scheduling to eliminate background wakeups and idle battery drain.",
+    description = "Disables background broadcast receivers, schedulers, widget polling, Firebase sessions initialization, Remote Config real-time SSE streaming, Razorpay startup initializers, and DataTransport scheduling to eliminate background wakeups and idle battery drain.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
@@ -57,5 +57,9 @@ val disableBackgroundServicesPatch = bytecodePatch(
         // Target 8: Razorpay androidx.startup auto-initializers (Lumberjack telemetry + API 34+ WebView warmup)
         RazorpayCoreInitializerFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
         RazorpayWebViewInitializerFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+
+        // Target 9: Firebase Remote Config persistent real-time SSE stream
+        ConfigRealtimeStartHttpConnectionFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+        ConfigRealtimeBeginStreamFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
     }
 }

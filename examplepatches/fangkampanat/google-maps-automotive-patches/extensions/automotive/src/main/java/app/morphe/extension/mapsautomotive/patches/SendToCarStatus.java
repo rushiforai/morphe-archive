@@ -8,6 +8,9 @@ import android.content.pm.PackageManager;
 import android.os.Process;
 import android.os.SystemClock;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.lang.ref.WeakReference;
 import java.text.SimpleDateFormat;
@@ -27,9 +30,9 @@ import app.morphe.extension.shared.Utils;
  * notification) and, from 0.1.7, the last push from Google with how late it came (SendToCarPush); what the user has
  * to check (BYD's Disable Autostart, the phone's account and car entry), which no app can read; then the
  * checks that passed, in one line. "Restart" restarts the app after a confirmation:
- * Maps registers for push and sends the vehicle info about 20 s after a start. Nothing here changes a
+ * Maps registers for push and sends the vehicle info about 20 s after a start. The checks change no
  * setting; nothing is sent anywhere. The checks run off the main thread; the Settings row shows the last
- * result while it is recent.
+ * result while it is recent. The switch above them (0.3.1) is {@link SendToCarStart}'s.
  */
 final class SendToCarStatus {
     private static final String TAG = "MorpheSendToCar";
@@ -559,9 +562,9 @@ final class SendToCarStatus {
                 if (message.length() > 0) message.append("\n\n");
                 message.append(line);
             }
-            M3.Dialog dialog = new M3.Builder(host)
-                    .setTitle(CarName.getSettingsTitle(host))
-                    .setMessage(message)
+            M3.Builder builder = new M3.Builder(host);
+            M3.Dialog dialog = builder.setTitle(CarName.getSettingsTitle(host))
+                    .setView(content(host, builder.getContext(), builder.colors(), message, snapshot.switchedOn, thai))
                     .setPositiveButton(thai ? "ปิด" : "Close", null)
                     .setNegativeButton(thai ? "ชื่อรถ" : "Car name", (shown, which) -> CarName.showEditor(host, container))
                     .setNeutralButton(thai ? "เริ่มใหม่…" : "Restart…", (shown, which) -> confirmRestart(host))
@@ -572,6 +575,27 @@ final class SendToCarStatus {
         } catch (RuntimeException error) {
             ReportLog.w(TAG, "Send to car status not shown", error);
         }
+    }
+
+    // The switch above the checks, which are longer than the dialog; without it while Send to car is switched off.
+    private static View content(Activity host, Context themed, M3.Colors colors, CharSequence message, boolean switchedOn,
+                                boolean thai) {
+        LinearLayout content = new LinearLayout(themed);
+        content.setOrientation(LinearLayout.VERTICAL);
+        if (switchedOn) {
+            content.addView(SendToCarStart.switchRow(host, themed, colors, thai));
+            LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    Math.max(1, M3.px(themed, 1)));
+            line.setMargins(M3.px(themed, 24), M3.px(themed, 8), M3.px(themed, 24), M3.px(themed, 16));
+            content.addView(M3.divider(themed, colors), line);
+        }
+        // As the builder's own message.
+        TextView checks = M3.text(themed, 16, colors.onSurfaceVariant, false);
+        checks.setText(message);
+        checks.setLineSpacing(0, 1.2f);
+        checks.setPadding(M3.px(themed, 24), 0, M3.px(themed, 24), M3.px(themed, 8));
+        content.addView(checks);
+        return content;
     }
 
     private static void confirmRestart(Activity host) {

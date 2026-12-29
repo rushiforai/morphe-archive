@@ -8,12 +8,9 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderArrayPayload
-import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.iface.ClassDef
-import com.android.tools.smali.dexlib2.iface.ExceptionHandler
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.MethodImplementation
-import com.android.tools.smali.dexlib2.iface.TryBlock
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.formats.ArrayPayload
 import com.android.tools.smali.dexlib2.iface.debug.DebugItem
@@ -70,72 +67,6 @@ internal fun BytecodePatchContext.replaceMethodBody(
     val key = target.signatureKey()
     check(methods.removeAll { it.signatureKey() == key }) {
         "Failed to locate ${target.name} in ${target.definingClass} for body replacement."
-    }
-    methods.add(replacement)
-}
-
-/**
- * Truncates [originalMethod] at instruction [cutIndex], appending a clean `return-void` and dropping
- * all instructions and `try/catch` blocks at or after [cutIndex].
- */
-internal fun BytecodePatchContext.truncateVoidMethodAt(
-    originalMethod: Method,
-    cutIndex: Int,
-) {
-    repairClassPayloads(originalMethod.definingClass)
-
-    val rawImpl = originalMethod.implementation
-        ?: error("Method ${originalMethod.definingClass}->${originalMethod.name} has no implementation.")
-
-    val rawInsns = rawImpl.instructions.toList()
-    require(cutIndex in 1..rawInsns.size) {
-        "Invalid cutIndex $cutIndex for ${originalMethod.name} (size=${rawInsns.size})."
-    }
-
-    var cutCodeAddr = 0
-    for (i in 0 until cutIndex) {
-        cutCodeAddr += rawInsns[i].codeUnits
-    }
-
-    val truncatedImpl = object : MethodImplementation by rawImpl {
-        override fun getInstructions(): Iterable<Instruction> =
-            rawInsns.subList(0, cutIndex) + BuilderInstruction10x(Opcode.RETURN_VOID)
-
-        override fun getTryBlocks(): List<TryBlock<out ExceptionHandler>> =
-            rawImpl.tryBlocks.filter { tb ->
-                tb.startCodeAddress + tb.codeUnitCount <= cutCodeAddr &&
-                    tb.exceptionHandlers.all { it.handlerCodeAddress < cutCodeAddr }
-            }
-
-        override fun getDebugItems(): Iterable<DebugItem> {
-            val starts = mutableListOf<Int>()
-            var address = 0
-            for (insn in rawInsns.subList(0, cutIndex)) {
-                starts += address
-                address += insn.codeUnits
-            }
-            check(address == cutCodeAddr)
-            starts += cutCodeAddr
-            // Events at or after the removed suffix no longer describe retained code.
-            val retained = rawImpl.debugItems.filter { it.codeAddress < cutCodeAddr }
-            return normalizeLineDebugAtBoundaries(retained, starts)
-        }
-    }
-
-    val replacement = MutableMethod(
-        SanitizedMethod(
-            delegate = originalMethod,
-            sanitizedImpl = truncatedImpl,
-        ),
-    )
-
-    val mutableClass = mutableClassDefBy(originalMethod.definingClass)
-
-    @Suppress("UNCHECKED_CAST")
-    val methods = (mutableClass as ClassDef).methods as MutableSet<MutableMethod>
-    val key = originalMethod.signatureKey()
-    check(methods.removeAll { it.signatureKey() == key }) {
-        "Failed to locate ${originalMethod.name} in ${originalMethod.definingClass} for truncation."
     }
     methods.add(replacement)
 }

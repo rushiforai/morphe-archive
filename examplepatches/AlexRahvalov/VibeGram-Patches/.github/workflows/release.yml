@@ -1,0 +1,263 @@
+name: Release MPP
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'SemVer version (X.Y.Z-dev.N for dev, X.Y.Z for stable)'
+        required: true
+        type: string
+      channel:
+        description: 'Release channel (dev builds only from dev; stable builds only from main)'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - stable
+      notes:
+        description: 'Release notes in English (Markdown sections such as ### Added / ### Fixed)'
+        required: true
+        type: string
+
+concurrency:
+  group: release-mpp-${{ inputs.channel }}
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build and verify MPP
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      build_sha: ${{ steps.commit_info.outputs.build_sha }}
+      target_branch: ${{ steps.meta.outputs.target_branch }}
+    steps:
+      - name: Validate inputs and resolve target branch
+        id: meta
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          set -euo pipefail
+          if [[ "${CHANNEL}" == "dev" ]]; then
+            if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+-dev\.[0-9]+$ ]]; then
+              echo "ERROR: dev channel requires X.Y.Z-dev.N version, got: ${VERSION}" >&2
+              exit 1
+            fi
+            echo "target_branch=dev" >> "${GITHUB_OUTPUT}"
+          elif [[ "${CHANNEL}" == "stable" ]]; then
+            if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "ERROR: stable channel requires X.Y.Z version, got: ${VERSION}" >&2
+              exit 1
+            fi
+            echo "target_branch=main" >> "${GITHUB_OUTPUT}"
+          else
+            echo "ERROR: unsupported channel: ${CHANNEL}" >&2
+            exit 1
+          fi
+
+      - name: Check out channel branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ steps.meta.outputs.target_branch }}
+          fetch-depth: 0
+
+      - name: Record commit and verify tag does not exist
+        id: commit_info
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tag="v${VERSION}"
+          if git rev-parse -q --verify "refs/tags/${tag}" >/dev/null; then
+            echo "ERROR: Git tag ${tag} already exists." >&2
+            exit 1
+          fi
+          build_sha=$(git rev-parse HEAD)
+          echo "build_sha=${build_sha}" >> "${GITHUB_OUTPUT}"
+
+      - name: Set up Java
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
+        with:
+          gradle-version: '9.9.4'
+          cache-provider: basic
+
+      - name: Build versioned patches bundle
+        env:
+          VERSION: ${{ inputs.version }}
+        run: gradle --no-daemon -Pversion="${VERSION}" :patches:buildAndroid
+
+      - name: Verify MPP integrity and prepare release assets
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          mpp_path="patches/build/libs/patches-${VERSION}.mpp"
+          if [[ ! -f "${mpp_path}" ]]; then
+            echo "ERROR: Expected ${mpp_path} not found:" >&2
+            ls -la patches/build/libs >&2
+            exit 1
+          fi
+          mkdir -p build/release-assets
+          python3 scripts/verify_mpp.py "${mpp_path}" \
+            --expected-version "${VERSION}" \
+            --write-patches-list build/release-assets/patches-list.json
+          cp "${mpp_path}" build/release-assets/
+          (
+            cd build/release-assets
+            sha256sum "patches-${VERSION}.mpp" | tee SHA256SUMS
+          )
+
+      - name: Upload verified release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vibegram-release-${{ inputs.version }}
+          path: build/release-assets/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish GitHub Release and update metadata
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Check out target channel branch
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.target_branch }}
+          fetch-depth: 0
+
+      - name: Download verified release assets
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: vibegram-release-${{ inputs.version }}
+          path: /tmp/vibegram-release-assets
+
+      - name: Atomically publish release and update channel metadata
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          CHANNEL: ${{ inputs.channel }}
+          NOTES: ${{ inputs.notes }}
+          REPO: ${{ github.repository }}
+          TARGET_BRANCH: ${{ needs.build.outputs.target_branch }}
+          BUILD_SHA: ${{ needs.build.outputs.build_sha }}
+        run: |
+          set -euo pipefail
+          current_sha=$(git rev-parse HEAD)
+          if [[ "${current_sha}" != "${BUILD_SHA}" ]]; then
+            echo "ERROR: ${TARGET_BRANCH} moved during build (${BUILD_SHA} -> ${current_sha}). Re-run release." >&2
+            exit 1
+          fi
+
+          today=$(date -u +%Y-%m-%d)
+          tag="v${VERSION}"
+          cat <<EOF > /tmp/vibegram-release-assets/release-notes.md
+          ## ${VERSION} (${today})
+
+          ${NOTES}
+          EOF
+
+          if gh release view "${tag}" >/dev/null 2>&1; then
+            echo "ERROR: Release ${tag} already exists." >&2
+            exit 1
+          fi
+
+          prerelease_flag=()
+          if [[ "${CHANNEL}" == "dev" ]]; then
+            prerelease_flag+=(--prerelease)
+          fi
+
+          # 1. Create release as draft first so assets are uploaded before metadata is pushed
+          gh release create "${tag}" \
+            "/tmp/vibegram-release-assets/patches-${VERSION}.mpp" \
+            "/tmp/vibegram-release-assets/SHA256SUMS" \
+            --draft \
+            --target "${BUILD_SHA}" \
+            --title "VibeGram Patches ${tag}" \
+            --notes-file /tmp/vibegram-release-assets/release-notes.md \
+            "${prerelease_flag[@]}"
+
+          cleanup_draft() {
+            echo "Cleaning up unpublished draft release ${tag} after failure..." >&2
+            gh release delete "${tag}" --yes >/dev/null 2>&1 || true
+          }
+          trap cleanup_draft ERR
+
+          # 2. Update channel metadata and push to target branch
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          cp /tmp/vibegram-release-assets/patches-list.json patches-list.json
+
+          python3 - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+
+          version = os.environ["VERSION"]
+          repo = os.environ["REPO"]
+          notes = os.environ["NOTES"].strip()
+          now = datetime.now(timezone.utc)
+          today = now.strftime("%Y-%m-%d")
+          created_at = now.strftime("%Y-%m-%dT%H:%M:%S")
+          entry = f"## {version} ({today})\n\n{notes}"
+
+          bundle = {
+              "created_at": created_at,
+              "description": entry,
+              "download_url": f"https://github.com/{repo}/releases/download/v{version}/patches-{version}.mpp",
+              "signature_download_url": "",
+              "page_url": f"https://github.com/{repo}/releases/tag/v{version}",
+              "version": version,
+          }
+          with open("patches-bundle.json", "w", encoding="utf-8") as f:
+              json.dump(bundle, f, indent=2, ensure_ascii=False)
+              f.write("\n")
+
+          existing = ""
+          if os.path.exists("CHANGELOG.md"):
+              with open("CHANGELOG.md", "r", encoding="utf-8") as f:
+                  existing = f.read()
+
+          header = "# Changelog\n\n"
+          body = existing[len(header):].lstrip() if existing.startswith("# Changelog") else existing.lstrip()
+          new_changelog = header + entry + ("\n\n" + body if body else "\n")
+          with open("CHANGELOG.md", "w", encoding="utf-8") as f:
+              f.write(new_changelog)
+          PY
+
+          git add patches-bundle.json patches-list.json CHANGELOG.md
+          git commit -m "chore(release): publish ${VERSION} (${CHANNEL})"
+          git push origin "HEAD:${TARGET_BRANCH}"
+
+          # 3. Publish the draft release now that branch metadata is pushed
+          trap - ERR
+          gh release edit "${tag}" --draft=false
+
+          # 4. Keep dev synced with main after every stable release (Rule 17)
+          if [[ "${CHANNEL}" == "stable" ]]; then
+            git fetch origin dev main
+            git checkout -B dev origin/dev
+            if ! git merge-base --is-ancestor origin/main origin/dev; then
+              git merge --no-commit --no-ff -X theirs origin/main
+              git checkout origin/main -- .
+              git commit -m "chore(dev): sync dev with stable ${VERSION}"
+              git push origin dev
+            fi
+          fi

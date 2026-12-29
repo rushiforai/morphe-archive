@@ -313,7 +313,7 @@ export function createInjector(deps: InjectorDeps): Injector {
         buildGenerationOpts(
           config,
           {
-            model: featureModel(config, 'temporalRecallJudgeModel', 'gemini-3.1-flash-lite'),
+            model: featureModel(config, 'temporalRecallJudgeModel'),
             responseMimeType: 'application/json',
             maxRetries: 1,
             skipGenerationQueue: true,
@@ -671,7 +671,7 @@ export function createInjector(deps: InjectorDeps): Injector {
       const opts = buildGenerationOpts(
         send.config,
         {
-          model: featureModel(send.config, 'rerankModel', 'gemini-3-flash-preview'),
+          model: featureModel(send.config, 'rerankModel'),
           skipGenerationQueue: true,
           responseMimeType: 'application/json',
           maxRetries: 1,

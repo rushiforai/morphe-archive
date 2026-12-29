@@ -263,7 +263,6 @@ Leaves the badges out after blog names in posts, replies and messages. A blog's 
 Text size	文字大小
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	在手机字体大小的基础上，将 Tumblr 的文字调大或调小。在下方选择大小.
 Size	大小
-%1$s of your phone's text size. Tap to change.	手机文字大小的 %1$s。点按即可更改.
 Couldn't save the size. Try again.	无法保存大小。请重试.
 # context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
 More images per post	每个帖子可添加更多图片
@@ -635,7 +634,6 @@ About 10 lines	约 10 行
 About half a screen	约半屏
 About a screen	约一屏
 About two screens	约两屏
-%1$s. Tap to change.	%1$s。点按即可更改.
 Couldn't save the length. Try again.	无法保存长度。请重试.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	展开长文字
@@ -791,14 +789,18 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	隐藏“加入”按钮
 Takes the Join button out of the header of community posts in your feeds.	从信息流中社区帖子的页头移除“加入”按钮.
-# context: title of the notice card at the top of the settings main page
+# context: title of the notice card at the top of the settings main page, of the row under About that opens the whole note, and of that note's dialog
 About your Tumblr account	关于你的 Tumblr 帐户
-# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+# context: the whole note in the dialog the About your Tumblr account row under About opens; Automattic is the company that runs Tumblr; the red ! is the mark on some switches
 Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblr 的条款不允许使用像这样经过修改的应用版本，但到目前为止，我们还没有看到任何 Tumblr 帐户因使用 HushTumblr 而被停用或封禁的报告。带有红色 ! 的开关会改变应用向 Automattic（Tumblr 背后的公司）发送的信息，因此对方能看出这些开关何时开启.
 # context: button on the warning card and in a setting's help sheet; one tap closes it
 Got it	知道了
-# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
-Version %1$s for Tumblr %2$s	版本 %1$s，适用于 Tumblr %2$s
+# context: the one-line text of the notice card at the top of the settings main page, under its title About your Tumblr account; the red ! is the mark on switches Tumblr's servers can see
+Tumblr can see the switches with a red !, so leave those off if you'd rather keep that private.	Tumblr 能看到带有红色 ! 的开关，如果你不想让它知道，就让这些开关保持关闭.
+# context: button on the notice card beside Got it; a tap opens Search listing every switch with the red !
+See them	查看
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	请先开启 %s.
 # context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
 Content	内容
 # context: name of a group of categories on the settings main page: how Tumblr looks
@@ -833,7 +835,7 @@ Everything here is already at its default.	这里的所有设置都已是默认�
 Tap to apply changes	点按以应用更改
 # context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
 Coffee Ko-fi donate	咖啡 Ko-fi 捐赠 捐款 打赏 赞助
-# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+# context: red line under a switch whose change Tumblr's servers can see, led by a small red !; See them on the notice card searches for this exact line
 Tumblr can see this.	Tumblr 能看到这项更改.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	图示：%1$s，先是“%2$s”，然后是“%3$s”
@@ -868,3 +870,9 @@ Enter valid Tumblr blog names, one a line.	请输入有效的 Tumblr 博客名�
 Blogs saved	博客已保存
 The list is empty. Tap to add blog names.	列表为空。点按可添加博客名称.
 Always shows reblogs from: %1$s	始终显示以下博客的转发：%1$s
+# context: the Footer buttons on the right switch on the Posts page, and its summary. The footer is the row of buttons under each post (reply, reblog, like, save, share); keep Tumblr's own words for those buttons, as the other footer switches do.
+Footer buttons on the right	底部按钮靠右
+Groups the reply, reblog and like buttons together at the right of the footer under posts, the way older Tumblr versions did, instead of spreading them across it.	将帖子底部的回复、转发和喜欢按钮集中在右侧，像旧版 Tumblr 那样，而不是铺满整行.
+# context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
+Hide asks	隐藏提问
+Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	从首页移除已回答的提问及其转发。博客、标签、搜索和收件箱中仍会显示.

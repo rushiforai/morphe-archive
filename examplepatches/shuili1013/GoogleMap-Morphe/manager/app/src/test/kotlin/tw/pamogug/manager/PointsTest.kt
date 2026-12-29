@@ -58,25 +58,49 @@ class PointsTest {
 
     // ---- served to Maps ------------------------------------------------------------------
 
-    private fun row(have: String = ""): Map<String, String> =
+    private val reports = context.assets.open("community.points").use { it.readBytes() }
+
+    private fun row(have: String = "", at: Int = 0): Map<String, String> =
         resolver.query(uri.buildUpon().appendQueryParameter("have", have).build(), null, null, null, null)!!.use {
-            assertEquals(1, it.count)
-            it.moveToFirst()
+            assertEquals(2, it.count)
+            it.moveToPosition(at)
             it.columnNames.associateWith { name -> it.getString(it.getColumnIndexOrThrow(name)) }
         }
+
+    /** Robolectric's pipe is a plain file, which ends for the reader where the writing thread has got to: ask until it is all there. */
+    private fun served(layer: String, size: Int): ByteArray {
+        repeat(50) {
+            val bytes = resolver.openInputStream(Uri.parse("${PointsContract.URI}/$layer"))!!.use { Thread.sleep(20); it.readBytes() }
+            if (bytes.size >= size) return bytes
+        }
+        throw AssertionError("$layer never came whole")
+    }
 
     @Test fun `the points that came with the app are served`() {
         val row = row()
         assertEquals(setOf("layer", "version", "made", "hash", "bytes", "count"), row.keys)
         assertEquals("official" to "1", row["layer"] to row["version"])
-        val bytes = resolver.openInputStream(Uri.parse("${PointsContract.URI}/official"))!!.use { it.readBytes() }
+        val bytes = served("official", own.size)
         assertContentEquals(own, bytes)
         assertEquals(PointFile.hash(bytes), row["hash"])
         assertEquals(own.size.toString(), row["bytes"])
         val points = json().getJSONArray("points")
         val waiting = (0 until points.length()).count { points.getJSONObject(it).run { has("active") && getString("status") != "pending" } }
-        assertTrue(points.length() - store.state.value!!.let { it.count + it.pending } in 0..waiting)
-        assertEquals(row["count"], store.state.value!!.count.toString())
+        val state = store.state.value!!
+        assertTrue(points.length() - (state.count - state.reported + state.pending) in 0..waiting)
+        assertEquals(row["count"], (state.count - state.reported).toString())
+    }
+
+    @Test fun `what users reported is a second row and file`() {
+        val row = row(at = 1)
+        assertEquals("community" to "1", row["layer"] to row["version"])
+        val bytes = served("community", reports.size)
+        assertContentEquals(reports, bytes)
+        assertEquals(PointFile.hash(bytes), row["hash"])
+        assertEquals(1, store.state.value!!.reported)
+        assertEquals(1, PointFile.read(reports, "community").count)
+        assertFailsWith<IOException> { PointFile.read(reports) }
+        assertFailsWith<IOException> { PointFile.read(own, "community") }
     }
 
     @Test fun `nothing can be written and other layers are not there`() {

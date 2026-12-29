@@ -11,6 +11,7 @@ import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.base.model.UrlModel;
 import com.ss.android.ugc.aweme.feed.model.Video;
 
+import java.lang.reflect.Field;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -93,10 +94,41 @@ public class DownloadsPatch {
         }
     }
 
+    // Since 48.4.2 the stored streams live in h264PlayAddrValue and playAddrValue.
+    // Read the underlying slots to keep the original selection order independent
+    // of TikTok's playback getters, which can substitute a different codec.
+    private static final class PlaybackSlots {
+        static final Field H264 = resolve("h264PlayAddr");
+        static final Field PLAY = resolve("playAddr");
+
+        private static Field resolve(String base) {
+            for (String name : new String[]{base + "Value", base}) {
+                try {
+                    Field field = Video.class.getDeclaredField(name);
+                    if (!UrlModel.class.isAssignableFrom(field.getType())) continue;
+                    field.setAccessible(true);
+                    return field;
+                } catch (NoSuchFieldException | SecurityException ignored) {
+                    // Try the previous model before treating this individual slot as absent.
+                }
+            }
+            return null;
+        }
+
+        static UrlModel read(Video video, Field field) {
+            if (field == null) return null;
+            try {
+                return (UrlModel) field.get(video);
+            } catch (IllegalAccessException ignored) {
+                return null;
+            }
+        }
+    }
+
     private static Candidate selectRequestedSource(Video video, UrlModel original, String requestedSource) {
         Candidate originalCandidate = new Candidate("downloadNoWatermarkAddr", original);
-        Candidate h264 = new Candidate("h264PlayAddr", video.h264PlayAddr);
-        Candidate play = new Candidate("playAddr", video.playAddr);
+        Candidate h264 = new Candidate("h264PlayAddr", PlaybackSlots.read(video, PlaybackSlots.H264));
+        Candidate play = new Candidate("playAddr", PlaybackSlots.read(video, PlaybackSlots.PLAY));
 
         switch (requestedSource) {
             case "no_watermark":

@@ -32,8 +32,6 @@ import app.morphe.extension.tiktok.blockauthor.FeedVisibility;
 import app.morphe.extension.tiktok.navigation.FrontWindow;
 
 import java.lang.ref.WeakReference;
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -52,7 +50,7 @@ import java.util.WeakHashMap;
  * content, which keeps recycled views correct: a hidden row that gets reused for
  * something else is shown again on the next pass.
  *
- * Resource ids are TikTok 48.3.3's, the declared target. The list, its rows and the header were
+ * Resource ids are TikTok 48.4.2's, the declared target. The list, its rows and the header were
  * read off the S22's live 48.2.3 Inbox on 2026-12-15 (#679) and followed into 48.3.2's layouts; the "Say hi to" row and the suggested
  * accounts names are the views their classes and layouts load in the dex. No older build's name
  * is kept as a fallback: TikTok hands the same short names out again on every build, and an older
@@ -60,37 +58,37 @@ import java.util.WeakHashMap;
  * (47.4.3's l92, 48.2.1's mmp, 48.2.3's mmn), and every pass then walked the header's controls as
  * rows and showed Add people again right after hiding it.
  * <pre>
- *   q7b        bottom navigation, the Inbox tab (looked up by FeedVisibility)
- *   mod        the Inbox RecyclerView, under moe (mq7 beside them is the header bar)
- *   wk3        a system notice row, with its title in dje
- *   xow        the root of a chat row: a single chat, a group chat or the message requests row
+ *   qn0        bottom navigation, the Inbox tab (looked up by FeedVisibility)
+ *   n9c        the Inbox RecyclerView, under n9d (na6 beside them is the header bar)
+ *   wxg        a system notice row, with its title in e8s
+ *   y1t        the root of a chat row: a single chat, a group chat or the message requests row
  *   tv_request_unread_count  the request count, which only the message requests row has
- *   q6f        the root of a "Say hi to" row, an account suggested with Follow and a wave
+ *   qmj        the root of a "Say hi to" row, an account suggested with Follow and a wave
  *   user_name  the title of a chat row or a "Say hi to" row
- *   yer        a title inside the horizontal stories tray
- *   rmz        the suggested accounts section header, holding voa
- *   voa        the suggested accounts section title
- *   hn6        remove an account from suggested accounts
- *   h5i        header, add people
- *   m__        header, search
- *   mof        header, activity status
+ *   yqz        a title inside the horizontal stories tray
+ *   s39        the suggested accounts section header, holding w3k
+ *   w3k        the suggested accounts section title
+ *   ia6        remove an account from suggested accounts
+ *   hso        header, add people
+ *   mua        header, search
+ *   n9e        header, activity status
  * </pre>
  */
 public final class InboxFilter {
-    private static final String[] LIST_IDS = {"48.3.3:mod"};
-    private static final String[] SYSTEM_ROW_IDS = {"48.3.3:wk3"};
-    private static final String[] CHAT_ROW_IDS = {"48.3.3:xow"};
+    private static final String[] LIST_IDS = {"48.4.2:n9c"};
+    private static final String[] SYSTEM_ROW_IDS = {"48.4.2:wxg"};
+    private static final String[] CHAT_ROW_IDS = {"48.4.2:y1t"};
     private static final String[] MESSAGE_REQUESTS_IDS = {"tv_request_unread_count"};
-    private static final String[] SAY_HI_ROW_IDS = {"48.3.3:q6f"};
-    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.3.3:dje"};
+    private static final String[] SAY_HI_ROW_IDS = {"48.4.2:qmj"};
+    private static final String[] SYSTEM_ROW_TITLE_IDS = {"48.4.2:e8s"};
     private static final String[] USER_ROW_TITLE_IDS = {"user_name"};
-    private static final String[] STORIES_TITLE_IDS = {"48.3.3:yer"};
-    private static final String[] SUGGESTED_HEADER_IDS = {"48.3.3:rmz"};
-    private static final String[] SUGGESTED_TITLE_IDS = {"48.3.3:voa"};
-    private static final String[] SUGGESTED_REMOVE_IDS = {"48.3.3:hn6"};
-    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.3.3:h5i"};
-    private static final String[] HEADER_SEARCH_IDS = {"48.3.3:m__"};
-    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.3.3:mof"};
+    private static final String[] STORIES_TITLE_IDS = {"48.4.2:yqz"};
+    private static final String[] SUGGESTED_HEADER_IDS = {"48.4.2:s39"};
+    private static final String[] SUGGESTED_TITLE_IDS = {"48.4.2:w3k"};
+    private static final String[] SUGGESTED_REMOVE_IDS = {"48.4.2:ia6"};
+    private static final String[] HEADER_ADD_PEOPLE_IDS = {"48.4.2:hso"};
+    private static final String[] HEADER_SEARCH_IDS = {"48.4.2:mua"};
+    private static final String[] HEADER_ACTIVITY_STATUS_IDS = {"48.4.2:n9e"};
 
     /** One dismissal at a time, so bulk clearing does not hammer TikTok's API. */
     private static final long DISMISS_INTERVAL_MS = 300L;
@@ -435,24 +433,24 @@ public final class InboxFilter {
 
     /** Set while the story viewer's page read under way on this thread is one a tray's viewer makes. */
     private static final ThreadLocal<Boolean> VIEWER_FROM_TRAY = new ThreadLocal<>();
-    /** Each story viewer class's getters whose answer lists the items it opened with, found once. */
-    private static final Map<Class<?>, Method[]> VIEWER_MODEL_GETTERS = new HashMap<>();
 
     /**
-     * Called at the top of the full-screen story viewer's own page list, with the viewer (#449).
-     * On 48.3.3 it builds its pages from its model's items itself for most of the ways it opens,
-     * past {@link #dropStoryPage} and {@link #onStoryListRead}, so a story whose circle the tray
-     * hid was still a page to swipe to. Every tray item the model holds is asked here, the ones
-     * never bound on screen too. A viewer opened from a profile or a video holds no tray items,
-     * and its pages are left as they are: that story was asked for.
+     * Called at the top of the full-screen story viewer's own page list, with the viewer and the
+     * name of the getter that list reads its model through (#449). On 48.4.2 it builds its pages
+     * from its model's items itself for most of the ways it opens, past {@link #dropStoryPage} and
+     * {@link #onStoryListRead}, so a story whose circle the tray hid was still a page to swipe to.
+     * Every tray item the model holds is asked here, the ones never bound on screen too. A viewer
+     * opened from a profile or a video holds no tray items, and its pages are left as they are:
+     * that story was asked for. Only the named getter is called: the viewer's other getter of the
+     * same type builds a new model and writes the viewer's listeners as it goes.
      */
-    public static void onStoryViewerRead(Object viewer) {
+    public static void onStoryViewerRead(Object viewer, String getter) {
         boolean fromTray = false;
         try {
-            if (viewer != null && Settings.HIDE_INBOX_SUGGESTED_STORIES.get()) {
-                for (Method getter : viewerModelGetters(viewer.getClass())) {
-                    Object items = app.morphe.extension.tiktok.blockauthor.Reflect.invoke(getter.invoke(viewer), "listGetAll");
-                    if (!(items instanceof Iterable)) continue;
+            if (viewer != null && getter != null && Settings.HIDE_INBOX_SUGGESTED_STORIES.get()) {
+                Object model = app.morphe.extension.tiktok.blockauthor.Reflect.invoke(viewer, getter);
+                Object items = app.morphe.extension.tiktok.blockauthor.Reflect.invoke(model, "listGetAll");
+                if (items instanceof Iterable) {
                     for (Object item : (Iterable<?>) items) {
                         // Only a tray's items say whether the viewer follows their account.
                         if (!(app.morphe.extension.tiktok.blockauthor.Reflect.invoke(item, "isUnfollow") instanceof Boolean)) {
@@ -481,40 +479,6 @@ public final class InboxFilter {
         if (!fromTray) return pages;
         HookStatus.bound("suggested stories", "viewer list read");
         return storyPages(pages);
-    }
-
-    /**
-     * The no-argument getters on {@code viewer} and its parents whose answer has TikTok's
-     * {@code listGetAll()}: the viewer's model, under whatever name this build gives its getter.
-     */
-    private static Method[] viewerModelGetters(Class<?> viewer) {
-        synchronized (VIEWER_MODEL_GETTERS) {
-            Method[] known = VIEWER_MODEL_GETTERS.get(viewer);
-            if (known != null) return known;
-        }
-        List<Method> found = new ArrayList<>();
-        Set<String> names = new HashSet<>();
-        for (Class<?> type = viewer; type != null && type != Object.class; type = type.getSuperclass()) {
-            for (Method method : type.getDeclaredMethods()) {
-                if (method.getParameterTypes().length != 0 || Modifier.isStatic(method.getModifiers())) continue;
-                try {
-                    Class<?> answer = method.getReturnType();
-                    if (answer.isPrimitive() || answer.isArray() || answer.getName().startsWith("java.")) continue;
-                    answer.getMethod("listGetAll");
-                } catch (NoSuchMethodException | LinkageError other) {
-                    continue;
-                }
-                if (!names.add(method.getName())) continue;
-                method.setAccessible(true);
-                found.add(method);
-            }
-        }
-        Method[] getters = found.toArray(new Method[0]);
-        if (getters.length == 0) Logger.printInfo(() -> "Story viewer " + viewer.getName() + " has no model getter");
-        synchronized (VIEWER_MODEL_GETTERS) {
-            VIEWER_MODEL_GETTERS.put(viewer, getters);
-        }
-        return getters;
     }
 
     private static String authorUid(Object story) {

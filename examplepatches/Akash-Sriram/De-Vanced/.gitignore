@@ -1,7 +1,8 @@
 # Gradle files
 .gradle/
-.android/
 build/
+bin/
+*/bin/
 !patches/src/main/kotlin/app/morphe/patches/all/misc/build/
 !patches/src/main/kotlin/app/morphe/patches/all/misc/build/**
 
@@ -26,10 +27,12 @@ misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
 
+# Private key that signs the patches file
+morphe-signing.key
+
 # Keystore files
 *.jks
 *.keystore
-!release.keystore
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
@@ -42,6 +45,3 @@ node_modules/
 
 # Local copy of upstream ReVanced sources (do not commit)
 revanced-patches/
-
-# Local tools and output APKs
-MorpheTools/

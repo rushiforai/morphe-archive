@@ -32,7 +32,7 @@ module.exports = [{
       await look("a part put into a card", 80, now(() => { document.querySelector("#list .group .row").appendChild(document.createElement("i")); void document.body.offsetHeight; }));
       await look("a part taken out of it", 80, now(() => { document.querySelector("#list .group .row").lastChild.remove(); void document.body.offsetHeight; }));
       // (html:not(.touchwait) ...:active: every card and button of the page as a finger came down, and again as it lifted)
-      const xy = await p.evaluate(() => { const r = document.querySelector("#list .gtitle, #list .subhead, #list .sechead").getBoundingClientRect(); return { x: r.x + 60, y: r.y + r.height / 2 }; });
+      const xy = await p.evaluate(() => { const h = document.createElement("div"); h.className = "sechead"; h.textContent = "A plain heading"; $("list").prepend(h); const r = h.getBoundingClientRect(); return { x: r.x + 60, y: r.y + r.height / 2 }; }); await p.waitForTimeout(200); // (Feed has none since its New settings were reviewed. In a group a press also restyles its switch thumbs: ledger L-49)
       await look("a finger on the list", 80, async () => { await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [xy] }); await p.waitForTimeout(40); await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] }); await p.waitForTimeout(40); });
       // (--dir, set on #content and handed down to everything in it)
       await look("a tab's tap", 120, now(() => { switchSection(tabsOf(groupOf(section)).map(([id]) => id).find(id => id !== section)); void document.body.offsetHeight; }));

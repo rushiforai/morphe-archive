@@ -23,6 +23,7 @@ import app.morphe.patches.tiktok.interaction.gesture.doubleTapPatch
 import app.morphe.patches.tiktok.misc.absettings.appAbTypedClasses
 import app.morphe.patches.tiktok.misc.absettings.hookAppAbIntBoundary
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
+import app.morphe.patches.tiktok.misc.optimizer.isBranchTarget
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
 import app.morphe.patches.tiktok.misc.translation.BaseCommentCellBindFingerprint
@@ -375,6 +376,25 @@ val commentToolsPatch = bytecodePatch(
                 write
             },
             {
+                // A tap on a comment's row opens the reply box (#827). Reply only from the Reply
+                // button asks right before each row tap opens the composer, so the row's checks and
+                // a video reply's own video still run, and Reply, which opens it directly, stays.
+                val taps = CommentRowTapFingerprint.matchAll().map { it.method }
+                if (taps.none { it.definingClass == COMMENT_ROW_CELL }) {
+                    throw PatchException("Comment tools: no comment row tap in $COMMENT_ROW_CELL")
+                }
+                taps.forEach { tap ->
+                    val load = tap.commentRowReplyLoad()
+                    if (load < 0 || tap.isBranchTarget(load)) {
+                        throw PatchException("Comment tools: ${tap.definingClass}->${tap.name} has no plain row reply to guard")
+                    }
+                }
+                val write: CommentToolsWrite = {
+                    taps.forEach { tap -> tap.guardRowReply(tap.commentRowReplyLoad()) }
+                }
+                write
+            },
+            {
                 // The "First comment" label (#777) hangs on one flag of the comment, which its row
                 // reads to show the label and to make room for it. Hide the First comment label
                 // answers no to every one of those reads.
@@ -386,6 +406,9 @@ val commentToolsPatch = bytecodePatch(
                 val write: CommentToolsWrite = { writes.forEach { it() } }
                 write
             },
+            // Plain names in comments (#777): an @name's span asks for its color as it paints, and
+            // the switch answers with the comment's own text color instead of TikTok's blue.
+            { resolvePlainMentions() },
             {
                 // The comment box's photo, @ and gift buttons go to Hide comment box buttons as the
                 // input's setup stores them. The bar's click listeners say which field is which.

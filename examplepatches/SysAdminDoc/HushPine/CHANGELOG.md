@@ -2,46 +2,54 @@
 
 ## Unreleased
 
+* HushPine's settings have a new look. Cards are dark grey with no outline and rows are shorter. The page's name and a search button sit in the top bar, and the tabs along the top are plain text with a line under the page you're on. A switch's `?` sits right beside the switch now, and the red ! leads the line that says TikTok can see it.
+* When several rows on a card wait on one switch, the card says "Turn on X first." once instead of on every row. A short choice, like a video quality, shows at the end of its row.
+* The account card at the top of the settings is one sentence now. Its **See them** button lists every switch TikTok can see. The whole note is still under About HushPine.
+* `Report a problem` shows just its name. What it does is behind its `?`.
+* **Tooling:** The repo's own release script is gone. Releases now run through the shared Hush release driver, which shipped 0.7.0.
+
+## 0.7.0 (2026-12-28)
+
 ### Changes
 
-* Retargeted to PineDrama 48.3.4 (version code 2024803040). All 145 patches apply to it. 48.2.3 isn't a target anymore, so update PineDrama before you repatch.
+* Retargeted to PineDrama 48.3.4 (version code 2024803040). All 147 patches apply to it. 48.2.3 isn't a target anymore, so update PineDrama before you repatch.
 * Clean full screen keeps the progress bar out of sight in clear display along with the bottom bar. Both come back when you tap the video, and a finger still dragging the progress bar keeps it there (#15).
 * Portrait videos no longer stretch in clear display with Clean full screen on. Hiding Android's bars made the window taller than the video, so the whole video now fits it, unless you chose Fill the screen (#15).
 * With Clean full screen on, the title and uploader stay off a new episode in the full screen viewer whichever way the viewer gets there (#15).
 * Hide PineDrama's Auto scroll button now also hides the round Manual scroll button phones show over a video while auto scroll runs. It used to catch only the panel action and the tablet switch.
 * `Hide inbox items` no longer skips PineDrama's own update of which Inbox rows are on screen each time the list changes. It was calling that update by a name PineDrama never used, so the update never ran.
-* Feed gestures' `Open search` action now uses PineDrama's own `snssdk845221://search` link instead of TikTok's, so setting a double-tap or long-press to open search actually opens the search page.
+* Feed gestures' `Open search` action now uses PineDrama's own `snssdk845221://search` link instead of TikTok's, so a double tap or long press set to open search opens the search page.
 * `Create stickers`, `Keep recent stickers` and `Load all saved stickers` now say they need a PineDrama from Google Play, and the README has the steps (#14).
 * `Keep unsent messages` (Inbox) is back. It keeps a message in your chat when the other person unsends it, and can mark it as unsent. PineDrama's chat code now comes in a separate part that only Google Play delivers, so it needs a copy saved from Play. It starts off, Morphe leaves it out of the default selection, and its row carries the red ! because TikTok can see it and it might get your account banned.
 * Searching HushPine's settings for `telemetry`, `avatar rings` or `sanitize` now finds the right rows. Those words are in the patches' names in Morphe, but the rows never said them.
 * Searching HushPine's settings in another language now finds a setting by its English name too, which is the name Morphe and most posts use.
 * Typing a setting's whole name in the search now lists that setting first. `Default playback speed` and `Offline videos limit` came up second.
-* New `App lock` asks for your fingerprint, face or PIN before PineDrama opens, and again when you come back after a time you pick.
+* `App lock` is new. It asks for your fingerprint, face or PIN before PineDrama opens, and again when you come back after a time you pick.
 * New `Run beside the store app` lets a copy renamed with Morphe's Clone app patch sign in while the regular PineDrama stays installed.
-* New `Foldable split comment view` puts comments beside the video on folding phones and tablets when the screen is wide enough.
+* Folding phones and tablets get `Foldable split comment view`, which puts comments beside the video when the screen is wide enough.
 * New `Block popups` keeps a checklist of PineDrama's popups as they show up. Tick one and it won't come back. The offer to put PineDrama's widget on your home screen is one of them. Sign-in, age and verification screens are never on it.
 * New `Remove avatar rings` takes the story and LIVE rings off creators' pictures in the feed, so a tap opens their profile.
-* New `Lift text length limits` lets comments, repost notes and bios run longer than the app normally allows.
+* Comments, repost notes and bios can run longer than the app normally allows with the new `Lift text length limits`.
 * New `Comment tools` hides comments with words or from accounts you pick and adds a search box to a video's comments.
 * New `Subtitle tools` makes captions bigger or bolder and can lift them higher or change the box behind them. `Keep captions in Clear display` leaves the spoken line on screen while everything else is hidden.
 * New `Share sheet tools` can take the sharing apps, PineDrama's actions row, Not interested and the Send to row out of the share sheet.
 * New `Copy bio and IDs`. A long press copies a bio, and the share sheet gets buttons that copy a display name, username, user ID or video ID.
-* New `Show exact counts` shows full numbers like 1,234,567 instead of 1.2M.
+* Want 1,234,567 instead of 1.2M? The new `Show exact counts` shows full numbers.
 * New `Show author region` puts the country a video was posted from next to the creator's name.
 * New `Show engagement rate` shows how a video's likes, comments, shares and saves compare with its views.
 * New `Show follow status` says on a profile whether that person follows you back, and marks the ones in your follow lists who don't.
-* New `Follow diagnostics` tells you when PineDrama turned down a follow or a like while showing it as done.
+* When PineDrama turns down a follow or a like while showing it as done, the new `Follow diagnostics` tells you.
 * New `Repost diagnostics` notes each repost and PineDrama's answer in the diagnostic log, for reposts that don't stick.
 * New `Block author button` blocks a video's creator in one tap. With Feed filter it can also add buttons that hide the creator on your phone only or skip the video's sound.
-* New `Mute feed videos` mutes the feed without touching your phone's volume, so music from another app keeps playing.
+* `Mute feed videos` is new. It mutes the feed without touching your phone's volume, so music from another app keeps playing.
 * New `Remove voice tools` strips PineDrama's speech recognition libraries while patching, saving about 1.5 MB, and guards the speech engine so pages asking for ASR fail cleanly.
 * New `AMOLED dark theme` makes dark mode backgrounds pure black (or a dark color you pick while patching), with an `AMOLED dark mode` switch under HushPine settings > App so PineDrama keeps its own dark grays until you turn it on.
 * New `Accent color` swaps PineDrama's red buttons, red text, unread badges and search suggestions for a preset, a custom color, or your Android 12+ wallpaper theme, with optional custom colors for the like heart and save bookmark.
 * New `Custom launcher icon` puts PineDrama's adaptive icon on pure black or a color you pick, or swaps the mascot for a square PNG of your own on Android 8 and up.
-* New `Not interested button` adds a one-tap Not interested button on videos.
+* Videos get a one-tap Not interested button from the new `Not interested button` patch.
 * New `Hide already seen videos` remembers watched videos on your phone and hides them when the feed serves them again.
 * New `Hide video overlays` lets you hide the Full screen button, place badges and the regional Report button over videos.
-* New `Picture-in-picture` keeps the video playing in a small window when you leave PineDrama.
+* Leave PineDrama and the video keeps playing in a small window with the new `Picture-in-picture`.
 * New `Feed text sizes` lets you resize video descriptions, creator names and post dates on the feed.
 * New `Feed and bottom tabs` brings the Feed tabs page to HushPine settings. Pick which tabs stay above the feed and along the bottom, hide the names above the feed, or hide the red counts and dots on the bottom tabs. Home and Profile always stay.
 * New `Keep the feed in place` stops a tap on Home or a pull down from reloading the feed, so you don't lose the video you're on.
@@ -56,15 +64,25 @@
 * The Clear display settings show a crossed-out eye. They used to have a trash can, and they don't delete anything.
 * German, Spanish and Portuguese settings text has the umlauts and accents it was missing in a few places.
 * Category icons in HushPine's settings aren't cut off at the top and bottom anymore, and the status card lines up with the cards under it.
-* HushPine is built against Morphe patcher 2.9.1 now, so it needs Morphe Manager 2.12.0 or newer (morphe-desktop 2.8.0 from a computer). Older Managers won't load it.
+* HushPine is built against Morphe patcher 2.9.2 now, so it needs Morphe Manager 2.13.0 or newer (morphe-desktop 2.9.0 from a computer). Older Managers won't load it.
 * `Hide the Tako bubble` is back under HushPine settings > Feed filter.
 * `Stop analytics and tracking` now stops PineDrama's performance and error reports as well. They went out by a route of their own and got past it.
 * Pick another order for a profile's videos and the grid you came from follows it when you go back. It used to keep the old order until you opened the profile again.
 * **Docs:** The README's install steps drop the note about 0.5.0's PineDrama 48.0.4 now that 0.6.0 is out.
 * **Docs:** `Show the progress bar` stops mentioning a seek bar on sound previews. PineDrama 48.2.3 and later have no sound page to put one on.
 * **Docs:** The README's patch table adds the 33 new patches, and its install steps and supported target name PineDrama 48.3.4 and 145 patches.
+* `Block popups` no longer offers PineDrama's personalized ads choice or the sheet that asks you to link an account. The account sheet could show up in the list as "unknown". Number-only entries an older build saved drop off the list too.
+* A diagnostic report now lists the last five times PineDrama closed, newest first. After a freeze or a native crash it also carries the stack Android kept, so a crash that left no Java error can still be read. Ported from HushGram.
+* New patch, `Fix notifications on OPPO, OnePlus and realme`. On those phones PineDrama also signs up for OPPO's push service, which only delivers to the app as PineDrama signed it, so those notifications never reached a patched copy. PineDrama now uses Google's push service there, the way it does on a Samsung or a Pixel. Other phones don't change. It's in the default selection, with no switch. It hasn't been tried on one of those phones yet, so a report from one would help. Ported from Hushfeed.
+* Pausing HushPine no longer turns off `Look like the store app`, so a paused PineDrama still looks like the Play Store build, the way stock PineDrama does. To check whether that patch is behind a problem, turn off its `Pass PineDrama's install checks` row instead (#16).
+* `Look like the store app` also answers PineDrama's Android 9 signing certificate check, the one its passkey sign-in reports.
+* The diagnostic report's hook status says what `Look like the store app` answered in that run, or that it's off.
+* Settings search finds a setting by its patch's name in Morphe, so typing `Look like the store app` finds its switch.
+* New patch, `UI scale`, makes PineDrama's whole interface smaller. Pick a size under `UI size` in HushPine settings > App, then restart PineDrama. Ported from Hushfeed.
+* With `Pick videos to save from profile grids` on, episode lists take the pick circles too, like a playlist's parts sheet or the list view of a drama's Episodes sheet, so you can save several episodes in one run. Episodes you haven't unlocked can't be picked.
+* Paid episodes you haven't unlocked no longer get a pick circle on any grid.
 * **Tooling:** Translations are generated as one shared key table plus a compressed blob per language, which takes about 36,000 lines out of the source. 53 strings nothing showed anymore are gone from every language.
-* **Tooling:** Dead code is gone: the Friends feed's mutuals-only hooks, and the seen-history Save, Restore and Import screens that no settings page opened.
+* **Tooling:** Dead code is gone. That's the Friends feed's mutuals-only hooks, and the seen-history Save, Restore and Import screens that no settings page opened.
 * **Tooling:** The LIVE recorder is out of the extension, along with other code no patch could reach on PineDrama.
 * **Tooling:** The settings screen, the feed filter, the feed filter patch and the Feature Gate Lab are split into smaller files. A settings backup writes its keys in sorted order.
 * **Tooling:** The patches use patcher 2.9.0's newer calls, each one declares the PineDrama builds it was checked on, and a warning in the patch tests fails the build.
@@ -74,6 +92,17 @@
 * **Tooling:** The release step says the Morphe Manager floor once in the README's release line. v0.6.0's summary already ended with it, and the tool added it again.
 * **Tooling:** The Feature Gate Lab's preset preview test waits for the Lab's own catalog load before it swaps in its test catalog. On a busy machine that load could land between the test's two previews, and the second one only said "Still reading".
 * **Tooling:** The checks on GitHub get as far as the tests now. The Gradle wrapper had no executable bit, so every run stopped before it built anything. Three build files that only a fresh Linux machine downloads had no checksum on record either, and the translation checks could only open two of their tables on Windows.
+* **Tooling:** Built with patcher 2.9.2, the one Morphe Manager 2.13.0 and morphe-desktop 2.9.0 ship, so the next release needs one of those or newer.
+* **Tooling:** Builds no longer need a GitHub token, since nothing comes from GitHub Packages any more.
+* **Tooling:** The build classpath moves to jose4j 0.9.6, jdom2 2.0.6.1 and commons-lang3 3.22.0, out of three published advisories.
+* **Tooling:** A retarget prints the README's next-release line with both hashes, and a release carries the .apkm hash over.
+* **Docs:** The README installs the PineDrama build the published release patches, and names the next one under Supported target.
+* **Tooling:** The release test step stops on a stale settings defaults catalog.
+* **Docs:** The optimizer credit links kveld9's project on Codeberg, and the Ghost mode credit notes its repository is gone.
+* **Tooling:** A fixture test lists every reader of PineDrama's signing certificate with why each one is answered, and fails on a new one.
+* **Tooling:** The source notice tests take a Codeberg link as a credit, so the patch tests pass on main again. They only knew GitHub and GitLab links, and three optimizer files credit a project that moved to Codeberg.
+* **Tooling:** The store identity code checked the Android version twice in a row, and lint failed the build on the second check. It's checked once now.
+* **Tooling:** The tests' wait for background work allows 30 seconds instead of 5, since the first database a test opens can take longer than 5 on a busy machine.
 
 ## 0.6.0 (2026-12-12)
 

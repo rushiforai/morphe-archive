@@ -7,6 +7,8 @@ import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import dev.materialtidal.extension.tidal.jam.JamSessionManager;
+
 /**
  * Bridge between the un-obfuscated MaterialTidal swipe controller and TIDAL's obfuscated internals.
  * The {@code native*} methods below are replaced at patch time with fingerprinted Dalvik bytecode.
@@ -112,6 +114,10 @@ public final class TidalActionBridge {
         try {
             switch (action) {
                 case TrackSwipeConfig.ACTION_ADD_TO_QUEUE: {
+                    if (JamSessionManager.shouldInterceptLocalSwipeAdd()) {
+                        JamSessionManager.enqueueTrackFromGuestApp(track, false);
+                        return true;
+                    }
                     if (!nativeIsStreamReady(track)) {
                         return false;
                     }
@@ -123,6 +129,10 @@ public final class TidalActionBridge {
                     return nativeAddToQueue(provider, track);
                 }
                 case TrackSwipeConfig.ACTION_PLAY_NEXT: {
+                    if (JamSessionManager.shouldInterceptLocalSwipeAdd()) {
+                        JamSessionManager.enqueueTrackFromGuestApp(track, true);
+                        return true;
+                    }
                     if (!nativeIsStreamReady(track)) {
                         return false;
                     }

@@ -214,7 +214,8 @@ function responsesRequest(
   return {
     system: json ? [OPENAI_JSON_SYSTEM] : undefined,
     shapes: [
-      ...(json ? [shape(true, !!reasoning)] : []),
+      ...(json && reasoning ? [shape(true, true)] : []),
+      ...(json ? [shape(true, false)] : []),
       ...(reasoning ? [shape(false, true)] : []),
       shape(false, false),
     ],

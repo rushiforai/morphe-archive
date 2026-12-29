@@ -76,6 +76,7 @@ public class DashboardPostsTest {
         Settings.HIDE_UNJOINED_COMMUNITY_POSTS.resetToDefault();
         Settings.TEXT_POSTS_ONLY_FOLLOWED.resetToDefault();
         Settings.HIDE_COMMUNITY_TEXT_POSTS.resetToDefault();
+        Settings.HIDE_ASKS.resetToDefault();
         MatureAccountsForTests.restore();
         PauseForTests.resume();
         HookStatus.clear();
@@ -111,6 +112,31 @@ public class DashboardPostsTest {
     /** What the dashboard page hook makes of [page] on [screen]. */
     private static List<?> shown(Object screen, List<?> page) {
         return RootPostMutes.dashboardPage(screen, null, page);
+    }
+
+    /**
+     * Hide asks starts off. Turned on, an answered ask leaves a dashboard page, and so does a reblog
+     * of one, whose ask sits in its trail. Other posts stay, and every screen that isn't the
+     * dashboard keeps the asks.
+     */
+    @Test
+    public void hideAsksTakesAnswersAndTheirReblogsOffTheDashboardOnly() {
+        Object ask = TimelineItems.askWith(new TextBlock("anon asked"), new TextBlock("answer")).getData();
+        Object reblogged = TimelineItems.reblogOfAsk(Collections.singletonList(new TextBlock("anon asked")),
+                new TextBlock("adding to it")).getData();
+        assertEquals(DashboardPosts.TEXT | DashboardPosts.ASK, DashboardPosts.facts(ask));
+        assertTrue("the reblog's trail holds the ask", (DashboardPosts.facts(reblogged) & DashboardPosts.ASK) != 0);
+        List<Object> page = Arrays.asList(TEXT, ask, PHOTO, reblogged, THEIR_REBLOG);
+        assertFalse(Settings.HIDE_ASKS.get());
+        assertSame(page, shown(DASHBOARD, page));
+
+        Settings.HIDE_ASKS.save(true);
+        HookStatus.clear();
+        assertEquals(Arrays.asList(TEXT, PHOTO, THEIR_REBLOG), shown(DASHBOARD, page));
+        assertTrue(String.join(" | ", HookStatus.report()), reportOf(FamilyNames.HIDE_ASKS).contains("ask removed 2"));
+        assertSame("a blog, a tag or the inbox", page, shown(OTHER_TAB, page));
+        // A card answers by what its wrapper noted.
+        assertEquals(Collections.singletonList(TEXT), shown(DASHBOARD, Arrays.asList(card(ask), TEXT)));
     }
 
     @Test

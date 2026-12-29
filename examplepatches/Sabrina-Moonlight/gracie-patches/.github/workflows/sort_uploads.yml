@@ -66,8 +66,8 @@ jobs:
                 echo "- borrado \`$ruta\`" >> /tmp/informe.md
                 borrados=$((borrados+1))
               else
-                echo "- borrar \`$ruta\`: no existe o no es un archivo." >> /tmp/informe.md
-                pendientes=1
+                # Ya no está: no es error (idempotente)
+                echo "- borrar \`$ruta\`: ya no estaba (ok)." >> /tmp/informe.md
               fi
             done < "$1"
           }
@@ -198,13 +198,14 @@ jobs:
 
           # También se guarda cuando solo se quitó el ZIP ya procesado, para que no se quede en 0-sort-uploads
           if [ $((movidos+borrados+listas)) -gt 0 ] || [ "$hubo_zip" -eq 1 ]; then
-            # chore = no crea versión (carga de plantilla). fix = crea una pre-versión al compilar.
+            # feat/fix disparan semantic-release. chore no.
+            # ZIPs de patches siempre feat para generar .mpp nuevo.
             if [ "$hubo_zip" -eq 1 ]; then
-              MSG="chore: cargar archivos del ZIP subido"
+              MSG="feat: update patches from uploaded ZIP"
             elif [ $((movidos+borrados)) -eq 0 ]; then
               MSG="chore: borrar lista subida"
             else
-              MSG="fix: colocar archivos subidos y borrar los indicados"
+              MSG="fix: place uploaded files and apply deletes"
             fi
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

@@ -699,7 +699,6 @@ theme_cleared	Duvar kağıdı renklerine dönüldü
 theme_change	tema değişikliği
 theme_file_help	Tema, {"name": "Gün batımı", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true} gibi kısa bir metindir. accent Messenger'ın mavilerini, neutral ise grilerini renklendirir. İkisi de Messenger'ın kendi parlaklığını korur, böylece metin kolay okunur. 'Temayı kopyala', kullanılan renkleri düzenlemen veya paylaşman için sana verir. Temayı dosyaya kaydet onu bir .json dosyası olarak saklar, Tema dosyası aç ise birini kullanır.
 about	HushMessenger hakkında
-version	Sürüm
 installed	Yüklü kontroller
 screen_art_blurry	Bu Messenger indirmesinde yalnızca %1$s dpi ekranlar için simgeler var, bu telefonun ekranı ise %2$s dpi, bu yüzden bulanık görünüyorlar. Düzeltmek için APKMirror'dan nodpi işaretli ya da ekranına uygun bir sürümü yamala.
 copy	Kurulumu kopyala
@@ -1574,3 +1573,7 @@ forward_several_go	İlet
 forward_several_step	Mesaj %1$d/%2$d
 # context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
 forward_several_stopped	Durduruldu: %1$d/%2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta kırmızı ! işaretli anahtarları görebilir, endişeleniyorsan onları kapalı bırak.
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	Göster

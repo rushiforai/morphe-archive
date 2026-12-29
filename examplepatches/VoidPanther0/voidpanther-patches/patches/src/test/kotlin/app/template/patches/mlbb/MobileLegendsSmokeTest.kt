@@ -41,4 +41,12 @@ class MobileLegendsSmokeTest {
         assertTrue(patches.all { it == patches.first() || it.default == false })
         assertTrue(tempDir.resolve("ok").toString().isNotEmpty())
     }
+
+    @Test
+    fun `mobile legends patch package has 50 plus patches`(@TempDir tempDir: Path) {
+        val patchDir = java.io.File("src/main/kotlin/app/template/patches/mlbb")
+        val files = patchDir.walkTopDown().filter { it.isFile && it.name.endsWith("Patch.kt") }.toList()
+        assertTrue(files.size >= 50, "Expected >= 50 MLBB patch files, got ${'$'}{files.size}")
+        assertTrue(tempDir.toString().isNotEmpty())
+    }
 }

@@ -95,6 +95,7 @@ public final class ThemeEngine {
 
                 @Override
                 public void onActivityPaused(Activity activity) {
+                    SparkPanel.departing(activity);
                 }
 
                 @Override
@@ -152,10 +153,16 @@ public final class ThemeEngine {
             View decor = window.getDecorView();
             if (decor == null) return;
 
+            ThemeRealtimeUiGuard.install(activity);
+            ProfileContrast.watch(activity, decor);
             decor.post(() -> safeApplyActivity(activity));
             decor.postDelayed(() -> safeApplyActivity(activity), 300L);
             decor.postDelayed(() -> safeApplyActivity(activity), 900L);
             decor.postDelayed(() -> safeApplyActivity(activity), 1800L);
+            if (activity.getClass().getName().endsWith(".SparkActivity")) {
+                decor.postDelayed(() -> safeApplyActivity(activity), 3400L);
+                decor.postDelayed(() -> safeApplyActivity(activity), 5200L);
+            }
         } catch (Throwable throwable) {
             safeDebug("BlueIT Theme Engine scheduling failed", throwable);
         }
@@ -230,8 +237,22 @@ public final class ThemeEngine {
         applying = true;
 
         try {
+            if (activity.getClass().getName().endsWith(".SparkActivity")) {
+                SparkPanel.apply(activity);
+                return;
+            }
             String preset = normalizedPreset();
-            if ("default".equals(preset)) return;
+            if ("default".equals(preset)) {
+                Window current = activity.getWindow();
+                if (current != null) {
+                    View root = current.getDecorView();
+                    ThemePanelContrast.restore(root);
+                    if (root instanceof android.view.ViewGroup) {
+                        FeedOverlayContrast.refresh((android.view.ViewGroup) root);
+                    }
+                }
+                return;
+            }
 
             Palette palette = resolvePalette(activity);
             Window window = activity.getWindow();
@@ -262,6 +283,16 @@ public final class ThemeEngine {
                     palette.divider,
                     palette.cornerRadiusDp
             );
+            if (decor != null && !ThemeNativeTargets.hasChat(decor)) {
+                ThemePanelContrast.apply(decor);
+                if (activity.getClass().getName().endsWith(".TikTokHostActivity")) {
+                    ThemePanelContrast.settingsInsets(decor);
+                }
+                if (activity.getClass().getName().endsWith(".DetailActivity")
+                        && decor instanceof android.view.ViewGroup) {
+                    FeedOverlayContrast.refresh((android.view.ViewGroup) decor);
+                }
+            }
         } catch (Throwable throwable) {
             safeDebug("BlueIT Theme Engine apply pass failed", throwable);
         } finally {
@@ -271,6 +302,19 @@ public final class ThemeEngine {
 
     private static void updateSystemBarIconContrast(View decor, int background, int navigationSurface) {
         try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.view.WindowInsetsController bars = decor.getWindowInsetsController();
+                if (bars != null) {
+                    int status = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS;
+                    int nav = android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    int desired = (luminance(background) > 0.58 ? status : 0)
+                            | (luminance(navigationSurface) > 0.58 ? nav : 0);
+                    if ((bars.getSystemBarsAppearance() & (status | nav)) != desired) {
+                        bars.setSystemBarsAppearance(desired, status | nav);
+                    }
+                    return;
+                }
+            }
             int visibility = decor.getSystemUiVisibility();
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {

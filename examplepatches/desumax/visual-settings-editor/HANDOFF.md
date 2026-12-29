@@ -5,7 +5,7 @@ One section per thread. Update it before a thread ends or nears its context limi
 ## Morphe's liquid glass in the Glass design (Dec 27)
 - **Goal:** the Glass design's own glass code replaced by Morphe's, same look, same Full / Light / Flat.
 - **Progress:** built on `claude/morphe-glass`; see STATUS.md. No pull request asked for.
-- **Files:** `editor/web/js/morpheglass.js` (shader, canvas pool), `liquid.js` (`lqWords`, `lqPaint`, `lqDraw`, the `LENS_*` numbers of the look), `layout.js`
+- **Files:** `editor/web/js/morpheglass.js` (shader, canvas pool), `liquid.js` (`lqWords`, `lqPaint`, `lqDraw`, the `WARP_*` and `LENS_*` numbers of the look), `layout.js`
   (`lensFilter`, `lensMap`), `web/css/glass.css` (`.lqgl`), `docs/GLASS.md`.
 - **Next action:** Max's verdict on the pictures, then frame times in the phone's WebView before a release.
 

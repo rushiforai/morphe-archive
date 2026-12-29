@@ -186,9 +186,9 @@ final class HushfacebookPages {
                             + "Hushfacebook settings when you press and hold it. Restart Facebook to see the change.")));
             tabs.addPreference(toggle(context, Settings.HIDE_TOP_BAR,
                     L10n.t("Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the "
-                            + "screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar "
-                            + "stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's "
-                            + "app icon. Restart Facebook to see the change.")));
+                            + "screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu "
+                            + "goes too, and every other tab still has it at the top. Hushfacebook settings still open "
+                            + "from the shortcut on Facebook's app icon. Restart Facebook to see the change.")));
             tabs.addPreference(toggle(context, Settings.HIDE_CREATE_BUTTON,
                     L10n.t("Takes the + button for making a post, reel or story out of the top bar. "
                             + "Restart Facebook to see the change.")));
@@ -370,6 +370,17 @@ final class HushfacebookPages {
             appearance.addPreference(toggle(context, Settings.GLASS_TAB_BAR,
                     L10n.t("With Rounded tab bar on, the pill gets a light glass edge and a soft shadow, and the "
                             + "highlight behind the tab you're on slides over when you pick another tab.")));
+            if (build.contains(PatchFamily.REEL_DECLUTTER)) {
+                // Asked each time a player view is sized, so a change shows on the next reel (#793). Only
+                // the player view moves: the cover Facebook shows over a reel that waits (Tap to play)
+                // is its own layer, laid out where Facebook puts it.
+                appearance.addPreference(toggle(context, Settings.REELS_BEHIND_TAB_BAR,
+                        L10n.t("With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on "
+                                + "the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above "
+                                + "it instead of under the caption. A reel waiting for a tap shows its cover where "
+                                + "Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills "
+                                + "the screen already runs behind the tab bar, so this only moves the reels that don't fill it.")));
+            }
             // Read on every touch, and the screen in front is watched as it changes (#744).
             appearance.addPreference(toggle(context, Settings.SLIDE_TAB_BAR,
                     L10n.t("Slide a finger sideways along the tab bar to move between tabs. Each tab opens as your "

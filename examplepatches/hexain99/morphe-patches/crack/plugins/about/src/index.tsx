@@ -75,6 +75,6 @@ palace.plugin({
 
   init({ onCleanup }) {
     onCleanup(aboutScreen.register());
-    onCleanup(registerSettingRow(TITLE, () => aboutScreen.open(), '버전 정보'));
+    onCleanup(registerSettingRow(TITLE, () => aboutScreen.open(), { after: '버전 정보' }));
   },
 });

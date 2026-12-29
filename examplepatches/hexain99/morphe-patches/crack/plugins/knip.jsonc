@@ -11,6 +11,8 @@
     // Run by hand.
     "probe/*.js",
     "*/scripts/**/*.mjs",
+    // The CI job of the plugins runs it.
+    "scripts/*.mjs",
   ],
   // A type may be exported to name part of another export, even when only its own file uses it.
   "ignoreExportsUsedInFile": { "interface": true, "type": true },

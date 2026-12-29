@@ -6,6 +6,7 @@ import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -21,22 +22,71 @@ private val SCREEN_RECORDING_APP = Compatibility(
     packageName = "de.twokit.screen.recording.app",
     apkFileType = ApkFileType.APK,
     appIconColor = 0xE53935,
-    targets = listOf(AppTarget(version = "1.11")),
+    targets = listOf(AppTarget(version = "1.13")),
+)
+
+private object ScreenRecordingCheckLicenseFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("Cannot check license with null context."),
+)
+
+private object ScreenRecordingInitializeLicenseCheckFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "initializeLicenseCheck",
+    returnType = "V",
+    parameters = listOf(),
+)
+
+private object ScreenRecordingBindToLicensingServiceFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PRIVATE),
+    returnType = "V",
+    parameters = listOf("Z"),
+    strings = listOf("Connecting to the main licensing service..."),
+)
+
+private object ScreenRecordingIsLocalCheckPassedFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "isLocalCheckPassed",
+    accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC),
+    returnType = "Z",
+    parameters = listOf(),
+)
+
+private object ScreenRecordingVerifyIntegrityFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/SignatureCheck;",
+    name = "verifyIntegrity",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("Apk signature is invalid."),
+)
+
+private object ScreenRecordingStartupLauncherFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/StartupLauncher;",
+    name = "launch",
+    isStatic = true,
+    returnType = "V",
+    parameters = listOf(),
 )
 
 /**
- * Constructor of f3.c: reads "iapPurchasedPro" into field g.
+ * Constructor of g3.c: reads "iapPurchasedPro" into field g.
  */
 private object IapPurchasedProConstructorFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.CONSTRUCTOR),
-    parameters = listOf("L", "L", "Ljava/lang/String;"),
+    parameters = listOf(
+        "Lde/twokit/screen/recording/app/MainActivity;",
+        "L",
+        "Ljava/lang/String;",
+    ),
     strings = listOf("iapPurchasedPro", "screen_recording_app"),
 )
 
 /**
- * Preview onCreate (public final).
+ * onCreate (public final) that reads iapPurchasedPro.
  */
-private object PreviewIapGateFingerprint : Fingerprint(
+private object IapGateOnCreateFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Landroid/os/Bundle;"),
@@ -44,9 +94,12 @@ private object PreviewIapGateFingerprint : Fingerprint(
 )
 
 /**
- * Finds getBoolean("iapPurchasedPro") and returns the insert index
- * (right after move-result) and the destination register.
+ * Any remaining getBoolean("iapPurchasedPro").
  */
+private object IapPurchasedProGetBooleanFingerprint : Fingerprint(
+    strings = listOf("iapPurchasedPro"),
+)
+
 private fun findInsertAfterIapGetBoolean(
     instructions: List<Instruction>,
 ): Pair<Int, Int>? {
@@ -83,13 +136,21 @@ val unlockProPatch = bytecodePatch(
     compatibleWith(SCREEN_RECORDING_APP)
 
     dependsOn(
-        disablePairipPatch,
         extractApkCertificatePatch,
         spoofFirebaseCertHashPatch,
         spoofInstallSourcePatch,
         spoofSignatureVerificationPatch,
     )
+
     execute {
+        // --- PairIP ---
+        runCatching { ScreenRecordingCheckLicenseFingerprint.method.returnEarly() }
+        runCatching { ScreenRecordingInitializeLicenseCheckFingerprint.method.returnEarly() }
+        runCatching { ScreenRecordingBindToLicensingServiceFingerprint.method.returnEarly() }
+        runCatching { ScreenRecordingIsLocalCheckPassedFingerprint.method.returnEarly(true) }
+        runCatching { ScreenRecordingVerifyIntegrityFingerprint.method.returnEarly() }
+        runCatching { ScreenRecordingStartupLauncherFingerprint.method.returnEarly() }
+
         // --- Constructor (flag central g) ---
         val ctor = IapPurchasedProConstructorFingerprint.method
         val ctorList: List<Instruction> =
@@ -103,12 +164,12 @@ val unlockProPatch = bytecodePatch(
             """,
         )
 
-        // --- Previews ---
-        val previewMatches = PreviewIapGateFingerprint.matchAll()
+        // --- onCreate gates ---
+        val onCreateMatches = IapGateOnCreateFingerprint.matchAll()
         var k = 0
-        val m = previewMatches.size
+        val m = onCreateMatches.size
         while (k < m) {
-            val mth = previewMatches[k].method
+            val mth = onCreateMatches[k].method
             val list: List<Instruction> =
                 ArrayList(mth.implementation!!.instructions)
             val hit = findInsertAfterIapGetBoolean(list)
@@ -121,6 +182,28 @@ val unlockProPatch = bytecodePatch(
                 )
             }
             k++
+        }
+
+        // --- Remaining iapPurchasedPro reads ---
+        val allHits = IapPurchasedProGetBooleanFingerprint.matchAll()
+        var t = 0
+        val tn = allHits.size
+        while (t < tn) {
+            val mth = allHits[t].method
+            if (mth.name != "<init>" && mth.name != "onCreate") {
+                val list: List<Instruction> =
+                    ArrayList(mth.implementation!!.instructions)
+                val hit = findInsertAfterIapGetBoolean(list)
+                if (hit != null) {
+                    mth.addInstructions(
+                        hit.first,
+                        """
+                            const/4 v${hit.second}, 0x1
+                        """,
+                    )
+                }
+            }
+            t++
         }
     }
 }

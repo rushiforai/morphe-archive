@@ -148,21 +148,15 @@ class GboardPackageRenamePatchContractTest {
     private companion object {
         const val TARGET_VERSION = "18.8.3.1022711984-release-arm64-v8a"
         const val PACKAGE_RENAME_DESCRIPTION =
-            "將套件名稱改成可自訂的值(預設 dev.jason.com...latin)，並可自訂 App 名稱，以便共存安裝\n" +
-                "Rename the package to a configurable name (default dev.jason.com...latin) and " +
-                "allow a custom app name so it can be installed alongside the official Gboard."
+            "Rename the package to a configurable name (default dev.jason.com...latin) and allow a custom app name so it can be installed alongside the official Gboard.\n" +
+                "Đổi tên gói thành giá trị tùy chỉnh (mặc định dev.jason.com...latin) và cho phép đặt tên ứng dụng riêng để cài song song với Gboard chính thức."
         const val PACKAGE_NAME_OPTION_KEY = "package_name"
-        const val PACKAGE_NAME_OPTION_TITLE = "套件名稱 / Package name"
+        const val PACKAGE_NAME_OPTION_TITLE = "Package name / Tên gói"
         const val PACKAGE_NAME_OPTION_DESCRIPTION =
-            "必須是有效的 Android 套件名稱。選官方套件名稱 com.google.android.inputmethod.latin " +
-                "時只改 App 名稱、不改套件名稱，無法與官方 Gboard 共存安裝；" +
-                "其他工具改過的套件名稱不受支援。\n" +
-                "Must be a valid Android package name. Choosing the official package " +
-                "com.google.android.inputmethod.latin changes only the app name and keeps the " +
-                "package, so it cannot be installed alongside the official Gboard. " +
-                "Packages renamed by other tools are not supported."
+            "Must be a valid Android package name. Choosing the official package com.google.android.inputmethod.latin changes only the app name and keeps the package, so it cannot be installed alongside the official Gboard. Packages renamed by other tools are not supported.\n" +
+                "Phải là tên gói Android hợp lệ. Nếu chọn gói chính thức com.google.android.inputmethod.latin thì chỉ đổi tên ứng dụng, giữ nguyên tên gói, nên không thể cài song song với Gboard chính thức. Không hỗ trợ gói đã bị công cụ khác đổi tên."
         const val APP_DISPLAY_NAME_OPTION_KEY = "app_display_name"
-        const val APP_DISPLAY_NAME_OPTION_TITLE = "App 名稱 / App name"
+        const val APP_DISPLAY_NAME_OPTION_TITLE = "App name / Tên ứng dụng"
         const val APP_DISPLAY_NAME_OPTION_DESCRIPTION = ""
         const val APP_DISPLAY_NAME_DEFAULT = "GboardHavaem"
         val APP_DISPLAY_NAME_PRESETS = linkedMapOf(

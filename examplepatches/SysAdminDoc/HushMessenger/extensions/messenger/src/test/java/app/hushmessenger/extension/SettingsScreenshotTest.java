@@ -348,7 +348,8 @@ public class SettingsScreenshotTest {
                 assertFalse(Settings.preview);
                 assertNull(root.findViewWithTag("preview_notice"));
                 assertTrue(required(root, "controls_page").isShown());
-                visibleTarget(required(root, "find_control"));
+                // Search waits behind the bar's button until it's tapped.
+                visibleTarget(required(root, "search_button"));
                 visibleTarget(required(root, "category_privacy"));
                 String header = ((TextView) required(root, SettingsHeader.VERSION)).getText().toString()
                     .replace(String.valueOf((char) 0x2068), "").replace(String.valueOf((char) 0x2069), "");

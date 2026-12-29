@@ -297,8 +297,39 @@ verify("Check ranking in-place sort and tab-bar button descriptions" in workflow
        "Regression tests missing from workflow")
 verify("Verify GitHub official workflow lockfile" in workflow,
        "Official workflow lockfile check missing")
-verify("Verify final distributed MPP" in workflow,
-       "Distributed MPP validation absent")
+# A display label is not evidence of a validation. The actual current
+# private and stable-main paths must delegate the final exact-byte checks.
+# These static assertions complement their executed validation in CI.
+import ast
+
+def has_statement(source, statement):
+    expected=ast.dump(ast.parse(statement).body[0], include_attributes=False)
+    return any(ast.dump(node, include_attributes=False)==expected
+               for node in ast.walk(ast.parse(source)))
+
+def executable_line(source, command):
+    return any(line.strip() in (command, "run: "+command)
+               for line in source.splitlines())
+
+main_workflow=(ROOT/".github/workflows/verify-main.yml").read_text(encoding="utf-8")
+ci=ROOT/"porting/patcher-compat/ci"
+private=(ci/"private_validate.py").read_text(encoding="utf-8")
+current=(ci/"current_build.py").read_text(encoding="utf-8")
+stable=(ci/"current_stable.py").read_text(encoding="utf-8")
+verify(executable_line(workflow, 'python3 -B porting/patcher-compat/ci/private_validate.py "$RUNNER_TEMP"'),
+       "Current private MPP validation entry absent")
+verify(has_statement(private, "timed('CURRENT SOURCE AND OWNER VERIFICATION',PY+[str(HERE/'current_build.py'),'--build',str(cache)],recipe_env)"),
+       "Current private MPP source verification absent")
+verify(has_statement(current, "need(out.is_file() and out.resolve()==out and digest(out)==c['sha256'], 'source reproduction mismatch')") and
+       has_statement(current, "run(*PY, root/'.github/scripts/verify_android_mpp.py', out,v)") and
+       has_statement(current, "run(*PY, root/'porting/tests/test_mpp_archive_checks.py',out,v)"),
+       "Current exact MPP hash, Android DEX and archive validation absent")
+verify(executable_line(main_workflow, "python3 -B porting/patcher-compat/ci/current_stable.py prepare") and
+       executable_line(main_workflow, "python3 -B porting/patcher-compat/ci/current_stable.py check"),
+       "Stable main MPP preparation or final validation absent")
+verify(has_statement(stable, "need(digest(bundle)==pin, 'staged stable differs from reviewed source contract')") and
+       has_statement(stable, "call(*PY,'.github/scripts/verify-release-mpp.py','check',v,bundle)"),
+       "Stable exact distributed MPP validation absent")
 
 # Static assertions complement compilation and runtime policy tests, not an
 # emulator or a formal proof that a crash/network call can never occur.

@@ -1,0 +1,15 @@
+{
+  "version": "2.6.7-dev.2",
+  "raw": "312829e2d389ed743b0e57ca60c976f5895b2990107a2674f078e5d9e2c2086e",
+  "mpp": "36064ea892be53325199eddbde4d0bbd07e93f8f4c72d303279c4c68f73e2aaf",
+  "changed_members": [
+    "META-INF/MANIFEST.MF",
+    "nicoid/helpers.mpe",
+    "nicoid/method-delta.dex"
+  ],
+  "public_parent": {
+    "version": "2.6.6",
+    "bytes": 11512850,
+    "sha256": "e16c11e0c0f24728af828e295d265ae5c584ddf6afe7d4ab9606f0035b9d2063"
+  }
+}

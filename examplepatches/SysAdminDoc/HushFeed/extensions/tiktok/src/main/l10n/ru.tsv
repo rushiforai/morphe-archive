@@ -1,4 +1,4 @@
-%1$s isn't a language code. Use two letters, like en, es or de.	%1$s не является кодом языка. Используйте две буквы, например en, es или de.
+%1$s isn't a language code. Use a code like en, es or fil.	%1$s не является кодом языка. Используйте код, например en, es или fil.
 Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.	Добавляет «Сохранить обложку» рядом со «Скачать», когда вы делитесь видео, чтобы сохранять обложку, только когда она нужна. Пока это включено, «Скачать» сохраняет только видео, даже если включено «Сохранять обложку тоже».
 Also hide them on profiles	Скрывать и в профилях
 Applies to Save the sound as well and to Save the original sound on a long press. Opus makes a smaller file. Opus and MP3 are encoded again from TikTok's copy, unless it's an MP3 already.	Относится к «Сохранять звук тоже» и к «Сохранять оригинальный звук» по долгому нажатию. Opus даёт файл поменьше. Opus и MP3 заново кодируются из копии TikTok, если она ещё не MP3.
@@ -120,7 +120,7 @@ Turned off %1$d overrides. Check them for TikTok %2$s.|many	Выкл. %1$d пе�
 %1$s is already hidden	%1$s уже скрыт
 %1$s destinations must start with %2$s	Места назначения %1$s должны начинаться с %2$s
 %1$s is too long for a settings backup. Shorten it, then save the backup again.	%1$s слишком длинный для резервной копии настроек. Сократите его и сохраните копию снова.
-%1$s isn't a language code, so no video would ever match it. Use two letters, like en, es or de.	%1$s не является кодом языка, поэтому ни одно видео никогда не будет ему соответствовать. Используйте две буквы, например en, es или de.
+%1$s isn't a language code, so no video would ever match it. Use a code like en, es or fil.	%1$s не является кодом языка, поэтому ни одно видео никогда не будет ему соответствовать. Используйте код, например en, es или fil.
 %1$s needs fixing. %2$s.	%1$s нужно исправить. %2$s.
 %1$s is a kind of value the Lab can't override.	Lab не может переопределять значения типа %1$s.
 %1$s has type %2$s, but the file says %3$s.	%1$s имеет тип %2$s, но в файле указано %3$s.
@@ -670,7 +670,7 @@ Hide comments that contain any of the words below, or that come from the account
 Hide controls after each video starts. Tap to restore them.	Скрывать элементы управления после начала каждого видео. Нажмите, чтобы вернуть их.
 Hide conversations	Скрывать переписки
 Hide every direct message conversation. Leaves the Inbox empty apart from whatever else is still turned on.	Скрывать все переписки в личных сообщениях. Входящие останутся пустыми, если не включено что-то ещё.
-Hide the save button on the feed	Скрывать кнопку сохранения в ленте
+Hide the Favorites button on the feed	Скрывать кнопку сохранения в ленте
 Hide the search button on the feed	Скрывать кнопку поиска в ленте
 Hide the tab names above the feed	Скрывать названия вкладок над лентой
 The Following and For You names above the feed go away. Swiping between the feeds and the search button stay as they are.	Названия Подписки и Рекомендации над лентой исчезают. Переключение между лентами свайпом и кнопка поиска остаются как есть.
@@ -740,7 +740,7 @@ Hide the question cards TikTok slides over a video near its end, and the Not int
 Hide the rewards shortcut	Скрывать ярлык наград
 Hide the right column	Скрывать правую колонку
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.	Строка аватаров историй вверху Входящих исчезает. Истории по-прежнему можно смотреть из ленты и с профилей.
-Hide the save button in the right column. Ticking Save in the list above hides it too.	Скрывать кнопку сохранения в правой колонке. Если отметить пункт «Сохранить» в списке выше, она тоже скрывается.
+Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.	Скрывать кнопку сохранения в правой колонке. Если отметить пункт «Сохранить» в списке выше, она тоже скрывается.
 Hide the magnifying glass at the top right of the feed and the one over the video while comments are open. Search in Inbox and suggestions above comments stay unchanged.	Скрывать значок лупы в правом верхнем углу ленты и над видео при открытых комментариях. Поиск во Входящих и подсказки над комментариями не меняются.
 Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.	Скрывать значок лупы вверху Входящих. Поиск в ленте и в комментариях не меняется.
 Hide recommended searches before you type on TikTok's search page. Your search history stays. This doesn't hide suggestions above comments.	Скрывать рекомендованные запросы на странице поиска TikTok, пока вы ничего не ввели. История поиска сохраняется. Это не скрывает подсказки над комментариями.
@@ -2014,7 +2014,6 @@ Export JSON	Экспорт JSON
 1 comment or reply loaded	Загружен 1 комментарий или ответ
 %1$d comments and replies loaded	Загружено комментариев и ответов: %1$d
 No comments are loaded to export yet.	Пока нет загруженных комментариев для экспорта.
-Exported %1$d comments and %2$d replies	Экспортировано комментариев: %1$d, ответов: %2$d
 # context: Shown beside the Export buttons while the replies load. The first number is the replies loaded so far, the second how many TikTok says there are
 Loading replies, %1$d of %2$d	Загрузка ответов: %1$d из %2$d
 Some replies weren't loaded, so they aren't in the file.	Некоторые ответы не загрузились, поэтому их нет в файле.
@@ -2308,7 +2307,7 @@ When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, Hushfeed opens
 Full link copied	Полная ссылка скопирована
 Mark saved videos	Отмечать сохранённые видео
 Puts a ✓ by videos and photo posts you saved with Hushfeed, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.	Ставит ✓ у видео и фотопостов, сохранённых через Hushfeed, в сетках профилей и рядом со временем в ленте. Работает только при включённом параметре «Проверять уже сохранённые видео».
-Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.	Также подменяет сохранённый регион и код страны, которые TikTok отправляет с каждым запросом. При входе по-прежнему отправляется ваш настоящий регион. IP-адрес и собственные правила вашего аккаунта продолжают действовать.
+Also replaces the saved region and country code TikTok sends with every request. Signing in and TikTok Rewards still send your real region. Your IP address and your account's own rules still apply.	Также подменяет сохранённый регион и код страны, которые TikTok отправляет с каждым запросом. При входе и в TikTok Rewards по-прежнему отправляется ваш настоящий регион. IP-адрес и собственные правила вашего аккаунта продолжают действовать.
 Turn off double tap to react	Отключить двойное касание для реакции
 A double tap on a message no longer adds a heart to it. A single tap and a long press work as before.	Двойное касание сообщения больше не ставит на него сердечко. Одиночное касание и долгое нажатие работают как раньше.
 Turn off swipe to reply	Отключить свайп для ответа
@@ -2841,8 +2840,8 @@ Proxy %1$s needs a user name and password	Прокси %1$s требует ло�
 Proxy %1$s refused your user name or password	Прокси %1$s отклонил логин или пароль
 Save this video	Сохранить это видео
 Show the save button on videos	Показывать кнопку сохранения на видео
-Hold TikTok's save button to download	Удерживать кнопку сохранения TikTok для загрузки
-Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Удерживайте кнопку сохранения в правой колонке, чтобы сохранить видео с вашими настройками загрузки. Обычное нажатие по-прежнему добавляет его в Избранное. Этот переключатель главнее, чем Скорость удержания на «Избранное».
+Hold TikTok's Favorites button to download	Удерживать кнопку сохранения TikTok для загрузки
+Press and hold the Favorites button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Удерживайте кнопку сохранения в правой колонке, чтобы сохранить видео с вашими настройками загрузки. Обычное нажатие по-прежнему добавляет его в Избранное. Этот переключатель главнее, чем Скорость удержания на «Избранное».
 Size of the buttons on videos	Размер кнопок на видео
 Size of the LIVE buttons	Размер кнопок LIVE
 Smallest	Самые маленькие
@@ -3793,7 +3792,7 @@ System and other notices	Системные и прочие уведомлени
 Keep out of the Inbox	Не показывать во «Входящих»
 # context: Summary of the row above; the Activity page is the one TikTok's Activity row in the Inbox opens, with a tab per kind, and the badge is the red count or dot on the Inbox tab
 Pick which notifications never show in your Inbox. Their rows leave the Inbox, the Activity page leaves them out of every list but their own tab, and the Inbox badge stops counting them.	Выберите уведомления, которые никогда не появятся во «Входящих». Их строки пропадут из «Входящих», страница «Активность» уберёт их из всех списков, кроме их собственной вкладки, а значок «Входящих» перестанет их учитывать.
-# context: Settings row title under Hold TikTok's save button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
+# context: Settings row title under Hold TikTok's Favorites button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
 Hold saves with	Удержание сохраняет через
 # context: Choice in the Hold saves with list. The hold goes wherever the share sheet's Download button goes
 Same as Download	Как «Скачать»
@@ -4366,9 +4365,7 @@ Comments today: %1$d	Комментариев сегодня: %1$d
 %1$d follows in the last hour. Slow down.	%1$d подписок за последний час. Сбавьте темп.
 %1$d comments in the last hour. Slow down.	%1$d комментариев за последний час. Сбавьте темп.
 # context: Feed screen page, under 'Pages under the bar' with the other See-through bottom bar switches: a feed video whose shape is shorter than the screen sits between the status bar and the tabs instead of running on under them, the way TikTok lays it out on iPhones (#582)
-Only videos that fill the screen go under the bars	Под панели заходят только видео на весь экран
 # context: Feed screen page: note under 'Only videos that fill the screen go under the bars' (#582). 'See-through bottom bar' is the switch above it and keeps that switch's translated name
-A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.	В основной ленте видео ниже экрана остаётся между строкой состояния и вкладками, как TikTok показывает его на iPhone. Более высокое по-прежнему заходит под них. Нужна «Прозрачная нижняя панель».
 # context: heading on Backup and restore over the preset rows
 Presets	Предустановки
 Apply a preset	Применить предустановку
@@ -4459,7 +4456,6 @@ None of them are on	Ни один не включён
 None of them are in this build	В этой сборке нет ни одного из них
 # context: Feed screen row (#695). Promote is TikTok's paid boost for your own videos; keep the name Promote as TikTok shows it
 Hide Promote offers on your videos	Скрывать предложения Promote в ваших видео
-Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Скрывать баннер и кнопку Promote под вашими видео, предложение Promote, которое TikTok показывает сразу после публикации, и кнопку Promote в их меню «Поделиться».
 # context: Downloads page row (#627). For You is TikTok's main feed tab; use the name the other offline rows in this table use for it
 Keep offline videos coming in For You	Продолжать показывать офлайн-видео в «Рекомендациях»
 For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.	«Рекомендации» показывают ваши сохранённые офлайн-видео, когда не могут загрузить новые, но только те, что вы ещё не смотрели, и часть из них придерживают. Это отдаёт им все, а когда вы посмотрите все, показ начнётся сначала.
@@ -4561,7 +4557,6 @@ Hide Join this hashtag	Скрыть кнопку участия в хештег�
 Hide the button for posting a video on hashtag pages.	Скрывать кнопку публикации видео на страницах хештегов.
 Long-press menu actions	Действия при долгом нажатии
 Actions on Share	Действия в меню «Поделиться»
-Check actions to hide them. Use the arrows to change their order.	Отметьте действия, чтобы скрыть их. Стрелками можно менять порядок.
 Open the long-press menu at full height	Открывать меню долгого нажатия на всю высоту
 Open Share at full height	Открывать меню «Поделиться» на всю высоту
 Long-press actions in view	Видимые действия при долгом нажатии
@@ -4605,11 +4600,12 @@ Landscape	Альбомный режим
 Full screen button on vertical videos	Кнопка полного экрана на вертикальных видео
 Open a vertical video in landscape. On For You, swipe up for wide videos.	Откройте вертикальное видео в альбомном режиме. В «Рекомендациях» смахните вверх, чтобы увидеть широкие видео.
 Clear display in landscape	Чистый вид в альбомном режиме
-Hide controls right away. Tap the video and use the three-dot menu to turn this off.	Сразу скрывать кнопки. Чтобы отключить, коснитесь видео и откройте меню с тремя точками.
 Choose a collection in landscape	Выбор коллекции в альбомном режиме
 Pick a collection when you add a video to Favorites.	Выберите коллекцию при добавлении видео в «Избранное».
 Black landscape menu	Чёрное меню в альбомном режиме
 Give the three-dot menu a solid black background.	Сделать фон меню с тремя точками сплошным чёрным.
+Hold for the menu in landscape	Меню по удержанию в альбомном режиме
+Hold the middle of a video to open the same menu a hold opens in portrait. Holding either side still plays at 2x.	Удерживайте середину видео, чтобы открыть то же меню, что и в портретном режиме. Удержание по бокам по-прежнему включает 2x.
 Exit clear display	Выйти из чистого вида
 Hide the creator's name	Скрыть имя автора
 Hide the name or @username above the caption. The date stays visible.	Скрывает имя или @username над описанием. Дата остаётся видна.
@@ -4633,8 +4629,6 @@ Hide the floating Inbox count	Скрыть всплывающий счётчик
 Hide the bubble above Inbox and keep the count on the tab.	Скрыть всплывающий счётчик над вкладкой «Входящие» и оставить число на самой вкладке.
 Show full Activity text	Показывать весь текст в разделе «Активность»
 Read long notifications in Activity without opening them.	Читайте длинные уведомления в разделе «Активность», не открывая их.
-Move video buttons to the bottom	Перенести кнопки видео вниз
-Put Like, Comments, Save and Share below the caption on the main feed.	Показывать лайки, комментарии, сохранение и отправку под описанием в основной ленте.
 Delay video covers	Показывать обложки видео с задержкой
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.	Обложки не будут мелькать при пролистывании. Если видео загружается долго, обложка всё же появится.
 Saved collections	Сохранённые коллекции
@@ -4651,7 +4645,6 @@ Remove the create button from the full list and from Collections on your profile
 Glass feed tabs	Стеклянные вкладки ленты
 Show glass behind Following, For You and the other tabs at the top of the feed.	Стеклянный фон для вкладок «Подписки», «Рекомендации» и других вкладок вверху ленты.
 Choose streak friends	Выбрать друзей для серии
-Pick from your message contacts, recent chats first.	Выберите получателей из контактов переписки. Недавние чаты идут первыми.
 Saved sticker	Сохранённый стикер
 Choose a saved sticker for your streaks.	Выберите сохранённый стикер для серий сообщений.
 Your sticker replaces the message while sparks are off.	Когда искры отключены, стикер заменяет сообщение.
@@ -4668,6 +4661,8 @@ Show inactive or restricted accounts (%1$d)	Показать неактивны�
 Inactive or restricted (%1$s)	Неактивный или ограниченный аккаунт (%1$s)
 Allow hardware decoding at startup	Разрешить аппаратное декодирование при запуске
 Lets TikTok use your phone's video decoder from the first video. It can still switch to software when needed.	TikTok сможет использовать видеодекодер телефона с первого ролика и при необходимости переключаться на программное декодирование.
+Decode videos at low priority	Декодировать видео с низким приоритетом
+Opens your phone's video decoder without real-time priority. Try it if videos keep freezing for a moment on a phone with a new Snapdragon chip. If playback gets worse, turn it off.	Открывает видеодекодер телефона без приоритета реального времени. Попробуйте, если на телефоне с новым чипом Snapdragon видео то и дело замирает на мгновение. Если воспроизведение станет хуже, выключите.
 Disable QUIC	Отключить QUIC
 Asks TikTok to use TCP. Works with or without a proxy.	Просит TikTok использовать TCP. Работает с прокси и без него.
 Feed videos to preload	Предзагрузка видео в ленте
@@ -4699,10 +4694,17 @@ Saved to the locked vault	Сохранено в закрытом сейфе
 Copy a video to your gallery	Скопировать видео в галерею
 Encrypt Hushfeed videos here instead of saving to the gallery or WebDAV. LIVE recordings stay in the gallery. Export before uninstalling.	Шифруйте видео Hushfeed здесь вместо сохранения в галерее или на WebDAV. Записи LIVE остаются в галерее. Экспортируйте видео перед удалением приложения.
 Archive new posts	Архивировать новые публикации
-Tap Watch creator in a profile's share sheet to save new public posts that allow downloads. TikTok checks while you use the app. This doesn't follow anyone.	Нажмите «Наблюдать за автором» в меню «Поделиться» профиля, чтобы сохранять новые общедоступные публикации, которые можно скачивать. TikTok проверяет их, пока вы пользуетесь приложением. Подписка на автора не оформляется.
+Adds Watch creator to a profile's share sheet. Save new posts in that sheet saves a watched creator's new public posts that allow downloads. Nothing is checked until you tap it. This doesn't follow anyone.	Добавляет «Наблюдать за автором» в меню «Поделиться» профиля. «Сохранить новые публикации» в том же меню сохраняет новые общедоступные публикации автора, за которым вы наблюдаете, если их можно скачать. Ничего не проверяется, пока вы не нажмёте. Вы ни на кого не подписываетесь.
 Watch creator	Наблюдать за автором
 Stop watching	Прекратить наблюдение
 Stop watching a creator first	Сначала уберите одного автора
+Save new posts	Сохранить новые публикации
+Saving new posts	Сохраняем новые публикации
+No new posts to save	Нет новых публикаций для сохранения
+Done saving new posts	Новые публикации сохранены
+Watched creators	Авторы под наблюдением
+Tap a creator you watch to open their profile.	Нажмите на автора, за которым наблюдаете, чтобы открыть его профиль.
+You aren't watching anyone yet	Вы пока ни за кем не наблюдаете
 Hide the camera button	Скрыть кнопку камеры
 Hide the gallery button	Скрыть кнопку галереи
 Hide the emoji button	Скрыть кнопку эмодзи
@@ -4857,7 +4859,7 @@ Turn off the pull-down speed lock	Отключить закрепление ск
 Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.	Свайп вниз при удержании видео больше не закрепит скорость. Удержание по-прежнему ускоряет видео, а если отпустить палец, ускорение всегда закончится. Отключает «Закреплять скорость удержания свайпом вниз» в разделе «Экран ленты».
 # context: Interface page: a switch that draws the Like, Comments, Save and Share buttons beside a video as outlines (#760)
 Outlined video buttons	Контурные кнопки видео
-Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Рисует кнопки «Нравится», «Комментарии», «Сохранить» и «Поделиться» контуром. У видео, которое вы лайкнули или сохранили, кнопка заливается обычным цветом. Работает вместе с цветами правой колонки.
+Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Рисует кнопки «Нравится», «Комментарии», «Сохранить» и «Поделиться» контуром. У видео, которое вы лайкнули или сохранили, кнопка заливается обычным цветом. Работает вместе с цветами правой колонки.
 # context: Playback page: a switch that moves each landscape or square video a little up or down, against OLED burn-in (#756)
 Shift wide videos	Сдвигать широкие видео
 For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.	Для OLED-экранов. Каждое горизонтальное или квадратное видео стоит чуть выше или ниже предыдущего, поэтому его края не остаются на одних и тех же пикселях. Кнопки и описание не двигаются.
@@ -4991,3 +4993,190 @@ Image search is off for this post	Поиск по изображению зде�
 Hide the + on my profile photo	Скрыть + на моём фото профиля
 # context: Help under that switch
 Take the small blue plus button off your picture on your own profile.	Убирает маленькую синюю кнопку с плюсом с вашего фото в вашем профиле.
+Keep your LIVE going in a small window	Продолжать свой LIVE в маленьком окне
+Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.	Перед началом LIVE включите маленькое окно в настройках LIVE в TikTok и разрешите TikTok показываться поверх других приложений. Тогда LIVE с камеры продолжится в маленьком окне, пока вы пользуетесь другим приложением. Не работает с гостями, соведущим и LIVE в Shop.
+Mark with a bin instead	Отмечать значком корзины
+A kept message ends with a small bin instead of the word (unsent), so it takes less room.	Сохранённое сообщение заканчивается маленьким значком корзины вместо слова (отозвано), так оно занимает меньше места.
+My profile photo on this phone	Моё фото профиля на этом телефоне
+Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.	Выберите картинку, которая будет фото вашего профиля только на этом телефоне. Она никуда не загружается, поэтому остальные по-прежнему видят настоящее фото.
+Remove my photo on this phone	Убрать моё фото на этом телефоне
+Your real profile photo shows again on this phone.	На этом телефоне снова видно ваше настоящее фото профиля.
+Your real photo is back	Настоящее фото вернулось
+Keep a notification log	Вести журнал уведомлений
+Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.	Сохраняет время, заголовок и текст каждого уведомления TikTok, только на этом телефоне. Отменённый лайк или запрос на подписку остаётся в журнале, даже когда TikTok убирает уведомление. Загрузки, LIVE и другие текущие уведомления не сохраняются.
+Show the notification log	Показать журнал уведомлений
+Lists the notifications kept, newest first.	Показывает сохранённые уведомления, сначала новые.
+The notification log is empty	Журнал уведомлений пуст
+Notification log	Журнал уведомлений
+Notification log cleared	Журнал уведомлений очищен
+Italic	Курсив
+Bold italic	Жирный курсив
+Bold without serifs	Жирный без засечек
+Typewriter	Пишущая машинка
+Outlined	Контурный
+Comment font	Шрифт комментариев
+Letters and numbers you type in a comment change to this style as you write, and everyone sees them that way. @mentions, #hashtags and links stay as typed. Styled letters take twice the room, so a long comment fits less.	Буквы и цифры, которые вы вводите в комментарии, по ходу набора меняются на этот стиль, и все видят их так. @упоминания, #хештеги и ссылки остаются как есть. Стилизованные буквы занимают вдвое больше места, поэтому в длинный комментарий поместится меньше.
+No room left in this comment for the font	В этом комментарии не осталось места для шрифта
+You're watching unseen	Вы смотрите незаметно
+Tap the eye to join, chat and share	Нажмите на глаз, чтобы войти, писать и делиться
+Double tap to join, chat and share	Нажмите дважды, чтобы войти, писать и делиться
+# context: Comments page: switch that stops a tap on a comment's text, or a tap that misses the heart, from opening the reply box; only TikTok's Reply button under the comment does (#827)
+Reply only from the Reply button	Отвечать только кнопкой «Ответить»
+# context: note under 'Reply only from the Reply button' (#827). 'Reply' is TikTok's own button label under each comment
+A tap on a comment's text, or one that misses the heart, no longer opens the reply box. Tap Reply under the comment to answer it. Holding a comment still opens its menu, and with a screen reader on, rows work as before.	Нажатие на текст комментария или мимо сердечка больше не открывает поле ответа. Чтобы ответить, нажмите «Ответить» под комментарием. Долгое нажатие по-прежнему открывает меню, а с программой чтения с экрана всё работает как раньше.
+Force this country	Закрепить эту страну
+Region forced to %1$s	Регион закреплён: %1$s
+Already forced to %1$s	Уже закреплено: %1$s
+Unfollow everyone except the ones you keep	Отписаться от всех, кроме тех, кого оставите
+Lists everyone you follow so you can pick who to keep, then unfollows the rest one at a time.	Показывает всех, на кого вы подписаны, чтобы вы выбрали, кого оставить, а затем по одному отписывается от остальных.
+Pick who to keep	Выберите, кого оставить
+Unfollow the rest (%1$d)	Отписаться от остальных (%1$d)
+You don't follow anyone	Вы ни на кого не подписаны
+Couldn't read who you follow. Try again.	Не удалось прочитать, на кого вы подписаны. Попробуйте ещё раз.
+Auto-advance slide speed	Скорость прокрутки при автопереключении
+Fast	Быстро
+Slow	Медленно
+How quickly the next video slides in when Auto-advance or Auto scroll moves on by itself. Your own swipes keep their speed.	Как быстро въезжает следующее видео, когда автопереключение или автопрокрутка переходит сама. Ваши собственные свайпы сохраняют свою скорость.
+Resource and battery governor, battery saver	Управление ресурсами и батареей, экономия батареи
+launcher shortcut, home screen shortcut	ярлык лаунчера, ярлык главного экрана
+Smaller (0.75x)	Мельче (0,75x)
+Small (0.85x)	Мелкие (0,85x)
+Hide your own videos in For You	Скрывать свои видео в Рекомендациях
+Your own posts that TikTok slips into For You stay out of it. Your profile, Following and posts you open from a link or a notification keep them.	Ваши публикации, которые TikTok подкладывает в Рекомендации, туда не попадают. В профиле, Подписках и публикациях, открытых по ссылке или из уведомления, они остаются.
+You're offline. It'll send once you're online.	Нет сети. Уйдёт, когда появится связь.
+Hushfeed is paused: TikTok kept closing at start	Hushfeed на паузе: TikTok закрывался при запуске
+Hushfeed is paused by the hushfeed-safe-mode file	Файл hushfeed-safe-mode поставил Hushfeed на паузу
+Turn it back on in Hushfeed settings	Снова включите его в настройках Hushfeed
+Proxy not in use: its host is empty	Прокси не используется: хост не указан
+Proxy not in use: its port is empty	Прокси не используется: порт не указан
+Proxy not in use: its host isn't valid	Прокси не используется: неверный хост
+Proxy not in use: its port isn't valid	Прокси не используется: неверный порт
+Proxy not in use: its type isn't valid	Прокси не используется: неверный тип
+Change messages on this phone	Менять сообщения на этом телефоне
+Holding a message adds Edit on this phone, and on your own messages Show as theirs. Only this phone shows the changes. Nothing is sent to TikTok.	При удержании сообщения появляется «Изменить на этом телефоне», а у ваших сообщений ещё «Показать как его». Изменения видны только на этом телефоне. В TikTok ничего не отправляется.
+Show as theirs	Показать как его
+Show as yours	Показать как ваше
+Saved. Open the chat again to see it.	Сохранено. Откройте чат снова, чтобы увидеть.
+Only this phone shows the new text. Nothing is sent to TikTok, and the other person still sees what was sent.	Новый текст виден только на этом телефоне. В TikTok ничего не отправляется, а собеседник по-прежнему видит отправленное.
+Use the real text	Вернуть настоящий текст
+Changed so far: %1$d	Изменено на данный момент: %1$d
+Undo message changes	Отменить изменения сообщений
+Every message you changed on this phone shows its own text and side again.	Каждое сообщение, которое вы изменили на этом телефоне, снова показывает свой текст и свою сторону.
+Nothing has been changed	Ничего не изменено
+Undone: %1$d. Open the chat again to see it.	Отменено: %1$d. Откройте чат снова, чтобы увидеть.
+Videos under the bar	Видео под панелью
+All go under	Все заходят под неё
+Only ones that fill the screen	Только на весь экран
+None go under	Ни одно не заходит под неё
+Which videos run on under the see-through bar on the main feed. Only ones that fill the screen keeps a shorter video between the status bar and the tabs, the way TikTok shows it on an iPhone. None go under leaves every video where a solid bar has it, and only the bar turns see-through. Needs See-through bottom bar.	Какие видео в основной ленте заходят под прозрачную панель. «Только на весь экран» оставляет более короткое видео между строкой состояния и вкладками, как TikTok показывает его на iPhone. «Ни одно не заходит под неё» оставляет каждое видео там, где оно при обычной панели, и прозрачной становится только панель. Нужна «Прозрачная нижняя панель».
+Hide the Promote banner, bubble and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Скрывать баннер, всплывающую подсказку и кнопку Promote под вашими видео, предложение Promote, которое TikTok показывает сразу после публикации, и кнопку Promote в их меню «Поделиться».
+Live Photo stories save as	Сохранять истории с живыми фото как
+Still only	Только снимок
+Still and clip	Снимок и клип
+Motion Photo	Фото с движением
+A Motion Photo is one picture that plays its moment in Google Photos and Samsung Gallery. Still and clip saves an MP4 beside the picture.	Фото с движением сохраняется одним снимком, который проигрывает свой момент в Google Фото и Галерее Samsung. «Снимок и клип» сохраняет MP4 рядом со снимком.
+Short counts from 1K	Короткие числа от 1K
+Show counts from 1,000 to 9,999 short, like 4.3K instead of 4345, the way TikTok writes bigger ones. Show exact counts wins when both are on.	Показывать числа от 1,000 до 9,999 коротко, например 4.3K вместо 4345, как TikTok пишет большие. Если включены оба, действует Показывать точные числа.
+Open profile in the hold menu	Открыть профиль в меню долгого нажатия
+Press and hold a video to go to the creator's profile, handy while Clear display hides the buttons.	Нажмите и удерживайте видео, чтобы перейти в профиль автора. Удобно, когда Чистый вид скрывает кнопки.
+Switch feeds from the hold menu	Переключать ленты в меню долгого нажатия
+Press and hold a video on For You to go to Following, or on Following to go back to For You, without leaving Clear display first.	Нажмите и удерживайте видео в Рекомендациях, чтобы перейти в Подписки, или в Подписках, чтобы вернуться в Рекомендации, не выходя сначала из Чистого вида.
+Go to Following	К подпискам
+Go to For You	К рекомендациям
+Couldn't open that profile. Try again.	Профиль не открылся. Повторите.
+Couldn't switch feeds. Try again.	Лента не переключилась. Повторите.
+Hide controls right away. Tap the video and use the three-dot menu to turn this off or back on.	Сразу скрывать кнопки. Чтобы отключить или снова включить, коснитесь видео и откройте меню с тремя точками.
+Check actions to hide them. Press and hold one to drag it to a new place, or use the arrows.	Отметьте действия, чтобы скрыть их. Удерживайте действие, чтобы перетащить его на новое место, или используйте стрелки.
+Share sheet height	Высота меню «Поделиться»
+How much of the screen Share opens at. Open Share at full height wins while it's on.	Какую часть экрана занимает меню «Поделиться» при открытии. Пока включено «Открывать меню «Поделиться» на всю высоту», действует оно.
+Share sheet opacity	Непрозрачность меню «Поделиться»
+Lower this to see the video behind Share and the long-press menu. At 100 they keep their usual look.	Уменьшите значение, чтобы видеть видео за меню «Поделиться» и меню долгого нажатия. При 100 они выглядят как обычно.
+Share sheet blur	Размытие за меню «Поделиться»
+Blurs the screen behind Share and the long-press menu, more as you raise it. If Share sheet opacity is at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.	Размывает экран за меню «Поделиться» и меню долгого нажатия, тем сильнее, чем выше значение. Если «Непрозрачность меню «Поделиться»» на 100, меню становится немного прозрачным, пока это значение выше 0. Нужен Android 12 или новее.
+Right column position	Положение правой колонки
+Moves the buttons on the right of a video sideways, with their counts.	Сдвигает кнопки справа от видео вбок вместе с их счётчиками.
+Where TikTok puts them	Как у TikTok
+%1$s dp to the left	%1$s dp влево
+%1$s dp to the right	%1$s dp вправо
+# context: Settings, a choice of place for Like, Comments, Favorites and Share
+Move video buttons	Перенести кнопки видео
+# context: A choice of Move video buttons: over the video, along its right edge
+Right of the video	Справа на видео
+# context: A choice of Move video buttons: over the video, along its left edge
+Left of the video	Слева на видео
+# context: A choice of Move video buttons: in a row under the caption
+Below the video	Под видео
+# context: Help under Move video buttons
+Where the video buttons sit on the main feed.	Где находятся кнопки видео в основной ленте.
+This phone couldn't lock the password away, so it wasn't saved. Try again.	Телефон не смог надёжно спрятать пароль, поэтому он не сохранён. Попробуйте снова.
+1 like in the last hour. Slow down.	1 лайк за последний час. Сбавьте темп.
+%1$d likes in the last hour. Slow down.|one	%1$d лайк за последний час. Сбавьте темп.
+%1$d likes in the last hour. Slow down.|few	%1$d лайка за последний час. Сбавьте темп.
+%1$d likes in the last hour. Slow down.|many	%1$d лайков за последний час. Сбавьте темп.
+1 follow in the last hour. Slow down.	1 подписка за последний час. Сбавьте темп.
+%1$d follows in the last hour. Slow down.|one	%1$d подписка за последний час. Сбавьте темп.
+%1$d follows in the last hour. Slow down.|few	%1$d подписки за последний час. Сбавьте темп.
+%1$d follows in the last hour. Slow down.|many	%1$d подписок за последний час. Сбавьте темп.
+1 comment in the last hour. Slow down.	1 комментарий за последний час. Сбавьте темп.
+%1$d comments in the last hour. Slow down.|one	%1$d комментарий за последний час. Сбавьте темп.
+%1$d comments in the last hour. Slow down.|few	%1$d комментария за последний час. Сбавьте темп.
+%1$d comments in the last hour. Slow down.|many	%1$d комментариев за последний час. Сбавьте темп.
+%1$d fields overridden|one	Переопределено полей: %1$d
+%1$d fields overridden|few	Переопределено полей: %1$d
+%1$d fields overridden|many	Переопределено полей: %1$d
+%1$d fields will be overridden when requested|one	При запросе будет переопределено полей: %1$d
+%1$d fields will be overridden when requested|few	При запросе будет переопределено полей: %1$d
+%1$d fields will be overridden when requested|many	При запросе будет переопределено полей: %1$d
+1 result, filtered to %2$s	1 результат, фильтр: %2$s
+%1$d results, filtered to %2$s|one	Результатов: %1$d, фильтр: %2$s
+%1$d results, filtered to %2$s|few	Результатов: %1$d, фильтр: %2$s
+%1$d results, filtered to %2$s|many	Результатов: %1$d, фильтр: %2$s
+Imported 1 value	Импортировано 1 значение
+Imported %1$d values|one	Импортировано значений: %1$d
+Imported %1$d values|few	Импортировано значений: %1$d
+Imported %1$d values|many	Импортировано значений: %1$d
+Imported 1 value. The menu can undo it.	Импортировано 1 значение. Отмена в меню.
+Imported %1$d values. The menu can undo it.|one	Импортировано значений: %1$d. Отмена в меню.
+Imported %1$d values. The menu can undo it.|few	Импортировано значений: %1$d. Отмена в меню.
+Imported %1$d values. The menu can undo it.|many	Импортировано значений: %1$d. Отмена в меню.
+%1$d settings weren't in that file and were left as they are|one	Не найдено в файле и оставлено без изменений: %1$d
+%1$d settings weren't in that file and were left as they are|few	Не найдено в файле и оставлено без изменений: %1$d
+%1$d settings weren't in that file and were left as they are|many	Не найдено в файле и оставлено без изменений: %1$d
+Sent to %1$d/%2$d chat. It won't get another message today.	Отправлено в %1$d/%2$d чат. Сегодня он больше не получит сообщений.
+Sent to %1$d/%2$d chats. They won't get another message today.|one	Отправлено в %1$d/%2$d чат. Сегодня они больше не получат сообщений.
+Sent to %1$d/%2$d chats. They won't get another message today.|few	Отправлено в %1$d/%2$d чата. Сегодня они больше не получат сообщений.
+Sent to %1$d/%2$d chats. They won't get another message today.|many	Отправлено в %1$d/%2$d чатов. Сегодня они больше не получат сообщений.
+Sent to %1$d/%2$d chat. It still needs a message.	Отправлено в %1$d/%2$d чат. В него ещё нужно отправить сообщение.
+Sent to %1$d/%2$d chats. The rest still need a message.|one	Отправлено в %1$d/%2$d чат. В остальные чаты ещё нужно отправить сообщение.
+Sent to %1$d/%2$d chats. The rest still need a message.|few	Отправлено в %1$d/%2$d чата. В остальные чаты ещё нужно отправить сообщение.
+Sent to %1$d/%2$d chats. The rest still need a message.|many	Отправлено в %1$d/%2$d чатов. В остальные чаты ещё нужно отправить сообщение.
+Delivery unconfirmed: %1$d/%2$d chat. That chat won't be retried today.	Доставка не подтверждена: %1$d/%2$d чат. Сегодня повторных попыток в этом чате не будет.
+Delivery unconfirmed: %1$d/%2$d chats. Those chats won't be retried today.|one	Доставка не подтверждена: %1$d/%2$d чат. Сегодня повторных попыток в этих чатах не будет.
+Delivery unconfirmed: %1$d/%2$d chats. Those chats won't be retried today.|few	Доставка не подтверждена: %1$d/%2$d чата. Сегодня повторных попыток в этих чатах не будет.
+Delivery unconfirmed: %1$d/%2$d chats. Those chats won't be retried today.|many	Доставка не подтверждена: %1$d/%2$d чатов. Сегодня повторных попыток в этих чатах не будет.
+Delivery unconfirmed: %1$d/%2$d chat. It still needs a message.	Доставка не подтверждена: %1$d/%2$d чат. В него ещё нужно отправить сообщение.
+Delivery unconfirmed: %1$d/%2$d chats. Remaining chats still need a message.|one	Доставка не подтверждена: %1$d/%2$d чат. В остальные чаты ещё нужно отправить сообщение.
+Delivery unconfirmed: %1$d/%2$d chats. Remaining chats still need a message.|few	Доставка не подтверждена: %1$d/%2$d чата. В остальные чаты ещё нужно отправить сообщение.
+Delivery unconfirmed: %1$d/%2$d chats. Remaining chats still need a message.|many	Доставка не подтверждена: %1$d/%2$d чатов. В остальные чаты ещё нужно отправить сообщение.
+Exported %1$s and %2$s	Экспортировано: %1$s и %2$s
+1 comment	1 комментарий
+%1$d comments	%1$d комментариев
+%1$d comments|one	%1$d комментарий
+%1$d comments|few	%1$d комментария
+%1$d comments|many	%1$d комментариев
+1 reply	1 ответ
+%1$d replies	%1$d ответов
+%1$d replies|one	%1$d ответ
+%1$d replies|few	%1$d ответа
+%1$d replies|many	%1$d ответов
+1 result so far, and more not counted	Пока 1 результат, остальные не учтены
+%1$d results so far, and more not counted|one	Результатов пока: %1$d, остальные не учтены
+%1$d results so far, and more not counted|few	Результатов пока: %1$d, остальные не учтены
+%1$d results so far, and more not counted|many	Результатов пока: %1$d, остальные не учтены
+Pick from your message contacts. Chats with a streak come first, then recent ones.	Выберите получателей из контактов переписки. Сначала идут чаты с серией, потом недавние.
+# context: the one sentence on the account card at the top of Hushfeed's main settings page
+Nobody has reported a ban from Hushfeed, but TikTok can see the switches with a red !, so leave those off to be safe.	Пока никто не сообщал о блокировке из-за Hushfeed, но TikTok видит переключатели с красным !, поэтому для надёжности не включайте их.
+Smooth progress bar	Плавная полоса прогресса
+Let the progress bar glide along as the video plays instead of moving in small jumps. It's TikTok's own glide, which most accounts don't get.	Полоса прогресса плавно движется во время воспроизведения, а не перескакивает маленькими шагами. Это собственная плавная анимация TikTok, которой у большинства аккаунтов нет.
+Plain names in comments	Обычные имена в комментариях
+An @name in a comment is drawn in the same color as the rest of the comment instead of TikTok's blue. A tap on it still opens the profile.	@имя в комментарии рисуется тем же цветом, что и остальной текст комментария, а не синим цветом TikTok. Нажатие на него по-прежнему открывает профиль.

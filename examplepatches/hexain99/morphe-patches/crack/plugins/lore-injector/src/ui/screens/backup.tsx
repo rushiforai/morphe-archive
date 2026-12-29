@@ -280,6 +280,18 @@ function CloudSaves(props: { ui: Ui }) {
       : '목록 갱신 완료. 서버 백업 없음.';
   }
 
+  /** Loads the list after a job that worked, and returns how both went. A list that does not load leaves no old one on show. */
+  async function thenLoadList(done: string): Promise<string> {
+    try {
+      await loadList();
+      return done;
+    } catch (error) {
+      setItems(null);
+      setSelected(null);
+      return `${done} 목록 불러오기 실패: ${errorMessage(error)}`;
+    }
+  }
+
   useEffect(() => {
     if (loggedIn) {
       void work('서버 백업 목록 불러오는 중...', loadList, '목록 불러오기 실패: ');
@@ -332,8 +344,7 @@ function CloudSaves(props: { ui: Ui }) {
                   await cloud.register(userId, password);
                   say('계정 생성 완료. 로그인 처리 중...');
                   await cloud.login(userId, password);
-                  await loadList();
-                  return '계정 생성 및 로그인 완료.';
+                  return thenLoadList('계정 생성 및 로그인 완료.');
                 },
                 '계정 생성 실패: ',
               )
@@ -349,8 +360,7 @@ function CloudSaves(props: { ui: Ui }) {
                 '로그인 중...',
                 async () => {
                   await cloud.login(userId, password);
-                  await loadList();
-                  return '로그인 완료.';
+                  return thenLoadList('로그인 완료.');
                 },
                 '로그인 실패: ',
               )
@@ -417,10 +427,9 @@ function CloudSaves(props: { ui: Ui }) {
             '서버 저장 준비 중...',
             async (say) => {
               const { migrated } = await cloud.upload(say);
-              await loadList();
-              return migrated
-                ? `서버 저장 완료. 기존 백업 ${migrated}개도 압축함.`
-                : '서버 저장 완료.';
+              return thenLoadList(
+                migrated ? `서버 저장 완료. 기존 백업 ${migrated}개도 압축함.` : '서버 저장 완료.',
+              );
             },
             '서버 저장 실패: ',
           )
@@ -483,8 +492,7 @@ function CloudSaves(props: { ui: Ui }) {
               }
               say('서버 백업 삭제 중...');
               await cloud.delete(selected);
-              await loadList();
-              return '서버 백업 삭제 완료.';
+              return thenLoadList('서버 백업 삭제 완료.');
             },
             '서버 삭제 실패: ',
           )

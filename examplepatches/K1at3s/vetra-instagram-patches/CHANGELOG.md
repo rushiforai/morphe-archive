@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.3.1
+- Fixed **Instagram Plus** switches being ignored: a feature that was turned off (such as message preview) stayed available while any other switch was on
+
+## v0.3.0
+- Added support for **Instagram 459.1.0.56.68** (replaces 458.0.0.58.163)
+- Replaced the single **Local Plus** switch with **Instagram Plus**: separate toggles for story, message and profile features. An enabled Local Plus carries over with every toggle on. The server can still refuse a feature
+- Liquid Glass now follows Instagram on iOS more closely: clear glass, Reels running behind the bar and the status bar, iOS-like header blur and glass header buttons
+- Follow buttons are a filled grey chip in the feed and a hairline chip on Reels
+- Fixed Reels captions and buttons disappearing after switching tabs
+- Fixed the mutual-follow badge overlapping profile rows
+
 ## v0.2.2
 - Fixed fatal `VerifyError` and `NullPointerException` crash on startup/main feed in `X.06nV.A00` (`HookFlagsPatch.forceEntrypointGate` was writing `localPlusEnabled()` into parameter register `v3`/`UserSession` instead of local register `v0`)
 

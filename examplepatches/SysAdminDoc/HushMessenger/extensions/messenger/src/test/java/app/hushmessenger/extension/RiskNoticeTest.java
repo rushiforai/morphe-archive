@@ -36,10 +36,12 @@ public class RiskNoticeTest {
             View notice = root.findViewWithTag(RiskNotice.TAG);
             assertTrue(notice.isShown());
             assertEquals("About your account", words(root, "risk_notice_title"));
-            assertEquals(text.get("risk_summary"), words(root, "risk_notice_summary"));
+            // One line now; the whole warning moved to About.
+            assertEquals(text.get("risk_short"), words(root, "risk_notice_summary"));
             assertEquals(text.get("got_it"), words(root, RiskNotice.GOT_IT));
+            assertEquals(text.get("see_them"), words(root, RiskNotice.SEE_THEM));
             ViewGroup content = (ViewGroup) notice.getParent();
-            View searchRow = (View) root.findViewWithTag("find_control").getParent();
+            View searchRow = root.findViewWithTag("search_row");
             assertSame(content, searchRow.getParent());
             assertTrue("Under the header, over Search", content.indexOfChild(notice) < content.indexOfChild(searchRow));
             // A category's page and a search leave it out.
@@ -53,6 +55,20 @@ public class RiskNoticeTest {
             ((android.widget.EditText) root.findViewWithTag("find_control")).setText("");
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertTrue(notice.isShown());
+            // See them searches for the switches with a red !, and Back folds that search away again.
+            root.findViewWithTag(RiskNotice.SEE_THEM).performClick();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(text.get("meta_sees"), ((android.widget.EditText) root.findViewWithTag("find_control")).getText().toString());
+            assertTrue(searchRow.isShown());
+            assertFalse(notice.isShown());
+            screen.get().onBackPressed();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertFalse(screen.get().isFinishing());
+            assertFalse(searchRow.isShown());
+            assertTrue(notice.isShown());
+            // About keeps the whole warning, after the version and links.
+            LinearLayout full = root.findViewWithTag(RiskNotice.FULL);
+            assertEquals(text.get("risk_summary"), ((TextView) full.getChildAt(1)).getText().toString());
             root.findViewWithTag(RiskNotice.GOT_IT).performClick();
             assertNull("Gone at once", root.findViewWithTag(RiskNotice.TAG));
             assertTrue(RiskNotice.dismissed(Settings.preferences));

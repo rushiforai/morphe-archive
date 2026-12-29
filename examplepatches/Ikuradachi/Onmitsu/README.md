@@ -10,6 +10,11 @@ Onmitsu provides client-side **Quality of Life (QoL)** patches for the Crunchyro
 - **Interface cleanup:** Optional hiding of non-essential promotional surfaces, overlays, Cast UI, and recurring prompts.
 - **Performance & efficiency:** Reducing idle background wakeups, cold-start overhead, and unused bundled assets.
 - **Privacy & user control:** Disabling third-party analytics/telemetry SDKs and supporting user-configured proxy routing.
+- **AniList sync (experimental, Expert mode only):** Off by default; turn on **Expert mode** in Morphe Manager to select it. Updates your AniList progress when you have watched 80% of an episode. Connect in **Account > Connected Apps**. Not every episode can be matched; trailers, recaps, and unclear matches are skipped. On an anime page, tap the line under the season name to see which AniList titles it syncs to, pick other titles, or turn sync off for that season.
+
+### AniList privacy
+
+Nothing is sent until you connect an account. After that, the patch sends series titles, episode progress, and your login token to [AniList](https://anilist.co), and AniList IDs to [ani.zip](https://api.ani.zip) to look up episode dates and names. Titles are sent only when you check or change a match, or reach 80% of an episode, never just by opening a page. You log in on AniList's own website, so the app never sees your password. The token stays in the app's private storage, outside backups. **Disconnect** deletes it and all saved sync data from your device. To also cancel the login on AniList, remove the app in your AniList account under **Settings > Apps**.
 
 ### Scope & non-affiliation
 

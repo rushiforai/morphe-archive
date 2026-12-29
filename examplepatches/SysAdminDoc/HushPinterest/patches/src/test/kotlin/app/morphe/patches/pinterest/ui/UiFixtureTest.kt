@@ -87,7 +87,7 @@ class UiFixtureTest {
         "hideSearchHistory" to "searchSuggestions", "hideHeaderButtons" to "creatorHub",
         "hideNavigationButtons" to "navBadge", "hideNavigationButtons" to "landingTab",
         "hideNavigationButtons" to "messagesTab", "hideAssistant" to "aiTips",
-        "hideNavigationButtons" to "searchBarTop",
+        "hideNavigationButtons" to "searchBarTop", "hideNavigationButtons" to "barNames",
     )
 
     @Test fun `every interface family matches each supported vendor build without a warning`() {
@@ -1344,7 +1344,8 @@ class UiFixtureTest {
                             it.name == SEARCH_LANDING_ID || it.name == HOME_TABS_ID || it.name == SEARCH_BUBBLE_FILL ||
                             it.definingClass == SETTINGS_PROFILE_PREVIEW && it.type == CARD_VIEW ||
                             it.name == GESTALT_SHEET_COORDINATOR || it.name == LEGO_CLOSE_STICKY ||
-                            it.name == CREATOR_HUB_TEXT || method.name == "<init>" && it.name == BOARD_SUGGESTIONS_LAYOUT } }
+                            it.name == CREATOR_HUB_TEXT || it.name == BAR_NAMES_FEATURE ||
+                            method.name == "<init>" && it.name == BOARD_SUGGESTIONS_LAYOUT } }
                 if (match) found[owner.type] = ImmutableClassDef.of(owner)
             }
         }

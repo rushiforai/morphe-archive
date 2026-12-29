@@ -2,6 +2,7 @@ package dev.electroundead.gboardvoice.yandexdict;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import dev.electroundead.gboardvoice.VoiceModelManager;
 import dev.electroundead.gboardvoice.VoiceSettings;
 import java.io.File;
 
@@ -55,6 +56,32 @@ public final class GboardYandexDictSettings {
         return new File(dir, DEFAULT_FILE_NAME);
     }
 
+    public static File getSharedDictFile() {
+        return new File(VoiceModelManager.getSharedDir(), DEFAULT_FILE_NAME);
+    }
+
+    public static File[] getSharedCandidateDirs() {
+        File gigaRoot = VoiceModelManager.getSharedDir();
+        return new File[]{
+                gigaRoot,
+                new File(gigaRoot, DICT_SUBDIR),
+                new File(gigaRoot, "dict")
+        };
+    }
+
+    public static File resolveImportTargetFile(Context context) {
+        if (VoiceSettings.isUseSharedFolder(context) && VoiceModelManager.hasAllFilesAccess()) {
+            return getSharedDictFile();
+        }
+        return getPrivateDictFile(context);
+    }
+
+    private static File findDictInDirs(File[] dirs) {
+        File named = VoiceModelManager.findFileInDirs(dirs, DEFAULT_FILE_NAME, 33L);
+        if (named != null) return named;
+        return VoiceModelManager.findFirstByExtensionInDirs(dirs, ".ydic", 33L);
+    }
+
     public static File resolveActiveDictFile(Context context) {
         if (context == null) return null;
         SharedPreferences prefs = VoiceSettings.prefs(context);
@@ -65,15 +92,27 @@ public final class GboardYandexDictSettings {
                 return f;
             }
         }
-        File priv = getPrivateDictFile(context);
-        if (priv.isFile() && priv.length() > 32) {
+        if (VoiceSettings.isUseSharedFolder(context) && VoiceModelManager.hasAllFilesAccess()) {
+            File shared = findDictInDirs(getSharedCandidateDirs());
+            if (shared != null) {
+                return shared;
+            }
+        }
+        File priv = findDictInDirs(new File[]{new File(context.getFilesDir(), DICT_SUBDIR)});
+        if (priv != null) {
             return priv;
         }
         if (prefs.getBoolean(KEY_DOWNLOAD_SUPPRESSED, false)) {
             return null;
         }
-        File download = new File("/sdcard/Download/" + DEFAULT_FILE_NAME);
-        if (download.isFile() && download.length() > 32) {
+        if (VoiceModelManager.hasAllFilesAccess()) {
+            File sharedFallback = findDictInDirs(getSharedCandidateDirs());
+            if (sharedFallback != null) {
+                return sharedFallback;
+            }
+        }
+        File download = findDictInDirs(new File[]{VoiceModelManager.getDownloadDir()});
+        if (download != null) {
             return download;
         }
         return null;

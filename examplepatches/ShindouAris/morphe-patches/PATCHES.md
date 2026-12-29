@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.20.0** (`main`) · **43 patches** across **3 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.22.0** (`main`) · **43 patches** across **3 apps** · back to [README](README.md)
 
 ---
 
@@ -49,7 +49,7 @@
 
 ## Waze (com.waze)
 
-**Supported versions:** `5.27.90.900`
+**Supported versions:** `5.30.5.0`
 
 | Patch | Details |
 |---|---|

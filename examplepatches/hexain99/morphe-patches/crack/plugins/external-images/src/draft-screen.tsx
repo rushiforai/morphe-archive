@@ -41,11 +41,18 @@ type Attempt =
   /** How many drafts the model handed in so far, wiki pages it read, and image addresses it probed. */
   | { state: 'asking'; drafts: number; pages: number; images: number }
   | { state: 'failed'; reason: string }
-  /** `cut` is why the model did not finish with the draft, when it did not. */
-  | { state: 'checked'; check: DraftCheck; cut?: string };
+  | Checked;
 
-/** A run of the model, with the last draft it handed in. */
+interface Checked {
+  state: 'checked';
+  check: DraftCheck;
+  /** Why the model did not finish with the draft, or gave no other after it, when it did not. */
+  cut?: string;
+}
+
+/** A run of the model, with the last draft it handed in, and the result that showed when it started. */
 interface Run {
+  before?: Checked;
   request: { readonly signal: { readonly aborted: boolean }; abort(): void };
   check?: DraftCheck;
 }
@@ -125,15 +132,18 @@ export function DraftScreen(props: {
   const settings = store.ai();
 
   async function draft(notes: AuthorNotes) {
+    const before = attempt.state === 'checked' ? attempt : undefined;
+    const failed = (reason: string) =>
+      setAttempt(before ? { ...before, cut: reason } : { state: 'failed', reason });
     const chosen = ai.resolve('generate', draftChoice(store.ai()));
     if (!chosen.ok) {
-      return setAttempt({ state: 'failed', reason: chosen.reason });
+      return failed(chosen.reason);
     }
     const { instructions } = store.ai();
     const request = new AbortController();
     const { signal } = request;
     const stopped = () => signal.aborted;
-    const run: Run = { request };
+    const run: Run = { request, before };
     running.current = run;
     const progress = { drafts: 0, pages: 0, images: 0 };
     const report = () => {
@@ -184,13 +194,10 @@ export function DraftScreen(props: {
         cut: ran.ok ? undefined : ran.error.message,
       });
     }
-    setAttempt({
-      state: 'failed',
-      reason: ran.ok ? '모델이 쓸 수 있는 템플릿을 내지 않았습니다.' : ran.error.message,
-    });
+    failed(ran.ok ? '모델이 쓸 수 있는 템플릿을 내지 않았습니다.' : ran.error.message);
   }
 
-  /** Stops the model, and keeps the last draft it handed in. */
+  /** Stops the model, and keeps the last draft it handed in, or else the result from before it. */
   function stop() {
     const run = running.current;
     if (!run) {
@@ -200,7 +207,7 @@ export function DraftScreen(props: {
     setAttempt(
       run.check
         ? { state: 'checked', check: run.check, cut: '사용자가 멈췄습니다.' }
-        : { state: 'none' },
+        : (run.before ?? { state: 'none' }),
     );
   }
 

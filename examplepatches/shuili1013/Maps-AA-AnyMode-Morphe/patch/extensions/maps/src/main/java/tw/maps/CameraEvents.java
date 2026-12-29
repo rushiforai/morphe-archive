@@ -251,7 +251,7 @@ final class CameraEvents {
                 .number(19, type[1])
                 // To be shown on the screen and announced, or neither.
                 .message(23, new Writer().number(1, p.end ? 1 : 2).number(2, p.end ? 1 : 2));
-        if (!p.end) incident.message(13, new Writer().text(1, chinese ? "前方有" + title : title + " ahead"));
+        if (!p.end) incident.message(13, new Writer().text(1, chinese ? "前方有" + p.spoken(true) : p.spoken(false) + " ahead"));
         if (!p.end && p.speed && p.limit > 0) incident.number(26, p.limit).number(27, 1);
         return new Writer().message(EVENTS, new Writer()
                 .number(9, 13)

@@ -18,6 +18,7 @@ internal val gboardAccessPointContributions1803Patch = bytecodePatch(
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.controllerConstructor).applyAccessPointControllerDelegate1803()
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointList).applyAccessPointVisibilityDelegate()
         findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointListUpdate).applyAccessPointVisibilityEntryDelegate()
+        findMutableMethodOrThrow(GboardAccessPointContributionsTargets.accessPointsPanelLayout).applyAccessPointsPanelLayoutDelegate()
     }
 }
 
@@ -59,4 +60,15 @@ internal fun MutableMethod.applyAccessPointVisibilityEntryDelegate() {
     val existing = insns.count { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }
     if (existing > 0) { check(existing == 1) { "Duplicate Access Point list-update visibility delegate" }; return }
     addInstructions(0, "${RuntimeCallEmitter.invoke(call, "p1")}\nmove-result-object p1\ncheck-cast p1, Ljava/util/List;")
+}
+
+internal fun MutableMethod.applyAccessPointsPanelLayoutDelegate() {
+    val call = RuntimeCallId.ACCESS_POINT_VISIBILITY_RUNTIME_ON_PANEL_LAYOUT
+    val insns = implementation?.instructions ?: error("No instructions in $definingClass->$name")
+    val existing = insns.count { it.isMethodReference(RuntimeAbiCatalog.abi(call).reference) }
+    if (existing > 0) {
+        check(existing == 1) { "Duplicate Access Point panel layout delegate" }
+        return
+    }
+    addInstructions(0, RuntimeCallEmitter.invoke(call, "p0"))
 }

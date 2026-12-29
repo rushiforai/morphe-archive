@@ -6,7 +6,7 @@
   py -3.13 tools/release_text.py index --version 0.70.0 --created 2026-10-09T17:03:42
         --readme-summary FILE --bundle-summary FILE --device-line TEXT
 
-scripts/release/release.ps1 runs them in order; they can also run alone. Text that doesn't line up
+The release run calls them in order; they can also run alone. Text that doesn't line up
 gets fixed where it can be and a warning where it can't, since wording never holds a release back.
 The indexed bundle description ends with the cut release's ### groups so Morphe Manager can show the
 current release's full change list.
@@ -14,9 +14,10 @@ current release's full change list.
 A bullet labeled **Tooling:** or **Docs:** is a development-only change. It stays in CHANGELOG.md and
 never reaches the GitHub notes, Manager's text or What's new.
 
-Between releases the README's install steps and the bug form name the PineDrama build the published
-release patches, and a "- Next release:" line under Supported target names the one main declares.
-index moves both onto that build and drops the line.
+Between releases the README's badge, install steps and Supported target, and the bug form, name the
+PineDrama build the published release patches, and a "- Next release:" line under Supported target
+names the one main declares, with its merged APK's and its .apkm's SHA-256 (retarget.ps1 prints the
+line). index moves the README onto that build, both hashes included, and drops the line.
 """
 
 import argparse
@@ -40,9 +41,12 @@ SUPPORTED_VERSION = re.compile(
 SUPPORTED_BUILD = re.compile(r"^- Build: version code .*$", re.MULTILINE)
 SUPPORTED_SHA = re.compile(r"^(- SHA-256 of the APK every patch was verified against: )`[0-9a-f]{64}` \(\d+\.\d+\.\d+\)$",
                            re.MULTILINE)
+SUPPORTED_APKM = re.compile(r"^(- SHA-256 of the `\.apkm` you download: )`[0-9a-f]{64}`$", re.MULTILINE)
+# scripts/retarget/retarget.ps1 prints this line, both hashes included, from the new fixture folder.
 NEXT_RELEASE = re.compile(
     r"^- Next release: PineDrama (?P<version>\d+\.\d+\.\d+), \[on APKMirror\]\((?P<url>[^)\s]+)\) since "
-    r"(?P<date>\d{4}-\d{2}-\d{2}) \((?P<build>version code [^)]+)\), SHA-256 `(?P<sha>[0-9a-f]{64})`\..*\n",
+    r"(?P<date>\d{4}-\d{2}-\d{2}) \((?P<build>version code [^)]+)\), SHA-256 `(?P<sha>[0-9a-f]{64})`"
+    r"(?: after merging and `(?P<apkm>[0-9a-f]{64})` for the `\.apkm`)?\..*\n",
     re.MULTILINE)
 # The README lines that tell someone which PineDrama build to patch: the badge and install step 1.
 INSTALL_CLAIMS = ('<img alt="PineDrama ', "1. Get PineDrama ")
@@ -265,7 +269,7 @@ def fold_next_release(text: str, targets: list[str]) -> str:
     upcoming = list(NEXT_RELEASE.finditer(text))
     if len(upcoming) != len(announced):
         warn("README.md has a '- Next release:' line that doesn't read 'PineDrama X.Y.Z, [on APKMirror](url) since "
-             "YYYY-MM-DD (version code ...), SHA-256 `...`.'")
+             "YYYY-MM-DD (version code ...), SHA-256 `...` after merging and `...` for the `.apkm`.'")
         return text
     if not upcoming:
         if [current["version"]] != targets:
@@ -293,6 +297,16 @@ def fold_next_release(text: str, targets: list[str]) -> str:
     if builds != 1 or hashes != 1:
         warn("README.md needs one Supported target '- Build:' line and one '- SHA-256 of the APK' line")
         return text
+    # The .apkm line is the one the reader checks a download against, so it moves with the others or not at all.
+    if SUPPORTED_APKM.search(folded):
+        if not upcoming["apkm"]:
+            warn("README.md's '- Next release:' line gives no `.apkm` hash, so the Supported target's `.apkm` line "
+                 f"would still name PineDrama {current['version']}'s bundle")
+            return text
+        folded, bundles = SUPPORTED_APKM.subn(lambda m: f"{m.group(1)}`{upcoming['apkm']}`", folded)
+        if bundles != 1:
+            warn("README.md needs one Supported target '- SHA-256 of the `.apkm`' line")
+            return text
     old = re.compile(rf"(?<![\d.]){re.escape(current['version'])}(?!\.?\d)")
     # APKMirror writes the version into its links with dashes, so a link the swap above missed shows as that.
     old_link = re.compile(rf"pinedrama-short-dramas-{re.escape(current['version'].replace('.', '-'))}(?![\d])")
@@ -361,9 +375,14 @@ def index(args) -> None:
     swap(edits, readme, r"^HushPine v\d+\.\d+\.\d+ contains \d+ patches for PineDrama .*$",
          f"HushPine v{args.version} contains {count} patches for PineDrama {spoken(targets)}. New in this one: "
          f"{readme_summary} It needs Morphe Manager {manager} or newer.")
-    swap(edits, readme, r"^The main branch contains \d+ patches, .*$",
+    # Between releases the line also says which build main targets ("145 patches for PineDrama 48.3.4: ...").
+    swap(edits, readme, r"^The main branch contains \d+ patches\b.*$",
          f"The main branch contains {count} patches, the same set as v{args.version}.")
     swap(edits, readme, r"shows all \d+ HushPine patches", f"shows all {count} HushPine patches")
+    # Step 4 describes the release too, and Manager's Simple mode takes the patches marked "use".
+    default = sum(1 for patch in catalog_patches() if patch.get("use"))
+    swap(edits, readme, r"Simple mode selects \d+ of the \d+\. The other \d+ need",
+         f"Simple mode selects {default} of the {count}. The other {count - default} need")
     swap(edits, ROOT / ".github/ISSUE_TEMPLATE/bug_report.yml",
          r"placeholder: Version \d+\.\d+\.\d+ for PineDrama \d+\.\d+\.\d+(?!\.?\d)",
          f"placeholder: Version {args.version} for PineDrama {targets[-1]}")

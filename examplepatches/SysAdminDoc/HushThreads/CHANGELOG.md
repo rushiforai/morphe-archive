@@ -5,7 +5,10 @@ Changes in the source build, then released versions.
 ## Unreleased
 
 * HushThreads now patches Threads 460.0.0.49.74 only, on all four APKMirror variants (three arm64-v8a and one armeabi-v7a, with no x86 build there yet). Update Threads to 460 before you patch. v0.0.20 is the last release for 458.0.0.54.164.
-* The bundle is built on Morphe patcher 2.9.1 (ARSCLib `07bc67108b`), matching Morphe Manager 2.12.0 and Morphe Desktop 2.8.0. Update Manager to 2.12.0 or newer before patching with the next release.
+* The bundle is built on Morphe patcher 2.9.2 (ARSCLib `07bc67108b`), matching Morphe Manager 2.13.0 and Morphe Desktop 2.9.0. Update Manager to 2.13.0 or newer before patching with the next release.
+* **Docs:** The README's two settings screenshots show the redesigned pages, taken from a phone: the main page with the brand bar and line icons, and the Privacy page with its text tabs.
+* **Docs:** The README's Manager steps match Manager 2.13.0's menus: Expert mode sits under Settings > Patching, and the signing key backup under Settings > Backup > Signing key, where Export appears after your first patch.
+* The diagnostic report lists the main process's last five exits instead of one, newest first. When Threads froze or crashed in native code, the report now carries the stack Android kept for it (the main thread of a freeze, the crashing thread of a native crash on Android 12 and later), so a report of a crash with no Java error says where it happened. The section stays under 12,000 characters.
 * Hold to repost actually reposts. Every hold opened the repost menu as if you'd already reposted the post, because the check read a flag that's on for ordinary posts. The hold now asks Threads which repost row its menu would show for the post. Repost goes through, and Remove (a post you've reposted) or a greyed out Repost opens the menu instead. (#39)
 * Save replies with a video now includes later pages of replies loaded as you scroll an opened post, still bounded by Maximum replies and Reply depth. (#44, contributed by kuro1337WStuff)
 * New patch: Hide live chats removes Live Chats cards from your feed before Threads shows them, leaving ordinary posts untouched. Starts off; turn it on in HushThreads settings > Feed. (#43)
@@ -73,6 +76,12 @@ Changes in the source build, then released versions.
 * A new Website for shared links row sits under Remove tracking from shared links on the Privacy page. Type a website that can show Threads posts and the post links you copy or share open there. It starts empty, which keeps Threads' own address, and HushThreads doesn't suggest a site. Only the address changes, so putting threads.com back gives the original link. Links you send in Threads chats, to Instagram or to a WhatsApp status stay on Threads.
 * **Tooling:** The final APK check tells the two shared link hooks apart. Send, the story share and Share to Instagram have to call the one that keeps Threads' address, and every other link read the one that can change it.
 * Hide post buttons, Hold to repost, Show exact post times and Filter comments are listed under Posts in Morphe Manager now, since the Feed group had grown too long.
+* Settings are darker and denser. The main page has the logo and name in the top bar with a search button at its end, and its rows start with gray glyphs instead of colored tiles. A category page shows its name in the bar instead of a header row, the categories are plain tabs, and its rows start with their names.
+* Search stays folded away until you tap the search button. One Back ends a search and folds the box, so the next Back leaves the page.
+* A grayed-out switch says which switch to turn on first, and its own explanation stays behind its `?`. When several rows wait on the same switch, only the first says so, and the choices under it show what's picked. A long line under a switch's name stops short of the switch instead of running into it.
+* A switch sits at the end of its name's line, and a short choice shows at the right of its row, so more fits on a screen.
+* The About your account card is down to one sentence about the red !, with a See them button that lists the switches Meta can see. The whole note is under About > About your account.
+* Rows Meta can see end in one short red line led by a red !, and the `?` is a plain gray question mark. It sits just before the switch, so the marks line up in one column down the page instead of trailing each name.
 
 ## 0.0.20 (2026-12-12)
 

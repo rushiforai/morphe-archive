@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.18.0, 4 patches. Supported LingQ versions: 7.0.39.
+Version 1.19.0, 4 patches. Supported LingQ versions: 7.0.39.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

@@ -298,22 +298,19 @@ public class SettingsL10nTest {
     }
 
     /**
-     * A section heading is shown in capitals, raised the way the language of its words does it.
-     * Turkish raises i to a dotted capital, so English picked on a Turkish Pinterest read the
-     * English heading with dotted capitals. Following Pinterest, the Turkish heading keeps them.
+     * A section heading shows its words as written, in sentence case (the 2026-12-28 redesign),
+     * so no language's capitals can change them: English picked on a Turkish Pinterest once read
+     * its capitals with Turkish dotted ones.
      */
     @Test
     @Config(qualifiers = "tr")
-    public void aHeadingIsRaisedTheWayItsOwnLanguageDoesIt() {
+    public void aHeadingShowsItsWordsAsWritten() {
         Activity activity = Robolectric.buildActivity(Activity.class).setup().get();
-        char dotted = (char) 0x0130;
-        assertEquals("the control: Turkish headings lost their dotted capital",
-                "B" + dotted + "LD" + dotted + "R" + dotted + "MLER", headingShown(activity, L10n.t("Notifications")));
+        assertEquals(L10n.t("Notifications"), headingShown(activity, L10n.t("Notifications")));
 
         assertTrue(BaseSettings.HUSH_LANGUAGE.save(AppLanguage.EN));
-        assertEquals("Notifications", L10n.t("Notifications"));
-        assertEquals("NOTIFICATIONS", headingShown(activity, L10n.t("Notifications")));
-        assertEquals("PINTEREST'S OWN SETTINGS", headingShown(activity, L10n.t("Pinterest's own settings")));
+        assertEquals("Notifications", headingShown(activity, L10n.t("Notifications")));
+        assertEquals("Pinterest's own settings", headingShown(activity, L10n.t("Pinterest's own settings")));
     }
 
     /** [words] as a heading row shows them, painted before and after the words are set. */
@@ -324,11 +321,15 @@ public class SettingsL10nTest {
         row.addView(title);
         ScreenColors.DEFAULT.paintHeading(row);
         title.setText(words);
-        String after = String.valueOf(title.getTransformationMethod().getTransformation(title.getText(), title));
+        String after = shown(title);
         ScreenColors.DEFAULT.paintHeading(row);
-        assertEquals("a heading painted again reads differently", after,
-                String.valueOf(title.getTransformationMethod().getTransformation(title.getText(), title)));
+        assertEquals("a heading painted again reads differently", after, shown(title));
         return after;
+    }
+
+    private static String shown(android.widget.TextView title) {
+        android.text.method.TransformationMethod method = title.getTransformationMethod();
+        return String.valueOf(method == null ? title.getText() : method.getTransformation(title.getText(), title));
     }
 
     /** An activity that runs in English whatever the application's language is. */

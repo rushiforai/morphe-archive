@@ -543,6 +543,68 @@ private fun searchBarTop() {
     enableCapability("searchBarTop")
 }
 
+internal const val BAR_NAMES_HOOK = "$INTERFACE_CONTROLS->barNames(I)Z"
+/** The feature Pinterest asks about before it puts names under the bottom bar's icons; enum names survive. */
+internal const val BAR_NAMES_FEATURE = "NAV_BAR_LABEL"
+
+/** One place Pinterest asks about [BAR_NAMES_FEATURE]: the [moveResult] index whose [register] takes the answer. */
+internal class BarNamesRead(val method: Method, val moveResult: Int, val register: Int)
+
+/**
+ * Every place Pinterest asks whether the bottom bar wears names: the feature's enum value loaded,
+ * handed straight to a check that takes only that enum and answers a boolean, and the answer moved
+ * into a register. 14.47.0 asks twice, where the main screen sets the bar up and in the lazy value
+ * that picks each tab's size and style. Places that only store or list the value don't match.
+ */
+internal fun barNamesReads(): List<BarNamesRead> {
+    val found = mutableListOf<BarNamesRead>()
+    classDefForEach { owner ->
+        if (owner.type.startsWith(EXTENSION_PACKAGE)) return@classDefForEach
+        for (method in owner.methods) {
+            val body = method.instructions()
+            for (at in 0 until body.size - 2) {
+                if (body[at].opcode != Opcode.SGET_OBJECT) continue
+                val field = (body[at] as ReferenceInstruction).reference as FieldReference
+                if (field.name != BAR_NAMES_FEATURE || field.type != field.definingClass) continue
+                val feature = (body[at] as OneRegisterInstruction).registerA
+                val check = (body[at + 1] as? ReferenceInstruction)?.reference as? MethodReference ?: continue
+                if (check.returnType != "Z" || check.parameters() != listOf(field.type)) continue
+                val passes = when (val call = body[at + 1]) {
+                    is FiveRegisterInstruction -> call.registerCount == 2 && call.registerD == feature
+                    is RegisterRangeInstruction -> call.registerCount == 2 && call.startRegister + 1 == feature
+                    else -> false
+                }
+                if (!passes || body[at + 2].opcode != Opcode.MOVE_RESULT) continue
+                found += BarNamesRead(method, at + 2, (body[at + 2] as OneRegisterInstruction).registerA)
+            }
+        }
+    }
+    return found
+}
+
+/**
+ * #67: Hide bottom bar names answers no each time Pinterest asks whether the bottom bar wears
+ * names. Pinterest then builds the bar it had before names came in, icons only at the shorter
+ * height, so the dark area behind it shrinks too. The answer goes through the extension right
+ * after Pinterest moves it into its register, so a branch that lands past the read keeps
+ * Pinterest's own value. Pinterest asks while it builds the bar, so the switch takes a restart.
+ */
+internal fun barNames() {
+    val reads = barNamesReads()
+    if (reads.isEmpty()) throw PatchException("Hide navigation buttons: Pinterest no longer asks about $BAR_NAMES_FEATURE")
+    requireStatusMethod("barNames")
+    for ((method, inMethod) in reads.groupBy { it.method }) {
+        val target = mutable(method)
+        for (read in inMethod.sortedByDescending { it.moveResult }) {
+            target.addInstructions(read.moveResult + 1, """
+                invoke-static/range { v${read.register} .. v${read.register} }, $BAR_NAMES_HOOK
+                move-result v${read.register}
+            """)
+        }
+    }
+    enableCapability("barNames")
+}
+
 /** Fold tabs visually without changing their indexes or the host's navigation models. */
 @Suppress("unused")
 val hideNavigationButtonsPatch = patch(
@@ -552,7 +614,8 @@ val hideNavigationButtonsPatch = patch(
         "Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on " +
         "Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot " +
         "when it shows. One more adds a Messages tab at the end of the bar that opens Pinterest's list of " +
-        "conversations. The last puts the search bar back at the top on accounts where Pinterest moved it to the " +
+        "conversations, and another takes the names out from under the bar's icons so the bar is shorter again. " +
+        "The last puts the search bar back at the top on accounts where Pinterest moved it to the " +
         "bottom. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an " +
         "Opening board row names the board tab Home opens on instead of All. " +
         "Starts off. Turn them on in HushPinterest settings > Interface.",
@@ -639,6 +702,7 @@ val hideNavigationButtonsPatch = patch(
         optionalTarget("Hide navigation buttons", "Opening tab") { landingTab() }
         optionalTarget("Hide navigation buttons", "Messages tab") { messagesTab(navigation, model, replace) }
         optionalTarget("Hide navigation buttons", "Search bar at the top") { searchBarTop() }
+        optionalTarget("Hide navigation buttons", "Hide bottom bar names") { barNames() }
         enableCapability("navigationButtons")
         enableStatus("hideNavigationButtons")
     }

@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+**/build/
+target/
+.idea/
+.vscode/
+local.properties
+morphe-signing.key
+*.apk

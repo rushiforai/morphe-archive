@@ -425,6 +425,30 @@ internal fun applyGmsCoreIdentityMetadata(
     applicationNode.upsertMeta("$vendorGroup.MICROG_PACKAGE_NAME", fullVendor)
 }
 
+internal const val GMS_CORE_INIT_PROVIDER =
+    "app.template.extension.extension.GmsCoreInitProvider"
+
+/**
+ * Registers the process-start ContentProvider that arms the MicroG location permission
+ * lifecycle hook before any Activity is created. Idempotent.
+ */
+internal fun installGmsCoreStartupProvider(doc: org.w3c.dom.Document) {
+    val manifest = doc.documentElement
+    val application = doc.getElementsByTagName("application").item(0) as? Element ?: return
+    val packageName = manifest?.getAttribute("package")?.takeIf { it.isNotBlank() } ?: return
+    val providers = doc.getElementsByTagName("provider")
+    val present = (0 until providers.length).any {
+        (providers.item(it) as? Element)?.getAttribute("android:name") == GMS_CORE_INIT_PROVIDER
+    }
+    if (present) return
+    val provider = doc.createElement("provider")
+    provider.setAttribute("android:name", GMS_CORE_INIT_PROVIDER)
+    provider.setAttribute("android:authorities", "$packageName.morphe.gmscore.init")
+    provider.setAttribute("android:exported", "false")
+    provider.setAttribute("android:initOrder", "99")
+    application.appendChild(provider)
+}
+
 /**
  * Shared manifest rewrite used by both [gmsCoreSupportResourcePatch] and the
  * inline resource patch of [gmsCorePatch]. Previously these ~100 lines existed
@@ -438,6 +462,7 @@ private fun ResourcePatchContext.applyGmsCoreManifest(
     spoofedPackageSignature: String?,
     appPermissions: Set<String> = emptySet(),
     appAuthorities: Set<String> = emptySet(),
+    withStartupProvider: Boolean = false,
 ) {
     val vendorGroup = gmsVendorGroup(vendor)
     val isCustomVendor = !vendor.contains("microg") && !vendor.startsWith("com.google")
@@ -446,6 +471,9 @@ private fun ResourcePatchContext.applyGmsCoreManifest(
     // Phase 1: DOM edits. Document.close() serializes the DOM to the file.
     document("AndroidManifest.xml").use { doc ->
         applyGmsCoreIdentityMetadata(doc, originalPackageName, spoofedPackageSignature, vendor)
+        if (withStartupProvider) {
+            installGmsCoreStartupProvider(doc)
+        }
 
         fun String.prefixOrReplace(from: String, to: String): String =
             if (startsWith(from)) replace(from, to) else "$to.$this"
@@ -663,6 +691,7 @@ val gmsCoreVendorOption by stringOption(
                     spoofedPackageSignature = sig,
                     appPermissions = APP_PERMISSIONS.toSet(),
                     appAuthorities = APP_AUTHORITIES.toSet(),
+                    withStartupProvider = true,
                 )
             }
         }

@@ -47,12 +47,12 @@ import java.net.URL;
  * with WindowInsets handling, a crisp Material back arrow, credits card, and live GitHub update check.
  */
 final class GboardAboutDialog {
-    static final String GITHUB_URL = "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches";
+    static final String GITHUB_URL = "https://github.com/ElectroUndead/Gboard-ASR";
     static final String TELEGRAM_URL = "https://t.me/vortex_node";
     static final String MORPHE_SOURCE_URL =
-            "https://raw.githubusercontent.com/ElectroUndead/GboardSamsung-GigaAM-Patches/main/patches-bundle.json";
+            "https://raw.githubusercontent.com/ElectroUndead/Gboard-ASR/main/patches-bundle.json";
     private static final String LATEST_RELEASE_API =
-            "https://api.github.com/repos/ElectroUndead/GboardSamsung-GigaAM-Patches/releases/latest";
+            "https://api.github.com/repos/ElectroUndead/Gboard-ASR/releases/latest";
 
     private GboardAboutDialog() {
     }
@@ -223,7 +223,7 @@ final class GboardAboutDialog {
 
             buttons.addView(buildPillButton(
                     activity,
-                    "GitHub (ElectroUndead/GboardSamsung-GigaAM-Patches)",
+                    "GitHub (ElectroUndead/Gboard-ASR)",
                     nightMode ? 0x227C3AED : 0x167C3AED,
                     nightMode ? 0xAA8B5CF6 : 0x887C3AED,
                     nightMode ? 0xFFC4B5FD : 0xFF6D28D9,

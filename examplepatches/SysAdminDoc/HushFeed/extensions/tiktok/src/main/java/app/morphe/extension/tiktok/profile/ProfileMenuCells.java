@@ -37,7 +37,7 @@ public final class ProfileMenuCells {
     static final String BALANCE = "content_section_cell_balance";
     /**
      * Balance's row in the sheet the same button opens on some accounts: TikTok's own id for it
-     * (SemiPopBalanceProtocol on 48.3.3).
+     * (SemiPopBalanceProtocol on 48.4.2).
      */
     static final String SEMI_POP_BALANCE = "settings_semi_pop_up_balance";
     /**
@@ -199,6 +199,19 @@ public final class ProfileMenuCells {
         boolean hide = Settings.HIDE_PROFILE_MENU_MINIS_ICONS.get();
         HookStatus.bound("profile menu minis icons", hide ? "card view left out" : "card view made");
         return hide;
+    }
+
+    /**
+     * The data of the Minis section some accounts get in the menu instead of the card cell (#775):
+     * a section whose title is the TikTok Minis entry and whose body is a row of game icons TikTok
+     * draws from this data. Null with the switch on, the answer TikTok gets for an account that's
+     * sent no icons, so the section keeps its TikTok Minis title and draws no row.
+     */
+    public static Object minisSection(Object data) {
+        if (data == null) return null;
+        boolean hide = Settings.HIDE_PROFILE_MENU_MINIS_ICONS.get();
+        HookStatus.bound("profile menu minis icons", hide ? "section icons left out" : "section icons drawn");
+        return hide ? null : data;
     }
 
     /** Whether a switch hides the cell with this id. */

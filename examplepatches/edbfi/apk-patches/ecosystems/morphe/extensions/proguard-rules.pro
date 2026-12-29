@@ -11,3 +11,7 @@
 -dontwarn com.laurencedawson.reddit_sync.**
 -dontwarn com.andrewshu.android.reddit.**
 -dontwarn com.bluelinelabs.logansquare.**
+# rif's Glide, whose r6 and s6 packages R8 named.
+-dontwarn com.bumptech.glide.**
+-dontwarn r6.**
+-dontwarn s6.**

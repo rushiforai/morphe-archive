@@ -2,7 +2,11 @@ package app.template.extension.extension;
 
 import android.content.Context;
 import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
@@ -41,34 +45,36 @@ public class WalmartStockBadge {
             }
 
             if (itemObj == null) {
-                resetTitleHighlight(titleView);
+                resetStock(vg, titleView);
                 return;
             }
 
-            // Extract ListItemProduct via itemObj.A()
+            // Extract ListItemProduct via itemObj.o() (was A() in v26.38)
             Method methodA = null;
             for (Method m : itemObj.getClass().getMethods()) {
-                if (m.getName().equals("A") && m.getParameterTypes().length == 0) {
+                if ((m.getName().equals("o") || m.getName().equals("getProduct")) && m.getParameterTypes().length == 0
+                        && m.getReturnType().getName().endsWith("ListItemProduct")) {
                     methodA = m;
                     break;
                 }
             }
             if (methodA == null) {
-                resetTitleHighlight(titleView);
+                resetStock(vg, titleView);
                 return;
             }
 
             Object product = methodA.invoke(itemObj);
             if (product == null) {
-                resetTitleHighlight(titleView);
+                resetStock(vg, titleView);
                 return;
             }
 
             // Extract fields from product
             String statusName = "";
             try {
-                Method w1 = product.getClass().getMethod("w1");
-                Object statusEnum = w1.invoke(product);
+                Field fStatus = product.getClass().getDeclaredField("b");
+                fStatus.setAccessible(true);
+                Object statusEnum = fStatus.get(product);
                 if (statusEnum != null) {
                     statusName = statusEnum.toString();
                 }
@@ -116,29 +122,27 @@ public class WalmartStockBadge {
                     availMsg.toLowerCase().matches(".*\\b\\d+\\s+left\\b.*")
             );
 
-            final int bgColor;
-            final int textColor;
+            // Only out-of-stock / unavailable rows get marked (red wash + prefix); in-stock and
+            // low-stock rows look like Walmart's. Long-press the name for the details.
+            final String prefix;
             final String toastLabel;
-
+            // No aisle location usually means the store doesn't carry it, so it counts as no stock.
+            boolean noAisle = WalmartFlashEverywhere.itemLocation(itemObj) == null
+                    && !aisleShown(vg);
             if (isOut) {
-                // Red highlight: Out of stock
-                bgColor = Color.parseColor("#FCE8E6");
-                textColor = Color.parseColor("#B3261E");
-                toastLabel = "Out of stock";
+                prefix = "Out of stock";
+                toastLabel = prefix;
+            } else if (noAisle) {
+                prefix = "No aisle";
+                toastLabel = "No aisle location at this store";
             } else if (isNotAvail) {
-                // Gray highlight: Unavailable
-                bgColor = Color.parseColor("#F1F3F4");
-                textColor = Color.parseColor("#444746");
-                toastLabel = "Unavailable";
+                prefix = "Unavailable";
+                toastLabel = prefix;
             } else if (isLowStock) {
-                // Amber highlight: Low stock / few left
-                bgColor = Color.parseColor("#FEF7E0");
-                textColor = Color.parseColor("#8A3B00");
+                prefix = null;
                 toastLabel = (availMsg != null && !availMsg.isEmpty()) ? availMsg : "Low stock";
             } else {
-                // Green highlight: In stock
-                bgColor = Color.parseColor("#E6F4EA");
-                textColor = Color.parseColor("#0F5223");
+                prefix = null;
                 if (orderLimit > 0 && orderLimit <= 5) {
                     toastLabel = "In stock (Limit " + (int) orderLimit + ")";
                 } else if (availMsg != null && !availMsg.isEmpty()) {
@@ -148,8 +152,7 @@ public class WalmartStockBadge {
                 }
             }
 
-            // Apply subtle highlight styling to title
-            applyTitleHighlight(titleView, context, bgColor, textColor);
+            applyStock(vg, titleView, prefix);
 
             // Also attach a quick Toast on click / long click for stock details
             final String finalToast = toastLabel;
@@ -166,24 +169,81 @@ public class WalmartStockBadge {
         }
     }
 
-    private static void applyTitleHighlight(TextView tv, Context context, int bgColor, int textColor) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setShape(GradientDrawable.RECTANGLE);
-        gd.setCornerRadius(dpToPx(6, context));
-        gd.setColor(bgColor);
+    private static final int TAG_KEY_TITLE_SET = 0x7e000021;  // the text we last put in the title
+    private static final int TAG_KEY_TITLE_BASE = 0x7e000022; // Walmart's text underneath it
 
-        tv.setBackground(gd);
-        tv.setTextColor(textColor);
+    private static final int TAG_KEY_STRIP = 0x7e000023;
 
-        int padH = dpToPx(6, context);
-        int padV = dpToPx(3, context);
-        tv.setPadding(padH, padV, padH, padV);
+    /** Walmart's own "Aisle …" link is showing (the item has some location, even unstructured). */
+    private static boolean aisleShown(ViewGroup tile) {
+        View v = findViewByIdName(tile, "lists_item_detail_aisle_button_description");
+        return v != null && v.getVisibility() == View.VISIBLE;
     }
 
-    private static void resetTitleHighlight(TextView tv) {
+    /**
+     * The tile's out-of-stock wash. It lives in the view overlay (not the foreground, which the
+     * checklist's tile replaces) and follows the tile's size.
+     */
+    private static ListRowStyle.RowTintDrawable tint(final ViewGroup tile) {
+        Object st = tile.getTag(TAG_KEY_STRIP);
+        if (st instanceof ListRowStyle.RowTintDrawable) return (ListRowStyle.RowTintDrawable) st;
+        final ListRowStyle.RowTintDrawable d = new ListRowStyle.RowTintDrawable(0);
+        d.setBounds(0, 0, tile.getWidth(), tile.getHeight());
+        tile.getOverlay().add(d);
+        tile.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> d.setBounds(0, 0, r - l, b - t));
+        tile.setTag(TAG_KEY_STRIP, d);
+        return d;
+    }
+
+    /** Out of stock: light red wash over the row plus a red "Out of stock · " before the name. */
+    private static void applyStock(ViewGroup tile, TextView tv, String prefix) {
+        tint(tile).setWash(prefix == null ? 0 : ListRowStyle.STOCK_OUT_TINT);
+
+        // Undo the old (pre-strip) tinted-pill look in case the view is recycled from it.
+        tv.setBackground(null);
+        tv.setPadding(0, 0, 0, 0);
+        tv.setTextColor(Color.parseColor("#2E2F32"));
+        tv.setTypeface(Typeface.DEFAULT_BOLD);
+
+        CharSequence base = walmartTitle(tv);
+        if (prefix == null) {
+            if (tv.getTag(TAG_KEY_TITLE_SET) != null) tv.setText(base);
+            tv.setTag(TAG_KEY_TITLE_SET, null);
+            return;
+        }
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        sb.append(prefix);
+        sb.setSpan(new ForegroundColorSpan(ListRowStyle.STOCK_OUT),
+                0, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        sb.append(" \u00B7 ");
+        sb.append(base);
+        tv.setTag(TAG_KEY_TITLE_BASE, base);
+        tv.setTag(TAG_KEY_TITLE_SET, sb.toString());
+        tv.setText(sb);
+    }
+
+    /** The title Walmart bound, without a prefix we added earlier. */
+    private static CharSequence walmartTitle(TextView tv) {
+        CharSequence cur = tv.getText();
+        Object set = tv.getTag(TAG_KEY_TITLE_SET);
+        Object base = tv.getTag(TAG_KEY_TITLE_BASE);
+        if (set != null && base instanceof CharSequence && set.equals(String.valueOf(cur))) {
+            return (CharSequence) base;
+        }
+        return cur == null ? "" : cur;
+    }
+
+    private static void resetStock(ViewGroup tile, TextView tv) {
+        Object st = tile.getTag(TAG_KEY_STRIP);
+        if (st instanceof ListRowStyle.RowTintDrawable) ((ListRowStyle.RowTintDrawable) st).setWash(0);
+        tv.setTypeface(Typeface.DEFAULT);
         tv.setBackground(null);
         tv.setTextColor(Color.parseColor("#2E2F32"));
         tv.setPadding(0, 0, 0, 0);
+        if (tv.getTag(TAG_KEY_TITLE_SET) != null) {
+            tv.setText(walmartTitle(tv));
+            tv.setTag(TAG_KEY_TITLE_SET, null);
+        }
     }
 
     public static void onBindChecklist(Object viewHolder, Object checklistItem) {

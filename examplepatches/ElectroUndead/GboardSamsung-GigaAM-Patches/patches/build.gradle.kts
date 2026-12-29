@@ -194,12 +194,12 @@ val generateGboardVersionBindings = tasks.register<GenerateTargetBindingsTask>(
 
 patches {
     about {
-        name = "GboardSamsung + GigaAM Voice"
-        description = "Samsung-style Morphe patches for Gboard with offline GigaAM-Dev voice, cloud ASR, and external YDIC dictionary."
-        source = "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches"
+        name = "Gboard ASR"
+        description = "Modular offline/cloud voice (GigaAM, TinyASR, ElevenLabs, Deepgram, Groq), external YDIC dictionary, and GboardSamsung patches for Gboard."
+        source = "https://github.com/ElectroUndead/Gboard-ASR"
         author = "Jason Wu, Vortex Node, ElectroUndead"
-        contact = "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/issues"
-        website = "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches"
+        contact = "https://github.com/ElectroUndead/Gboard-ASR/issues"
+        website = "https://github.com/ElectroUndead/Gboard-ASR"
         license = "GPLv3"
     }
 }

@@ -1,8 +1,117 @@
-## [1.12.0](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0...v1.12.0) (2026-12-25)
+## [1.13.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.1...v1.13.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Revert accidental dev merge from stable ([085fcf6](https://github.com/richomeless/x-swipe-patch/commit/085fcf6f2b259ad79a062e4627fe2e8287d74c7b))
+* **Twitter:** Revert accidental dev merge from stable ([4546fc4](https://github.com/richomeless/x-swipe-patch/commit/4546fc41ca7292ccd71fa1a791cc28347bffe454))
+* **Twitter:** Revert accidental dev merge from stable ([580cb35](https://github.com/richomeless/x-swipe-patch/commit/580cb35bc8cae360de3cc1523456078fd75dc4c6))
+* **Twitter:** Revert accidental dev merge from stable ([ceae2e5](https://github.com/richomeless/x-swipe-patch/commit/ceae2e5b8f0671f08f41b23bbab308008a1e454b))
+
+## [1.13.1](https://github.com/richomeless/x-swipe-patch/compare/v1.13.0...v1.13.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Revert accidental dev merge from stable ([23fa224](https://github.com/richomeless/x-swipe-patch/commit/23fa22477a9c58ff4d254533188dd76da21e35a1))
+
+## [1.13.0](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0...v1.13.0) (2026-12-28)
 
 ### ✨ New Features
 
-* **Twitter:** All patches on by default except withheld, Ambient, Duck and Swipe video to dismiss ([b8392ac](https://github.com/richomeless/x-swipe-patch/commit/b8392ace777f903dc5aebdfc0b4b2a421796fa74))
+* only a nearly horizontal swipe switches home timelines ([ccb9a59](https://github.com/richomeless/x-swipe-patch/commit/ccb9a59de796513497db000ef91e7b4aca776d30))
+* **Twitter:** Nearly horizontal swipe switches home timelines ([d33f0b1](https://github.com/richomeless/x-swipe-patch/commit/d33f0b18810be1b62d4ca39a80efc36d71e5fd11))
+* **Twitter:** smooth seek bar, voice-level avatar pulse, floating glass bar name ([9554c49](https://github.com/richomeless/x-swipe-patch/commit/9554c49503d8c74d92eaa0e45fa7684b8ef4c986))
+
+### 🐛 Bug Fixes
+
+* **Twitter:** add "Hosts on their own row" Spaces patch ([803ddd6](https://github.com/richomeless/x-swipe-patch/commit/803ddd6deb957fd3106271a085a520f9b5bb4212))
+* **Twitter:** add "Speaker avatar pulse" Spaces patch ([11792d9](https://github.com/richomeless/x-swipe-patch/commit/11792d9111952897b58e930b0fedb9bd85b597f7))
+* **Twitter:** All patches on by default except withheld, Ambient, Duck and Swipe video to dismiss ([d68f744](https://github.com/richomeless/x-swipe-patch/commit/d68f744d00d1fb9cf0ca4c766ce146958723caf4))
+* **Twitter:** delayed mic reorder, stage order, instant avatar pulse ([745de09](https://github.com/richomeless/x-swipe-patch/commit/745de0901209dbbaa9ebc1ce7f6a22d7078f51c2))
+* **Twitter:** disable Hide status bar patch until a root-cause fix exists ([e0e8036](https://github.com/richomeless/x-swipe-patch/commit/e0e803697314e7ae29b338e5d3ccd22376b723ca))
+* **Twitter:** Dock the Import login token link under the sign-in screen ([173424f](https://github.com/richomeless/x-swipe-patch/commit/173424f9954624e3e9634e3744480af27a05161b))
+* **Twitter:** Force progressive blur patch (off by default) ([188eb0e](https://github.com/richomeless/x-swipe-patch/commit/188eb0e87c21b93800f409d959eaf354ae905a2f))
+* **Twitter:** Frosted glass Spaces - glass dock for the minimized Spaces bar, sync dev with main ([415724f](https://github.com/richomeless/x-swipe-patch/commit/415724f7064a8838177c98c271d86c118776ea61))
+* **Twitter:** Hide status bar hooks every viewer entry path and hides harder ([15e1a3c](https://github.com/richomeless/x-swipe-patch/commit/15e1a3c613fdd8324047936387b227deb405966b))
+* **Twitter:** hide status bar in landscape video too ([7da377b](https://github.com/richomeless/x-swipe-patch/commit/7da377bdef38922302ee184b37badae45a45bd7c))
+* **Twitter:** Hide status bar with video controls actually hides and stays hidden ([c2aec1a](https://github.com/richomeless/x-swipe-patch/commit/c2aec1a2d2a63bf3867c4c1dc278fa6f6d8baa9d))
+* **Twitter:** Hide status bar with video controls like the photo viewer ([43298ee](https://github.com/richomeless/x-swipe-patch/commit/43298ee356060519f81d7f150da6305df444168b))
+* **Twitter:** more sensitive speaker avatar pulse ([7ad2aa6](https://github.com/richomeless/x-swipe-patch/commit/7ad2aa6c968500b899e51cf10bbafcf9a41b1bde))
+* **Twitter:** Nearly horizontal swipe switches home timelines ([5fb242b](https://github.com/richomeless/x-swipe-patch/commit/5fb242bdedaa2c84eb21ae9a11cb18167bf99d11))
+* **Twitter:** pulse speaker avatar smoothly while talking ([6c8f5fb](https://github.com/richomeless/x-swipe-patch/commit/6c8f5fb6b4666d9b69d4b732ba08e40c2d2ad5bd))
+* **Twitter:** Remove Force progressive blur patch ([8190057](https://github.com/richomeless/x-swipe-patch/commit/81900573e8191191c9839cbcb5f5ef3e4c1ae0ec))
+* **Twitter:** remove Keep audio playing remnants from descriptions and settings ([1b939f6](https://github.com/richomeless/x-swipe-patch/commit/1b939f6cc5ee0a0f9dba3466944516be7381fcf4))
+* **Twitter:** rename glass patch to Frosted glass navigation bar ([e7c3f05](https://github.com/richomeless/x-swipe-patch/commit/e7c3f0578d071af0f255919302d5e028888dc7d8))
+* **Twitter:** restore bars at the throw decision itself ([cfe4a47](https://github.com/richomeless/x-swipe-patch/commit/cfe4a472f2e918893c3da80f5e756681c8e1ed41))
+* **Twitter:** restore bars at throw decision for smooth single-video dismiss ([6e06940](https://github.com/richomeless/x-swipe-patch/commit/6e06940e1a65f5c83aaa3bd71070c5048d42ff15))
+* **Twitter:** revert status bar restore to previous version ([efca255](https://github.com/richomeless/x-swipe-patch/commit/efca255a6f684b49152eb0be048283e79ac73d1f))
+* **Twitter:** revert throw-release hook that crashed single videos, back to dev.11 behavior ([0db160a](https://github.com/richomeless/x-swipe-patch/commit/0db160aa406746eb0cd57e538e24374fcb0c131c))
+* **Twitter:** Smooth Spaces movement description is no longer experimental ([5158fd5](https://github.com/richomeless/x-swipe-patch/commit/5158fd5cc484f7caa08d303bf1b2566385dca472))
+* **Twitter:** status bar restore sticks after swipe-dismiss, late chrome reads cannot re-hide it ([fb65ed3](https://github.com/richomeless/x-swipe-patch/commit/fb65ed31c7adcb6efa87fb056e3d86a214235b67))
+* **Twitter:** status bar returns after swipe-dismiss by tracking the fullscreen surface leaving its bounds ([65e9031](https://github.com/richomeless/x-swipe-patch/commit/65e90315cd5ff2f37639a22c82a3e34bc3c02aeb))
+* **Twitter:** status bar returns after swipe-dismissing the video ([1486530](https://github.com/richomeless/x-swipe-patch/commit/1486530668daf84c6dcfa99d20b257bdc2ca80e5))
+* **Twitter:** status bar returns at throw release so single videos do not shift the timeline ([b92554d](https://github.com/richomeless/x-swipe-patch/commit/b92554dc9edd7ab5d40701b63496295fc95094d1))
+* **Twitter:** status bar returns at throw start so the timeline does not shift ([93e5924](https://github.com/richomeless/x-swipe-patch/commit/93e5924e79dd7e17cdba9735363ddc3b3b6624f2))
+* **Twitter:** Swipe video to dismiss - force the remaining lean flight switches ([51221c2](https://github.com/richomeless/x-swipe-patch/commit/51221c2b5a0ba914aede004342ad5528a93b5771))
+
+## [1.12.0-dev.5](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.4...v1.12.0-dev.5) (2026-12-28)
+
+### ✨ New Features
+
+* **Twitter:** Nearly horizontal swipe switches home timelines ([d33f0b1](https://github.com/richomeless/x-swipe-patch/commit/d33f0b18810be1b62d4ca39a80efc36d71e5fd11))
+
+## [1.12.0-dev.4](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.3...v1.12.0-dev.4) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** Nearly horizontal swipe switches home timelines ([5fb242b](https://github.com/richomeless/x-swipe-patch/commit/5fb242bdedaa2c84eb21ae9a11cb18167bf99d11))
+
+## [1.12.0-dev.3](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.2...v1.12.0-dev.3) (2026-12-28)
+
+### ✨ New Features
+
+* only a nearly horizontal swipe switches home timelines ([ccb9a59](https://github.com/richomeless/x-swipe-patch/commit/ccb9a59de796513497db000ef91e7b4aca776d30))
+
+## [1.12.0-dev.2](https://github.com/richomeless/x-swipe-patch/compare/v1.12.0-dev.1...v1.12.0-dev.2) (2026-12-24)
+
+### 🐛 Bug Fixes
+
+* **Twitter:** All patches on by default except withheld, Ambient, Duck and Swipe video to dismiss ([d68f744](https://github.com/richomeless/x-swipe-patch/commit/d68f744d00d1fb9cf0ca4c766ce146958723caf4))
+
+## [1.12.0-dev.1](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0...v1.12.0-dev.1) (2026-12-24)
+
+### ✨ New Features
+
+* **Twitter:** smooth seek bar, voice-level avatar pulse, floating glass bar name ([9554c49](https://github.com/richomeless/x-swipe-patch/commit/9554c49503d8c74d92eaa0e45fa7684b8ef4c986))
+
+### 🐛 Bug Fixes
+
+* **Twitter:** add "Hosts on their own row" Spaces patch ([803ddd6](https://github.com/richomeless/x-swipe-patch/commit/803ddd6deb957fd3106271a085a520f9b5bb4212))
+* **Twitter:** add "Speaker avatar pulse" Spaces patch ([11792d9](https://github.com/richomeless/x-swipe-patch/commit/11792d9111952897b58e930b0fedb9bd85b597f7))
+* **Twitter:** delayed mic reorder, stage order, instant avatar pulse ([745de09](https://github.com/richomeless/x-swipe-patch/commit/745de0901209dbbaa9ebc1ce7f6a22d7078f51c2))
+* **Twitter:** disable Hide status bar patch until a root-cause fix exists ([e0e8036](https://github.com/richomeless/x-swipe-patch/commit/e0e803697314e7ae29b338e5d3ccd22376b723ca))
+* **Twitter:** Dock the Import login token link under the sign-in screen ([173424f](https://github.com/richomeless/x-swipe-patch/commit/173424f9954624e3e9634e3744480af27a05161b))
+* **Twitter:** Force progressive blur patch (off by default) ([188eb0e](https://github.com/richomeless/x-swipe-patch/commit/188eb0e87c21b93800f409d959eaf354ae905a2f))
+* **Twitter:** Frosted glass Spaces - glass dock for the minimized Spaces bar, sync dev with main ([415724f](https://github.com/richomeless/x-swipe-patch/commit/415724f7064a8838177c98c271d86c118776ea61))
+* **Twitter:** Hide status bar hooks every viewer entry path and hides harder ([15e1a3c](https://github.com/richomeless/x-swipe-patch/commit/15e1a3c613fdd8324047936387b227deb405966b))
+* **Twitter:** hide status bar in landscape video too ([7da377b](https://github.com/richomeless/x-swipe-patch/commit/7da377bdef38922302ee184b37badae45a45bd7c))
+* **Twitter:** Hide status bar with video controls actually hides and stays hidden ([c2aec1a](https://github.com/richomeless/x-swipe-patch/commit/c2aec1a2d2a63bf3867c4c1dc278fa6f6d8baa9d))
+* **Twitter:** Hide status bar with video controls like the photo viewer ([43298ee](https://github.com/richomeless/x-swipe-patch/commit/43298ee356060519f81d7f150da6305df444168b))
+* **Twitter:** more sensitive speaker avatar pulse ([7ad2aa6](https://github.com/richomeless/x-swipe-patch/commit/7ad2aa6c968500b899e51cf10bbafcf9a41b1bde))
+* **Twitter:** pulse speaker avatar smoothly while talking ([6c8f5fb](https://github.com/richomeless/x-swipe-patch/commit/6c8f5fb6b4666d9b69d4b732ba08e40c2d2ad5bd))
+* **Twitter:** Remove Force progressive blur patch ([8190057](https://github.com/richomeless/x-swipe-patch/commit/81900573e8191191c9839cbcb5f5ef3e4c1ae0ec))
+* **Twitter:** remove Keep audio playing remnants from descriptions and settings ([1b939f6](https://github.com/richomeless/x-swipe-patch/commit/1b939f6cc5ee0a0f9dba3466944516be7381fcf4))
+* **Twitter:** rename glass patch to Frosted glass navigation bar ([e7c3f05](https://github.com/richomeless/x-swipe-patch/commit/e7c3f0578d071af0f255919302d5e028888dc7d8))
+* **Twitter:** restore bars at the throw decision itself ([cfe4a47](https://github.com/richomeless/x-swipe-patch/commit/cfe4a472f2e918893c3da80f5e756681c8e1ed41))
+* **Twitter:** restore bars at throw decision for smooth single-video dismiss ([6e06940](https://github.com/richomeless/x-swipe-patch/commit/6e06940e1a65f5c83aaa3bd71070c5048d42ff15))
+* **Twitter:** revert status bar restore to previous version ([efca255](https://github.com/richomeless/x-swipe-patch/commit/efca255a6f684b49152eb0be048283e79ac73d1f))
+* **Twitter:** revert throw-release hook that crashed single videos, back to dev.11 behavior ([0db160a](https://github.com/richomeless/x-swipe-patch/commit/0db160aa406746eb0cd57e538e24374fcb0c131c))
+* **Twitter:** Smooth Spaces movement description is no longer experimental ([5158fd5](https://github.com/richomeless/x-swipe-patch/commit/5158fd5cc484f7caa08d303bf1b2566385dca472))
+* **Twitter:** status bar restore sticks after swipe-dismiss, late chrome reads cannot re-hide it ([fb65ed3](https://github.com/richomeless/x-swipe-patch/commit/fb65ed31c7adcb6efa87fb056e3d86a214235b67))
+* **Twitter:** status bar returns after swipe-dismiss by tracking the fullscreen surface leaving its bounds ([65e9031](https://github.com/richomeless/x-swipe-patch/commit/65e90315cd5ff2f37639a22c82a3e34bc3c02aeb))
+* **Twitter:** status bar returns after swipe-dismissing the video ([1486530](https://github.com/richomeless/x-swipe-patch/commit/1486530668daf84c6dcfa99d20b257bdc2ca80e5))
+* **Twitter:** status bar returns at throw release so single videos do not shift the timeline ([b92554d](https://github.com/richomeless/x-swipe-patch/commit/b92554dc9edd7ab5d40701b63496295fc95094d1))
+* **Twitter:** status bar returns at throw start so the timeline does not shift ([93e5924](https://github.com/richomeless/x-swipe-patch/commit/93e5924e79dd7e17cdba9735363ddc3b3b6624f2))
+* **Twitter:** Swipe video to dismiss - force the remaining lean flight switches ([51221c2](https://github.com/richomeless/x-swipe-patch/commit/51221c2b5a0ba914aede004342ad5528a93b5771))
 
 ## [1.11.0](https://github.com/richomeless/x-swipe-patch/compare/v1.10.4...v1.11.0) (2026-12-24)
 

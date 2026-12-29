@@ -35,8 +35,8 @@ public final class AlternativeTraffic {
     static final String PREF_SHOW_GREEN = "alternative_traffic_show_green";
     private static final int DETAIL_ZOOM = 17;
     private static final int TILE_LIMIT = 48;
-    private static final String MAIN_CAR_SESSION = "com.waze.car_lib.v";
-    private static final String CLUSTER_SESSION = "com.waze.car_lib.d.q";
+    private static final String MAIN_CAR_SESSION = "com.waze.car_lib.u";
+    private static final String CLUSTER_SESSION = "com.waze.car_lib.d.r";
     private static final long REFRESH_MS = 120_000;
     private static final long FETCH_COALESCE_MS = 120;
     private static final long REPLAY_INTERVAL_MS = 40;
@@ -574,13 +574,13 @@ public final class AlternativeTraffic {
 
     private static void callPrepare(Object manager, String mapId, byte[] content) {
         if (prepareMethod == null) {
-            prepareMethod = nativeMethod(manager, "nativePrepareMapContent", String.class, byte[].class);
+            prepareMethod = nativeMethod(manager, "prepareMapContentNTV", String.class, byte[].class);
         }
         invoke(prepareMethod, manager, mapId, content);
     }
 
     private static void callCommit(Object manager, String mapId) {
-        if (commitMethod == null) commitMethod = nativeMethod(manager, "nativeUpdateMapContent", String.class);
+        if (commitMethod == null) commitMethod = nativeMethod(manager, "updateMapContentNTV", String.class);
         invoke(commitMethod, manager, mapId);
     }
 

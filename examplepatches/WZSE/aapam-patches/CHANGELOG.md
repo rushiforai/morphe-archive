@@ -1,3 +1,54 @@
+## [1.15.0](https://github.com/WZSE/aapam-patches/compare/v1.14.0...v1.15.0) (2026-12-29)
+
+### ✨ New Features
+
+* **cheq:** open dashboard by default instead of card application tab ([ae5a62a](https://github.com/WZSE/aapam-patches/commit/ae5a62a20433303ea2a2b8d8c5a7d285cd9fdfc9))
+* **jiohotstar:** add auto-mute live ads patch ([39a3444](https://github.com/WZSE/aapam-patches/commit/39a3444c51e033c4e7650c7fccd5a64329e71307))
+* **jiohotstar:** add enable logs patch ([371ca8b](https://github.com/WZSE/aapam-patches/commit/371ca8b8e623f2d0ab8faf04bcc2cd4615f116b5))
+* **jiohotstar:** add hide live ad tabs patch ([15c0c4d](https://github.com/WZSE/aapam-patches/commit/15c0c4d2bf4ca3316776a059b55f38585055530e))
+* **jiohotstar:** add hide live brand badge patch ([c933930](https://github.com/WZSE/aapam-patches/commit/c9339309182296d2835e73d209f5427ba3a584ff))
+* **jiohotstar:** add hide live view counter patch ([5cc669d](https://github.com/WZSE/aapam-patches/commit/5cc669de33fd0a3ba2a1a0c8f1c1d4817f62cefe))
+* **jiohotstar:** add remove ads patch ([c5b467c](https://github.com/WZSE/aapam-patches/commit/c5b467c3904b8b6a04b8d2f7c39c9bbb04e2f768))
+* **jiohotstar:** group TV and mobile patches and simplify descriptions ([b1aca7b](https://github.com/WZSE/aapam-patches/commit/b1aca7b7ad51b1c7170c85ac88b215bd3dec6d81))
+* **primevideo:** block pause screen ads ([e27d6a8](https://github.com/WZSE/aapam-patches/commit/e27d6a8526f609086b523815d0ab22b247d8040c))
+
+### 🔧 Improvements
+
+* **mygate:** consolidate premium and ad blocking patches ([d5dbf0b](https://github.com/WZSE/aapam-patches/commit/d5dbf0b9001b7ec5b234fa1f95069cc8754c2109))
+
+## [1.15.0-dev.4](https://github.com/WZSE/aapam-patches/compare/v1.15.0-dev.3...v1.15.0-dev.4) (2026-12-28)
+
+### ✨ New Features
+
+* **primevideo:** block pause screen ads ([e27d6a8](https://github.com/WZSE/aapam-patches/commit/e27d6a8526f609086b523815d0ab22b247d8040c))
+
+## [1.15.0-dev.3](https://github.com/WZSE/aapam-patches/compare/v1.15.0-dev.2...v1.15.0-dev.3) (2026-12-27)
+
+### ✨ New Features
+
+* **jiohotstar:** group TV and mobile patches and simplify descriptions ([b1aca7b](https://github.com/WZSE/aapam-patches/commit/b1aca7b7ad51b1c7170c85ac88b215bd3dec6d81))
+
+## [1.15.0-dev.2](https://github.com/WZSE/aapam-patches/compare/v1.15.0-dev.1...v1.15.0-dev.2) (2026-12-27)
+
+### ✨ New Features
+
+* **jiohotstar:** add auto-mute live ads patch ([39a3444](https://github.com/WZSE/aapam-patches/commit/39a3444c51e033c4e7650c7fccd5a64329e71307))
+* **jiohotstar:** add enable logs patch ([371ca8b](https://github.com/WZSE/aapam-patches/commit/371ca8b8e623f2d0ab8faf04bcc2cd4615f116b5))
+* **jiohotstar:** add hide live ad tabs patch ([15c0c4d](https://github.com/WZSE/aapam-patches/commit/15c0c4d2bf4ca3316776a059b55f38585055530e))
+* **jiohotstar:** add hide live brand badge patch ([c933930](https://github.com/WZSE/aapam-patches/commit/c9339309182296d2835e73d209f5427ba3a584ff))
+* **jiohotstar:** add hide live view counter patch ([5cc669d](https://github.com/WZSE/aapam-patches/commit/5cc669de33fd0a3ba2a1a0c8f1c1d4817f62cefe))
+* **jiohotstar:** add remove ads patch ([c5b467c](https://github.com/WZSE/aapam-patches/commit/c5b467c3904b8b6a04b8d2f7c39c9bbb04e2f768))
+
+## [1.15.0-dev.1](https://github.com/WZSE/aapam-patches/compare/v1.14.0...v1.15.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **cheq:** open dashboard by default instead of card application tab ([ae5a62a](https://github.com/WZSE/aapam-patches/commit/ae5a62a20433303ea2a2b8d8c5a7d285cd9fdfc9))
+
+### 🔧 Improvements
+
+* **mygate:** consolidate premium and ad blocking patches ([d5dbf0b](https://github.com/WZSE/aapam-patches/commit/d5dbf0b9001b7ec5b234fa1f95069cc8754c2109))
+
 ## [1.14.0](https://github.com/WZSE/aapam-patches/compare/v1.13.0...v1.14.0) (2026-12-27)
 
 ### 🐛 Bug Fixes

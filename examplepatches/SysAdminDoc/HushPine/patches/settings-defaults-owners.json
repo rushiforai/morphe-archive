@@ -596,6 +596,9 @@
       "SYSTEM_EMOJI",
       "IMPORTED_FONT"
     ],
+    "UI scale": [
+      "UI_SCALE_PERCENT"
+    ],
     "Keep list position": [
       "KEEP_LIST_POSITION"
     ],

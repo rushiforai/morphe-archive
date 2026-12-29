@@ -228,10 +228,13 @@ final class HeaderBlurController {
         titleChevronId = id(ctx, "title_chevron");
         storiesRowId = id(ctx, "reels_tray_container");
         statusIcons = new StatusIconTone();
+        followChip = new FeedFollowChip(id(ctx, "row_feed_profile_header"),
+                id(ctx, "inline_follow_button"), density);
     }
 
     private static final float STATUS_TINT = 0.35f;
     private final StatusIconTone statusIcons;
+    private final FeedFollowChip followChip;
 
     private static int id(android.content.Context ctx, String name) {
         return LiquidGlassNavBar.findId(ctx, name);
@@ -395,6 +398,7 @@ final class HeaderBlurController {
 
         int inset = statusBarInset(h.page);
         View scroller = scroller(h);
+        if (live && scroller != null) followChip.apply(scroller);
         enforceTitle(h, scroller, tray != 0);
         if (h.shift != null && h.shift.apply(inset)) relaidOut = true;
         if (scroller != null && inset > 0) {

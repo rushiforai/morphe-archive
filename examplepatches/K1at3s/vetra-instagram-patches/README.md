@@ -39,7 +39,7 @@ Vetra extends Melo with a refined iOS 26 Liquid Glass experience, real refractin
 - **Instants (Şipşaklar) Vault Fixes:**
   - Filters out and purges Instagram's anonymous `@Biri` NUX demo stock cards, adds `upsert` + thumbnail prefetching, and prevents silent vault deletion on transient load failures.
 - **Full Turkish (`tr-TR`) Localization & UI Polish:**
-  - 100% Turkish translation coverage across all Vetra settings and a dedicated vector icon for **Local Plus**.
+  - 100% Turkish translation coverage across all Vetra settings and a dedicated vector icon for **Instagram Plus**.
 
 ---
 
@@ -63,7 +63,7 @@ Tap **Add to Morphe** above to add the repository in one tap, or add it manually
    *(Direct bundle JSON URL: `https://raw.githubusercontent.com/K1at3s/vetra-instagram-patches/main/patches-bundle.json`)*
 3. Select your Instagram `459.1.0.56.68` `.apkm` split bundle, choose your patches, and patch.
 
-Prebuilt `.mpp` bundles are built automatically on every push via [GitHub Actions](https://github.com/K1at3s/vetra-instagram-patches/actions) (`vetra-patches-bundle`) and published on [GitHub Releases](https://github.com/K1at3s/vetra-instagram-patches/releases).
+Prebuilt `.mpp` bundles are published on [GitHub Releases](https://github.com/K1at3s/vetra-instagram-patches/releases).
 
 ---
 
@@ -179,4 +179,4 @@ The built bundle is written to `patches/build/libs/patches-<version>.mpp`.
 ## Attribution & License
 
 Vetra is built upon **[Melo](https://github.com/kuntal-devrat/Melo)** and is licensed under the **GNU General Public License v3.0** ([LICENSE](LICENSE)).  
-Special thanks to **[RyukGram](https://github.com/faroukbmiled/RyukGram)** for inspiring the **Local Plus** mode, and to Melo, Piko, HushGram, southstar21, Morphe, ReVanced, and community contributors — full attribution notices are maintained in [CREDITS.md](CREDITS.md) and [NOTICE](NOTICE).
+Special thanks to **[RyukGram](https://github.com/faroukbmiled/RyukGram)** for inspiring the **Instagram Plus** toggles, and to Melo, Piko, HushGram, southstar21, Morphe, ReVanced, and community contributors — full attribution notices are maintained in [CREDITS.md](CREDITS.md) and [NOTICE](NOTICE).

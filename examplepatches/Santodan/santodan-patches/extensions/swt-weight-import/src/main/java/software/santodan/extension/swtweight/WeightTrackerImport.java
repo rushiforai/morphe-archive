@@ -32,22 +32,20 @@ import org.json.JSONObject;
  * {@code Weight} records through the app's own Realm, skipping timestamps that already exist.
  *
  * <p>The extension compiles standalone, so every app/Realm symbol is reached by reflection. The obfuscated
- * descriptors are those the app itself uses in its "save weight" handler on 4.0.0; the patch validates them
- * before injecting, and is pinned to that version.
+ * descriptors are those the app itself uses in its "save weight" handler; the patch validates them for the
+ * exact release (4.3.1 or 4.0.0) before injecting.
  */
 public final class WeightTrackerImport {
     static final String TAG = "santodan.swt.import";
 
-    // Reviewed Simple Weight Tracker 4.0.0 descriptors (proven from the native save-weight handler Le1/D;->e).
+    // Reviewed descriptors, proven from the native save-weight handler (4.3.1 Le1/F;->b, 4.0.0 Le1/D;->e).
     static final String REALM = "io.realm.f";                 // Realm facade
-    static final String GET_DEFAULT_INSTANCE = "q0";          // static ()Lio/realm/f;
-    static final String BEGIN = "i";                          // beginTransaction ()V
-    static final String COMMIT = "e";                         // commitTransaction ()V
-    static final String CANCEL = "a";                         // cancelTransaction ()V
-    static final String CREATE_OBJECT = "j0";                 // createObject(Class) -> RealmModel
-    static final String WHERE = "K0";                         // where(Class) -> RealmQuery (io.realm.n)
-    static final String EQUAL_TO = "e";                       // RealmQuery.equalTo(String, Long) -> RealmQuery
-    static final String COUNT = "b";                          // RealmQuery.count() -> long
+    /**
+     * Per-release names: Realm class, getDefaultInstance, beginTransaction, commitTransaction, cancelTransaction,
+     * createObject(Class), where(Class), RealmQuery.equalTo(String, Long), RealmQuery.count().
+     */
+    static final String[] NAMES_431 = {REALM, "o0", "j", "e", "a", "g0", "N0", "e", "b"};
+    static final String[] NAMES_400 = {REALM, "q0", "i", "e", "a", "j0", "K0", "e", "b"};
     static final String WEIGHT = "com.gmail.makasewicz.maciej.model.realm.Weight";
     static final String FIELD_DATE = "date";
 
@@ -198,35 +196,47 @@ public final class WeightTrackerImport {
 
     private static boolean finite(double d) { return !Double.isNaN(d) && !Double.isInfinite(d); }
 
+    /** The any-version patch replaces this constant with the names it found, in the order of the tables above. */
+    static String resolved() { return ""; }
+
+    /** On 4.0.0 q0() returns the Realm itself; on 4.3.1 that name returns the default module (Object). */
+    static String[] names() throws ReflectiveOperationException {
+        String resolved = resolved();
+        if (!resolved.isEmpty()) return resolved.split(",");
+        Class<?> realmClass = Class.forName(REALM);
+        return realmClass.getMethod("q0").getReturnType() == realmClass ? NAMES_400 : NAMES_431;
+    }
+
     /** Inserts the rows through the app's Realm, skipping timestamps that already exist. Returns {inserted, skipped}. */
     static int[] insert(List<long[]> rows) throws Exception {
-        Class<?> realmClass = Class.forName(REALM);
+        String[] names = names();
+        Class<?> realmClass = Class.forName(names[0]);
         Class<?> weightClass = Class.forName(WEIGHT);
         Method setDate = weightClass.getMethod("setDate", Long.class);
         Method setWeight = weightClass.getMethod("setWeight", Float.class);
         Method setNote = weightClass.getMethod("setNote", String.class);
-        Method where = realmClass.getMethod(WHERE, Class.class);
-        Method createObject = realmClass.getMethod(CREATE_OBJECT, Class.class);
+        Method where = realmClass.getMethod(names[6], Class.class);
+        Method createObject = realmClass.getMethod(names[5], Class.class);
 
-        Object realm = realmClass.getMethod(GET_DEFAULT_INSTANCE).invoke(null);
+        Object realm = realmClass.getMethod(names[1]).invoke(null);
         int inserted = 0, skipped = 0;
         boolean committed = false;
         try {
-            realmClass.getMethod(BEGIN).invoke(realm);
+            realmClass.getMethod(names[2]).invoke(realm);
             try {
                 for (long[] row : rows) {
                     Long ms = row[0];
-                    if (exists(where, realm, weightClass, ms)) { skipped++; continue; }
+                    if (exists(names, where, realm, weightClass, ms)) { skipped++; continue; }
                     Object record = createObject.invoke(realm, weightClass);
                     setDate.invoke(record, ms);
                     setWeight.invoke(record, Float.intBitsToFloat((int) row[1]));
                     setNote.invoke(record, (String) null);
                     inserted++;
                 }
-                realmClass.getMethod(COMMIT).invoke(realm);
+                realmClass.getMethod(names[3]).invoke(realm);
                 committed = true;
             } finally {
-                if (!committed) realmClass.getMethod(CANCEL).invoke(realm);
+                if (!committed) realmClass.getMethod(names[4]).invoke(realm);
             }
         } finally {
             try { realmClass.getMethod("close").invoke(realm); } catch (Throwable ignored) {}
@@ -234,11 +244,11 @@ public final class WeightTrackerImport {
         return new int[]{inserted, skipped};
     }
 
-    private static boolean exists(Method where, Object realm, Class<?> weightClass, Long ms) throws Exception {
+    private static boolean exists(String[] names, Method where, Object realm, Class<?> weightClass, Long ms) throws Exception {
         Object query = where.invoke(realm, weightClass);                 // io.realm.n
-        Object narrowed = query.getClass().getMethod(EQUAL_TO, String.class, Long.class)
+        Object narrowed = query.getClass().getMethod(names[7], String.class, Long.class)
             .invoke(query, FIELD_DATE, ms);
-        long count = (Long) narrowed.getClass().getMethod(COUNT).invoke(narrowed);
+        long count = (Long) narrowed.getClass().getMethod(names[8]).invoke(narrowed);
         return count > 0;
     }
 

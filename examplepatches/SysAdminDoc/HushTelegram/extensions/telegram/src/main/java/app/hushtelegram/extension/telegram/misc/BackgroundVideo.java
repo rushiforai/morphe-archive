@@ -5,7 +5,6 @@
 package app.hushtelegram.extension.telegram.misc;
 
 import android.app.Activity;
-import android.os.Build;
 
 import androidx.annotation.Nullable;
 
@@ -68,7 +67,7 @@ public final class BackgroundVideo {
 
     /** A small window or half the screen can be told to stop while it's still in sight. Telegram's viewer plays on there as well. */
     private static boolean stillSeen(Activity screen) {
-        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && (screen.isInMultiWindowMode() || screen.isInPictureInPictureMode());
+        return screen.isInMultiWindowMode() || screen.isInPictureInPictureMode();
     }
 
     static void resetForTests() {

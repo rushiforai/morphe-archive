@@ -21,27 +21,25 @@ import {
   crackHook,
   useChatOfSettingsScreen,
   useEditedMessage,
+  withInputButton,
 } from '../../../lib/chat-screen.ts';
-import { DetailsDialogContent } from '../../../lib/kit.tsx';
+import { DetailsDialogContent, InputButton } from '../../../lib/kit.tsx';
 import type { Detail } from '../../../lib/kit.tsx';
 import { lastOfPlayer } from '../../../lib/crack-chat.ts';
 import { crack, findDesignSystem, showToast } from '../../../lib/crack.ts';
 import { crackExport } from '../../../lib/modules.ts';
 import {
-  childrenOf,
   ErrorBoundary,
   h,
-  isElement,
   wrapFunction,
   native,
-  replaceElement,
   useEffect,
   useRef,
   useStored,
-  withChildren,
 } from '../../../lib/react.ts';
+import type { RefObject } from 'react';
 import type { Node } from '../../../lib/react.ts';
-import { errorMessage, isRecord } from '../../../lib/util.ts';
+import { errorMessage } from '../../../lib/util.ts';
 
 interface SelectionEvent {
   nativeEvent?: { selection?: { start?: number; end?: number } };
@@ -49,9 +47,10 @@ interface SelectionEvent {
 
 /** The props of ChatInput the wrapper reads. Crack passes more, which the wrapper passes on. */
 interface ChatInputProps {
-  inputValue?: unknown;
-  inputSelection?: unknown;
-  inputRef?: unknown;
+  inputValue?: string;
+  /** Absent until the player moves the cursor. `end` is absent for a cursor. */
+  inputSelection?: { start: number; end?: number };
+  inputRef?: RefObject<{ focus(): void } | null>;
   disabled?: boolean;
   isProhibited?: boolean;
   ExpandedArea?: Node;
@@ -63,36 +62,21 @@ interface InputSessionActions {
   requestInputFocus?: () => void;
 }
 
-interface ShortcutTypes {
-  button: unknown;
-  reset: unknown;
-  tooltip: unknown;
-}
-
 const SELECTION_HOLD_MS = 300;
 const EDIT_HELD = ' — 수정을 마치지 않았습니다.';
 const EDIT_NOTE = '기억은 이 메시지의 답변을 생성하거나 다시 생성할 때 붙습니다.';
 /** The most the `@` search results grow before they scroll, in dp: about four entries. */
 const RESULTS_HEIGHT = 220;
 
-function selectionOf(selection: unknown, draft: string): { start: number; end: number } {
-  if (!isRecord(selection)) {
-    return { start: draft.length, end: draft.length };
-  }
-  const start = typeof selection.start === 'number' ? selection.start : undefined;
-  const end = typeof selection.end === 'number' ? selection.end : undefined;
-  if (start !== undefined && end !== undefined) {
-    return { start, end };
-  }
-  const cursor = end ?? start ?? draft.length;
-  return { start: cursor, end: cursor };
+function selectionOf(
+  selection: ChatInputProps['inputSelection'],
+  draft: string,
+): { start: number; end: number } {
+  const { start, end = start } = selection ?? { start: draft.length };
+  return { start, end };
 }
 
-function hasFocus(value: unknown): value is { focus(): void } {
-  return isRecord(value) && typeof value.focus === 'function';
-}
-
-function useFocusInput(inputRef: unknown): () => void {
+function useFocusInput(inputRef: ChatInputProps['inputRef']): () => void {
   const useSessionActions = crackHook<InputSessionActions>('useChatInputSessionActions');
   const actions = useSessionActions();
   return () => {
@@ -100,10 +84,7 @@ function useFocusInput(inputRef: unknown): () => void {
       actions.requestInputFocus();
       return;
     }
-    const input = isRecord(inputRef) ? inputRef.current : null;
-    if (hasFocus(input)) {
-      input.focus();
-    }
+    inputRef?.current?.focus();
   };
 }
 
@@ -121,63 +102,19 @@ function newestOwn(app: App, chatId: string): string | null {
 /**
  * The input's text, and the text Crack saves when the edit in it is confirmed: the input with its
  * shortcut chip written out, as Crack composes it (modules 7349 and 8072). Null when
- * Crack's state holds no text.
+ * Crack's hook for it has not loaded.
  */
 function useEditText(): { input: string; saved: string } | null {
-  const useActionState = crackHook<unknown>('useEpisodeChatActionState');
+  const useActionState = crackHook<{ input: string; chip?: unknown }>('useEpisodeChatActionState');
   const state = useActionState();
-  if (!isRecord(state) || typeof state.input !== 'string') {
+  if (!state) {
     return null;
   }
   const compose = crackExport<(input: string, chip: unknown) => string>(
     'composeContentWithShortcutChip',
   );
-  const composed = compose ? compose(state.input, state.chip ?? null) : state.input;
-  return { input: state.input, saved: typeof composed === 'string' ? composed : state.input };
-}
-
-function isShortcutSlot(node: Node, types: ShortcutTypes): boolean {
-  if (!isElement(node)) {
-    return false;
-  }
-  if (node.type === types.button) {
-    return true;
-  }
-  if (node.type !== types.reset && (types.tooltip === undefined || node.type !== types.tooltip)) {
-    return false;
-  }
-  const children = childrenOf(node);
-  return children.length === 1 && isShortcutSlot(children[0], types);
-}
-
-/** Puts the button after `anchor`: Crack's shortcuts button, or its cancel button while the player edits. */
-function withAtButton(
-  expandedArea: Node,
-  button: Node,
-  resetTrigger: unknown,
-  anchor: 'ShortcutPanelTriggerActionButton' | 'EditCancelActionButton',
-): Node {
-  const anchorButton = crackExport(anchor);
-  if (anchorButton === undefined) {
-    return expandedArea;
-  }
-  const types: ShortcutTypes = {
-    button: anchorButton,
-    reset: resetTrigger,
-    tooltip: crackExport('ShortcutTooltip'),
-  };
-  const isSlot = (child: Node) => isShortcutSlot(child, types);
-  return (
-    replaceElement(
-      expandedArea,
-      (element) => childrenOf(element).some(isSlot),
-      (element) => {
-        const children = childrenOf(element);
-        const after = children.findIndex(isSlot) + 1;
-        return withChildren(element, ...children.slice(0, after), button, ...children.slice(after));
-      },
-    ) ?? expandedArea
-  );
+  const { input, chip = null } = state;
+  return { input, saved: compose ? compose(input, chip) : input };
 }
 
 /** How often a confirmed edit waits again for the composer to hold the text Crack is about to save. */
@@ -272,7 +209,7 @@ function installEditConfirm(app: App): () => void {
 
 /** The props of a suggested reply the hold reads (MessageRecommendationItemView, module 8120). */
 interface SuggestionProps {
-  recommendation?: unknown;
+  recommendation?: string;
   onPressText?: () => void;
 }
 
@@ -288,7 +225,7 @@ function installSuggestionHold(app: App): () => void {
       const chatId = chat?.kind === 'episode' ? chat.chatId : null;
       const waiting = useRef(false);
       const { recommendation: text, onPressText } = props;
-      if (chatId === null || !onPressText || typeof text !== 'string') {
+      if (chatId === null || !onPressText || text === undefined) {
         return <Suggestion {...props} />;
       }
       const press = () => {
@@ -322,7 +259,7 @@ function wrapChatInput(app: App): () => void {
     function HyperthymesiaChatInput({ chatId, ...props }: ChatInputProps & { chatId: string }) {
       const ours = useStored(app.choices, () => app.choices.uses(chatId) === true);
       const state = useStored(app.composer, () => (ours ? app.composer.state(chatId) : null));
-      const draft = typeof props.inputValue === 'string' ? props.inputValue : '';
+      const draft = props.inputValue ?? '';
       const selection = selectionOf(props.inputSelection, draft);
       const cursor = selection.end;
       const focusInput = useFocusInput(props.inputRef);
@@ -335,12 +272,8 @@ function wrapChatInput(app: App): () => void {
       );
       // Only the newest message's picks reach a reply, through a reroll, so only its edit offers them.
       const repicking =
-        ours &&
-        edited?.role === 'user' &&
-        typeof edited.id === 'string' &&
-        edited.id === newest &&
-        app.delivery.repicks(chatId)
-          ? edited.id
+        ours && edited?.role === 'user' && edited._id === newest && app.delivery.reminds(chatId)
+          ? edited._id
           : null;
       // Until the composer has started from what the message's record holds, the edit is Crack's alone.
       const editing = edited !== null && (repicking === null || state?.editing !== repicking);
@@ -479,7 +412,7 @@ function wrapChatInput(app: App): () => void {
 
       const expandedArea =
         !props.isProhibited && props.ExpandedArea !== undefined
-          ? withAtButton(
+          ? withInputButton(
               props.ExpandedArea,
               <AtButton
                 key="hyperthymesia-at"
@@ -534,28 +467,13 @@ function wrapChatInput(app: App): () => void {
 }
 
 function AtButton(props: { active: boolean; disabled: boolean; onPress: () => void }) {
-  const { Pressable, Typo } = crack();
+  const { Typo } = crack();
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel="기억 검색"
-      border
-      borderColor="border"
-      bg={props.active && !props.disabled ? 'secondary' : undefined}
-      rounded={9999}
-      width={28}
-      height={28}
-      items="center"
-      justify="center"
-      hitSlop={6}
-      pressedEffect
-      disabled={props.disabled}
-      onPress={props.onPress}
-    >
+    <InputButton label="기억 검색" {...props}>
       <Typo size="sm" weight="semibold" leading="none" fontColor="lineGray1">
         @
       </Typo>
-    </Pressable>
+    </InputButton>
   );
 }
 

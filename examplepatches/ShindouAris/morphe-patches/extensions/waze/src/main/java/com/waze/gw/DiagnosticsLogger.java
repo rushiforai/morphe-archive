@@ -3,9 +3,11 @@ package com.waze.gw;
 import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.net.ConnectivityManager;
+import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkRequest;
+import android.net.RouteInfo;
 import android.net.TrafficStats;
 import android.net.Uri;
 import android.os.Build;
@@ -13,6 +15,8 @@ import android.os.FileObserver;
 import android.os.Process;
 import android.os.SystemClock;
 import android.provider.DocumentsContract;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.util.Log;
 
 import java.io.BufferedInputStream;
@@ -28,14 +32,24 @@ import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.PrintWriter;
 import java.io.StringWriter;
+import java.net.ConnectException;
 import java.net.HttpURLConnection;
+import java.net.Inet4Address;
+import java.net.Inet6Address;
+import java.net.InetAddress;
+import java.net.NoRouteToHostException;
+import java.net.ProtocolException;
+import java.net.SocketException;
+import java.net.SocketTimeoutException;
 import java.net.URL;
+import java.net.UnknownHostException;
 import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -50,6 +64,8 @@ import java.util.regex.Pattern;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipOutputStream;
+
+import javax.net.ssl.SSLException;
 
 /**
  * Bounded, privacy-conscious diagnostics for field builds.
@@ -76,6 +92,10 @@ public final class DiagnosticsLogger {
     private static final Map<HttpURLConnection, Long> REQUEST_STARTS =
             Collections.synchronizedMap(new WeakHashMap<HttpURLConnection, Long>());
     private static final List<FileObserver> FILE_OBSERVERS = new ArrayList<FileObserver>();
+    private enum NetworkFailure { DNS, TIMEOUT, TLS, NO_ROUTE, POLICY, CONNECT, SOCKET, PROTOCOL, IO }
+    private static final long WAZE_FAILURE_INTERVAL_MS = 5000L;
+    private static final Map<NetworkFailure, Long> LAST_WAZE_FAILURE =
+            new EnumMap<>(NetworkFailure.class);
     private static final ScheduledExecutorService TRAFFIC_SAMPLER =
             Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
                 @Override public Thread newThread(Runnable runnable) {
@@ -145,6 +165,51 @@ public final class DiagnosticsLogger {
                     + ":" + redact(error.getMessage());
             appendEvent("network.log", error == null ? "RESPONSE" : "FAIL", detail);
         } catch (Throwable ignored) { }
+    }
+
+    /** Report Waze's I/O failure category without retaining the exception or request. */
+    public static void wazeNetworkFailure(Throwable error) {
+        try {
+            Context context = app;
+            if (context == null || error == null || "Canceled".equals(error.getMessage())) return;
+            NetworkFailure failure = networkFailure(error);
+            long now = SystemClock.elapsedRealtime();
+            synchronized (LAST_WAZE_FAILURE) {
+                Long last = LAST_WAZE_FAILURE.get(failure);
+                if (last != null && now - last < WAZE_FAILURE_INTERVAL_MS) return;
+                LAST_WAZE_FAILURE.put(failure, now);
+            }
+            ConnectivityManager manager = (ConnectivityManager)
+                    context.getSystemService(Context.CONNECTIVITY_SERVICE);
+            Network active = manager == null || Build.VERSION.SDK_INT < 23
+                    ? null : manager.getActiveNetwork();
+            String detail = "defaultNetwork=" + networkId(active) + "\tcategory=" + failure.name();
+            TRAFFIC_SAMPLER.execute(() -> appendEvent("network.log", "WAZE_IO_FAIL", detail));
+        } catch (Throwable ignored) { }
+    }
+
+    private static NetworkFailure networkFailure(Throwable error) {
+        NetworkFailure result = NetworkFailure.IO;
+        for (int depth = 0; error != null && depth < 6; depth++, error = error.getCause()) {
+            if (error instanceof UnknownHostException) return NetworkFailure.DNS;
+            if (error instanceof SocketTimeoutException) return NetworkFailure.TIMEOUT;
+            if (error instanceof SSLException) return NetworkFailure.TLS;
+            if (error instanceof NoRouteToHostException) return NetworkFailure.NO_ROUTE;
+            if (error instanceof ProtocolException) return NetworkFailure.PROTOCOL;
+            if (error instanceof ErrnoException) {
+                int errno = ((ErrnoException) error).errno;
+                if (errno == OsConstants.ENETUNREACH || errno == OsConstants.EHOSTUNREACH) {
+                    return NetworkFailure.NO_ROUTE;
+                }
+                if (errno == OsConstants.EACCES || errno == OsConstants.EPERM) return NetworkFailure.POLICY;
+                if (errno == OsConstants.ETIMEDOUT) return NetworkFailure.TIMEOUT;
+            }
+            if (error instanceof ConnectException) result = NetworkFailure.CONNECT;
+            else if (error instanceof SocketException && result == NetworkFailure.IO) {
+                result = NetworkFailure.SOCKET;
+            }
+        }
+        return result;
     }
 
     public static String summary(Context context) {
@@ -363,6 +428,9 @@ public final class DiagnosticsLogger {
             if (manager == null) return;
             networkCallback = new ConnectivityManager.NetworkCallback() {
                 @Override public void onAvailable(Network network) {
+                    synchronized (LAST_WAZE_FAILURE) {
+                        LAST_WAZE_FAILURE.clear();
+                    }
                     appendEvent("network.log", "LINK_UP", "network=" + networkId(network));
                 }
                 @Override public void onLost(Network network) {
@@ -372,6 +440,14 @@ public final class DiagnosticsLogger {
                                                               NetworkCapabilities caps) {
                     appendEvent("network.log", "LINK_CAPS",
                             "network=" + networkId(network) + "\t" + capabilities(caps));
+                }
+                @Override public void onLinkPropertiesChanged(Network network, LinkProperties properties) {
+                    appendEvent("network.log", "LINK_PROPERTIES",
+                            "network=" + networkId(network) + "\t" + linkProperties(properties));
+                }
+                @Override public void onBlockedStatusChanged(Network network, boolean blocked) {
+                    appendEvent("network.log", "LINK_BLOCKED",
+                            "network=" + networkId(network) + "\tblocked=" + blocked);
                 }
             };
             if (Build.VERSION.SDK_INT >= 24) manager.registerDefaultNetworkCallback(networkCallback);
@@ -479,9 +555,10 @@ public final class DiagnosticsLogger {
         return "Waze Mod diagnostic report\n"
                 + "Selection: " + exportLabel(type) + "\n"
                 + "Created: " + isoNow() + "\n\n"
-                + "Privacy: network entries contain method, host/path, status, byte count and "
-                + "duration only. Query strings, request/response bodies, cookies and auth headers "
-                + "are never collected. File inventory contains metadata only, not file contents.\n";
+                + "Network entries include link state, Mod request metadata and Waze I/O categories. "
+                + "Link summaries omit local addresses, DNS server addresses and private DNS hostnames. "
+                + "Waze I/O entries omit URLs and exception messages. "
+                + "File inventory contains metadata only, not file contents.\n";
     }
 
     private static String deviceReport(Context context, int type) {
@@ -623,7 +700,9 @@ public final class DiagnosticsLogger {
             if (Build.VERSION.SDK_INT >= 23) {
                 Network active = manager.getActiveNetwork();
                 NetworkCapabilities caps = active == null ? null : manager.getNetworkCapabilities(active);
-                return active == null ? "offline" : capabilities(caps);
+                return active == null ? "offline"
+                        : "network=" + networkId(active) + "\t" + capabilities(caps)
+                                + "\t" + linkProperties(manager.getLinkProperties(active));
             }
             android.net.NetworkInfo info = manager.getActiveNetworkInfo();
             return info == null ? "offline" : field(info.getTypeName()) + ",connected=" + info.isConnected();
@@ -634,16 +713,42 @@ public final class DiagnosticsLogger {
 
     private static String capabilities(NetworkCapabilities caps) {
         if (caps == null) return "unknown";
-        StringBuilder out = new StringBuilder();
-        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) out.append("wifi");
-        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) out.append("cellular");
-        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) out.append("ethernet");
-        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) out.append("vpn");
-        else out.append("other");
+        List<String> transports = new ArrayList<>(4);
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) transports.add("vpn");
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transports.add("wifi");
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transports.add("cellular");
+        if (caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)) transports.add("ethernet");
+        StringBuilder out = new StringBuilder(transports.isEmpty() ? "other" : String.join("+", transports));
         out.append(",internet=").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET));
         out.append(",validated=").append(caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED));
         out.append(",metered=").append(!caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED));
         return out.toString();
+    }
+
+    private static String linkProperties(LinkProperties properties) {
+        if (properties == null) return "link=unknown";
+        boolean defaultV4 = false;
+        boolean defaultV6 = false;
+        for (RouteInfo route : properties.getRoutes()) {
+            if (!route.isDefaultRoute()) continue;
+            InetAddress destination = route.getDestination().getAddress();
+            defaultV4 |= destination instanceof Inet4Address;
+            defaultV6 |= destination instanceof Inet6Address;
+        }
+        int dnsV4 = 0;
+        int dnsV6 = 0;
+        for (InetAddress dns : properties.getDnsServers()) {
+            if (dns instanceof Inet4Address) dnsV4++;
+            else if (dns instanceof Inet6Address) dnsV6++;
+        }
+        return "defaultV4=" + defaultV4 + ",defaultV6=" + defaultV6
+                + ",dnsV4=" + dnsV4 + ",dnsV6=" + dnsV6
+                + ",privateDnsActive=" + (Build.VERSION.SDK_INT >= 28 && properties.isPrivateDnsActive())
+                + ",privateDnsProvider="
+                + (Build.VERSION.SDK_INT >= 28 && properties.getPrivateDnsServerName() != null)
+                + ",nat64PrefixPresent=" + (Build.VERSION.SDK_INT >= 30 && properties.getNat64Prefix() != null)
+                + ",proxyConfigured=" + (properties.getHttpProxy() != null)
+                + ",mtu=" + properties.getMtu();
     }
 
     private static String networkId(Network network) {

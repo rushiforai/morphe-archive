@@ -56,8 +56,8 @@ import java.util.WeakHashMap;
  * and draws over the map, as much as fits between that card and the speed ([arrange]).
  *
  * The car's screen is read from further away and at a glance. There all of it is larger, and icon and small texts have
- * more of it. Maps' card is always that large, also with nothing of ours to show ([lower]), so that the speed stays as
- * and where it is when something comes up.
+ * more of it. Maps' card is always that large, also with nothing of ours to show ([lower]). In the circle alone the speed
+ * stands in the middle, and goes up as the capsule grows ([place]).
  */
 public class CameraAheadView extends View {
     /** The one on the car's screen. */
@@ -136,7 +136,7 @@ public class CameraAheadView extends View {
     private static final int RED = 0xFFD93025;
     private static final int GROW_MS = 280, FADE_MS = 220, HELD_MS = 3000, SETTLED_MS = 600;
     /** When the capsule on the car's screen was last there. */
-    private static long signed;
+    static long signed;
 
     private final boolean car;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -497,10 +497,13 @@ public class CameraAheadView extends View {
         return !car || text == null ? night(getContext()) : Color.luminance(text.getCurrentTextColor()) > 0.4f;
     }
 
-    /** Whether the limit is shown on the car's screen in the capsule, so that Maps' own sign is not to be there. */
-    static boolean signsInCar() {
+    /**
+     * Whether a [limit] of ours is or is about to be on the car's screen in the capsule, so that Maps' own sign is not
+     * to be there. Maps asks before [show] has it: its sign would be there for a moment first.
+     */
+    static boolean signsInCar(int limit) {
         synchronized (attached) {
-            if (sign[1] <= 0 || wanted[ZONE] == null && wanted[CAMERA] == null && driven == null) return false;
+            if (limit <= 0) return false;
             long now = SystemClock.elapsedRealtime();
             for (CameraAheadView view : attached) if (view.stands && view.fits) signed = now;
             // Maps takes the card away for a moment when buttons come and go; its sign is not to flash up meanwhile.
@@ -702,9 +705,7 @@ public class CameraAheadView extends View {
             if (car) plate = plate();
             lay(getResources().getConfiguration());
             if (stands) {
-                int fitting = arrange(sign > 0, part != null, next[ZONE] != null);
-                fits = fitting > 0;
-                if (fitting < 2) part = null;
+                if (arrange(sign > 0, part != null, next[ZONE] != null) < 2) part = null;
                 if (next[ZONE] != null && !both) next[CAMERA] = null;
             }
             // In the car the capsule waits until the card is a circle.
@@ -770,6 +771,9 @@ public class CameraAheadView extends View {
         }
         Fit fit = Fit.of(high / diameter, (right - middle - dp(ARROW_DP)) / diameter, dp(GAP_DP) / diameter, largest,
                 (float) round.getWidth() / diameter, (float) round.getHeight() / diameter, sign, part, zone);
+        // With nothing to show, whether there will be room for a limit.
+        fits = (sign || part ? fit : Fit.of(high / diameter, (right - middle - dp(ARROW_DP)) / diameter, dp(GAP_DP) / diameter, largest,
+                (float) round.getWidth() / diameter, (float) round.getHeight() / diameter, true, false, zone)).parts > 0;
         aside = fit.aside;
         both = fit.both;
         larger = fit.larger;
@@ -948,7 +952,7 @@ public class CameraAheadView extends View {
     /** Its texts where they stand in the capsule, or [up] being 0, where Maps has them. */
     private void raise(float up) {
         if (car) {
-            place(signed() ? 0 : 1);
+            place(!signed(), up);
             return;
         }
         float digits = flat ? 0 : diameter * DIGITS_UP, below = flat ? 0 : diameter * LABEL_UP;
@@ -956,24 +960,31 @@ public class CameraAheadView extends View {
         if (label != null) label.setTranslationY(up * (lower(digits, below) - below));
     }
 
-    /** The same for the car's texts, which begin elsewhere and are always where the phone's end up, unless Maps' own sign is there. */
-    private void place(float up) {
+    /**
+     * The same for the car's texts, which begin elsewhere: with [up] 1 they are where the phone's end up in the capsule,
+     * with 0 in the middle of the circle. Not [ours], beside Maps' own sign, they stay where Maps has them.
+     */
+    private void place(boolean ours, float up) {
         if (number == null || round == null || number.getLayout() == null) return;
         float legible = legible();
-        if (up == 0 || flat) {
+        if (!ours || flat) {
             number.setTranslationY(0);
             if (label != null) label.setTranslationY(0);
             return;
         }
         float digits = foot(round, number, "0");
         number.getPaint().getTextBounds("0", 0, 1, bounds);
-        float top = diameter * (DIGITS - DIGITS_UP), down = top - (digits - bounds.height());
-        number.setTranslationY(up * down);
-        if (label == null || label.getLayout() == null) return;
+        float high = bounds.height(), top = diameter * (DIGITS - DIGITS_UP), from = digits - high;
+        if (label == null || label.getLayout() == null) {
+            number.setTranslationY(top - from);
+            return;
+        }
         float foot = foot(round, label, "k");
         label.getPaint().getTextBounds("k", 0, 1, bounds);
-        float apart = digits + down + diameter * APART + bounds.height() * legible;
-        label.setTranslationY(up * (Math.min(diameter * (1 - LABEL_ROOM), Math.max(diameter * (LABEL_FOOT - LABEL_UP), apart)) - foot));
+        float both = high + diameter * APART + bounds.height() * legible, middle = Math.max(top, (diameter - both) / 2);
+        float below = Math.min(diameter * (1 - LABEL_ROOM), Math.max(diameter * (LABEL_FOOT - LABEL_UP), top + both));
+        number.setTranslationY(middle + up * (top - middle) - from);
+        label.setTranslationY(middle + both + up * (below - middle - both) - foot);
     }
 
     /** What is below the digits has more of the circle than Maps gives it, on the same line; by how much more. */

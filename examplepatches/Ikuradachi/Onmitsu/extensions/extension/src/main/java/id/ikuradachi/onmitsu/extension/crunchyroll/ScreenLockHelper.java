@@ -115,7 +115,9 @@ public final class ScreenLockHelper {
                     LinearLayout.LayoutParams src = (LinearLayout.LayoutParams) refLp;
                     LinearLayout.LayoutParams copy = new LinearLayout.LayoutParams(src.width, src.height);
                     copy.gravity = src.gravity;
-                    copy.setMargins(src.leftMargin, src.topMargin, src.rightMargin, src.bottomMargin);
+                    copy.setMargins(0, src.topMargin, 0, src.bottomMargin);
+                    copy.setMarginStart(0);
+                    copy.setMarginEnd(0);
                     lockBtn.setLayoutParams(copy);
                 } else {
                     lockBtn.setLayoutParams(new ViewGroup.LayoutParams(refLp.width, refLp.height));
@@ -140,6 +142,8 @@ public final class ScreenLockHelper {
                 }
             }
         });
+
+        PlayerToolbarFitHelper.install(toolbar);
     }
 
     public static boolean handleDispatchTouchEvent(final ViewGroup playerRoot, MotionEvent ev) {

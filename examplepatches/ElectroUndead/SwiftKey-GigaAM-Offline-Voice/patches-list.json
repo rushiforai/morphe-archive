@@ -1,6 +1,6 @@
 {
   "NOTE": "Generated from the compiled MPP by :catalog:generatePatchesList. Do not edit manually.",
-  "version": "0.7.28",
+  "version": "0.8.1",
   "patches": [
     {
       "name": "Capital I",
@@ -59,6 +59,33 @@
     {
       "name": "Custom layouts (Tanh / Kirhe / space arrows)",
       "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nAdds 29 custom layouts from the Tanh and 4PDA mod (17 Russian + 12 English: Kirhe RU, Kirhe (RU+EN), Kirhe EN, Kirhe (EN+RU) and variants with cursor arrows < > next to the space bar, Jazzuri, Kureichyk 9 keys, Llerik 8 keys, 4-row, symbols row, PC, as well as arrow versions, including stock Russian and QWERTY) as separate items in the SwiftKey layouts list, without replacing the stock ones.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Debug: export mod screens for ADB",
+      "description": "Debug-only: sets android:exported=\"true\" on NoInstaller so internal Mod Settings, Theme Studio, and Layout Studio screens can be launched via ADB am start during local testing. Keep disabled in release builds.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -220,7 +247,7 @@
     },
     {
       "name": "Hint watermarks",
-      "description": "Draws each key's long-press symbol as a large translucent watermark behind the letter, clipped to the key, instead of a small corner hint. Works with any theme and replaces the Long-press symbols setting.",
+      "description": "Draws each key's long-press symbol as a large translucent watermark behind the letter, clipped to the key, instead of a small corner hint. Works with any theme; SwiftKey's Long-press symbols switch stays the master toggle.",
       "default": false,
       "category": null,
       "compatiblePackages": [
@@ -286,7 +313,7 @@
           "description": "Name shown in the launcher and the keyboard picker.",
           "required": true,
           "type": "kotlin.String",
-          "default": "SwiftKey (mod)",
+          "default": "SwiftKey Reborn (clone)",
           "values": null
         }
       ]
@@ -346,6 +373,33 @@
       "options": []
     },
     {
+      "name": "Keyboard height limit",
+      "description": "Increases the maximum keyboard height limit by 50% when dragging the top edge to resize (up to 2.1x instead of 1.4x of the default row height). Default keyboard height is unchanged.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Keys Cafe effects",
       "description": "Adds selectable Keys Cafe style touch and swipe effects (sparks, ripple, bubbles, comet trail, neon glow) with live style switching in Mod settings.",
       "default": false,
@@ -375,7 +429,7 @@
     {
       "name": "Layout Studio (visual layout editor)",
       "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nAdds the built-in visual Layout Studio inside Mod settings to edit keys, rows, widths, popups, and hints live without rebuilding the APK, with import/export support.",
-      "default": true,
+      "default": false,
       "category": null,
       "compatiblePackages": [
         {
@@ -451,7 +505,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "removeStockWhisperModel",
+          "title": "Remove stock Microsoft AI voice model",
+          "description": "Deletes the bundled 153 MB Whisper model (ggml-small-q4_1.bin) to keep the APK compact. Turn off if you want to keep SwiftKey's built-in offline AI voice input alongside GigaAM.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Pinned clipboard items on top",
@@ -506,6 +570,52 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "SwiftKey Reborn branding",
+      "description": "Replaces the app icon and launcher/keyboard name with SwiftKey Reborn (automatically applies the Beta badge icon for SwiftKey Beta).",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "iconVariant",
+          "title": "Icon variant",
+          "description": "Icon style to apply: 'auto' (Beta badge for .beta packages, Release otherwise), 'release', or 'beta'.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": null
+        },
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "Launcher and keyboard picker name. Use 'auto' for 'SwiftKey Reborn' / 'SwiftKey Reborn Beta', or enter a custom name.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "auto",
+          "values": null
+        }
+      ]
     },
     {
       "name": "Text editing panel",
@@ -591,6 +701,33 @@
     {
       "name": "Two-finger input",
       "description": "Two-finger input mode: Nintype-style input (a port of its decoder) on SwiftKey letter keys — taps and swipes with either thumb, toggled by a button on the toolbar or in Settings → Mod settings. When off, stock SwiftKey.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.touchtype.swiftkey",
+          "name": "Microsoft SwiftKey",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#00A4EF",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.13.21.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "iOS emoji",
+      "description": "Uses Apple Color Emoji in the SwiftKey emoji picker, including skin tone variants.",
       "default": false,
       "category": null,
       "compatiblePackages": [

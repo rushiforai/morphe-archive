@@ -28,6 +28,23 @@ internal fun Element.removeAndroidAttribute(localName: String) {
     removeAttribute("android:$localName")
 }
 
+internal fun ensureUsesPermission(document: Document, permissionName: String) {
+    val manifest = document.documentElement
+    val application = manifest.childElements("application").firstOrNull()
+    val exists = manifest.childElements("uses-permission").any {
+        it.androidAttribute("name") == permissionName
+    }
+    if (!exists) {
+        val el = document.createElement("uses-permission")
+        el.setAndroidAttribute("name", permissionName)
+        if (application != null) {
+            manifest.insertBefore(el, application)
+        } else {
+            manifest.appendChild(el)
+        }
+    }
+}
+
 internal fun upsertStringResource(document: Document, name: String, value: String) {
     val resources = document.documentElement
     check(resources != null && resources.tagName == "resources") {

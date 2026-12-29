@@ -98,9 +98,38 @@ internal object PlayQueueSuggestionsOnViewCreatedFingerprint : Fingerprint(
     returnType = "V",
 )
 
+internal object PlayQueueSuggestionsTrackBindFingerprint : Fingerprint(
+    definingClass = "Lcom/aspiro/wamp/nowplaying/view/suggestions/e;",
+    name = "c",
+    parameters = listOf("Ljava/lang/Object;", "Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;"),
+    returnType = "V",
+)
+
+internal object PlayQueueSuggestionsVideoBindFingerprint : Fingerprint(
+    definingClass = "Lcom/aspiro/wamp/nowplaying/view/suggestions/f;",
+    name = "c",
+    parameters = listOf("Ljava/lang/Object;", "Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;"),
+    returnType = "V",
+)
+
 internal object PlayQueueTouchCallbackInitFingerprint : Fingerprint(
     definingClass = PLAY_QUEUE_TOUCH_CALLBACK_TYPE,
     name = "<init>",
+    returnType = "V",
+)
+
+internal object PlayQueueTouchCallbackOnChildDrawFingerprint : Fingerprint(
+    definingClass = PLAY_QUEUE_TOUCH_CALLBACK_TYPE,
+    name = "onChildDraw",
+    parameters = listOf(
+        "Landroid/graphics/Canvas;",
+        "Landroidx/recyclerview/widget/RecyclerView;",
+        "Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;",
+        "F",
+        "F",
+        "I",
+        "Z",
+    ),
     returnType = "V",
 )
 

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Releases & Patch Bundles
+    url: https://github.com/AlexRahvalov/VibeGram-Patches/releases
+    about: Check the latest stable and dev releases and supported Telegram versions before reporting an issue.
+  - name: Project Roadmap
+    url: https://github.com/AlexRahvalov/VibeGram-Patches/blob/main/docs/ROADMAP.md
+    about: See completed releases and planned features (such as Anti-Delete and Edit History).

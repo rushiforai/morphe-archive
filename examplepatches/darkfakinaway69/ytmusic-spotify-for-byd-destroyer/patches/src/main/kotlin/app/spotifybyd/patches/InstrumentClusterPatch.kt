@@ -13,15 +13,15 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
-// Song on the BYD instrument cluster. The player part is ported from BYD Multi Patcher's cluster relay; what is sent to
-// the cluster is what worked in a BYD Destroyer 05 (see ClusterRelay).
+// Song on the BYD instrument cluster. What is sent to the cluster is what worked in a BYD Destroyer 05 (see
+// CarCluster).
 // - A content provider (ClusterStarter) starts ClusterRelay when the app's main process starts. The relay connects to
 //   the app's own player and sends the song, play / pause and progress to BYD's
 //   BYDAutoInstrumentDevice.
 // - Spotify's player lets in only the apps on its list, checked by signature; its caller check (user id, package),
 //   which onGetRoot calls, first lets in Spotify itself (ClusterRelay.selfCaller). onGetRoot first renames Spotify
 //   itself to com.waze (ClusterRelay.callerName), an app on its list: Spotify gives itself no player.
-// - The BYD instrument permissions, as BYD Multi Patcher declares them.
+// - The permissions BYD's instrument library asks for.
 
 private const val RELAY = "Lapp/spotifybyd/extension/cluster/ClusterRelay;"
 private const val STARTER = "app.spotifybyd.extension.cluster.ClusterStarter"
@@ -37,8 +37,8 @@ private const val SOURCE_SPOTIFY = 18
 @Suppress("unused")
 val instrumentClusterPatch = patch(
     name = "Song on the BYD instrument cluster",
-    description = "Shows the song Spotify or YouTube Music plays, play / pause and its progress on the BYD " +
-        "instrument cluster.",
+    description = "Shows the title of the song Spotify or YouTube Music plays on the BYD instrument cluster, behind " +
+        "the steering wheel.",
 ) {
     compatibleWith(COMPATIBILITY_SPOTIFY, COMPATIBILITY_YOUTUBE_MUSIC)
     extendWith(EXTENSION)

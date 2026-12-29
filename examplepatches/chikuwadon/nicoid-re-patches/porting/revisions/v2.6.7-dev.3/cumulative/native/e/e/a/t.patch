@@ -1,0 +1,606 @@
+--- base.smali
++++ current.smali
+@@ -227,9 +227,9 @@
+ 
+ .field public t0:Z
+ 
+-.field public u:Ljava/lang/Thread;
+-
+-.field public v:Z
++.field public volatile u:Ljava/lang/Thread;
++
++.field public volatile v:Z
+ 
+ .field public w:Z
+ 
+@@ -806,6 +806,107 @@
+     move-result p1
+ 
+     iput p1, p0, Le/e/a/t;->a0:I
++
++    return-void
++.end method
++
++.method private markCommentWorkerFailed()V
++    .registers 4
++
++    invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
++
++    move-result-object v0
++
++    monitor-enter v0
++
++    :try_start_5
++    invoke-direct {p0}, Le/e/a/t;->ownsCommentSurface()Z
++
++    move-result v1
++
++    if-eqz v1, :cond_e
++
++    const/4 v1, 0x1
++
++    iput-boolean v1, p0, Le/e/a/t;->v:Z
++
++    :cond_e
++    monitor-exit v0
++    :try_end_f
++    .catchall {:try_start_5 .. :try_end_f} :catchall_10
++
++    return-void
++
++    :catchall_10
++    move-exception v1
++
++    monitor-exit v0
++
++    throw v1
++.end method
++
++.method private ownsCommentSurface()Z
++    .registers 3
++
++    iget-boolean v0, p0, Le/e/a/t;->v:Z
++
++    if-nez v0, :cond_e
++
++    iget-object v0, p0, Le/e/a/t;->u:Ljava/lang/Thread;
++
++    invoke-static {}, Ljava/lang/Thread;->currentThread()Ljava/lang/Thread;
++
++    move-result-object v1
++
++    if-ne v0, v1, :cond_e
++
++    const/4 v0, 0x1
++
++    return v0
++
++    :cond_e
++    const/4 v0, 0x0
++
++    return v0
++.end method
++
++.method private stopCommentWorker()V
++    .registers 4
++
++    iget-object v0, p0, Le/e/a/t;->u:Ljava/lang/Thread;
++
++    if-eqz v0, :cond_13
++
++    monitor-enter v0
++
++    :try_start_5
++    const/4 v1, 0x1
++
++    iput-boolean v1, p0, Le/e/a/t;->v:Z
++
++    const/4 v1, 0x0
++
++    iput-object v1, p0, Le/e/a/t;->u:Ljava/lang/Thread;
++
++    monitor-exit v0
++    :try_end_c
++    .catchall {:try_start_5 .. :try_end_c} :catchall_10
++
++    invoke-virtual {v0}, Ljava/lang/Thread;->interrupt()V
++
++    return-void
++
++    :catchall_10
++    move-exception v1
++
++    monitor-exit v0
++
++    throw v1
++
++    :cond_13
++    const/4 v0, 0x1
++
++    iput-boolean v0, p0, Le/e/a/t;->v:Z
+ 
+     return-void
+ .end method
+@@ -3454,6 +3555,14 @@
+     goto :goto_918
+ .end method
+ 
++.method public d()V
++    .registers 1
++
++    invoke-direct {p0}, Le/e/a/t;->stopCommentWorker()V
++
++    return-void
++.end method
++
+ .method public getPosition()I
+     .registers 2
+ 
+@@ -3479,33 +3588,75 @@
+ .method public run()V
+     .registers 15
+ 
+-    invoke-static {p0}, Le/e/a/CommentMotion;->fps(Ljava/lang/Object;)I
+-
+-    move-result v0
+-
+-    const/high16 v1, 0x3e80000
+-
+-    div-int/2addr v1, v0
+-
+-    int-to-long v0, v1
+-
+     invoke-static {}, Le/e/a/CommentMotion;->nowQ16()J
+ 
+     move-result-wide v2
+ 
+-    const/16 v4, 0x10
++    invoke-static {p0}, Le/e/a/CommentMotion;->surfaceFps(Ljava/lang/Object;)I
++
++    move-result v4
++
++    invoke-static {p0, v4}, Le/e/a/CommentMotion;->requestSurfaceRate(Ljava/lang/Object;I)V
++
++    invoke-static {p0, v4}, Le/e/a/CommentMotion;->surfacePeriodFor(Ljava/lang/Object;I)J
++
++    move-result-wide v0
+ 
+     const-wide/16 v5, 0x0
+ 
+-    :goto_10
+-    iget-object v7, p0, Le/e/a/t;->u:Ljava/lang/Thread;
+-
+-    if-eqz v7, :cond_b2
+-
+-    iget-boolean v7, p0, Le/e/a/t;->v:Z
+-
+-    if-nez v7, :cond_b2
+-
++    const-wide/32 v12, 0x1f40000
++
++    add-long/2addr v12, v2
++
++    :goto_15
++    invoke-direct {p0}, Le/e/a/t;->ownsCommentSurface()Z
++
++    move-result v7
++
++    if-eqz v7, :cond_ed
++
++    invoke-static {}, Le/e/a/CommentMotion;->nowQ16()J
++
++    move-result-wide v8
++
++    cmp-long v7, v8, v12
++
++    if-ltz v7, :cond_40
++
++    const-wide/32 v12, 0x1f40000
++
++    add-long/2addr v12, v8
++
++    invoke-static {p0}, Le/e/a/CommentMotion;->surfaceFps(Ljava/lang/Object;)I
++
++    move-result v7
++
++    if-eq v4, v7, :cond_34
++
++    move v4, v7
++
++    invoke-static {p0, v4}, Le/e/a/CommentMotion;->requestSurfaceRate(Ljava/lang/Object;I)V
++
++    move-wide v2, v8
++
++    const-wide/16 v5, 0x0
++
++    :cond_34
++    invoke-static {p0, v4}, Le/e/a/CommentMotion;->surfacePeriodFor(Ljava/lang/Object;I)J
++
++    move-result-wide v10
++
++    cmp-long v7, v0, v10
++
++    if-eqz v7, :cond_40
++
++    move-wide v0, v10
++
++    move-wide v2, v8
++
++    const-wide/16 v5, 0x0
++
++    :cond_40
+     iget-object v7, p0, Le/e/a/t;->t:Landroid/view/SurfaceHolder;
+ 
+     monitor-enter v7
+@@ -3514,23 +3665,35 @@
+ 
+     const/4 v9, 0x1
+ 
+-    :try_start_1d
++    :try_start_45
++    invoke-direct {p0}, Le/e/a/t;->ownsCommentSurface()Z
++
++    move-result v10
++
++    if-eqz v10, :cond_96
++
+     iget-boolean v10, p0, Le/e/a/t;->w:Z
+ 
+-    if-eqz v10, :cond_25
++    if-eqz v10, :cond_53
+ 
+     iget-boolean v10, p0, Le/e/a/t;->D:Z
+ 
+-    if-eqz v10, :cond_62
+-
+-    :cond_25
++    if-eqz v10, :cond_96
++
++    :cond_53
+     iget-object v10, p0, Le/e/a/t;->t:Landroid/view/SurfaceHolder;
+ 
+     invoke-interface {v10}, Landroid/view/SurfaceHolder;->lockCanvas()Landroid/graphics/Canvas;
+ 
+     move-result-object v8
+ 
+-    if-eqz v8, :cond_62
++    if-eqz v8, :cond_96
++
++    invoke-direct {p0}, Le/e/a/t;->ownsCommentSurface()Z
++
++    move-result v10
++
++    if-eqz v10, :cond_96
+ 
+     const/4 v10, 0x0
+ 
+@@ -3540,24 +3703,24 @@
+ 
+     iget-boolean v10, p0, Le/e/a/t;->w:Z
+ 
+-    if-nez v10, :cond_57
++    if-nez v10, :cond_8b
+ 
+     iget-boolean v10, p0, Le/e/a/t;->b:Z
+ 
+-    if-eqz v10, :cond_57
++    if-eqz v10, :cond_8b
+ 
+     iget-boolean v10, p0, Le/e/a/t;->r:Z
+ 
+-    if-eqz v10, :cond_42
++    if-eqz v10, :cond_76
+ 
+     invoke-virtual {p0, v8}, Le/e/a/t;->b(Landroid/graphics/Canvas;)V
+ 
+-    :cond_42
++    :cond_76
+     invoke-virtual {p0, v8}, Le/e/a/t;->a(Landroid/graphics/Canvas;)V
+ 
+     iget-boolean v10, p0, Le/e/a/t;->B:Z
+ 
+-    if-eqz v10, :cond_62
++    if-eqz v10, :cond_96
+ 
+     iget-object v10, p0, Le/e/a/t;->G:[Ljava/lang/String;
+ 
+@@ -3565,121 +3728,128 @@
+ 
+     move-result v10
+ 
+-    if-nez v10, :cond_56
++    if-nez v10, :cond_8a
+ 
+     iget-object v10, p0, Le/e/a/t;->G:[Ljava/lang/String;
+ 
+     invoke-virtual {p0, v8, v10}, Le/e/a/t;->a(Landroid/graphics/Canvas;[Ljava/lang/String;)V
+ 
+-    :cond_56
+-    goto :goto_62
+-
+-    :cond_57
++    :cond_8a
++    goto :goto_96
++
++    :cond_8b
+     iget-boolean v10, p0, Le/e/a/t;->D:Z
+ 
+-    if-eqz v10, :cond_62
++    if-eqz v10, :cond_96
+ 
+     const/high16 v10, -0x1000000
+ 
+     sget-object v11, Landroid/graphics/PorterDuff$Mode;->SCREEN:Landroid/graphics/PorterDuff$Mode;
+ 
+     invoke-virtual {v8, v10, v11}, Landroid/graphics/Canvas;->drawColor(ILandroid/graphics/PorterDuff$Mode;)V
+-    :try_end_62
+-    .catch Ljava/lang/IllegalArgumentException; {:try_start_1d .. :try_end_62} :catch_77
+-    .catch Ljava/lang/Exception; {:try_start_1d .. :try_end_62} :catch_6c
+-    .catchall {:try_start_1d .. :try_end_62} :catchall_6a
+-
+-    :cond_62
+-    :goto_62
+-    if-eqz v8, :cond_82
+-
+-    :try_start_64
++    :try_end_96
++    .catch Ljava/lang/IllegalArgumentException; {:try_start_45 .. :try_end_96} :catch_ac
++    .catch Ljava/lang/Exception; {:try_start_45 .. :try_end_96} :catch_a0
++    .catchall {:try_start_45 .. :try_end_96} :catchall_9e
++
++    :cond_96
++    :goto_96
++    if-eqz v8, :cond_b8
++
++    :try_start_98
+     iget-object v9, p0, Le/e/a/t;->t:Landroid/view/SurfaceHolder;
+ 
+-    :goto_66
++    :goto_9a
+     invoke-interface {v9, v8}, Landroid/view/SurfaceHolder;->unlockCanvasAndPost(Landroid/graphics/Canvas;)V
+-    :try_end_69
+-    .catchall {:try_start_64 .. :try_end_69} :catchall_ad
+-
+-    goto :goto_82
+-
+-    :catchall_6a
++    :try_end_9d
++    .catchall {:try_start_98 .. :try_end_9d} :catchall_e8
++
++    goto :goto_b8
++
++    :catchall_9e
+     move-exception v0
+ 
+-    goto :goto_a5
+-
+-    :catch_6c
++    goto :goto_e0
++
++    :catch_a0
+     move-exception v10
+ 
+-    :try_start_6d
++    :try_start_a1
+     invoke-virtual {v10}, Ljava/lang/Exception;->printStackTrace()V
+ 
+-    iput-boolean v9, p0, Le/e/a/t;->v:Z
+-    :try_end_72
+-    .catchall {:try_start_6d .. :try_end_72} :catchall_6a
+-
+-    if-eqz v8, :cond_82
+-
+-    :try_start_74
++    invoke-direct {p0}, Le/e/a/t;->markCommentWorkerFailed()V
++    :try_end_a7
++    .catchall {:try_start_a1 .. :try_end_a7} :catchall_9e
++
++    if-eqz v8, :cond_b8
++
++    :try_start_a9
+     iget-object v9, p0, Le/e/a/t;->t:Landroid/view/SurfaceHolder;
+-    :try_end_76
+-    .catchall {:try_start_74 .. :try_end_76} :catchall_ad
+-
+-    goto :goto_66
+-
+-    :catch_77
++    :try_end_ab
++    .catchall {:try_start_a9 .. :try_end_ab} :catchall_e8
++
++    goto :goto_9a
++
++    :catch_ac
+     move-exception v10
+ 
+-    :try_start_78
++    :try_start_ad
+     invoke-virtual {v10}, Ljava/lang/IllegalArgumentException;->printStackTrace()V
+ 
+-    iput-boolean v9, p0, Le/e/a/t;->v:Z
+-    :try_end_7d
+-    .catchall {:try_start_78 .. :try_end_7d} :catchall_6a
+-
+-    if-eqz v8, :cond_82
+-
+-    :try_start_7f
++    invoke-direct {p0}, Le/e/a/t;->markCommentWorkerFailed()V
++    :try_end_b3
++    .catchall {:try_start_ad .. :try_end_b3} :catchall_9e
++
++    if-eqz v8, :cond_b8
++
++    :try_start_b5
+     iget-object v9, p0, Le/e/a/t;->t:Landroid/view/SurfaceHolder;
+ 
+-    goto :goto_66
+-
+-    :cond_82
+-    :goto_82
++    goto :goto_9a
++
++    :cond_b8
++    :goto_b8
+     invoke-static {}, Le/e/a/CommentMotion;->nowQ16()J
+ 
+     move-result-wide v8
+ 
+     monitor-exit v7
+-    :try_end_87
+-    .catchall {:try_start_7f .. :try_end_87} :catchall_ad
++    :try_end_bd
++    .catchall {:try_start_b5 .. :try_end_bd} :catchall_e8
+ 
+     sub-long v2, v8, v2
+ 
+     sub-long v2, v0, v2
+ 
++    if-nez v4, :cond_c5
++
++    const-wide/16 v5, 0x0
++
++    :cond_c5
+     sub-long/2addr v2, v5
+ 
+     const-wide/16 v5, 0x0
+ 
+     cmp-long v10, v2, v5
+ 
+-    if-gez v10, :cond_93
++    if-gez v10, :cond_cd
+ 
+     move-wide v2, v5
+ 
+-    :cond_93
+-    :try_start_93
++    :cond_cd
++    :try_start_cd
+     invoke-static {v2, v3}, Le/e/a/CommentMotion;->sleepQ16(J)V
+-    :try_end_96
+-    .catch Ljava/lang/InterruptedException; {:try_start_93 .. :try_end_96} :catch_97
+-
+-    goto :goto_98
+-
+-    :catch_97
++    :try_end_d0
++    .catch Ljava/lang/InterruptedException; {:try_start_cd .. :try_end_d0} :catch_d1
++
++    goto :goto_d3
++
++    :catch_d1
+     move-exception v10
+ 
+-    :goto_98
++    return-void
++
++    :goto_d3
+     invoke-static {}, Le/e/a/CommentMotion;->nowQ16()J
+ 
+     move-result-wide v5
+@@ -3688,41 +3858,41 @@
+ 
+     sub-long v2, v8, v2
+ 
+-    move-wide v12, v2
++    move-wide v8, v2
+ 
+     move-wide v2, v5
+ 
+-    move-wide v5, v12
+-
+-    goto/16 :goto_10
+-
+-    :goto_a5
+-    :try_start_a5
+-    if-eqz v8, :cond_af
++    move-wide v5, v8
++
++    goto/16 :goto_15
++
++    :goto_e0
++    :try_start_e0
++    if-eqz v8, :cond_ea
+ 
+     iget-object v1, p0, Le/e/a/t;->t:Landroid/view/SurfaceHolder;
+ 
+     invoke-interface {v1, v8}, Landroid/view/SurfaceHolder;->unlockCanvasAndPost(Landroid/graphics/Canvas;)V
+ 
+-    goto :goto_af
+-
+-    :catchall_ad
++    goto :goto_ea
++
++    :catchall_e8
+     move-exception v0
+ 
+-    goto :goto_b0
+-
+-    :cond_af
+-    :goto_af
++    goto :goto_eb
++
++    :cond_ea
++    :goto_ea
+     throw v0
+ 
+-    :goto_b0
++    :goto_eb
+     monitor-exit v7
+-    :try_end_b1
+-    .catchall {:try_start_a5 .. :try_end_b1} :catchall_ad
++    :try_end_ec
++    .catchall {:try_start_e0 .. :try_end_ec} :catchall_e8
+ 
+     throw v0
+ 
+-    :cond_b2
++    :cond_ed
+     return-void
+ .end method
+ 
+@@ -3809,3 +3979,45 @@
+     :cond_40
+     return-void
+ .end method
++
++.method public surfaceCreated(Landroid/view/SurfaceHolder;)V
++    .registers 3
++
++    invoke-direct {p0}, Le/e/a/t;->stopCommentWorker()V
++
++    invoke-virtual {p0}, Landroid/view/SurfaceView;->getWidth()I
++
++    move-result p1
++
++    int-to-float p1, p1
++
++    invoke-virtual {p0}, Landroid/view/SurfaceView;->getHeight()I
++
++    move-result v0
++
++    int-to-float v0, v0
++
++    invoke-virtual {p0, p1, v0}, Le/e/a/t;->a(FF)V
++
++    new-instance p1, Ljava/lang/Thread;
++
++    invoke-direct {p1, p0}, Ljava/lang/Thread;-><init>(Ljava/lang/Runnable;)V
++
++    iput-object p1, p0, Le/e/a/t;->u:Ljava/lang/Thread;
++
++    const/4 v0, 0x0
++
++    iput-boolean v0, p0, Le/e/a/t;->v:Z
++
++    invoke-virtual {p1}, Ljava/lang/Thread;->start()V
++
++    return-void
++.end method
++
++.method public surfaceDestroyed(Landroid/view/SurfaceHolder;)V
++    .registers 2
++
++    invoke-direct {p0}, Le/e/a/t;->stopCommentWorker()V
++
++    return-void
++.end method

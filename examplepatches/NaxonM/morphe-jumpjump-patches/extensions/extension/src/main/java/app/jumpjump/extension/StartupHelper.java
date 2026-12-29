@@ -1,20 +1,30 @@
 package app.jumpjump.extension;
 
+import android.app.Activity;
+import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.os.Bundle;
+import android.util.Log;
 
 import org.json.JSONArray;
 
 import java.io.File;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 @SuppressWarnings("unused")
 public final class StartupHelper {
 
-    private static final String FLUTTER_PREFS = "FlutterSharedPreferences";
+    private static final String TAG = "JJ_STARTUP";
+    private static final String PREFS_MOD = "morphe_mod_splash";
+    private static final String KEY_SCRUB_VERSION = "jj_scrub_version";
+    private static final int SCRUB_VERSION = 3;
+    private static final AtomicBoolean LIFECYCLE_REGISTERED = new AtomicBoolean(false);
+    private static final String FLUTTER_PREFS = ModCopy.FLUTTER_PREFS;
     private static final String KEY_ONBOARDING_SHOWN = "flutter.showedUserDataCollectionDialog";
-    private static final String KEY_LANGUAGE_CODE = "flutter.localLanguageCode";
+    private static final String KEY_LANGUAGE_CODE = ModCopy.KEY_LANGUAGE_CODE;
     private static final String KEY_SPLIT_MODE = "flutter.splitMode";
     private static final String KEY_SPLIT_BYPASS = "flutter.splitSelectedByPassApps";
     private static final String KEY_SPLIT_PRESET_VERSION = "jj_ir_bypass_version";
@@ -43,8 +53,67 @@ public final class StartupHelper {
     private StartupHelper() {
     }
 
+    public static void scrubLastAppLog(Context context) {
+        if (context == null) {
+            return;
+        }
+        try {
+            File filesDir = context.getFilesDir();
+            if (filesDir != null) {
+                deleteQuietly(new File(filesDir, "app_log_advanced/last_app.log"));
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void registerLogScrubLifecycle(Context context) {
+        if (!LIFECYCLE_REGISTERED.compareAndSet(false, true)) {
+            return;
+        }
+        try {
+            Context app = context.getApplicationContext();
+            if (!(app instanceof Application)) {
+                return;
+            }
+            ((Application) app).registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
+                @Override
+                public void onActivityCreated(Activity activity, Bundle savedInstanceState) {
+                }
+
+                @Override
+                public void onActivityStarted(Activity activity) {
+                }
+
+                @Override
+                public void onActivityResumed(Activity activity) {
+                }
+
+                @Override
+                public void onActivityPaused(Activity activity) {
+                }
+
+                @Override
+                public void onActivityStopped(Activity activity) {
+                    scrubLastAppLog(activity);
+                }
+
+                @Override
+                public void onActivitySaveInstanceState(Activity activity, Bundle outState) {
+                }
+
+                @Override
+                public void onActivityDestroyed(Activity activity) {
+                    scrubLastAppLog(activity);
+                }
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "registerLogScrubLifecycle skipped: " + t.getClass().getSimpleName());
+        }
+    }
+
     public static void scrubResiduals(Context context) {
         try {
+            registerLogScrubLifecycle(context);
             File filesDir = context.getFilesDir();
             if (filesDir == null) {
                 return;
@@ -54,8 +123,20 @@ public final class StartupHelper {
             if (dataDir != null) {
                 deleteQuietly(new File(dataDir, "shared_prefs/com.google.android.gms.measurement.prefs.xml"));
                 deleteQuietly(new File(dataDir, "shared_prefs/com.google.firebase.crashlytics.xml"));
+                SharedPreferences modPrefs = context.getSharedPreferences(PREFS_MOD, Context.MODE_PRIVATE);
+                if (modPrefs.getInt(KEY_SCRUB_VERSION, 0) < SCRUB_VERSION) {
+                    deleteQuietly(new File(dataDir, "databases/androidx.work.workdb"));
+                    deleteQuietly(new File(dataDir, "databases/androidx.work.workdb-wal"));
+                    deleteQuietly(new File(dataDir, "databases/androidx.work.workdb-shm"));
+                    deleteQuietly(new File(dataDir, "no_backup/androidx.work.workdb"));
+                    deleteQuietly(new File(dataDir, "no_backup/androidx.work.workdb-wal"));
+                    deleteQuietly(new File(dataDir, "no_backup/androidx.work.workdb-shm"));
+                    deleteQuietly(new File(filesDir, "jump_adx.db"));
+                    modPrefs.edit().putInt(KEY_SCRUB_VERSION, SCRUB_VERSION).apply();
+                }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            Log.w(TAG, "scrubResiduals failed: " + e.getClass().getSimpleName());
         }
     }
 
@@ -64,7 +145,7 @@ public final class StartupHelper {
         if (!prefs.contains(KEY_ONBOARDING_SHOWN)) {
             prefs.edit()
                     .putBoolean(KEY_ONBOARDING_SHOWN, true)
-                    .putString(KEY_LANGUAGE_CODE, "dpk=")
+                    .putString(KEY_LANGUAGE_CODE, ModCopy.encodeDefaultDeviceLanguage(context))
                     .commit();
         }
     }
@@ -121,12 +202,74 @@ public final class StartupHelper {
         }
     }
 
+    public static String defaultUserAgent() {
+        return "Mozilla/5.0 (Linux; Android " + android.os.Build.VERSION.RELEASE
+                + "; " + android.os.Build.MODEL
+                + " Build/" + android.os.Build.ID
+                + "; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/135.0.0.0 Mobile Safari/537.36";
+    }
+
+    public static void resolveTaskNull(Object tcs) {
+        if (tcs == null) {
+            return;
+        }
+        try {
+            tcs.getClass().getMethod("trySetResult", Object.class).invoke(tcs, (Object) null);
+        } catch (Throwable t) {
+            Log.w(TAG, "resolveTaskNull failed: " + t.getClass().getSimpleName(), t);
+            try {
+                tcs.getClass().getMethod("trySetException", Exception.class)
+                        .invoke(tcs, new IllegalStateException("Task completion fallback failed", t));
+            } catch (Throwable fallbackErr) {
+                Log.w(TAG, "resolveTaskNull fallback failed: " + fallbackErr.getClass().getSimpleName());
+            }
+        }
+    }
+
+    public static void handleCrashlyticsNoop(Object call, Object result) {
+        if (result == null) {
+            return;
+        }
+        Object payload = null;
+        try {
+            if (call != null) {
+                Object methodName = call.getClass().getField("a").get(call);
+                if ("Crashlytics#setCrashlyticsCollectionEnabled".equals(methodName)) {
+                    java.util.HashMap<String, Object> map = new java.util.HashMap<>();
+                    map.put("isCrashlyticsCollectionEnabled", Boolean.FALSE);
+                    payload = map;
+                } else if ("Crashlytics#checkForUnsentReports".equals(methodName)) {
+                    java.util.HashMap<String, Object> map = new java.util.HashMap<>();
+                    map.put("unsentReports", Boolean.FALSE);
+                    payload = map;
+                } else if ("Crashlytics#didCrashOnPreviousExecution".equals(methodName)) {
+                    java.util.HashMap<String, Object> map = new java.util.HashMap<>();
+                    map.put("didCrashOnPreviousExecution", Boolean.FALSE);
+                    payload = map;
+                }
+            }
+            result.getClass().getMethod("success", Object.class).invoke(result, payload);
+        } catch (Throwable t) {
+            Log.w(TAG, "handleCrashlyticsNoop failed: " + t.getClass().getSimpleName(), t);
+            try {
+                result.getClass().getMethod("error", String.class, String.class, Object.class)
+                        .invoke(result, "CRASHLYTICS_DISABLED", "Crashlytics disabled by patch", null);
+            } catch (Throwable fallbackErr) {
+                Log.w(TAG, "handleCrashlyticsNoop fallback failed: " + fallbackErr.getClass().getSimpleName());
+            }
+        }
+    }
+
     public static void replyAgeSignalsDisabled(Object result) {
+        if (result == null) {
+            return;
+        }
         try {
             result.getClass()
                     .getMethod("error", String.class, String.class, Object.class)
                     .invoke(result, "API_NOT_AVAILABLE", "Age Signals API disabled", null);
-        } catch (Exception ignored) {
+        } catch (Throwable t) {
+            Log.w(TAG, "replyAgeSignalsDisabled failed: " + t.getClass().getSimpleName(), t);
         }
     }
 

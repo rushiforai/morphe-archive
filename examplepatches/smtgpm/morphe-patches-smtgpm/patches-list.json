@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "patches": [
     {
       "name": "Add link to read full article under paywalls",
@@ -20,9 +20,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.30",
+              "version": "9.31.1",
               "versionCodes": {
-                "ARM64_V8A": 910020240
+                "ARM64_V8A": 910020242
               },
               "isExperimental": false,
               "minSdk": null,
@@ -122,6 +122,82 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version: patches check every target and stop if one is missing."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Claim completed quests automatically",
+      "description": "Collect standard rewards when the game reports a newly completed quest.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Claim daily login automatically",
+      "description": "Collect the standard daily reward when available, without the video multiplier.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
             }
           ]
         }
@@ -349,6 +425,44 @@
     },
     {
       "name": "Disable analytics and tracking",
+      "description": "Disable Adjust and GameAnalytics startup, Firebase analytics, automatic Facebook events and advertising IDs.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable analytics and tracking",
       "description": "Turns off Amplitude, AppsFlyer, Piano, Firebase Analytics and Le Monde's own tracking, in the app and in the articles, and hides the advertising ID.",
       "default": true,
       "category": null,
@@ -365,9 +479,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.30",
+              "version": "9.31.1",
               "versionCodes": {
-                "ARM64_V8A": 910020240
+                "ARM64_V8A": 910020242
               },
               "isExperimental": false,
               "minSdk": null,
@@ -439,9 +553,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.30",
+              "version": "9.31.1",
               "versionCodes": {
-                "ARM64_V8A": 910020240
+                "ARM64_V8A": 910020242
               },
               "isExperimental": false,
               "minSdk": null,
@@ -498,6 +612,44 @@
       "options": []
     },
     {
+      "name": "Disable rewarded videos",
+      "description": "Stop loading optional video ads. Video bonuses will be unavailable.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide Go Premium promotions",
       "description": "Removes the Go Premium page at the end of the welcome pages and the promotion cards of the home screen.",
       "default": true,
@@ -527,6 +679,44 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hide purchase promotions",
+      "description": "Hide automatic offers, post-game promotions, lobby sales widgets and the shop promotion badge.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
             }
           ]
         }
@@ -604,6 +794,44 @@
       "options": []
     },
     {
+      "name": "Keep the game connection in the background",
+      "description": "Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Log network requests",
       "description": "For development: writes the app's requests and responses, which contain your personal and health data, to the system log (tag DoctolibNetwork).",
       "default": false,
@@ -642,8 +870,8 @@
       "options": []
     },
     {
-      "name": "MicroG-RE support",
-      "description": "Allows Google sign-in through MicroG-RE (needed after patching).",
+      "name": "MicroG support",
+      "description": "Allows Google sign-in through MicroG-Morphe 8+ or MicroG-RE 7.6.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -677,7 +905,71 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGProvider",
+          "title": "MicroG provider",
+          "description": "Choose the version installed on the device. Changing providers requires patching again.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "MicroG-Morphe 8+": "app.morphe",
+            "MicroG-RE 7.6": "app.revanced"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MicroG support",
+      "description": "Allows Google sign-in through MicroG-Morphe 8+ or MicroG-RE 7.6.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "microGProvider",
+          "title": "MicroG provider",
+          "description": "Choose the version installed on the device. Changing providers requires patching again.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe",
+          "values": {
+            "MicroG-Morphe 8+": "app.morphe",
+            "MicroG-RE 7.6": "app.revanced"
+          }
+        }
+      ]
     },
     {
       "name": "Offline sandbox",
@@ -799,9 +1091,9 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "9.30",
+              "version": "9.31.1",
               "versionCodes": {
-                "ARM64_V8A": 910020240
+                "ARM64_V8A": 910020242
               },
               "isExperimental": false,
               "minSdk": null,
@@ -961,6 +1253,44 @@
       "options": []
     },
     {
+      "name": "Remove full-screen ads",
+      "description": "Stop interstitial requests. Optional rewarded videos remain available.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove potential malicious code (AN1 or APKVision)",
       "description": "Removes the AN1 updater and toast or the APKVision startup loader, plus the shared string library.",
       "default": true,
@@ -1031,6 +1361,44 @@
       "options": []
     },
     {
+      "name": "Rotate in both landscape directions",
+      "description": "The game turns with the phone when it is held upside down in landscape.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Show win rates at the table",
       "description": "Shows each player's win rate under their name at the table, without opening their profile.",
       "default": true,
@@ -1062,6 +1430,44 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version: patches check every target and stop if one is missing."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip first-run tutorial",
+      "description": "Go straight to the lobby without the welcome cinematic or guided first game.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
             }
           ]
         }
@@ -1130,6 +1536,44 @@
               "isExperimental": true,
               "minSdk": null,
               "description": "Untested version."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Speed up reward animations",
+      "description": "Shorten both reward counters from one second to a quarter second.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.gampark.belote",
+          "name": "Exoty Belote",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "c1b4eeac87db4fe1fda1c42820084af623f954ce85e09a36dbb6182d2dd4b4bf"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "7.6.0",
+              "versionCodes": {
+                "ARM64_V8A": 7823
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "APKPure arm64-v8a"
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": "Untested version. Requires arm64-v8a."
             }
           ]
         }

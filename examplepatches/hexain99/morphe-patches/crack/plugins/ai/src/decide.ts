@@ -6,7 +6,7 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { isRecord } from '../../lib/util.ts';
 import { isError, logged, missingConnection, post, refused, retrying, unreadable } from './call.ts';
-import { openAIBase } from './credentials.ts';
+import { openAIEndpoint } from './credentials.ts';
 import type { Credential, CredentialOf, Provider } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { Usage } from './generate.ts';
@@ -131,7 +131,7 @@ function wireOf(
       model,
       url:
         credential.provider === 'openai'
-          ? `${openAIBase(credential.baseUrl)}/decisions`
+          ? openAIEndpoint(credential.baseUrl, 'decisions')
           : OPENAI_URL,
       headers: { ...json, Authorization: `Bearer ${credential.key}` },
       // A predicate has no criteria, so they go in its instructions.
@@ -287,7 +287,7 @@ export function createDecide(
       try {
         answer = JSON.parse(response.text);
       } catch {
-        return unreadable();
+        return unreadable(response.status);
       }
       const fields = isRecord(answer) ? answer : {};
       const reported = isRecord(fields.usage) ? fields.usage : {};
@@ -306,7 +306,12 @@ export function createDecide(
       });
       const probabilities = wire.read(fields);
       return typeof probabilities === 'string'
-        ? { code: 'invalid-response', message: probabilities, retryable: false }
+        ? {
+            code: 'invalid-response',
+            message: probabilities,
+            status: response.status,
+            retryable: false,
+          }
         : { value: { probabilities } };
     };
 

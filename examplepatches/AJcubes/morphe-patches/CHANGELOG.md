@@ -1,3 +1,15 @@
+## [2.0.2](https://github.com/AJcubes/morphe-patches/compare/v2.0.1...v2.0.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* TamperFlag fingerprint for MacroDroid ([49f8700](https://github.com/AJcubes/morphe-patches/commit/49f87007c2c5e83d727dfe6c3f79b33f5fcc4823))
+
+## [2.0.1](https://github.com/AJcubes/morphe-patches/compare/v2.0.0...v2.0.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* MacroDroid create macros to work ([4e1b713](https://github.com/AJcubes/morphe-patches/commit/4e1b713a297a098a37fc49f3ad7918913988c449))
+
 ## [2.0.0](https://github.com/AJcubes/morphe-patches/compare/v1.48.0...v2.0.0) (2026-12-26)
 
 ### ⚠ BREAKING CHANGES

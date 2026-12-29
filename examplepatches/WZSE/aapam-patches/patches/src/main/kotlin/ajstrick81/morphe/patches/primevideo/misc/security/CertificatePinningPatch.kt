@@ -1,7 +1,9 @@
 package ajstrick81.morphe.patches.primevideo.misc.security
 
-import app.morphe.patcher.patch.resourcePatch
 import ajstrick81.morphe.patches.primevideo.shared.Constants
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Certificate Pinning Override
@@ -47,7 +49,7 @@ import ajstrick81.morphe.patches.primevideo.shared.Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Suppress("unused")
-val certificatePinningPatch = resourcePatch(
+val certificatePinningPatch = patch(
     name = "Override certificate pinning",
     description = "Adds a network_security_config trusting user CAs (no pin sets) so AdGuard Premium can inspect the app's platform-stack HTTPS. Optional adjunct: Prime Video's ad plane is largely native libcurl, so DNS blocking is the primary tool.",
 ) {
@@ -62,7 +64,7 @@ val certificatePinningPatch = resourcePatch(
         // This is the standard approach used across the patching community
         // for enabling HTTPS inspection on apps targeting API 24+.
         // ─────────────────────────────────────────────────────────────────────
-        get("res/xml/network_security_config.xml").writeText(
+        resourceFile("res/xml/network_security_config.xml").writeText(
             """<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

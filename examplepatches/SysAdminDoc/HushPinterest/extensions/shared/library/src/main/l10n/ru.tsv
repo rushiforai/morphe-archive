@@ -249,6 +249,8 @@ Hide Notifications button	Скрыть кнопку «Уведомления»
 Hide Search button	Скрыть кнопку «Поиск»
 # context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
 Messages tab	Вкладка «Сообщения»
+# context: an Interface switch from the Hide navigation buttons patch, right under Messages tab. It removes the text labels under the icons of Pinterest's bottom bar
+Hide bottom bar names	Скрыть подписи нижней панели
 Hide header buttons	Скрыть кнопки в заголовке
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	Скрыть Центр для авторов и рекомендации досок
@@ -424,6 +426,8 @@ Hides Notifications in the bottom bar, and Notifications or Inbox at the top of 
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Скрывает «Поиск» на нижней панели. Изменение появится при следующем обновлении панели.
 # context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
 Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	Добавляет «Сообщения» в конец нижней панели. Вкладка открывает список чатов самого Pinterest, а красная точка на ней показывает, что есть непрочитанные сообщения. Изменение появится при следующем обновлении панели.
+# context: the summary of the Hide bottom bar names switch. The names are the text labels under the bottom bar's icons; without them the bar is shorter
+Takes the names out from under the icons in the bottom bar, so the bar is icons only and shorter again. Restart Pinterest to see the change.	Убирает подписи под значками на нижней панели, и панель снова состоит только из значков и становится ниже. Перезапустите Pinterest, чтобы увидеть изменение.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Скрывает маленькие кнопки-значки в конце верхней панели. Кнопка «Назад», текстовые кнопки и управление аккаунтом остаются. Изменение появится при следующем обновлении панели.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	Убирает из профиля кнопку Центра для авторов и рекомендации досок «Следите за тем, что вас вдохновляет». Центр для авторов остаётся в настройках Pinterest. Изменение появится при следующей загрузке профиля.
@@ -1261,8 +1265,6 @@ Media and storage	Медиа и хранилище
 Look	Внешний вид
 # context: the name over the last group of categories on the settings main page: notifications, updates, Pause and backup, and About
 App	Приложение
-# context: the line under HushPinterest's name at the top of the settings main page; %1$s is HushPinterest's version, %2$s Pinterest's
-Version %1$s for Pinterest %2$s	Версия %1$s для Pinterest %2$s
 # context: the title of the notice at the top of the settings main page about what Pinterest can see and the risk to the account
 About your account	О вашем аккаунте
 # context: the text of the About your account notice. The red ! is the mark beside some switches
@@ -1371,3 +1373,7 @@ All, as Pinterest opens Home. Type a board's name to open Home on its tab when y
 %s. Home opens on this board's tab when you start Pinterest from its icon and the opening tab is Home. Clear the name for All.	%s. Главная открывается на вкладке этой доски, когда вы запускаете Pinterest со значка, а вкладкой при запуске выбрана главная. Сотрите название, чтобы вернуть «Все».
 Type the board's name the way its tab at the top of Home shows it. Leave it empty for All.	Введите название доски так, как его показывает вкладка вверху главной. Оставьте поле пустым для «Все».
 Couldn't open the name box. Try again.	Не удалось открыть поле для названия. Попробуйте ещё раз.
+# context: the one line on the About your account card at the top of the settings main page
+Pinterest can see the switches with a red !, so leave those off if you're worried.	Pinterest видит переключатели с красным !, поэтому оставьте их выключенными, если беспокоитесь.
+# context: a button on the About your account card beside Got it; it lists the switches with a red !
+See them	Показать

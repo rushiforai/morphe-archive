@@ -4,31 +4,29 @@ Never commit, push, or run a publishing workflow without an explicit user reques
 for that action on the current changes. Authorization for an earlier release
 does not authorize a follow-up fix or another commit.
 
-## Car Scanner 2.2.52
+## Car Scanner 2.2.64
 
-Latest target: **2.2.52 / arm64-v8a only**, `com.ovz.carscanner`. Original
-`../OriginalApps/Car_Scanner-2.2.52.apk`. Read [CarScanner252.md](docs/CarScanner252.md);
+Latest target: **2.2.64 / arm64-v8a only**, `com.ovz.carscanner`. Original
+`../OriginalApps/Car_Scanner-2.2.64.apk`. Read [CarScanner264.md](docs/CarScanner264.md);
 evidence and `provenance.json` are in
-`E:/Morphe/Skills/inspection-evidence/.inspect-carscanner-2.2.52`. `CarScanner252`
+`E:/Morphe/Skills/inspection-evidence/.inspect-carscanner-2.2.64`. `CarScanner264`
 adds the reviewed implementation; the dispatcher selects it by assembly-store hash
-before 2.2.42/2.2.21, and 2.1.50 keeps its separate blob path. Guard
-(`libusbtransport.so`) and decoder (`libvndctx.so`) are byte-identical to
-2.2.21/2.2.42, so the exit scheduler (`0x2abf0`) and decoder seeds
-(`0x25d68`, `0x23fcc`) are unchanged; only store, `CarScannerMaui.dll` and the AOT
-image differ. The block starts four-byte aligned (`9818840`), so the generic
-`(-start) & 3` leading padding is zero. Both premium alternatives use `CarScanner252`
-for 2.2.52. The **experimental** alternative now also handles unknown future arm64
-builds via `CarScannerGeneric`: it finds the premium getter and ECU predicate by
-metadata identity (name + signature), resolves the compiled AOT bodies through the
-`mono_aot_file_info` method-address table (format 187), rebuilds the store
-generically, verifies the guard/decoder at their known words, and throws (fails
-safe) if anything cannot be located — it is best effort, not an automatic port.
-Run `verifyCarScanner252`, `verifyCarScanner252Bundle`, `verifyCarScannerGeneric`
-(proves generic == exact on 2.2.52 and fails safe), `verifyAndroidBundle` and
-`verifyMorpheDesktopImport` with the current Desktop JAR. `verifyCarScanner221Bundle`
-needs `Car_Scanner-2.2.21.apk`, which is absent from the workspace; 2.2.21 is
-unchanged. Do not manually bump versions; do not commit, push or install without an
-explicit request.
+after 2.2.52 and before 2.2.42/2.2.21, and 2.1.50 keeps its separate blob path.
+Guard (`libusbtransport.so`) and decoder (`libvndctx.so`) are byte-identical to
+2.2.52, so the exit scheduler (`0x2abf0`) and decoder seeds (`0x25d68`, `0x23fcc`)
+are unchanged; only store, `CarScannerMaui.dll` and the AOT image differ. The block
+starts at 10135639 (3 mod 4), so the generic `(-start) & 3` leading padding is one
+byte. The ECU predicate compiler-generated name is obfuscated (`OBDDataReader/<>c.k`,
+token `0x06002dd2`, 223 IL bytes); `CarScannerGeneric` falls back to the unique
+bool(string) method whose IL starts `call get_AppMarket; ldc.i4.0; bne.un.s` when
+the old `<Initialize>b__181_0` name is absent. Both premium alternatives use
+`CarScanner264` for 2.2.64; retained `CarScanner252`/`CarScanner242`/`CarScanner221`
+handle older builds. Run `verifyCarScanner264`, `verifyCarScanner264Bundle`,
+`verifyCarScannerGeneric` (proves generic == exact on 2.2.52 and 2.2.64, and fails
+safe), `verifyAndroidBundle` and `verifyMorpheDesktopImport` with the current Desktop
+JAR. `verifyCarScanner221Bundle` needs `Car_Scanner-2.2.21.apk`, which is absent
+from the workspace; 2.2.21 is unchanged. Do not manually bump versions; do not
+commit, push or install without an explicit request.
 
 ## Car Scanner 2.2.42
 
@@ -53,24 +51,25 @@ still need review. Historical implementations remain unchanged. Run
 `verifyCarScanner242`, `verifyCarScanner242Bundle`, `verifyAndroidBundle` and
 `verifyMorpheDesktopImport` with the current Desktop JAR.
 
-## Fylo File Manager 2.9
+## Fylo File Manager 3.3
 
-For `com.aeroloom.fylofilemanager` **2.9 / 22**, see [Fylo29.md](docs/Fylo29.md).
+For `com.aeroloom.fylofilemanager` **3.3 / 28**, see [Fylo33.md](docs/Fylo33.md).
 The exact-version and unrestricted experimental **Fylo - Enable Pro** patches are
 alternatives. Both preserve the local Pro boolean at startup and billing refresh;
 they do not write purchase records or replace the entitlement vault. The original
 1.9 upstream debug-unlock class is absent. Both patches also skip the Pairip launch
 license-check entry for rebuilt APKs. The structural matcher is version-agnostic:
 it locates the `pro = (entitlement != NONE)` StateFlow diamond by its backbone, so
-the experimental alternative also covers the earlier 2.6 layout; the exact patch
-additionally pins the reviewed 2.9 descriptors (`Ljm1;` seed, `Ljm1;->p` refresh).
-The 2.6 base is no longer in the workspace, so only 2.9 is verified. Run
-`verifyFylo`, `verifyFyloBundle`, and `verifyFyloApk`; retain all original Play
-configuration splits. Device behavior remains unverified.
+the experimental alternative also covers the earlier 2.6/2.9 layouts; the exact
+patch additionally pins the reviewed 3.3 descriptors (`Lyp1;` seed, `Lyp1;->q`
+refresh, `La5g;` NONE enum). The 3.3 original is in
+`E:/Morphe/OriginalApps/Fylo/3.3/`. Run `verifyFylo`, `verifyFyloBundle`, and
+`verifyFyloApk`; retain all original Play configuration splits. Device behavior
+remains unverified.
 
-## Simple Weight Tracker 4.0.0
+## Simple Weight Tracker 4.3.1
 
-For `com.gmail.makasewicz.maciej` **4.0.0 / 392**, see
+For `com.gmail.makasewicz.maciej` **4.3.1 / 399** (4.0.0 / 392 support retained), see
 [WeightTracker400.md](docs/WeightTracker400.md). The **Simple Weight Tracker -
 Unlock premium** patch forces the two local entitlement gates to report an active
 subscription, so premium features unlock *and* the purchase prompts disappear.
@@ -86,9 +85,9 @@ immediately after each gate's `monitor-exit` (before its sole `return`, outside 
 try region) so the synchronized methods stay monitor-balanced. The `premium_cache`
 store, native billing and `h()` are preserved, so the patch creates no purchase
 record or server entitlement. Supplied as a `.xapk` split bundle (only the 32-bit
-`armeabi_v7a` native split is present). No repository verify task is wired yet;
+`armeabi_v7a` split came with 4.0.0; 4.3.1 is arm64). No premium verify task is wired yet;
 verified against the real input by applying the bundle and re-reading the patched
-DEX (both gates matched uniquely and return true, `h()` unchanged, already-patched
+DEX (on 4.3.1 and earlier 4.0.0: both gates matched uniquely and return true, `h()` unchanged; already-patched
 re-apply fails safe). Device behavior remains unverified.
 
 The **Simple Weight Tracker - Import weights from JSON** patch (see
@@ -99,10 +98,11 @@ otherwise lacks. It merges the `swt-weight-import` extension and injects
 picker. It reads the interchange JSON `{"weights":[{"date":<epoch ms>,"weight":<kg>}]}`
 (the same format the Pillo importer consumes) and writes native `Weight` records
 through the app's own Realm facade `Lio/realm/f;` by reflection, reusing the exact
-descriptors from the native save-weight handler `Le1/D;->e` (`q0`/`i`/`j0`/`e`/`a`,
-and `K0`+`e(String,Long)`+`b` for the exact-timestamp duplicate check), in one
+descriptors from the native save-weight handler `Le1/F;->b` on 4.3.1
+(`o0`/`j`/`g0`/`e`/`a`, and `N0`+`e(String,Long)`+`b` for the exact-timestamp duplicate check; 4.0.0 uses `Le1/D;->e` with
+`q0`/`i`/`j0`/`K0`), in one
 main-thread transaction. The patch validates every descriptor before injecting, is
-pinned to 4.0.0/XAPK, and fails safe if already installed. Built and statically
+pinned to 4.3.1 and 4.0.0 XAPKs, and fails safe if already installed. Built and statically
 verified (compile, descriptor validation, bundle apply, merged classes, injected
 hook, signed APK); the button/picker/Realm-write paths still need device testing.
 
@@ -210,21 +210,28 @@ historical fixtures, share complete native references with runtime reflection,
 and audit the delivered APK's reflected bindings. Nuvio evidence routing is in
 `E:\Morphe\Skills\morphe-inspection-evidence\references\nuvio-migrations.md`.
 
-Latest Monet target: **1.1.2** (code 136) for premium, displayed cards and catalog rows.
-Read [Monet112.md](docs/Monet112.md). The regular premium patch derives its targets from
-`MonetPremiumPatch.REVIEWED`; the shared matcher proves billing ownership and semantics
-independent of names, flags, field order or branch layout. Cards/catalog use separate
-`MonetDisplayedCards112` / `MonetCatalogChannels112` contracts and `NativeLayout.v112`
-runtime bindings; 1.1.2 changed registers (picker scratch is now v44), row/item fields
-(`sx0.D`, `iv0.o`), the generic picker (no predicate) and added custom row labels and Seerr
-rows. Unversioned card/catalog tasks run the `112` checks; `verifyMonet111` and the `111`
-card/catalog tasks keep 1.1.1 coverage. Port tooling is in
-`E:\Morphe\Skills\inspection-evidence\.inspect-monet-1.1.2`.
+Latest Monet target: **1.1.10** (code 144) for premium, displayed cards and catalog rows;
+read [Monet1110.md](docs/Monet1110.md). Contracts are `MonetDisplayedCards1110` /
+`MonetCatalogChannels1110`, and the unversioned card/catalog tasks run the `1110` checks.
+The premium matcher resolves `La/a87;->a()Z` on 1.1.10 for both variants; the unversioned
+premium tasks (`verifyMonet`, `verifyMonetBundle`, `verifyMonetApk`) run 1.1.10.
+For unpinned cards and catalog rows, see [MonetAnyVersion.md](docs/MonetAnyVersion.md)
+and `verifyMonetAnyVersionBundle`.
 
-Previous Monet target: **1.1.1** (code 135). Read [Monet111.md](docs/Monet111.md)
+Previous Monet target: **1.1.2** (code 136) for displayed cards and catalog rows; premium
+retained the 1.1.2 target. Read [Monet112.md](docs/Monet112.md). The regular premium patch
+derives its targets from `MonetPremiumPatch.REVIEWED`; the shared matcher proves billing
+ownership and semantics independent of names, flags, field order or branch layout.
+Cards/catalog use separate `MonetDisplayedCards112` / `MonetCatalogChannels112` contracts
+and `NativeLayout.v112` runtime bindings; 1.1.2 changed registers (picker scratch is now
+v44), row/item fields (`sx0.D`, `iv0.o`), the generic picker (no predicate) and added custom
+row labels and Seerr rows. The `112` card/catalog tasks and `verifyMonet112` keep 1.1.2
+coverage; `verifyMonet111` and the `111` card/catalog tasks keep 1.1.1 coverage. Port
+tooling is in `E:\Morphe\Skills\inspection-evidence\.inspect-monet-1.1.2`.
+
+Earlier Monet target: **1.1.1** (code 135). Read [Monet111.md](docs/Monet111.md)
 for the premium/card/catalog migration, exact original evidence, latest verifier
-commands and startup-app investigation. The unversioned card/catalog tasks now
-run the `111` checks. Historical `110` contracts and fixtures remain unchanged.
+commands and startup-app investigation. Historical `110` contracts and fixtures remain unchanged.
 The following 1.1.0 notes describe the preceding port.
 
 For Monet **1.1.0** **Displayed Cards** above 20 (existing 1.0.97 support retained), see
@@ -279,12 +286,13 @@ future-compatibility guarantee. Existing 1.0.97 support is retained, not extende
 The user reported on 2026-10-29 that the updated premium patch appears to work on
 their device; the selected alternative and individual lifecycle checks were not
 specified. Keep this user-reported result distinct from local DEX/rebuild checks.
-Run `verifyMonet`, `verifyMonetBundle`, `verifyAndroidBundle` and
-`verifyMorpheDesktopImport`. Both card-limit and catalog-row patches also support 1.1.0.
+Run `verifyMonet`, `verifyMonet112`, `verifyMonetBundle`, `verifyMonetApk`,
+`verifyAndroidBundle` and `verifyMorpheDesktopImport`. Both card-limit and catalog-row
+patches also support 1.1.0.
 
 The bundle targets Morphe Patcher **2.0.0** (first validated with Desktop 1.19.0).
 `verifyMorpheDesktopImport` defaults to the newest `morphe-desktop-*-all.jar` in
-`E:\Morphe` (currently 2.3.0); `-PmorpheDesktopJar=<path>` overrides it. Read
+`E:\Morphe` (currently 2.8.0); `-PmorpheDesktopJar=<path>` overrides it. Read
 `docs/MorpheCompatibility.md` for compatibility constructors, form factors,
 on-demand resource extraction and exact Desktop import verification. Do not
 validate this bundle with the older 1.18.1 CLI. Keep smali aligned with the
@@ -378,11 +386,8 @@ Paths below are relative to `E:\Morphe\santodan-patches` unless stated otherwise
 | `../backups/workspaces/` | Historical backup/staging workspaces; use the main repository for active work |
 | `../Apps/` | Patched app outputs; do not use as original patch inputs |
 
-As of 2026-11-23 the latest local originals are NuvioTV `1.1.1`, Monet `1.1.1`,
-Pillo `0.6.27`, Car Scanner `2.2.42`, TFD Companion `1.1.6`, Fylo `2.6` and Reddit
-`2026.47.0` (2026.45.0 is also present). Reddit content filters and home flairs target `2026.47.0`; Start as
-guest still targets `2026.37.0`. The separate upstream-style 2026.45.0 filter work
-lives in `E:\Morphe\morphe-patches-santodan`. These are discovery hints, not
+As of 2026-12-26 the latest local originals include Monet `1.1.10`, Pillo `0.6.31`, Simple Weight
+Tracker `4.3.1`, Reddit `2026.52.0` and TFD Companion `1.1.6`. These are discovery hints, not
 a permanent version allowlist.
 Rescan inputs for each task. Apps without existing patches need their own inspection.
 
@@ -674,6 +679,15 @@ verification, APK signature verification, and inspection of all resulting manife
 authorities. No resulting authority or app-owned permission may equal one from the
 official installation. Device testing is still required for server-side behavior.
 
+## Pillo 0.6.31
+
+All seven Pillo patches support **0.6.31** (version code 495), including **Premium and ad-free**.
+Read [Pillo631.md](docs/Pillo631.md). R8 renamed more
+library classes, `firstOnIO` was removed, and the database is schema 62. Run
+`verifyPillo631Bundle` with the 0.6.30/0.6.27 checks. Device testing is pending.
+For unpinned alternatives, see [PilloAnyVersion.md](docs/PilloAnyVersion.md) and
+`verifyPilloAnyVersion`.
+
 ## Pillo 0.6.30
 
 All seven Pillo patches support `xyz.rtrvr.pillo` **0.6.30** (version code 483) and
@@ -908,46 +922,63 @@ ExoPlayer's missing playing period before seeking. Next-episode preload cooldown
 survive pause/buffering for the same target. See `docs/NuvioBeta9.md` for the
 reviewed DEX contract and focused scheduler/guard verification tasks.
 
-## Reddit 2026.47.0 (filters and flairs) / 2026.37.0 (guest)
+## Reddit 2026.52.0
 
-Three patches target package `com.reddit.frontpage`:
+[Reddit - Show hidden profile activity (Experimental)](docs/RedditHiddenActivity.md) targets
+**2026.52.0** and is verified by `verifyRedditHiddenActivity`. The three patches below also target
+package `com.reddit.frontpage`:
 
 1. **Reddit - Content filters (Experimental)** adds keyword and per-community flair
    filtering under **Morphe > Filters**. It installs the home-flair support patch as a
    dependency because reliable flair filtering requires native flair data in the feed.
-   Targets **2026.47.0 / 2647001** only (2026.45.0 support was replaced, not kept).
+   Targets **2026.52.0** only (2026.47.0 support was replaced, not kept).
 2. **Reddit - Show flairs in home feed (Experimental)** restores native post-flair
    badges below titles, including cached and joined-community posts. Its display option
-   is under **Morphe > Layout** and the patch can be enabled independently.
-   Targets **2026.47.0** only.
+   is under **Morphe > Feed** (Layout before Morphe Patches 2.6.0) and the patch can be enabled independently.
+   Targets **2026.52.0** only.
 3. **Reddit - Start as guest** invokes Reddit's native logged-out browsing action in
    place of the forced startup login screen. Login remains available from the account
    menu. This behavior is also available upstream through Morphe Patches PR #3109.
-   It still targets **2026.37.0** and has its own `VERSION` constant.
+   Targets **2026.52.0** and retains **2026.37.0**, with its own version constants. The runtime
+   picks the name set by whether the `InternalSessionEvent` constructor has the extra
+   `seamlessTransition` boolean. 2026.52.0 path: `zbc.a.w(tre0.u0, false)` -> `cpw.b5()` ->
+   `session.i.D(event)`. It needs no official patch.
 
 The Reddit matchers are deliberately version-bound and fail closed when the expected
 bytecode layout is missing or ambiguous. `verifyRedditContentFilter` runs against the
-2026.47.0 DEX in `Skills/inspection-evidence/reddit-2026.47.0` (base APK SHA-256
-`3f48864f…a8bae`, from `OriginalApps/com.reddit.frontpage_2026.47.0.apkm`);
-`verifyRedditGuestMode` still uses the 2026.37.0 `.inspect-reddit` fixtures. Those
+2026.52.0 DEX in `Skills/inspection-evidence/reddit-2026.52.0` (from
+`OriginalApps/com.reddit.frontpage_2026.52.0.apkm`), as does `verifyRedditGuestMode`;
+`verifyRedditGuestMode37` uses the 2026.37.0 `.inspect-reddit` fixtures.
+**Reddit - Start as guest (Experimental, any version)** has no version pin: it finds the session
+lookup in `SessionChangeActivity` and writes the seven names into the runtime's `resolved()`;
+`verifyRedditGuestAnyVersion` checks it on 2026.52.0, 47.0, 46.0, 45.0 and 37.0. Those
 proprietary inputs are not stored in this repository.
+The [unpinned filter and flair patches](docs/RedditAnyVersion.md) use the same originals
+in `verifyRedditAnyVersion`.
 
 Each port is a name remap of the same hooks; almost every obfuscated name changes
 between Reddit releases. The extension reaches Reddit models by reflection, so every
 obfuscated class, field and method it names is checked by `verifyRedditContentFilter`;
 update the patch constants, the extension strings and the verifier contracts together.
-In 2026.47.0: `PostPreviewFeedElement` (`kk50`) keeps flairs at `q`, content at `G`
-(`H` is derived from other children) and children at `k`–`z`; `ClassicPostElement`
-(`y39`) keeps title at `q` and flairs at `t`; the posts-by-ID source constructor has
-10 parameters; the by-ID fetches are `g.d(ArrayList, …)` and `h.b(ArrayList, 5×Z, …)`;
-the repository provider is `G()`; `SubredditFeedScreen` exposes the name via `r5()`.
+In 2026.52.0: `PostPreviewFeedElement` (`nv50`) keeps its header, flairs and body in a layout at
+`l`: a card (`zy50`, flairs at `b`) or a classic post (`az50`, wrapping `a89`). Both are
+immutable, so the runtime builds a new card layout, or sets the classic post's flairs, and then
+rebuilds the content list `z` from `k`, `layout.b()` and `m`-`s`. `ClassicPostElement` (`a89`)
+keeps title at `q` and flairs at `t`; the posts-by-ID source constructors have 9 (`g`) and 16
+(`h`) parameters, the repository 19; `SubredditFeedScreen` exposes the name via `I5()`.
 The flair chip/row hooks and the feed post cell derive registers from the bytecode.
 Classic-post hiding hooks `l49.d/e/f`; the nested `l49.a` is covered by `d`.
 
-Both patches require Morphe's Reddit settings extension from the official bundle. The
-official Morphe 2.3.0 bundle lists Reddit only up to 2026.40.0, so a CLI check must force
-compatibility (`-f`) when adding an official patch such as Hide ads; Desktop users must
-allow non-recommended versions. These patches still check the exact version themselves.
+The filter and flair patches require Morphe's Reddit settings extension from the official bundle.
+Morphe 2.9.0-dev.1 lists Reddit only up to 2026.40.0, so a CLI check must force compatibility
+(`-f`) and enable any official Reddit patch; Desktop users must allow non-recommended versions.
+These patches still check the exact version themselves. Checked combinations on 2026.52.0:
+2.9.0-dev.1 (Feed category) and 2.5.0-dev.4 (Layout category). 2.9.0-dev.1 logs
+`Invalid register: v25` on 2026.52.0; that comes from the official bundle, not from these patches.
+
+Keyword rules must also run in `filterFeedElements`: home-feed elements have no `Link` model,
+so the body is only known after hydration. Title-only copies (`PostInfo.complete == false`) do
+not count as hydrated and must not overwrite a cached body.
 
 Post-detail hydration coalesces requests arriving within 25 ms into batches of up to
 50 IDs. Both the native query and public by-ID fallback request multiple posts together.
@@ -959,35 +990,64 @@ Run `verifyRedditPostBatch` for offline fallback-response checks, including post
 flairs, both ID forms, malformed responses, and HTTP failures. Device checks must cover
 startup with home flairs enabled and keyword/community-flair filtering.
 
-## Peafowl Theme Maker GMS_27.5.2
+## Peafowl Theme Maker GMS_28.0.4
 
 **Peafowl - Unlock Theme Ownership (Experimental)** targets package
-`h7.hamzio.emuithemeotg` **GMS_27.5.2 / 126** (original
-`../OriginalApps/Peafowl+Theme+Maker+for+EMUI_GMS_27.5.2.xapk`; base plus
-`config.en`/`config.fr`/`config.mdpi` splits). GMS_27.5.1 support is retained, not extended. It routes theme initialization through Peafowl's existing
+`h7.hamzio.emuithemeotg` **GMS_28.0.4 / 132** (original
+`../OriginalApps/Peafowl+Theme+Maker+for+EMUI_GMS_28.0.4.xapk`; base plus
+`config.en`/`config.mdpi` splits). GMS_27.5.2 and GMS_27.5.1 support are retained, not extended. It routes theme initialization through Peafowl's existing
 local free-theme path, bypassing the RevenueCat ownership preflight without fabricating
 a purchase or modifying a server account. Server-protected downloads are not guaranteed.
 
 **Peafowl - Bypass Signature Verification (Experimental)** targets the same
-`GMS_27.5.2` package. `PeafowlApplication.onCreate` verifies the app's own signing
+`GMS_28.0.4` package. `PeafowlApplication.onCreate` verifies the app's own signing
 certificate at startup (SHA-256 of `signingInfo`/legacy `signatures` against a built-in
 list) and throws `SecurityException("Application signature verification failed.")` on a
 mismatch, so any Morphe-resigned build aborts before any UI. This is the app's own check,
 not Pairip's license/VM protection, so Nai64's "Pairip Bypass" and Morphe's "Spoof
-signature" do not remove it. The patch replaces that one terminal `throw` with an
-equal-width `return-void`: `super.onCreate()` and the whole verification body are kept, but
-a mismatch returns cleanly instead of crashing. It spoofs no certificate and changes no
-Pairip/license code. Enable it alongside the ownership patch to launch a resigned 27.5.2
-build. (GMS_27.5.1 did not enforce this launch check, so the patch targets 27.5.2 only.)
+signature" do not remove it. The two layouts need different edits:
+
+- **GMS_27.5.2:** the check is the last thing `onCreate` does, so the terminal `throw`
+  becomes an equal-width `return-void`.
+- **GMS_28.0.4:** the app's initialization (the `SharedPreferences` holders and RevenueCat)
+  runs only after a certificate matches. Turning the `throw` into `return-void` skips it,
+  and `GalleryActivity` then crashes with a null `SharedPreferences` in `AdsActivity`.
+  Instead, the two "mismatch, try the next certificate" `if-eqz` branches of the
+  verification loop become two `nop`s each, so execution always takes the success path.
+
+The matcher keys on the unique SecurityException pattern plus the direction of the
+`MessageDigest.isEqual` branch, and rejects any other shape. It spoofs no certificate and
+changes no Pairip/license code. Enable it alongside the ownership patch to launch a
+resigned build. (GMS_27.5.1 did not enforce this launch check, so the patch targets 28.0.4
+and 27.5.2.)
+
+**Peafowl - Premium Unlocked (RevenueCat)** targets the same `GMS_28.0.4`
+package. 28.0.4 inlines and obfuscates the RevenueCat SDK, so the premium state no longer
+has a readable name: the app-wide `isPro` flag is `sh4.h`, the configured/restore gates are
+`pg4.h`/`pg4.i`, the entitlement check is `jn2.h` (a `purchase_pro` map lookup stored into
+`sh4.h`), and the per-theme owned-sku check is a monitored `Set.contains` method of the
+`u51` theme-directory record. Nai64's universal **Unlock Premium** keys on the
+unobfuscated `com/revenuecat/purchases/` names, which no longer exist, so it stopped
+working on this build. The patch matches structurally: every `SGET_BOOLEAN` of `sh4.h`,
+`pg4.h` or `pg4.i` (56 reads across 27 classes) becomes `const/4 vA, 1`, padded to the
+original 21c width so try-block addresses stay valid; `pg4.g`, the transient
+restore-in-progress UI flag, is excluded. The sole writer of `sh4.h` is short-circuited to
+`sh4.h = true` before any RevenueCat call, and the owned-sku check's result move is
+replaced with `const/4, 1` at identical width so the monitored body's try region and the
+catch path that follows the return keep every address. The `s6` listener post may still be
+skipped when the products list is empty; the forced reads at every UI site are the source
+of truth. It replaces no purchase record and changes no server account.
 
 ## Apply and test
 
 1. Disable/remove the old `0.1.0` source, then import the generated `.mpp`
    under `patches/build/libs` as a local patch bundle in Morphe Desktop.
-2. Select the original Peafowl `GMS_27.5.2` XAPK and enable both the theme-ownership
-   patch and **Peafowl - Bypass Signature Verification (Experimental)** (the latter is
-   needed for the resigned build to start at all).
-3. If you also want the general Pro features, enable Nai64's **Unlock Premium**.
+2. Select the original Peafowl `GMS_28.0.4` XAPK and enable the theme-ownership
+   patch, **Peafowl - Bypass Signature Verification (Experimental)** (needed for the
+   resigned build to start at all) and **Peafowl - Premium Unlocked (RevenueCat)**.
+3. Nai64's universal **Unlock Premium** no longer works on 28.0.4: the SDK is obfuscated
+   and its `EntitlementInfo.isActive()` fingerprint has nothing to match. Use the
+   Peafowl premium patch instead; the ownership patch still covers the theme preflight.
 4. Build and sign the APK with Morphe, then install it using your usual process.
 5. Open a theme that previously showed `RE_ISOWNED`. Check the normal theme action,
    theme download/export/apply, and repeat after restarting the app.
@@ -997,9 +1057,11 @@ original APK for each build; this patch deliberately rejects an already modified
 theme initialization. Preserve your current Morphe signing key if you want to update an
 installation signed with that key.
 
-Morphe should report `Applied: Peafowl - Unlock Theme Ownership (Experimental)`.
-The build logs `SantoDan: routed theme initialization through the existing free-theme path`.
-An unsupported layout raises an error instead of silently succeeding.
+Morphe should report the enabled Peafowl patches as applied.
+The build logs `SantoDan: routed theme initialization through the existing free-theme path`
+and, with the premium patch, `SantoDan: forced 56 premium reads, the RevenueCat entitlement
+writer and the owned-theme sku check`. An unsupported layout raises an error instead of
+silently succeeding.
 
 ## Build
 
@@ -1027,10 +1089,17 @@ ever executes. Version 0.1.1 replaces that strategy.
 The matcher now finds the theme initializer's `sku.equals("free")` decision, its
 paid-theme boolean, the RevenueCat offerings branch, and the alternative
 `Handler.post(Runnable)` free-theme setup. It requires exactly one matching layout
-in `ThemePreviewActivity`; the obfuscated method name is not hard-coded (`c0` in 27.5.2).
-GMS_27.5.2 hoists the free path's `const/4 v1, 0` Runnable selector above the
-`if-nez`; the matcher accepts that layout (requiring the hoisted register as the
-Runnable constructor's int argument) and the 27.5.1 in-branch layout.
+in `ThemePreviewActivity`; the obfuscated method name is not hard-coded (`c0` in 27.5.2,
+`Y` in 28.0.4). The count gate accepts the 97-instruction 27.5.x layouts and the
+118-instruction 28.0.4 layout. GMS_27.5.2 and GMS_28.0.4 hoist the free path's
+`const/4 vN, 0` Runnable selector above the `if-nez`; the matcher accepts that layout
+(requiring the hoisted register as the Runnable constructor's int argument) and the
+27.5.1 in-branch layout. The offerings branch is a disjunction: 27.5.x call
+`Purchases.getOfferings(ReceiveOfferingsCallback)` directly, while 28.0.4 inlines the
+RevenueCat SDK and dispatches through an obfuscated single-parameter wrapper behind the
+same callback construction shape (a lambda `<init>(Object, Object, int, boolean)`, a
+`const/16`, a `new-instance`, and a callback `<init>` taking the activity and its SKU
+string within the twelve instructions before the dispatch).
 
 One `move-result` becomes a same-width `const/4 <original-register>, 1`. The existing
 code clears the paid-theme flag and takes the free-theme branch. This preserves
@@ -1046,10 +1115,18 @@ the complete download/apply flow works.
 
 ## Peafowl verification
 
-Run `verifyPeafowl` and `verifyPeafowlSignature` (each extracts the base `classes.dex`
-from the 27.5.2 XAPK). `verifyPeafowlSignature` proves a unique `onCreate` verifier match,
-one equal-width `throw`->`return-void` replacement, that no `throw` survives in the method,
-and rejection of empty/ambiguous/changed/already-patched input. The
+Run `verifyPeafowl`, `verifyPeafowlSignature` and `verifyPeafowlPremium` (each extracts
+the base `classes.dex` from the 28.0.4 XAPK) plus the retained
+`verifyPeafowl2752`/`verifyPeafowlSignature2752` regression tasks on the 27.5.2 XAPK.
+`verifyPeafowlPremium` proves the unique writer/gate/owned-sku matches, the 56
+width-preserving sweeps, that no target `SGET_BOOLEAN` remains, that `pg4.g` is untouched,
+the writer prefix and the owned-sku forced return register, and rejection of
+empty/ambiguous/already-forced input, then writes and re-reads the patched DEX.
+`verifyPeafowlSignature` proves a unique `onCreate`
+verifier match, the two loop branches replaced with `nop`s at unchanged code size with no
+`return` added (28.0.4) or the one `throw`->`return-void` replacement (27.5.2), and
+rejection of empty/ambiguous/changed/already-patched
+input. The
 verification programs under `patches/src/test/java` check a real input DEX for a unique match, reject
 unrelated/ambiguous/changed/already-patched input, verifies one equal-width
 replacement, and writes/reloads a patched DEX. The regression check interprets the
@@ -1167,3 +1244,9 @@ alongside `:patches:buildAndroid :patches:generatePatchesList`. Host application
 and IL reload are verified. The user reported that the patched app appears to
 work on device; individual premium gates and purchase/restore behavior have not
 all been verified. Do not extend older versions or claim all premium gates are covered.
+
+### Reddit - Show comments from users who blocked you
+
+`RedditBlockedCommentsPatch` with the `reddit-blocked` extension, 2026.52.0 only. See
+[docs/RedditBlockedComments.md](docs/RedditBlockedComments.md) for the lookup routes, hooks and limits, and run
+`verifyRedditBlockedComments` after changing them. Confirmed on a phone on 2026-12-28.

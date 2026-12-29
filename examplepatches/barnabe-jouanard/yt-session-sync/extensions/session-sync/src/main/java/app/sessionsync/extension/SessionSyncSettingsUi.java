@@ -7,6 +7,7 @@ import android.preference.PreferenceCategory;
 import android.preference.PreferenceFragment;
 import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
+import android.preference.SwitchPreference;
 import android.text.InputType;
 import android.util.Log;
 import android.widget.EditText;
@@ -112,6 +113,17 @@ public final class SessionSyncSettingsUi {
                 return true;
             });
             cat.addPreference(devPref);
+
+            SwitchPreference ignoreShortsPref = new SwitchPreference(ctx);
+            ignoreShortsPref.setTitle("Ignore Shorts");
+            ignoreShortsPref.setSummary("Keep your saved video and queue when opening Shorts");
+            ignoreShortsPref.setChecked(SessionSyncConfig.isIgnoreShortsEnabled(ctx));
+            ignoreShortsPref.setPersistent(false);
+            ignoreShortsPref.setOnPreferenceChangeListener((pref, newValue) -> {
+                SessionSyncConfig.setIgnoreShortsEnabled(ctx, Boolean.TRUE.equals(newValue));
+                return true;
+            });
+            cat.addPreference(ignoreShortsPref);
 
             Preference statusPref = new Preference(ctx);
             statusPref.setTitle("Test sync now");

@@ -28,6 +28,7 @@ import java.util.function.LongPredicate;
 import java.util.function.LongSupplier;
 
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -427,7 +428,7 @@ public final class SpecialContacts {
             try {
                 LocalIds.nativeDismiss(menu);
                 Context context = clicked.getContext();
-                Toast.makeText(context, toggle(context, found, shown, userId), Toast.LENGTH_SHORT).show();
+                ToastText.show(context, toggle(context, found, shown, userId), Toast.LENGTH_SHORT);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "special contacts track", failure);
             }

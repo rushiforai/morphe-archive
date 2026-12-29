@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.18.0, 4 patches. Supported MEGA versions: 16.16(263310231)(c5321e722c).
+Version 1.19.0, 5 patches. Supported MEGA versions: 16.16(263310231)(c5321e722c).
 
 <details>
 <summary><b>Ads</b> (1)</summary>
@@ -41,12 +41,13 @@ Ads inside the app.
 </details>
 
 <details>
-<summary><b>Interface</b> (1)</summary>
+<summary><b>Interface</b> (2)</summary>
 
 What pops up in the app.
 
 | Patch | Default | What it does |
 | --- | --- | --- |
+| Hide promo banners | on | Hides the cards on Home that advertise MEGA's other products, such as MEGA VPN and the password manager. |
 | Hide rating prompts | on | Stops Google Play's "rate this app" window from opening inside the app. |
 
 </details>

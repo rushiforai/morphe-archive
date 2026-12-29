@@ -17,6 +17,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.sqlite.SQLiteDatabase;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Looper;
 
@@ -41,6 +43,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
+import org.robolectric.shadows.ShadowNetworkCapabilities;
 import org.robolectric.util.ReflectionHelpers;
 
 @RunWith(RobolectricTestRunner.class)
@@ -76,6 +79,20 @@ public class AutoStreakTest {
         StreakMessenger.readyForTests = true;
         SignedInUser.idForTests = "200";
         AutoStreak.nowForTests = at(2026, Calendar.SEPTEMBER, 30, 9, 0);
+        connected(true);
+    }
+
+    private ConnectivityManager networks() {
+        return (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+    }
+
+    /** A connection that reaches the internet when {@code working}, one Android's check failed when not. */
+    private void connected(boolean working) {
+        NetworkCapabilities caps = ShadowNetworkCapabilities.newInstance();
+        shadowOf(caps).addTransportType(NetworkCapabilities.TRANSPORT_WIFI);
+        shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+        if (working) shadowOf(caps).addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        shadowOf(networks()).setNetworkCapabilities(networks().getActiveNetwork(), caps);
     }
 
     @After public void tearDown() {
@@ -119,6 +136,7 @@ public class AutoStreakTest {
         ReflectionHelpers.setStaticField(AutoStreak.class, "notePeers", null);
         ReflectionHelpers.setStaticField(AutoStreak.class, "noteMiss", false);
         ReflectionHelpers.setStaticField(AutoStreak.class, "noteAt", 0L);
+        StreakMessenger.olderSenderSeen = false;
     }
 
     private static long at(int year, int month, int day, int hour, int minute) {
@@ -513,7 +531,7 @@ public class AutoStreakTest {
         Settings.AUTO_STREAK_RECIPIENT.save("@friend.one");
         Settings.AUTO_STREAK_MESSAGE.save("🔥");
 
-        assertTrue(sendNow().contains("Sent to 1/1 chats. They won't get another message today."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat. It won't get another message today."));
 
         assertEquals(1, PushQuickActionReceiver.RECEIVED.size());
         Intent handed = PushQuickActionReceiver.RECEIVED.get(0);
@@ -556,6 +574,50 @@ public class AutoStreakTest {
         assertTrue(PushQuickActionReceiver.RECEIVED.isEmpty());
     }
 
+    /**
+     * The picker reads the streaks TikTok already keeps in the same contacts file, with no
+     * request (#804): a chat with one comes first and says its days, a streak in its "send
+     * today" window still counts, and an ended one or another account's doesn't.
+     */
+    @Test public void chatsWithAStreakComeFirstWithTheirDays() {
+        long now = 1_800_000_000L;
+        contacts("200", "100", "alice", "Alice");
+        contacts("200", "300", "zoe", "Zoe");
+        contacts("200", "500", "max", "Max");
+        GroupChats.seen(new RecentChat());
+        streak("200", "0:1:100:200:200", "{\"conv_id\":\"0:1:100:200\",\"streak\":7,\"users\":[],"
+                + "\"active_start\":" + (now - 100) + ",\"active_before\":" + (now + 1000)
+                + ",\"end_at\":" + (now + 2000) + "}");
+        streak("200", "0:1:200:500:200", "{\"streak\":2,\"users\":[],\"active_start\":" + (now - 5000)
+                + ",\"active_before\":" + (now - 10) + ",\"end_at\":" + (now + 100) + "}");
+        streak("200", "0:1:200:300:200", "{\"conv_id\":\"0:1:200:300\",\"streak\":3,\"users\":[],"
+                + "\"active_start\":" + (now - 9000) + ",\"active_before\":" + (now - 5000)
+                + ",\"end_at\":" + (now - 1) + "}");
+        streak("200", "0:1:200:300:201", "{\"conv_id\":\"0:1:200:300\",\"streak\":40,\"users\":[],"
+                + "\"active_start\":" + (now - 100) + ",\"active_before\":" + (now + 1000)
+                + ",\"end_at\":" + (now + 2000) + "}");
+        streak("200", "0:1:200:999:200", "not json");
+
+        List<StreakContacts.Friend> friends = StreakContacts.friends(context, "200", now);
+        assertEquals(3, friends.size());
+        assertEquals("alice", friends.get(0).handle);
+        assertEquals(7, friends.get(0).streak);
+        assertEquals("max", friends.get(1).handle);
+        assertEquals(2, friends.get(1).streak);
+        // The most recent chat, but its streak ended.
+        assertEquals("zoe", friends.get(2).handle);
+        assertEquals(0, friends.get(2).streak);
+    }
+
+    private void streak(String self, String id, String data) {
+        File file = context.getDatabasePath("db_im_contact-" + self);
+        try (SQLiteDatabase database = SQLiteDatabase.openOrCreateDatabase(file, null)) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS USER_INTERACTION (ID TEXT NOT NULL, TARGET_TYPE INTEGER"
+                    + " NOT NULL, BUSINESS_TYPE INTEGER NOT NULL, DATA TEXT, PRIMARY KEY (ID, TARGET_TYPE, BUSINESS_TYPE))");
+            database.execSQL("INSERT INTO USER_INTERACTION VALUES (?, 2, 1, ?)", new Object[]{id, data});
+        }
+    }
+
     @Test public void aBlankOrFailedPreviewCannotBeChosen() {
         android.widget.ImageView tile = new android.widget.ImageView(context);
         tile.setImageBitmap(null);
@@ -585,7 +647,7 @@ public class AutoStreakTest {
                 return true;
             }
         };
-        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat."));
         assertEquals(List.of("0:1:100:200"), sent);
         assertTrue(PushQuickActionReceiver.RECEIVED.isEmpty());
         assertEquals(AutoStreak.Result.DISPATCHED, AutoStreak.state().result);
@@ -622,7 +684,7 @@ public class AutoStreakTest {
             return true;
         };
 
-        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat."));
 
         assertEquals(List.of("0:1:100:200 100 spark_v1 {interaction_name=spark, interaction_type=quick_reaction, message_from=spark}"), sent);
         assertTrue(PushQuickActionReceiver.RECEIVED.isEmpty());
@@ -702,7 +764,7 @@ public class AutoStreakTest {
         assertEquals(AutoStreak.Result.FAILED, AutoStreak.state().result);
         assertEquals("", AutoStreak.state().sentDay);
 
-        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat."));
         assertEquals(2, tries.get());
     }
 
@@ -726,7 +788,7 @@ public class AutoStreakTest {
         assertTrue(AutoStreak.isDue(state, at(2026, Calendar.SEPTEMBER, 30, 13, 0), NOON));
         assertEquals(1, AutoStreak.missed().length());
 
-        assertTrue(sendNow().contains("Sent to 1/1 chats. They won't get another message today."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat. It won't get another message today."));
         assertEquals(2, PushQuickActionReceiver.RECEIVED.size());
         assertEquals(AutoStreak.Result.DISPATCHED, AutoStreak.state().result);
     }
@@ -767,7 +829,31 @@ public class AutoStreakTest {
     }
 
     /**
-     * TikTok's answer is read by the names its message and error kept, the way TikTok 48.3.3's
+     * With TikTok's im_send_msg_refactor setting off, the quick reply goes through TikTok's older
+     * sender, which never answers (#626). Every message went, yet read as unconfirmed, wasn't
+     * tried again, and Send it now sent nothing. The hand-off now counts as sent, and a chat with
+     * no message yet still gets one.
+     */
+    @Test public void aMessageTikToksOlderSenderTookCountsAsSent() throws Exception {
+        contacts("200", "100", "Friend.One", "Friend");
+        contacts("200", "101", "Friend.Two", "Two");
+        Settings.AUTO_STREAK.save(true);
+        Settings.AUTO_STREAK_RECIPIENT.save("@friend.one");
+        PushQuickActionReceiver.ANSWER = PushQuickActionReceiver.OLDER_SENDER;
+
+        String toast = sendNow();
+
+        assertTrue(toast, toast.startsWith("Sent to 1/1 chat."));
+        assertEquals(AutoStreak.Result.DISPATCHED, AutoStreak.state().recipient("friend.one").result);
+        assertTrue(String.join("\n", AutoStreak.Report.INSTANCE.lines()).contains("TikTok's older sender"));
+
+        Settings.AUTO_STREAK_RECIPIENT.save("@friend.one, @friend.two");
+        assertTrue(sendNow().startsWith("Sent to 2/2 chats."));
+        assertEquals("only the chat without today's message got one", 2, PushQuickActionReceiver.RECEIVED.size());
+    }
+
+    /**
+     * TikTok's answer is read by the names its message and error kept, the way TikTok 48.4.2's
      * quick reply returns it and its send listener is told.
      */
     @Test public void tikToksAnswerIsReadFromWhatTheSendReturns() {
@@ -815,7 +901,7 @@ public class AutoStreakTest {
         Settings.AUTO_STREAK_RECIPIENT.save("squad D83DDD25");
         Settings.AUTO_STREAK_MESSAGE.save("D83DDD25 streak");
 
-        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat."));
 
         assertEquals(1, PushQuickActionReceiver.RECEIVED.size());
         Uri link = Uri.parse(PushQuickActionReceiver.RECEIVED.get(0).getStringExtra(StreakMessenger.REPLY_EXTRA));
@@ -861,7 +947,7 @@ public class AutoStreakTest {
         contacts("200", "100", "Friend.One", "Friend");
         Settings.AUTO_STREAK.save(true);
         Settings.AUTO_STREAK_RECIPIENT.save("@friend.one");
-        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat."));
 
         // They rename. TikTok's contacts carry the new handle under the same uid.
         File file = context.getDatabasePath("db_im_contact-200");
@@ -871,7 +957,7 @@ public class AutoStreakTest {
         assertEquals("Found Friend in your chats.", AutoStreak.recipientNote(context, "@friend.one"));
 
         AutoStreak.nowForTests = at(2026, Calendar.OCTOBER, 1, 9, 0);
-        assertTrue(sendNow().contains("Sent to 1/1 chats."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat."));
 
         assertEquals(2, PushQuickActionReceiver.RECEIVED.size());
         Uri link = Uri.parse(PushQuickActionReceiver.RECEIVED.get(1).getStringExtra(StreakMessenger.REPLY_EXTRA));
@@ -1003,7 +1089,7 @@ public class AutoStreakTest {
         Settings.AUTO_STREAK.save(true);
         Settings.AUTO_STREAK_RECIPIENT.save("friend.one,old.name");
 
-        assertTrue(sendNow().contains("Sent to 1/1 chats. They won't get another message today."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat. It won't get another message today."));
         assertEquals(List.of("0:1:100:200"), receivedChats());
         assertEquals("2026-09-30", AutoStreak.state().recipient("old.name").dispatchDay);
     }
@@ -1073,7 +1159,7 @@ public class AutoStreakTest {
         contacts("200", "100", "friend.one", "First");
         Settings.AUTO_STREAK_RECIPIENT.save("friend.one");
 
-        assertTrue(sendNow().contains("Sent to 1/1 chats. They won't get another message today."));
+        assertTrue(sendNow().contains("Sent to 1/1 chat. It won't get another message today."));
         assertEquals(List.of("0:1:100:200"), receivedChats());
         assertNull(AutoStreak.statusLine(context));
     }
@@ -1216,7 +1302,7 @@ public class AutoStreakTest {
         sendNow();
         assertEquals(AutoStreak.Result.UNCONFIRMED, AutoStreak.state().recipient("friend.one").result);
         assertTrue("a throw after the hand-off isn't called sent",
-                AutoStreak.statusLine(context).startsWith("Delivery unconfirmed: 1/1 chats."));
+                AutoStreak.statusLine(context).startsWith("Delivery unconfirmed: 1/1 chat."));
         PushQuickActionReceiver.AFTER_RECEIVE = null;
         sendNow();
         assertEquals(List.of("0:1:100:200"), receivedChats());
@@ -1498,4 +1584,51 @@ public class AutoStreakTest {
         assertEquals(StreakMessenger.Answer.RETRYING, StreakMessenger.answerOf(true, new Retrying()));
     }
 
+    /**
+     * Offline, TikTok took the message and sent it whenever the phone was back, hours late (#626).
+     * The alarm now waits for a working connection, spends none of the day's tries, and sends the
+     * moment Android says the connection is up.
+     */
+    @Test public void anAlarmWithNoWorkingConnectionWaitsForOneAndSendsWhenItsBack() throws Exception {
+        contacts("200", "100", "friend.one", "Friend");
+        Settings.AUTO_STREAK.save(true);
+        Settings.AUTO_STREAK_RECIPIENT.save("friend.one");
+        AutoStreak.nowForTests = at(2026, Calendar.SEPTEMBER, 30, 13, 0);
+        AutoStreak.State state = active(at(2026, Calendar.SEPTEMBER, 30, 8, 0));
+        state.owner = "200";
+        Settings.AUTO_STREAK_STATE.save(state.format());
+        connected(false);
+
+        AutoStreak.onReceive(context, new Intent(AutoStreak.ACTION_SEND), null);
+        awaitTrue(() -> shadowOf(networks()).getNetworkCallbackPendingIntents().size() == 1);
+        awaitTrue(() -> shadowOf((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
+                .peekNextScheduledAlarm() != null);
+
+        assertTrue("an offline alarm handed TikTok the message", PushQuickActionReceiver.RECEIVED.isEmpty());
+        assertEquals("waiting cost a try", 0, AutoStreak.state().triesOn("2026-09-30"));
+        assertEquals("the alarm stopped looking in", at(2026, Calendar.SEPTEMBER, 30, 13, 15),
+                shadowOf((AlarmManager) context.getSystemService(Context.ALARM_SERVICE))
+                        .peekNextScheduledAlarm().getTriggerAtMs());
+        android.app.PendingIntent waiting = shadowOf(networks()).getNetworkCallbackPendingIntents().iterator().next();
+        Intent back = shadowOf(waiting).getSavedIntent();
+        assertEquals(AutoStreak.ACTION_ONLINE, back.getAction());
+
+        connected(true);
+        AutoStreak.onReceive(context, back, null);
+        java.util.concurrent.atomic.AtomicBoolean sending =
+                ReflectionHelpers.getStaticField(AutoStreak.class, "sending");
+        awaitTrue(() -> AutoStreak.state().triesOn("2026-09-30") == 1 && !sending.get());
+
+        assertEquals(1, PushQuickActionReceiver.RECEIVED.size());
+        assertTrue("the wait outlived the send", shadowOf(networks()).getNetworkCallbackPendingIntents().isEmpty());
+    }
+
+    private static void awaitTrue(java.util.function.BooleanSupplier condition) throws Exception {
+        long until = System.currentTimeMillis() + 20_000;
+        while (!condition.getAsBoolean() && System.currentTimeMillis() < until) {
+            shadowOf(Looper.getMainLooper()).idle();
+            Thread.sleep(10);
+        }
+        assertTrue("the streak worker never got there", condition.getAsBoolean());
+    }
 }

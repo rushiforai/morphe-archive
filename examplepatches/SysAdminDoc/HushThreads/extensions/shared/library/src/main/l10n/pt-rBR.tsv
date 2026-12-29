@@ -128,7 +128,6 @@ Check now	Verificar agora
 Asks GitHub for the newest release right now, even with the switch above off.	Consulta o GitHub agora mesmo em busca da versão mais nova, mesmo que a opção acima esteja desativada.
 Checking GitHub now.	Consultando o GitHub agora.
 HushThreads %1$s is out. Update it in Morphe Manager.	O HushThreads %1$s está disponível. Atualize-o pelo Morphe Manager.
-Version %1$s for Threads %2$s	Versão %1$s para o Threads %2$s
 You have the newest HushThreads release.	Você já está usando a versão mais nova do HushThreads.
 The newest HushThreads release is %1$s.	A versão mais nova do HushThreads é %1$s.
 Couldn't reach GitHub. Try again later.	Não foi possível conectar-se ao GitHub. Tente novamente mais tarde.
@@ -553,3 +552,9 @@ Post links you copy or share open on %1$s instead of Threads.	Os links de public
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Digite um site que possa mostrar publicações do Threads, e os links de publicações que você copiar ou compartilhar abrirão nele. Esse site vê cada publicação aberta por meio dele. Coloque threads.com de volta em um link para ter o original. Os links nas conversas do Threads, no Instagram e no seu status do WhatsApp continuam no Threads. Deixe vazio para manter o endereço do Threads em todos os lugares.
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	Isso não é um endereço de site.
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	Ative %s primeiro.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	A Meta consegue ver as chaves com um ! vermelho, então deixe-as desligadas se estiver preocupado.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Ver quais

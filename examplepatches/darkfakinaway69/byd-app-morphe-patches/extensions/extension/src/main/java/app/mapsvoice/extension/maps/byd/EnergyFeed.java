@@ -54,6 +54,7 @@ public final class EnergyFeed {
 
     /** Null until decided: at {@link #attach}, or at the first hook if Maps' Application was not reached. */
     private static volatile Boolean on;
+    private static volatile Boolean off;
     private static volatile Context context;
     private static volatile byte[] model;
     private static volatile long readAt = Long.MIN_VALUE / 2;
@@ -91,13 +92,25 @@ public final class EnergyFeed {
         return c != null && decide(c);
     }
 
+    static boolean isOff() {
+        Boolean o = off;
+        if (o != null) return o;
+        Context c = BydCar.context();
+        if (c != null) decide(c);
+        return Boolean.TRUE.equals(off);
+    }
+
     private static synchronized boolean decide(Context c) {
         if (on != null) return on;
         String process = Application.getProcessName();
-        boolean yes = HybridBattery.mode(c) != HybridBattery.OFF && (process == null || process.equals(c.getPackageName()));
+        int m = HybridBattery.mode(c);
+        boolean mainProcess = process == null || process.equals(c.getPackageName());
+        boolean yes = m == HybridBattery.SERVICES && mainProcess;
+        boolean disabled = m == HybridBattery.OFF && mainProcess;
         authority = c.getPackageName() + AUTHORITY_SUFFIX;
         modelUri = Uri.parse("content://" + authority + "/model");
         on = yes;
+        off = disabled;
         if (yes) {
             context = c;
             HandlerThread thread = new HandlerThread(TAG);
@@ -105,7 +118,9 @@ public final class EnergyFeed {
             reader = new Handler(thread.getLooper());
             reader.postDelayed(EnergyFeed::read, FIRST_READ_MS);
         }
-        Log.i(TAG, yes ? "on: Maps plans with the car's battery from BYD Destroyer Services" : "off");
+        Log.i(TAG, yes ? "on: Maps plans with BYD Destroyer Services (auto EV/Hybrid)"
+                : disabled ? "off: battery and range calculations disabled"
+                : "google: using Google Maps' original calculator");
         return yes;
     }
 
@@ -113,9 +128,11 @@ public final class EnergyFeed {
     private static final class Answer {
         final int percent;
         final int[] battery, fuel;
+        final boolean ev;
 
-        Answer(int percent, int[] battery, int[] fuel) {
+        Answer(int percent, int[] battery, int[] fuel, boolean ev) {
             this.percent = percent;
+            this.ev = ev;
             this.battery = battery;
             this.fuel = fuel;
         }
@@ -127,18 +144,51 @@ public final class EnergyFeed {
         return a == null ? -1 : a.percent;
     }
 
+    /** Services answered, and the car is a hybrid (also while its fuel can't be read); false before the first answer. */
+    static boolean isHybrid() {
+        Answer a = answer;
+        return a != null && !a.ev;
+    }
+
+    /** Services answered, and the car is a full EV; false before the first answer. */
+    static boolean isEv() {
+        Answer a = answer;
+        return a != null && a.ev;
+    }
+
+    /**
+     * The same, also before the first answer: what it was the last time (a hybrid when never told). Maps asks some things only once,
+     * while it starts, a second or more before Services answers.
+     */
+    static boolean isEvOrWas() {
+        Answer a = answer;
+        return a != null ? a.ev : HybridBattery.wasEv();
+    }
+
+    /** Maps' Application as given at its start, or null when not on. */
+    static Context startContext() {
+        return context;
+    }
+
     /**
      * The battery and the fuel (%; -1: not known) on arrival, worked out by Services, when Maps' figure as for an electric car is [maps]; null without an
      * answer. Maps' figure only says how much energy the trip takes: the battery now minus it. Services' last answer counts until Maps
-     * itself takes its figures away (the model is withdrawn after 30 s).
+     * itself takes its figures away (the model is withdrawn after 30 s). A trip the fuel doesn't last for ends with nothing left (owner, 2026-12-28:
+     * the 20% a hybrid keeps would look like arriving with it).
      */
     static int[] arrival(int maps) {
         Answer a = answer;
         if (a == null) return null;
         int takes = a.percent - maps;
         if (takes <= 0) return new int[]{maps, a.fuel == null ? -1 : a.fuel[0]};      // charged on the way
+        if (runsOut(a, takes)) return new int[]{0, 0};
         int at = Math.min(takes, a.battery.length - 1);
         return new int[]{a.battery[at], a.fuel == null ? -1 : a.fuel[at]};
+    }
+
+    /** Services' lists end where the fuel does (its CarApi): a trip that takes this much can't be made. Never for a full EV, or a fuel level not known. */
+    private static boolean runsOut(Answer a, int takes) {
+        return a.fuel != null && takes >= a.fuel.length - 1 && a.fuel[a.fuel.length - 1] <= 0;
     }
 
     /** Maps shows [maps]% on arrival for a route: Services gets it with the next question, the latest last. */
@@ -180,11 +230,13 @@ public final class EnergyFeed {
 
     /** Every read of Maps' demo_ev_connector_types setting. */
     public static String connectorTypes(String original) {
+        if (isOff()) return "";
         return isOn() ? TYPE_2 : original;
     }
 
     /** The energy-model listener factory's switch (at first: an electric car outside the system user). */
     public static boolean energyListener(boolean original) {
+        if (isOff()) return false;
         return original || isOn();
     }
 
@@ -243,8 +295,11 @@ public final class EnergyFeed {
             }
             if (car != null) {
                 int[] battery = car.getIntArray("arrive_battery"), fuel = car.getIntArray("arrive_fuel");
-                answer = new Answer(car.getInt("battery"), battery, fuel != null && fuel.length == battery.length ? fuel : null);
                 basis = car.getString("message");
+                // Services leaves the fuel out for a full EV, but also while a hybrid doesn't report it: its message tells which.
+                boolean ev = fuel == null && basis != null && basis.startsWith(EV_MESSAGE);
+                answer = new Answer(car.getInt("battery"), battery, fuel != null && fuel.length == battery.length ? fuel : null, ev);
+                HybridBattery.rememberEv(ev);
                 readAt = SystemClock.elapsedRealtime();
                 show(Model.of(car));
                 note("battery " + percent() + "%, arrivals for trips up to " + (battery.length - 1) + "% of the battery" + (fuel == null ? ", fuel not known" : "")
@@ -258,6 +313,8 @@ public final class EnergyFeed {
         reader.postDelayed(EnergyFeed::read, READ_EVERY_MS);
     }
 
+    /** How Services' message starts for a full EV (its CarInfo.arrivals). */
+    private static final String EV_MESSAGE = "Electric (EV)";
     private static final String UPDATE = "Update BYD Destroyer Services: this Maps needs 1.8.2 or newer";
 
     /** Keeps [next] as Maps' model and tells Maps' listener, only when it changed. */

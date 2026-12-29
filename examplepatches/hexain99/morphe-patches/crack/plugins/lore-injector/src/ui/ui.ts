@@ -16,7 +16,10 @@ export interface Ui {
   chat: ChatRef;
   /** Shows a screen on top of the current one. */
   open(screen: Screen): void;
-  /** Leaves the current screen, or closes the settings from the first one. */
+  /**
+   * Leaves the current screen, or closes the settings from the first one. Does nothing once the user
+   * has left the screen, since going back would then close the one that is on top.
+   */
   back: () => void;
   /** Renders the current screen again, after something it shows has changed. */
   refresh(): void;

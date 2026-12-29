@@ -28,21 +28,23 @@ import org.w3c.dom.Element
  */
 
 private const val GOOGLE_PREFIX = "com.google."
-private const val GMSCORE_PREFIX = "app.revanced."
+private const val GMSCORE_PREFIX = "app.morphe."
 private const val GMS_PACKAGE = "com.google.android.gms"
-private const val GMSCORE_PACKAGE = "app.revanced.android.gms"
+private const val GMSCORE_PACKAGE = "app.morphe.android.gms"
 
 private fun toGmsCore(name: String) = GMSCORE_PREFIX + name.removePrefix(GOOGLE_PREFIX)
 
 private val renamedNames: Map<String, String> =
     (GMS_PERMISSIONS + GMS_ACTIONS + GMS_AUTHORITIES + GMS_PACKAGE).associateWith(::toGmsCore)
 
-/** The GMS client library's check that Google Play services is installed and genuinely signed by Google. */
+/**
+ * The GMS client library's check that Google Play services is installed and genuinely signed by Google:
+ * GooglePlayServicesUtilLight.isGooglePlayServicesAvailable. Apps that shrink their code rename it and
+ * reorder its parameters, so it is found by the message it logs when Play services is missing.
+ */
 internal object PlayServicesAvailabilityFingerprint : Fingerprint(
-    definingClass = "Lcom/google/android/gms/common/GooglePlayServicesUtilLight;",
-    name = "isGooglePlayServicesAvailable",
     returnType = "I",
-    parameters = listOf("Landroid/content/Context;", "I"),
+    strings = listOf(" requires Google Play services, but they are missing."),
 )
 
 /**
@@ -54,7 +56,7 @@ internal object PlayServicesAvailabilityFingerprint : Fingerprint(
 internal fun gmsCoreSupportPatch(compatibility: Compatibility, vararg dependencies: Patch) = patch(
     name = "GmsCore support",
     description = "Signs in with Google through GmsCore instead of Google Play services. " +
-        "Requires GmsCore to be installed.",
+        "Requires GmsCore (Morphe MicroG 8.0 or later) to be installed.",
 ) {
     compatibleWith(compatibility)
     dependsOn(*dependencies)

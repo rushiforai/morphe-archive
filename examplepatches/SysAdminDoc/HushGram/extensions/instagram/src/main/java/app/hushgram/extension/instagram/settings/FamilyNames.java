@@ -39,6 +39,7 @@ public final class FamilyNames {
     public static final String SMOOTH_STORY_OPEN = "Smooth story opening";
     public static final String STORY_ZOOM_PLAY = "Keep stories playing while zooming";
     public static final String STORY_PRIORITY = "Stories priority";
+    public static final String POST_PRIORITY = "Post priority";
     public static final String STORY_SOUND = "Start stories with sound";
     public static final String STORY_SWIPE_REPLY = "Stop swipe up to reply";
     public static final String STORY_REPLY_BOX = "Hide the reply box on stories";
@@ -62,6 +63,7 @@ public final class FamilyNames {
     public static final String AD_DATA_REMINDER = "Skip the ad data reminder";
     public static final String PHOTO_LOCATIONS = "Keep photo locations from Instagram";
     public static final String BLOCKED_SEARCH = "Search blocked accounts";
+    public static final String SWITCHER_ACCOUNTS = "Hide accounts from the switcher";
     public static final String THREAD_SEEN = "Read messages without the seen receipt";
     public static final String TYPING = "Hide that you're typing";
     public static final String ACTIVE_STATUS = "Hide your active status";
@@ -224,6 +226,7 @@ public final class FamilyNames {
     public static final String CALL_BLOCKER = "Call blocker";
     public static final String CALL_RECORDER = "Record calls";
     public static final String MESSAGE_BOX = "Message box buttons";
+    public static final String KEYBOARD_MEDIA = "Keyboard GIFs and stickers in chats";
     public static final String PLUS_MENU = "Chat plus menu";
     public static final String GLASS_CHAT = "Glass in chats";
     public static final String CENTER_CHAT_NAME = "Center names in chats";

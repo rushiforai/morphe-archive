@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/CharlesAttend/beeper-morphe-patch/compare/v1.1.1...v1.2.0) (2026-12-28)
+
+### ✨ New Features
+
+* Add `Save posts to gallery` patch for BeReal ([1bcb423](https://github.com/CharlesAttend/beeper-morphe-patch/commit/1bcb423982c814a6cdece1bcdd57189c94b90985))
+
 ## [1.1.1](https://github.com/CharlesAttend/beeper-morphe-patch/compare/v1.1.0...v1.1.1) (2026-11-06)
 
 ### 🚀 Updated App Support

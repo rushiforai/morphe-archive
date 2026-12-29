@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.17.0** (`main`) · **27 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.18.0** (`main`) · **27 patches** across **7 apps** · back to [README](README.md)
 
 ---
 
@@ -54,7 +54,7 @@
 
 ## Madrid Transit Planner & Times (com.oktransportemadrid)
 
-**Supported versions:** `1.51`
+**Supported versions:** `1.53` `1.51`
 
 | Patch | Details |
 |---|---|

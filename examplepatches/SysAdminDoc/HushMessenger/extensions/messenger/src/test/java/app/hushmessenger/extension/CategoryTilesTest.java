@@ -41,10 +41,6 @@ public class CategoryTilesTest {
         checkTile(CategoryTiles.TILE_DP, CategoryTiles.GLYPH_INSET_DP, CategoryTiles.RADIUS_DP, 30, 6, 8);
     }
 
-    @Test public void aPageTitleTileIsFortyFourDpWithTwelveDpCornersAndItsGlyphTenDpIn() {
-        checkTile(CategoryTiles.HERO_TILE_DP, CategoryTiles.HERO_INSET_DP, CategoryTiles.HERO_RADIUS_DP, 44, 10, 12);
-    }
-
     private static void checkTile(int size, int inset, int radius, int wantSize, int wantInset, int wantRadius) {
         assertEquals(wantSize, size);
         assertEquals(wantInset, inset);

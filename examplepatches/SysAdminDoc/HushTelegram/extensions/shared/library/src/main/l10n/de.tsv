@@ -444,6 +444,12 @@ Telegram asks the screen for 60 Hz instead of its top rate. It uses less battery
 the phone's speed rating	die Geschwindigkeitseinstufung des Handys
 # context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that caps the screen at 60 Hz (the Limit the screen to 60 Hz switch).
 the 60 Hz limit	die 60-Hz-Begrenzung
+# context: Switch title on the Look and feel page, under Allow chat blur on slower phones. On a tablet, Telegram then shows one screen at a time like on a phone, instead of the chat list beside the open chat
+Use the phone layout on a tablet	Handy-Layout auf dem Tablet verwenden
+# context: Summary under Use the phone layout on a tablet.
+On a tablet, Telegram shows one screen at a time like it does on a phone, instead of the chat list beside the open chat. Phones don't change. Restart Telegram to see the change.	Auf einem Tablet zeigt Telegram wie auf einem Handy einen Bildschirm nach dem anderen statt der Chatliste neben dem offenen Chat. Auf Handys ändert sich nichts. Starte Telegram neu, um die Änderung zu sehen.
+# context: Lowercase noun phrase in a status line. It names the part of Allow chat blur on slower phones that gives a tablet the phone layout (the Use the phone layout on a tablet switch).
+the phone layout on a tablet	das Handy-Layout auf dem Tablet
 Play voice messages one at a time	Sprachnachrichten einzeln abspielen
 When a voice or video message ends, the next one doesn't start by itself.	Wenn eine Sprach- oder Videonachricht endet, startet die nächste nicht von selbst.
 # context: Playback page switch title, under Play voice messages one at a time and independent of it. When on, voice and round video messages can't be started while the phone's lock screen shows.
@@ -1759,6 +1765,20 @@ Play videos in another app	Videos in einer anderen App abspielen
 Tapping a video in a chat opens it in a player app like VLC or MX Player. Videos that aren't downloaded stream as they play. Secret, view-once and protected videos stay in Telegram's player.	Tippst du in einem Chat auf ein Video, öffnet es sich in einer Player-App wie VLC oder MX Player. Nicht heruntergeladene Videos werden beim Abspielen gestreamt. Geheime, einmal sichtbare und geschützte Videos bleiben im Player von Telegram.
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that lets you pick a video's audio track and subtitles.
 audio track and subtitle choice	Auswahl von Tonspur und Untertiteln
+# context: a switch under Keep videos muted on volume keys (#185). With it on, Telegram's video viewer gets a speaker button at the top that mutes or unmutes the video playing.
+Mute button for videos	Stummschalttaste für Videos
+# context: that switch's summary. The settings button is the one at the top of Telegram's video viewer that shows the speed and quality.
+A speaker button sits beside a video's settings button at the top while it plays. One tap mutes or unmutes that video without changing the phone's volume. The next video plays as usual, and a volume key brings the sound back.	Neben der Einstellungstaste eines Videos oben erscheint beim Abspielen eine Lautsprechertaste. Ein Tipp schaltet das Video stumm oder wieder laut, ohne die Lautstärke des Handys zu ändern. Das nächste Video spielt wie gewohnt, und eine Lautstärketaste bringt den Ton zurück.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that adds a mute button to the video viewer.
+the mute button for videos	die Stummschalttaste für Videos
+# context: read aloud by a screen reader for the video viewer's speaker button while the video has sound. It says what a tap does
+Mute	Stummschalten
+# context: read aloud by a screen reader for the video viewer's speaker button while the video is muted. It says what a tap does
+Unmute	Ton einschalten
+# context: Short message when the video viewer's mute button is tapped before the video has started playing. Must fit two short toast lines
+Start the video first	Starte zuerst das Video
+# context: Short message when the video viewer's mute button is tapped while Telegram itself keeps the video muted, such as while it plays on a cast device. Must fit two short toast lines
+Telegram keeps this video muted right now	Telegram hält dieses Video gerade stumm
 # context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names the part of Keep videos muted on volume keys that opens videos in a player app
 opening videos in another app	das Öffnen von Videos in einer anderen App
 # context: a switch under Keep videos muted on volume keys, on the Playback page (#121). With it on, a video someone sent as a file (a document, not as a video) plays in Telegram's own player while it loads instead of downloading first
@@ -2746,6 +2766,16 @@ Couldn't set the reminder. Try again.	Keine Erinnerung gesetzt. Versuch es noch 
 Add Remind me to the message menu	Mich erinnern zum Nachrichtenmenü hinzufügen
 # context: Summary of the Add Remind me to the message menu switch. Saved Messages is Telegram's own chat (use its translation)
 Pick a time, and Telegram sends the message to your Saved Messages then, as one of its scheduled messages. From a group or channel that doesn't allow saving, only a link is sent. Secret chats don't have it.	Du wählst eine Zeit, und dann schickt Telegram die Nachricht als geplante Nachricht in deine Gespeicherten Nachrichten. Aus Gruppen oder Kanälen, die Speichern nicht erlauben, wird nur ein Link geschickt. In Geheimen Chats gibt es das nicht.
+# context: Lowercase noun phrase filling %1$s or %2$s in "This patched app changes %1$s but not %2$s." It names Message history in the message menu
+searching a sender's messages	das Suchen der Nachrichten eines Absenders
+# context: Item in a message's long-press menu. It opens Telegram's search in that chat with the message's sender already picked, to show everything they sent there
+Message history	Nachrichtenverlauf
+# context: Short message when the chat's search couldn't be opened for that sender. Must fit two short toast lines
+Can't search this chat right now	Suche in diesem Chat gerade nicht möglich
+# context: Title of the switch on the Conversations page that adds Message history to a message's long-press menu. Message history is the menu item (use its translation)
+Add Message history to the message menu	Nachrichtenverlauf zum Nachrichtenmenü hinzufügen
+# context: Summary of the Add Message history to the message menu switch. Saved Messages and Secret chats are Telegram's own (use their translations)
+Opens Telegram's search in the chat with the message's sender already picked, so you see everything they sent there. Works on your own messages and on posts sent as a channel. Secret chats, Saved Messages and channel posts don't have it.	Öffnet die Telegram-Suche im Chat mit dem Absender der Nachricht schon ausgewählt, damit du alles siehst, was er dort geschickt hat. Klappt mit deinen eigenen Nachrichten und mit Beiträgen, die als Kanal gesendet wurden. Geheime Chats, Gespeicherte Nachrichten und Kanalbeiträge haben das nicht.
 # context: Item in a message's long-press menu. It saves a bookmark of that message on this phone only, to open again later from the Bookmarks page
 Bookmark	Lesezeichen setzen
 # context: Item in a message's long-press menu when that message already has a bookmark. It removes the bookmark from this phone
@@ -3367,14 +3397,18 @@ This bot has no topics yet.	Dieser Bot hat noch keine Themen.
 Couldn't switch the view. Try again.	Ansicht nicht gewechselt. Versuch es noch mal.
 # context: Title of the notice card under the header on the settings main page, about what Telegram can see and account risk.
 About your account	Über dein Konto
-# context: Text of the "About your account" notice on the settings main page. The red ! is the red exclamation mark icon drawn on some switches; keep the ! as is.
+# context: Text of the "About your account" dialog that the About your account row under About in settings opens. The red ! is the red exclamation mark drawn on some switches; keep the ! as is.
 HushTelegram is a changed version of Telegram's app. So far we haven't seen any reports of Telegram accounts being banned for using these patches. Switches with a red ! change what the app tells Telegram, so Telegram can see when they're on. Leave those off if you'd rather keep that private.	HushTelegram ist eine veränderte Version der Telegram-App. Bisher haben wir keine Berichte über Telegram-Konten gesehen, die wegen dieser Patches gesperrt wurden. Schalter mit einem roten ! ändern, was die App Telegram mitteilt, daher kann Telegram sehen, wann sie an sind. Lass sie aus, wenn du das lieber für dich behältst.
 # context: Button on the "About your account" notice that hides the notice for good.
 Got it	Verstanden
+# context: Button on the "About your account" notice on the settings main page, beside Got it. It opens the settings search showing only the switches marked with a red !.
+See them	Anzeigen
+# context: The one line of the "About your account" notice on the settings main page. The red ! is the red exclamation mark drawn on some switches; keep the ! as is.
+Telegram can see the switches with a red !, so leave those off if you'd rather keep that private.	Telegram kann die Schalter mit einem roten ! sehen, also lass sie aus, wenn du das lieber für dich behältst.
+# context: Line under a greyed-out switch in settings. %s is the name of the switch that has to be turned on before this one can be used.
+Turn on %s first.	Schalte zuerst %s ein.
 # context: Red line under the description of a switch marked with a red !, saying Telegram's servers can tell the switch is on.
 Telegram can see this.	Telegram kann das sehen.
-# context: Line under the HushTelegram name in the settings header. %1$s is the patches' version, %2$s the Telegram version they were made for.
-Version %1$s for Telegram %2$s	Version %1$s für Telegram %2$s
 # context: Group label on the settings main page, over Chat list, Conversations, Notifications and Links.
 Content	Inhalte
 # context: Group label on the settings main page, over Playback.

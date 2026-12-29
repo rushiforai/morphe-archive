@@ -31,7 +31,7 @@ section (`rg -n '^##' AI_Guide.md`) and its newest doc in `docs/`.
   `NuvioAiringSeriesPatch.instructions`, `NuvioAnchors.parameter`,
   `NuvioRemainingEpisodesPatch.parameterStart`, `NuvioIntroDbPatch.require`,
   and for Pillo the `Pillo627Contracts` validate-then-mutate pattern (0.6.27 descriptors,
-  translated for 0.6.30 by `Pillo627.t`).
+  translated for 0.6.31/0.6.30 by `Pillo627.t`).
 
 ## Rules
 
@@ -42,6 +42,9 @@ section (`rg -n '^##' AI_Guide.md`) and its newest doc in `docs/`.
 - For bytecode, account for register types and wide pairs, invoke 35c/3rc limits,
   move-result adjacency, branch targets (insertions do not inherit labels), and try
   regions. Prefer redirecting to static wrappers over changing register counts.
+  dexlib2 stores try-block addresses verbatim, so a size-changing replacement shifts
+  every later instruction and corrupts saved try addresses; prefer width-preserving
+  replacements (e.g. 21c sget → two 11n const/4) or in-place same-width swaps.
   Verify through DEX write/reload.
 - For manifest/resource changes, use structured XML edits. For side-by-side
   identity, cover app-owned permissions, provider authorities, task affinity,

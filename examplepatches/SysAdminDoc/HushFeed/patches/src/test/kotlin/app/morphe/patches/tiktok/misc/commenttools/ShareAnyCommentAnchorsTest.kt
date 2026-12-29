@@ -114,8 +114,8 @@ class ShareAnyCommentAnchorsTest {
     @Test
     fun `past its gate the chat check refuses only an under-16 account, a story and the comment's own state`() {
         // #667: with the gate answered 1 and the block answered 0, these are all that stand
-        // between a comment and its send to chat row (48.3.3 `LX/0vgW;->LIZ`: Under16Feature,
-        // the story check `LX/07oj;->LJJIFFI`, the gate twice, getStatus and the block). A build
+        // between a comment and its send to chat row (48.4.2 `LX/11g3;->LIZ`: Under16Feature,
+        // the story check `LX/08Iu;->LJJIFFI`, the gate twice, getStatus and the block). A build
         // that adds another yes/no or number ask to the check shows up here by name.
         Fixtures.forEachDeclared { apk ->
             val version = Fixtures.versionOf(apk)
@@ -172,7 +172,7 @@ class ShareAnyCommentAnchorsTest {
 
     /**
      * #667: the box beside a comment's heart is one control. Behind comment_share_expose_revamp at
-     * 1 or more its tap shares, and the long-press panel gets a Dislike row in exchange (48.3.3
+     * 1 or more its tap shares, and the long-press panel gets a Dislike row in exchange (48.4.2
      * `CommentLongPressRepository.LIZJ` builds it only then), so Share any comment's 1 puts Share
      * back without taking Dislike away. Below 1 the same tap dislikes and the panel has no row.
      */
@@ -209,7 +209,7 @@ class ShareAnyCommentAnchorsTest {
             )
 
             val touches = build.methods.filter { (_, method) ->
-                // R8 files a grouped listener's handler under its case number (48.3.3's onTouch$7).
+                // R8 files a grouped listener's handler under its case number (48.4.2's onTouch$7).
                 (method.name == "onTouch" || method.name.startsWith("onTouch\$")) && method.implementation?.instructions?.any {
                     it.getReference<MethodReference>()?.name == "getOnExposeShareClick"
                 } == true
@@ -224,8 +224,8 @@ class ShareAnyCommentAnchorsTest {
 
     /**
      * #667: Send to is a row of the full long-press menu, built only past the chat check. With the
-     * share gate at exactly 3 the hold fills a small popover and returns before that menu (48.3.3
-     * `CommentActionMenuVM.Wb3`), so Hold a comment to share answers 2 for 3.
+     * share gate at exactly 3 the hold fills a small popover and returns before that menu (48.4.2
+     * `CommentActionMenuVM.Kb3`), so Hold a comment to share answers 2 for 3.
      */
     @Test
     fun `Send to is in the full long-press menu, and the share gate at 3 leaves for the popover before it`() {
@@ -264,13 +264,25 @@ class ShareAnyCommentAnchorsTest {
             }
             assertTrue("$version: the hold asks for 3", asked >= 0)
             assertEquals("$version: and leaves when it isn't", Opcode.IF_EQZ, code[asked + 2].opcode)
-            val menuFrom = offsets.indexOf(offsets[asked + 2] + (code[asked + 2] as OffsetInstruction).codeOffset)
-            val popover = code.subList(asked + 3, menuFrom)
+            // The popover's own path when nothing it needs is missing: each check falls through and
+            // each jump is taken, up to the return. 48.4.2 lays the popover's showing out after
+            // other branches, so the path jumps rather than running straight down.
+            val popover = mutableListOf<com.android.tools.smali.dexlib2.iface.instruction.Instruction>()
+            var at = asked + 3
+            while (popover.size < code.size && code[at].opcode != Opcode.RETURN_VOID) {
+                val instruction = code[at]
+                popover += instruction
+                at = if (instruction.opcode == Opcode.GOTO || instruction.opcode == Opcode.GOTO_16 || instruction.opcode == Opcode.GOTO_32) {
+                    offsets.indexOf(offsets[at] + (instruction as OffsetInstruction).codeOffset)
+                } else {
+                    at + 1
+                }
+            }
+            assertEquals("$version: and that's the end of the hold", Opcode.RETURN_VOID, code[at].opcode)
             assertTrue(
                 "$version: at 3 the popover is filled",
                 popover.any { it.getReference<FieldReference>()?.definingClass == COMMENT_POPOVER },
             )
-            assertEquals("$version: and that's the end of the hold", Opcode.RETURN_VOID, popover.last().opcode)
             assertTrue(
                 "$version: the full menu isn't opened there",
                 popover.none { it.getReference<TypeReference>()?.type == COMMENT_MENU },

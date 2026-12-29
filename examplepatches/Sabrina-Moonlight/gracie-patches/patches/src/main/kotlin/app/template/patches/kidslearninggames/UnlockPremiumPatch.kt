@@ -143,7 +143,7 @@ private object UnityPlayerActivityOnResumeFingerprint : Fingerprint(
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock premium",
-    description = "Unlocks levels and hides lock icons via CheckFullVersion unlock loop.",
+    description = "Unlocks all levels.",
     default = true,
 ) {
     compatibleWith(KIDS_LEARNING_GAMES)

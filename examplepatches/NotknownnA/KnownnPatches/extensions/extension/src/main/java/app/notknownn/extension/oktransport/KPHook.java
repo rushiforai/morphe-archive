@@ -82,9 +82,11 @@ public final class KPHook {
             Log.e(TAG, "Could not register the KnownnPatches bridge", t);
         }
 
-        // Keep the app's WebViewClient as a delegate. getWebViewClient() is API 26+; on API 24/25
-        // the verified client is the no-op consent_sdk.r(3, ...) instance, so delegating nothing is
-        // behaviour-equal. KPWebClient always calls through to super as well.
+        // Keep the app's WebViewClient as a delegate. getWebViewClient() is API 26+; 1.53
+        // installs a real client (LP4/v) whose shouldOverrideUrlLoading handles external links,
+        // and KPWebClient delegates both overloads to it. On API 24/25 getWebViewClient() is
+        // unavailable, so original stays null (documented limitation: the app's URL override is
+        // replaced there). The 1.51 client was a no-op, so 1.51 behavior is unchanged.
         WebViewClient original = null;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             try {

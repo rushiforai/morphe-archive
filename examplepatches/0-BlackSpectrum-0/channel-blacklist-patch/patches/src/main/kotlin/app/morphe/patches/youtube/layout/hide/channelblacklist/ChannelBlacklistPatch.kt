@@ -109,6 +109,11 @@ val channelBlacklistPatch = patch(
             )
         )
 
+        PreferenceScreen.FEED.addPreferences(
+            SwitchPreference("morphe_feed_long_press_save_playlist", summary = true),
+            SwitchPreference("morphe_shorts_channel_badge", summary = true)
+        )
+
         PreferenceScreen.GENERAL.addPreferences(
             SwitchPreference("morphe_date_search", summary = true)
         )

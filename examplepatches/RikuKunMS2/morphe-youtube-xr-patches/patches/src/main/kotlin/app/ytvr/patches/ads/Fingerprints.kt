@@ -181,7 +181,17 @@ object AdSlotAccessorFingerprint : Fingerprint(
             method.name == "c" &&
             params == listOf("Lywk;") &&
             method.returnType == "Lvbw;"
-        is19110 || is19005 || isXr19110
+        // Android XR 1.94.08: same pair renamed again by R8. Verified against the XR dex
+        // 2026-12-28: Llwh;->g/h are the only static short/typed pair with these shapes, reading
+        // Lzrr;->n:Lxep; (the same stream->filter->map->collect, instruction-for-instruction
+        // identical to Llvc;->c/d including the 19/24 lengths), and the ad-break renderer
+        // (Lmkc;->a(Lojv;)Ljava/util/List;) returns the empty-slot singleton Lvyn;->a:Lvva; --
+        // same return type, as the check-cast runtime trap in docs/INTERNALS.md requires.
+        val isXr19408 = method.definingClass == "Llwh;" &&
+            method.name == "g" &&
+            params == listOf("Lzrr;") &&
+            method.returnType == "Lvva;"
+        is19110 || is19005 || isXr19110 || isXr19408
     },
 )
 
@@ -201,6 +211,11 @@ object AdSlotTypedAccessorFingerprint : Fingerprint(
             method.name == "d" &&
             params == listOf("Lywk;", "Ljava/util/List;") &&
             method.returnType == "Lvbw;"
-        is19110 || is19005 || isXr19110
+        // Android XR 1.94.08: see AdSlotAccessorFingerprint.
+        val isXr19408 = method.definingClass == "Llwh;" &&
+            method.name == "h" &&
+            params == listOf("Lzrr;", "Ljava/util/List;") &&
+            method.returnType == "Lvva;"
+        is19110 || is19005 || isXr19110 || isXr19408
     },
 )

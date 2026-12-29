@@ -1,0 +1,11 @@
+--- base.smali
++++ current.smali
+@@ -48,7 +48,7 @@
+     .registers 1
+ 
+     .line 1
+-    const-string v0, "2.6.6"
++    const-string v0, "2.6.7-dev.3"
+ 
+     return-object v0
+ .end method

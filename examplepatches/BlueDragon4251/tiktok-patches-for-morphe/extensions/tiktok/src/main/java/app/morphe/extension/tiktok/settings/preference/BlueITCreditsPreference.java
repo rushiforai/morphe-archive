@@ -14,7 +14,7 @@ public class BlueITCreditsPreference extends Preference {
         setTitle("Credits");
         setSummary("BlueIT Service and the upstream projects this patch source builds on.");
         setOnPreferenceClickListener(preference -> {
-            new AlertDialog.Builder(context)
+            SettingsUi.styleStandardAlertDialog(new AlertDialog.Builder(context)
                     .setTitle("Credits")
                     .setMessage(
                             "BlueIT Service\n\n" +
@@ -25,7 +25,7 @@ public class BlueITCreditsPreference extends Preference {
                             "Not affiliated with TikTok or ByteDance."
                     )
                     .setPositiveButton(android.R.string.ok, null)
-                    .show();
+                    .show());
             return true;
         });
     }

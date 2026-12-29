@@ -236,6 +236,8 @@ Hide Notifications button	Ocultar botão Notificações
 Hide Search button	Ocultar botão Pesquisar
 # context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
 Messages tab	Aba Mensagens
+# context: an Interface switch from the Hide navigation buttons patch, right under Messages tab. It removes the text labels under the icons of Pinterest's bottom bar
+Hide bottom bar names	Ocultar nomes da barra inferior
 Hide header buttons	Ocultar botões do cabeçalho
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	Ocultar Central de Criadores e sugestões de pastas
@@ -411,6 +413,8 @@ Hides Notifications in the bottom bar, and Notifications or Inbox at the top of 
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Oculta Pesquisar na barra inferior. A mudança aparece na próxima vez que a barra for atualizada.
 # context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
 Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	Adiciona Mensagens no fim da barra inferior. Ela abre a lista de conversas do próprio Pinterest e mostra um ponto vermelho quando você tem mensagens não lidas. A mudança aparece na próxima vez que a barra for atualizada.
+# context: the summary of the Hide bottom bar names switch. The names are the text labels under the bottom bar's icons; without them the bar is shorter
+Takes the names out from under the icons in the bottom bar, so the bar is icons only and shorter again. Restart Pinterest to see the change.	Tira os nomes de baixo dos ícones da barra inferior, então a barra volta a ter só ícones e fica mais baixa. Reinicie o Pinterest para ver a mudança.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Oculta os botões de ícone pequenos no fim da barra superior. Voltar, botões de texto e controles da conta continuam. A mudança aparece na próxima vez que a barra for atualizada.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	Tira do seu perfil o botão Central de Criadores e as sugestões de pastas "Acompanhe o que inspira você". A Central de Criadores continua nas configurações do Pinterest. A mudança aparece na próxima vez que o seu perfil carregar.
@@ -1190,8 +1194,6 @@ Media and storage	Mídia e armazenamento
 Look	Aparência
 # context: the name over the last group of categories on the settings main page: notifications, updates, Pause and backup, and About
 App	App
-# context: the line under HushPinterest's name at the top of the settings main page; %1$s is HushPinterest's version, %2$s Pinterest's
-Version %1$s for Pinterest %2$s	Versão %1$s para o Pinterest %2$s
 # context: the title of the notice at the top of the settings main page about what Pinterest can see and the risk to the account
 About your account	Sobre sua conta
 # context: the text of the About your account notice. The red ! is the mark beside some switches
@@ -1296,3 +1298,7 @@ All, as Pinterest opens Home. Type a board's name to open Home on its tab when y
 %s. Home opens on this board's tab when you start Pinterest from its icon and the opening tab is Home. Clear the name for All.	%s. O Início abre na aba desta pasta quando você abre o Pinterest pelo ícone e a aba ao abrir é o Início. Apague o nome para voltar a Tudo.
 Type the board's name the way its tab at the top of Home shows it. Leave it empty for All.	Digite o nome da pasta do jeito que a aba dela aparece no topo do Início. Deixe vazio para Tudo.
 Couldn't open the name box. Try again.	Não foi possível abrir a caixa do nome. Tente de novo.
+# context: the one line on the About your account card at the top of the settings main page
+Pinterest can see the switches with a red !, so leave those off if you're worried.	O Pinterest consegue ver as chaves com um ! vermelho, então deixe-as desligadas se estiver preocupado.
+# context: a button on the About your account card beside Got it; it lists the switches with a red !
+See them	Ver quais

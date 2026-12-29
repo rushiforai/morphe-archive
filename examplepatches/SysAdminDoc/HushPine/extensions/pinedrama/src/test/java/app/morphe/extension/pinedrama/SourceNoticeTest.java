@@ -35,14 +35,14 @@ public class SourceNoticeTest {
      *
      * <p>{@code SPDX-FileCopyrightText} is here because one file states its origin that way, and
      * a rule that would have made somebody delete a real notice to satisfy it is a bad rule. The
-     * two URL forms are here for the same reason: the lyyako ports open with a credit and the
+     * URL forms are here for the same reason: the lyyako ports open with a credit and the
      * icysymmetra URL and no keyword at all, which is a better notice than several that would
      * have passed on the word "Copyright" alone. A link to where the code came from is the thing
      * this case is actually asking for.
      */
     private static final List<String> ORIGIN_MARKERS = Arrays.asList(
             "Forked from", "Adapted from", "Copyright", "SPDX-FileCopyrightText",
-            "https://github.com/", "https://gitlab.com/");
+            "https://github.com/", "https://gitlab.com/", "https://codeberg.org/");
 
     /**
      * Below this the scan has stopped finding the tree and the case proves nothing. The two trees

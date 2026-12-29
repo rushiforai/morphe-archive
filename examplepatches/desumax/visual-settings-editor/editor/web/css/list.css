@@ -5,7 +5,9 @@
 .sechead { padding: 18px 20px 8px; font-size: calc(13px * var(--tx, 1)); font-weight: 600; color: var(--m-primary); display: flex; justify-content: space-between; gap: 10px; align-items: baseline; letter-spacing: .01em; }
 .sechead span { color: var(--m-on-var); font-weight: 400; font-size: calc(12px * var(--tx, 1)); }
 .secnote { padding: 0 20px 8px; font-size: calc(12px * var(--tx, 1)); color: var(--m-on-var); line-height: 1.45; }
-.group { margin: 0 6px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; }
+.group { margin: 0 6px 4px; background: var(--m-c); border-radius: var(--r-l); overflow: hidden; overflow: clip; } /* (clip: a card inside can be held under the preview, .pinned) */
+/* (hidden also kept a first child's margin inside its box, clip does not: a band and its card came 12px apart) */
+:where(.group, .theme-m3 .group > :is(.unit, .shared)) { display: flow-root; } :where(.theme-m3 .group) { display: block; }
 .gtitle { display: flex; align-items: center; gap: 6px; padding: 10px 16px 4px; font-size: calc(11.5px * var(--tx, 1)); font-weight: 600; color: var(--m-on-var); text-transform: uppercase; letter-spacing: .06em; }
 .gtitle svg { width: 14px; height: 14px; fill: currentColor; }
 .row { display: flex; gap: 14px; align-items: center; padding: 12px 16px; cursor: pointer; position: relative; user-select: none; -webkit-user-select: none; min-height: 52px; transition: background var(--dur) var(--ease), opacity 600ms var(--ease), --sel 120ms ease-out; }
@@ -129,7 +131,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .selbtn:disabled { opacity: .5; cursor: default; }
 /* a text setting's box (textDialog): the same box, a pencil instead of the arrow */
 .txtbtn svg { width: 16px; height: 16px; }
-.chlist { max-height: min(52vh, 420px); overflow-y: auto; margin: 4px -8px 12px; overscroll-behavior: contain; }
+.chlist { max-height: min(52 * var(--vh, 1vh), 420px); overflow-y: auto; margin: 4px -8px 12px; overscroll-behavior: contain; }
 .chopt { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 14px; background: transparent; color: var(--m-on); font: inherit; font-size: calc(15px * var(--tx, 1)); text-align: left; cursor: pointer; }
 .chopt .rad { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--m-on-var); box-sizing: border-box; position: relative; transition: border-color .15s; }
 .chopt[aria-selected="true"] .rad { border-color: var(--m-primary); }
@@ -160,6 +162,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .ctl.lch2.one { grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .lchc { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 34px; }
 .lchn { flex: 1; min-width: 0; font-size: calc(14px * var(--tx, 1)); color: var(--m-on); }
+.lchc .selbtn { width: auto; flex: none; gap: 14px; }
 /* a list's name toggles keep the size of every other toggle */
 .ctl.lst, .fallback .ctl.lst { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; align-items: center; }
 /* every chip is as wide as the widest one (fitPills sets the columns); text centred, remove button at the end */
@@ -228,6 +231,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlgscrim.open { visibility: visible; pointer-events: auto; transition: none; }
 .dlgscrim.open::before { opacity: 1; }
 .dlgscrim.closing { visibility: visible; }
+.dlgscrim.closing::before { transition: opacity 200ms cubic-bezier(.35, 0, .65, 1); }
 .dlgscrim > .dlg { position: relative; will-change: transform, opacity; }
 .dlg { width: 100%; max-width: 380px; background: var(--m-c-high); border-radius: var(--r-xl); padding: 24px; opacity: 0; transform: scale(.95); transition: transform calc(var(--spring-dur) / 1.5) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); } /* 1.5x as fast */
 .dlgscrim.open .dlg { opacity: 1; transform: none; }
@@ -236,7 +240,7 @@ input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer
 .dlg h2 { margin: 0 0 8px; font-size: calc(22px * var(--tx, 1)); font-weight: 500; text-align: center; color: var(--m-on); text-wrap: balance; }
 .dlg p { margin: 0 0 12px; color: var(--m-on-var); font-size: calc(14px * var(--tx, 1)); line-height: 1.5; text-align: center; }
 .dlg ul { margin: 0 0 16px; padding: 10px 14px; list-style: none; background: var(--m-c); border-radius: var(--r-m); max-height: 160px; overflow: auto; display: grid; gap: 6px; font-size: calc(13px * var(--tx, 1)); color: var(--m-on); }
-.dlg .dbody { max-height: min(46vh, 340px); overflow: auto; margin: 0 0 16px; overscroll-behavior: contain; } /* Morphe's own dialog texts (confirmChange, the app's mirrored dialogs): long ones scroll inside the dialog */
+.dlg .dbody { max-height: min(46 * var(--vh, 1vh), 340px); overflow: auto; margin: 0 0 16px; overscroll-behavior: contain; } /* Morphe's own dialog texts (confirmChange, the app's mirrored dialogs): long ones scroll inside the dialog */
 .dlg .dbody > :last-child { margin-bottom: 0; }
 .dlg .dbody ul { max-height: none; margin-bottom: 12px; text-align: left; }
 .dlg .dbody .ndin { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 0; padding: 12px 14px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: inherit; font-size: calc(15px * var(--tx, 1)); }
@@ -381,12 +385,9 @@ html .dbtn:active:not(.touchwait) { transform: scale(.98); }
 
 /* Import / Export, as Morphe's dialog (list-dialogs.js importExportDialog) */
 /* a text setting's dialog field (textDialog), drawn like Import / Export's text */
-.dlg .dtext { display: block; resize: none; overflow: hidden; max-height: 40vh; word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
+.dlg .dtext { display: block; resize: none; overflow: hidden; max-height: calc(40 * var(--vh, 1vh)); word-break: break-all; width: 100%; box-sizing: border-box; margin: 4px 0 16px; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(14px * var(--tx, 1)); outline: 2px solid transparent; transition: outline-color .2s; }
 .dlg .dtext:focus { outline-color: var(--m-primary); }
-/* a dialog's text field has the keyboard: the dialog rides up under the top bar and back (press.js dlgTypeLift) */
-.dlg { translate: 0 var(--dlg-type-y, 0px); }
-.dlg.dtyping { transition: translate var(--spring-dur) var(--spring), opacity calc(var(--dur) / 1.5) var(--ease); }
-.dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: 180px; max-height: 46vh; margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
+.dlg textarea.iex { display: block; width: 100%; box-sizing: border-box; min-height: min(180px, 46 * var(--vh, 1vh)); max-height: calc(46 * var(--vh, 1vh)); margin: 8px 0 0; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: inherit; font: calc(12px * var(--tx, 1))/1.45 "Roboto Mono", ui-monospace, monospace; resize: vertical; white-space: pre; overflow: auto; }
 .dlg .iexrow { display: flex; gap: 8px; margin: 10px 0 2px; } .dlg .iexrow .dbtn { flex: 1 1 0; }
 
 /* a row that runs something in Morphe (Clear saved loop counts, Import / Export): a compact pill on the
@@ -403,7 +404,7 @@ html .actpill:active:not(.touchwait) { filter: brightness(1.25); }
 .phone.theme-m3:not(.theme-glass) { --m-c: #252A30; --m-card-edge: #5B5E65; }
 .phone.theme-m3:not(.theme-glass) .group > :is(.row, .unit, .zgrid, .shared) { box-shadow: inset 0 0 0 1px var(--m-card-edge); }
 .theme-m3 .group { background: none; margin: 0 5px 2px; overflow: visible; } /* half the room beside the cards */
-.theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; }
+.theme-m3 .group > :is(.row, .unit, .zgrid, .shared) { background-color: var(--m-c); border-radius: 22px; margin-bottom: 2px; overflow: hidden; overflow: clip; }
 .theme-m3 .group > .row, .theme-m3 .group > .shared, .theme-m3 .group > .unit > .row:first-child, .theme-m3 .group > .zgrid, .theme-m3 .group > * + .zgrid, .theme-m3 .zgrid + * { border-top: 0; }
 .theme-m3 .group > .row:is(.sel, .selout)::before, .theme-m3 .group > .unit > .row:is(.sel, .selout):first-child::before { top: 14px; bottom: 14px; }
 
@@ -462,25 +463,30 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 /* a dialog never runs past the screen (popups were cut off at the top and bottom in landscape):
    it is at most as tall as the space inside the scrim, and its contents scroll */
 .dlgscrim > .dlg { max-height: 100%; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-@media (orientation: landscape) and (max-height: 520px) { .dlgscrim { padding: 12px 24px; } }
+/* (min-width: a phone held upright is wider than what its keyboard leaves of the page, and counted as lying down) */
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 500px) { .dlgscrim { padding: 12px 24px; } }
+/* a dialog's text field has the keyboard: the dialog ends on the keyboard's edge; no keyboard came: it sits under the top bar
+   (list-popups.js dlgFit, --vh and --dlg-kb too: a hundredth of the page's height over the keyboard, and what the keyboard takes) */
+.dlgscrim:is(.typeup, .typetop) { place-items: start center; padding-top: var(--dlg-top, 24px); }
+.dlgscrim.typeup { place-items: end center; padding-bottom: calc(8px + var(--dlg-kb, 0px)); }
 
 /* The colour picker (colorPop, list-dialogs.js). .low: it sits under the preview, which stays in view and undimmed; beside the
    preview (wide layouts) it sits over the list's column. */
 .dlgscrim.low { place-items: end center; padding-top: calc(var(--dlg-top, 0px) + 8px); padding-left: calc(var(--dlg-left, 0px) + 12px); padding-right: 12px; padding-bottom: calc(12px + var(--dlg-kb, 0px)); }
-/* (the dim keeps to below the preview even when a tall dialog rises over it, lowFit --dlg-dim: the preview stays bright
+/* (the dim keeps to below the preview even when a tall dialog rises over it, dlgFit --dlg-dim: the preview stays bright
    so a colour can still be followed live) */
 .dlgscrim.low::before { top: var(--dlg-dim, var(--dlg-top, 0px)); left: var(--dlg-left, 0px); }
 .dlgscrim.low > .dlg { padding: 16px 18px; display: flex; flex-direction: column; }
-.dlgscrim.low.kbglide { align-content: end; } .dlgscrim.low.kbglide > .dlg { max-height: none; } /* (its height glides to what the keyboard leaves, lowGlide) */
+.dlgscrim.kbglide { place-items: end center; align-content: end; padding-bottom: var(--dlg-end, 24px); } .dlgscrim.kbglide > .dlg { max-height: none; } /* (it glides with the keyboard, hung from its lower edge, dlgGlide) */
 .dlgscrim.low > .dlg > h2 { flex: none; margin-bottom: 4px; }
 .dlgscrim.low > .dlg > .acts { flex: none; }
 /* short room under the preview: the colour square gives up height first, down to 96px; past that nothing is squashed
    (the bars, the hex box and the buttons laid over each other on a narrow phone): the dialog rises over
-   the preview's lower part instead (lowFit), as a popup only shows for a moment */
+   the preview's lower part instead (dlgFit), as a popup only shows for a moment */
 .dlgscrim.low .cpk { flex: 0 1 auto; min-height: min-content; grid-template-rows: minmax(96px, 150px); grid-auto-rows: auto; }
 .dlgscrim.low .cpsv { height: auto; }
 .dlg .cpk { --chk: conic-gradient(#bbb 25%, #eee 0 50%, #bbb 0 75%, #eee 0) 0 0 / 12px 12px; display: grid; gap: 12px; margin: 4px 0 14px; touch-action: none; user-select: none; -webkit-user-select: none; }
-.dlg .cpsv { position: relative; height: clamp(96px, 22vh, 150px); border-radius: var(--r-m, 12px); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); cursor: crosshair; }
+.dlg .cpsv { position: relative; height: clamp(96px, 22 * var(--vh, 1vh), 150px); border-radius: var(--r-m, 12px); background: linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, var(--hue)); cursor: crosshair; }
 .dlg .cpbar { position: relative; height: 22px; border-radius: 999px; cursor: pointer; }
 .dlg .cphue { background: linear-gradient(to right, red, #ff0 17%, lime 33%, cyan 50%, blue 67%, #f0f 83%, red); }
 .dlg .cpalpha { background: linear-gradient(to right, transparent, var(--rgb)), var(--chk); }
@@ -522,6 +528,30 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 #list .row.mainsw::before, #list .row.mainsw::after { display: none; }
 #list .row.mainsw .ttl { font-size: calc(17px * var(--tx, 1)); font-weight: 500; }
 #list .row.mainsw .sum { max-height: none; -webkit-mask-image: none; mask-image: none; }
+/* the setting that unlocks the ones below it, held under the preview while it is off (list-pin.js). --pd: how much of it
+   the list has gone over, --pp: that from 0 to 1, --py: its way in and out. It paints what is behind it itself, as the
+   cards go by under it */
+#list .pinned { position: sticky; top: var(--pin-top, 0px); z-index: 4; overflow: visible; transform: translateY(var(--py, 0px)); pointer-events: none; }
+#list :is(.pinned.row, .pinned > .row) { pointer-events: auto; clip-path: inset(0 0 var(--pd, 0px) 0); }
+#list :is(.held.row, .held > .row) { border-radius: 0; --pin-c: var(--page, var(--m-bg)); --pin-tint: linear-gradient(transparent, transparent); transition: background-position 260ms var(--ease), --sel 120ms ease-out;
+  background: var(--pin-tint), var(--pin-c) !important; box-shadow: inset 0 calc(-1 * var(--pd, 0px) - 1px * var(--pp, 0)) var(--m-outline, #444) !important; }
+#list .held.row { --pin-tint: linear-gradient(rgba(164,201,255,calc(.12 * var(--sel))) 0 0); }
+.theme-m3 #list .held.row { --pin-c: var(--m-c); }
+.theme-yt #list .held.row { --pin-tint: linear-gradient(rgba(255,255,255,calc(.08 * var(--sel))) 0 0); }
+.theme-yt.lite #list .held.row { --pin-tint: linear-gradient(rgba(0,0,0,calc(.05 * var(--sel))) 0 0); }
+.theme-glass #list :is(.held.row, .held > .row) { background-color: var(--page, var(--g-bg)) !important; background-image: var(--pin-tint), var(--g-bg-img) !important; background-size: var(--g-art-w, 100%) var(--g-art-h, 100%) !important; background-repeat: no-repeat !important;
+  background-position: calc(-1 * var(--pin-x, 0px)) calc(-1 * (var(--g-art-top, 0px) + var(--abh, 56px) + var(--pin-top, 0px))) !important; }
+.theme-glass .app.barhidden #list :is(.held.row, .held > .row) { background-position: calc(-1 * var(--pin-x, 0px)) calc(-1 * (var(--g-art-top, 0px) + var(--pin-top, 0px))) !important; }
+.theme-glass #list .held.row { --pin-tint: linear-gradient(rgba(150,195,255,calc(.13 * var(--sel))) 0 0), linear-gradient(var(--g-card) 0 0); }
+.theme-glass.lite #list .held.row { --pin-tint: linear-gradient(rgba(60,120,230,calc(.09 * var(--sel))) 0 0), linear-gradient(var(--g-card) 0 0); }
+#list .pinned .row > .txt > :not(.ttl), #list .pinned.row > .txt > :not(.ttl) { opacity: calc(1 - 1.6 * var(--pp, 0)); }
+#list .pinned .row > .txt > .ttl, #list .pinned.row > .txt > .ttl { transform: translateY(calc(var(--pin-dt, 0px) * var(--pp, 0))); }
+#list .pinned .row > .side, #list .pinned.row > .side { transform: translateY(calc(var(--pd, 0px) * -.5)); }
+/* its flash: a ring and a tint of its own that only fade (the card's background is what hides the list) */
+#list .row:is(.mainsw, .pinned).attn { animation: none; }
+#list .row:is(.mainsw, .pinned).attn::after { content: ""; display: block; position: absolute; left: 4px; right: 4px; top: 3px; bottom: calc(var(--pd, 0px) + 4px); width: auto; height: auto; border-radius: 14px; background: rgba(62,166,255,.2);
+  box-shadow: inset 0 0 0 2px rgba(62,166,255,.95); opacity: 0; pointer-events: none; animation: pinflash calc(2 * var(--flash-ms)) linear; }
+@keyframes pinflash { 0% { opacity: var(--fl0, 0); } 10%, 18% { opacity: 1; } 50% { opacity: .12; } 60%, 68% { opacity: 1; } 100% { opacity: 0; } }
 .row.asleep > .txt > :not(.need3), .row.asleep > .side > :not(.goto, .need3) { opacity: var(--disabled, .38); }
 /* Navigation buttons order, Toolbar buttons order: the card's button shows the buttons in their order; the dialog
    lists them with Morphe's drag handles (list-dialogs.js orderDialog) */
@@ -535,7 +565,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
 .ordbtn .ordic b { font-size: 12px; font-weight: 500; }
 .ordbtn .ordic .ordline { width: 1px; height: 16px; flex: none; background: var(--m-outline-var); }
 .ordbtn > svg { width: 18px; height: 18px; flex: none; }
-.ordlist { display: grid; max-height: min(60vh, 432px); overflow: auto; overscroll-behavior: contain; }
+.ordlist { display: grid; max-height: min(60 * var(--vh, 1vh), 432px); overflow: auto; overscroll-behavior: contain; }
 .ordrow { display: flex; align-items: center; gap: 12px; min-height: 48px; position: relative; background: inherit; }
 .ordrow.dim .ordl { opacity: .5; }
 .ordrow.ordhead { min-height: 32px; font-size: 12px; font-weight: 600; opacity: .75; }
@@ -579,7 +609,7 @@ body.vediting :is(#devTourBtn, #devTour) { visibility: hidden; }
   transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease); }
 .capln.two { max-height: 0; opacity: 0; overflow: hidden; transition: font-size .32s var(--ease), color .3s var(--ease), background-color .3s var(--ease), text-shadow .3s var(--ease), max-height .32s var(--ease), opacity .3s var(--ease); }
 .capview.dual .capln.two { max-height: 6em; opacity: 1; }
-.capscroll { flex: 1 1 auto; min-height: 80px; max-height: min(40vh, 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
+.capscroll { flex: 1 1 auto; min-height: 80px; max-height: min(40 * var(--vh, 1vh), 340px); overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px; padding: 0 4px; }
 .capctl { padding-bottom: 4px; }
 .caprow { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; color: var(--m-on); font-size: calc(14px * var(--tx, 1)); }
 .caprow .capl { flex: 1; min-width: 0; }
@@ -618,3 +648,29 @@ html :is(.capsw, .captile):active:not(.touchwait) { transform: scale(.96); }
 /* Bound layout and style work to the card while its controls animate.
    Unlike paint containment this leaves shadows and focus outlines visible. */
 #list .unit, #list .group > .row { contain: layout style; }
+/* Theme colors (list-theme.js): Morphe's theme dialog with a live preview; --b the page, --t words and icons, --a the accent */
+.thview { flex: none; margin: 0 0 8px; border-radius: 14px; overflow: hidden; background: var(--b); color: var(--t); box-shadow: 0 0 0 1px var(--m-outline-var, #444); transition: background-color .2s var(--ease), color .2s var(--ease); }
+.thred { display: block; background: var(--a); transition: background-color .2s var(--ease); }
+.thtop { display: flex; align-items: center; gap: 6px; padding: 8px 12px 7px; }
+.thtop > b { flex: 1; font-size: 14px; letter-spacing: -.4px; }
+.thlogo { width: 21px; height: 15px; border-radius: 4.5px; }
+.thi { position: relative; display: grid; } .thi svg { width: 19px; height: 19px; fill: currentColor; }
+.thbell { position: absolute; right: -1px; top: -1px; width: 8px; height: 8px; border-radius: 50%; }
+.thvid { display: grid; grid-template-columns: 45% minmax(0, 1fr); gap: 10px; padding: 0 12px; }
+.ththumb { position: relative; align-self: start; border-radius: 8px; overflow: hidden; } .thbar { position: absolute; left: 0; bottom: 0; width: 58%; height: 3px; }
+.thtxt { display: grid; align-content: space-between; min-width: 0; } .thtxt > b { font-size: 12.5px; font-weight: 500; line-height: 1.25; max-height: 2.5em; overflow: hidden; }
+.thtxt > span { font-size: 11px; opacity: .68; } .thtxt > div { display: flex; gap: 14px; } .thtxt .thi svg { width: 17px; height: 17px; }
+.thnav { display: flex; justify-content: space-around; padding: 8px 6px 7px; }
+.thdots { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; padding: 4px; touch-action: pan-x; }
+.thdots::-webkit-scrollbar { display: none; }
+.thdot { flex: none; width: 44px; height: 44px; padding: 4px; border: 0; border-radius: 50%; background: none; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .25s var(--ease), transform var(--spring-dur) var(--spring); }
+.thdot > i { display: block; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--t); background: radial-gradient(circle, var(--a) 27%, transparent 30%) var(--b); }
+.thdot[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--on-green); }
+.throles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.throle { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 4px 2px; border: 0; border-radius: 12px; background: var(--m-c-highest, #303134); color: var(--m-on); font: inherit; font-size: calc(12px * var(--tx, 1)); line-height: 1.15; cursor: pointer; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .25s var(--ease), transform var(--spring-dur) var(--spring); }
+.throle > i { flex: none; width: 15px; height: 15px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 1px rgba(128,128,128,.6); }
+.throle[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--on-green); }
+html :is(.thdot, .throle):active:not(.touchwait) { transform: scale(.96); }
+.thview ~ .capscroll { max-height: none; margin: 0 -18px; padding: 0 18px; } /* (room for the picker's knobs at its edges) */
+#thPart .cpk { gap: 10px; margin: 0 0 4px; padding-top: 11px; } #thPart .cpsv { height: clamp(84px, 16 * var(--vh, 1vh), 150px); margin-top: -11px; } #thPart [hidden] { display: none; }
+#thPart .cpsw.now { margin-left: 0; box-shadow: inset 0 0 0 1px rgba(128,128,128,.6); }

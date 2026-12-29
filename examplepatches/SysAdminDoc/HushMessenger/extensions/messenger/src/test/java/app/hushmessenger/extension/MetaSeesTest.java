@@ -52,19 +52,20 @@ public class MetaSeesTest {
                 root.findViewWithTag("category_privacy").performClick();
                 for (String key : new String[] {"hide_read_receipts", "appear_offline", "anonymous_stories", Settings.HIDE_DELIVERED}) {
                     String look = (light ? "light " : "dark ") + key;
-                    Drawable icon = icon(root, key);
-                    assertTrue(look + ": the ! in the icon's place", icon instanceof RiskNotice.Bang);
-                    assertEquals(look, red, ((RiskNotice.Bang) icon).color());
                     TextView line = root.findViewWithTag("meta_sees_" + key);
+                    Drawable bang = line.getCompoundDrawablesRelative()[0];
+                    assertTrue(look + ": the ! leads the line", bang instanceof RiskNotice.Bang);
+                    assertEquals(look, red, ((RiskNotice.Bang) bang).color());
+                    assertEquals(look + ": as tall as the letters", Math.round(line.getTextSize()), bang.getBounds().height());
                     assertTrue(look, line.isShown());
                     assertEquals("Meta can see this.", line.getText().toString());
                     assertEquals(look, red, line.getCurrentTextColor());
                     assertTrue(look + ": read on the card", contrast(red, ui.card) >= 4.5);
                     String spoken = ((Switch) root.findViewWithTag(key)).getContentDescription().toString();
                     assertTrue(look + ": " + spoken, spoken.contains("Meta can see this."));
+                    assertFalse(look + ": no leading icon on the row", rowBackgroundHasLayers(root, key));
                 }
                 for (String key : new String[] {"keep_unsent", "message_log", "secure_chat"}) {
-                    assertFalse(key, icon(root, key) instanceof RiskNotice.Bang);
                     assertNull(key, root.findViewWithTag("meta_sees_" + key));
                 }
             }
@@ -81,23 +82,28 @@ public class MetaSeesTest {
             search.setText("typing indicator");
             Shadows.shadowOf(Looper.getMainLooper()).idle();
             assertTrue("Search", root.findViewWithTag("meta_sees_typing").isShown());
-            // A search for the line itself doesn't list every marked switch: it isn't one of a row's words.
-            search.setText("Meta can see");
+            // A search for the line itself lists the marked switches and no others, which is what See them does.
+            search.setText("Meta can see this.");
             Shadows.shadowOf(Looper.getMainLooper()).idle();
-            assertFalse(root.findViewWithTag("meta_sees_appear_offline").isShown());
+            assertTrue(root.findViewWithTag("meta_sees_appear_offline").isShown());
+            assertTrue(root.findViewWithTag("meta_sees_analytics_uploads").isShown());
+            assertFalse(root.findViewWithTag("keep_unsent").isShown());
         }
     }
 
     @Test public void aSwitchThatCantBeUsedKeepsItsBangAtHalfStrength() {
         SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), false);
-        assertEquals(RiskNotice.DARK_RED, ((RiskNotice.Bang) MetaSees.bang(ui, true)).color());
-        assertEquals(SettingsUi.half(RiskNotice.DARK_RED), ((RiskNotice.Bang) MetaSees.bang(ui, false)).color());
+        TextView usable = MetaSees.line(ui, "Meta can see this.", true), greyed = MetaSees.line(ui, "Meta can see this.", false);
+        assertEquals(RiskNotice.DARK_RED, ((RiskNotice.Bang) usable.getCompoundDrawablesRelative()[0]).color());
+        assertEquals(SettingsUi.half(RiskNotice.DARK_RED), ((RiskNotice.Bang) greyed.getCompoundDrawablesRelative()[0]).color());
+        assertEquals(SettingsUi.half(RiskNotice.DARK_RED), greyed.getCurrentTextColor());
     }
 
-    /** The icon a row's background draws at its start. */
-    private static Drawable icon(View root, String key) {
+    /** Whether the switch's row draws anything but its press (an icon at its start was a layer of its background). */
+    private static boolean rowBackgroundHasLayers(View root, String key) {
         LinearLayout row = (LinearLayout) root.findViewWithTag(key).getParent();
-        return ((LayerDrawable) row.getBackground()).getDrawable(1);
+        // The press is a RippleDrawable, itself a LayerDrawable; the icon's background was a plain one around it.
+        return row.getBackground().getClass() == LayerDrawable.class;
     }
 
     private static double contrast(int a, int b) {

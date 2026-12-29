@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 : "${ANDROID_HOME:?Set ANDROID_HOME to an Android SDK with platform 36}"
 mkdir -p tools build
 while IFS=$'\t' read -r file url sha; do
-  if [[ ! -f tools/$file ]]; then
+  if [[ ! -f tools/$file ]] || ! echo "$sha  tools/$file" | shasum -a 256 -c - >/dev/null 2>&1; then
     curl -fsSL --retry 2 "$url" -o "tools/$file"
   fi
   echo "$sha  tools/$file" | shasum -a 256 -c -
@@ -35,9 +35,13 @@ java -cp tools/r8.jar com.android.tools.r8.D8 --release --min-api 26 \
 cat > "$stage/manifest" <<'MANIFEST'
 Manifest-Version: 1.0
 Name: Antigravity microG patches
-Version: 0.4.0
+Version: 0.4.2
+Description: Run Antigravity with Morphe MicroG on Android 13 and later.
 Author: ryuya0124
+Contact: https://github.com/ryuya0124/antigravity-microg-patches/issues
+Website: https://github.com/ryuya0124/antigravity-microg-patches
 Source: https://github.com/ryuya0124/antigravity-microg-patches
+License: MIT
 Patcher-Version: 2.5.0
 
 MANIFEST

@@ -2,6 +2,7 @@
 build/
 patches/build/
 extensions/**/build/
+rust/**/target/
 local.properties
 tools/
 *.apk

@@ -9,6 +9,7 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.TextView;
+import app.morphe.extension.swiftkey.mods.settings.ModSettings;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -150,6 +151,52 @@ public class ToolbarSettingsActivityTest {
         try (var controller = Robolectric.buildActivity(ToolbarSettingsActivity.class).setup()) {
             find(controller.get(), "Guardar cambios");
             find(controller.get(), "Temas");
+        }
+    }
+    @Test public void topBarSizingControlsLiveInToolbarSettingsAndReset() {
+        Application app = RuntimeEnvironment.getApplication();
+        SharedPreferences modPrefs = ModSettings.preferences(app);
+        modPrefs.edit()
+            .putBoolean(ModSettings.SHOW_CANDIDATE_STRIP, false)
+            .putInt(ModSettings.TOOLBAR_HEIGHT, 130)
+            .putInt(ModSettings.TOOLBAR_ICON_SIZE, 120)
+            .apply();
+        try (var controller = Robolectric.buildActivity(ToolbarSettingsActivity.class).setup()) {
+            ToolbarSettingsActivity activity = controller.get();
+            find(activity, "Top bars (candidates & toolbar)");
+            find(activity, "Show candidate bar");
+            find(activity, "Toolbar height");
+            find(activity, "Toolbar icon size");
+            find(activity, "Reset top bar sizes").performClick();
+            assertTrue(modPrefs.getBoolean(ModSettings.SHOW_CANDIDATE_STRIP, false));
+            assertEquals(ModSettings.TOOLBAR_HEIGHT_DEFAULT,
+                modPrefs.getInt(ModSettings.TOOLBAR_HEIGHT, 0));
+            assertEquals(ModSettings.TOOLBAR_ICON_SIZE_DEFAULT,
+                modPrefs.getInt(ModSettings.TOOLBAR_ICON_SIZE, 0));
+        }
+    }
+    @Test public void overflowSummaryAndManualMaxIconsPersistOnSave() {
+        prefs.edit()
+            .putString("order", "1,2,3,4,5,10")
+            .putInt(ToolbarHooks.PREF_MAX_ICONS, 4)
+            .putBoolean("enabled", true)
+            .apply();
+        try (var controller = Robolectric.buildActivity(ToolbarSettingsActivity.class).setup()) {
+            ToolbarSettingsActivity activity = controller.get();
+            find(activity, "Items selected: 6");
+            find(activity, "First 4 shown on bar, 2 more → “More”");
+            find(activity, "+").performClick();
+            find(activity, "First 5 shown on bar, 1 more → “More”");
+            find(activity, "Save changes").performClick();
+            assertEquals(5, prefs.getInt(ToolbarHooks.PREF_MAX_ICONS, 0));
+        }
+    }
+    @Test public void overflowOnlySelectedTogglePersistsOnSave() {
+        try (var controller = Robolectric.buildActivity(ToolbarSettingsActivity.class).setup()) {
+            ToolbarSettingsActivity activity = controller.get();
+            find(activity, "Show only selected in “More”").performClick();
+            find(activity, "Save changes").performClick();
+            assertTrue(prefs.getBoolean(ToolbarHooks.PREF_OVERFLOW_ONLY_SELECTED, false));
         }
     }
 }

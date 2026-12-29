@@ -1,3 +1,25 @@
+## [1.166.2](https://github.com/k4z3x0r/kazexor-patches/compare/v1.166.1...v1.166.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **netflix:** restore libkxguard startup on Android 15+ and hook PlayerActivity gestures ([78065d3](https://github.com/k4z3x0r/kazexor-patches/commit/78065d36e76b6bd1e585dd7088a4037b0c0dade0))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.2/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.2/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.2/NOTICE)
+
+## [1.166.1](https://github.com/k4z3x0r/kazexor-patches/compare/v1.166.0...v1.166.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **zalo:** wire MapView lifecycle, getMapAsync, and touch handling for custom location picker ([2aec099](https://github.com/k4z3x0r/kazexor-patches/commit/2aec0996d61819a5dc5b38bdec5f1f463517d6c2))
+
+
+### Nguồn mã của bản phát hành / Release credits
+
+[Bảng ghi công tiếng Việt](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.1/docs/PATCH_CREDITS.md) · [English credits](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.1/docs/PATCH_CREDITS.en.md) · [NOTICE](https://github.com/k4z3x0r/kazexor-patches/blob/v1.166.1/NOTICE)
+
 ## [1.166.0](https://github.com/k4z3x0r/kazexor-patches/compare/v1.165.0...v1.166.0) (2026-12-28)
 
 ### ✨ New Features

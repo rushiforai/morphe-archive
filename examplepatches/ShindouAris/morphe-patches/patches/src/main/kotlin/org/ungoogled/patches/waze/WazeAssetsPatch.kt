@@ -36,7 +36,7 @@ internal val wazeAssetsPatch = resourcePatch(
         val info = mapOf(
             "wz_mod_version.txt" to "V18 (Morphe)",
             "wz_build_channel.txt" to "morphe",
-            "wz_build_commit.txt" to "f15ffbd",
+            "wz_build_commit.txt" to "e972ad6",
             "wz_build_time.txt" to "-",
             "wz_ota_build_id.txt" to "0",
         )
@@ -51,7 +51,11 @@ internal val wazeAssetsPatch = resourcePatch(
                 .setAttribute("android:extractNativeLibs", "true")
         }
 
-        // Segment, traffic light and Android Auto overlay bridge; Waze 5.27.90.900 on arm64 only.
+        // Rebuild the small speedometer scene from the user's original Godot pack.
+        val pack = get("assets/res/godot/waze_map_scenes.pck")
+        pack.writeBytes(stackSpeedometer(pack.readBytes()))
+
+        // Segment, traffic light and Android Auto overlay bridge; Waze 5.30.5.0 on arm64 only.
         get("lib/arm64-v8a/libwazegw.so", copy = false).apply { parentFile.mkdirs() }
             .writeBytes(wazeFile("lib/arm64-v8a/libwazegw.so"))
 
@@ -60,16 +64,15 @@ internal val wazeAssetsPatch = resourcePatch(
         val stock = get("$dir/libwaze.so")
         val digest = java.security.MessageDigest.getInstance("SHA-256")
         fun hash(bytes: ByteArray) = digest.digest(bytes).joinToString("") { "%02x".format(it) }
-        if (stock.isFile) {
-            val data = stock.readBytes()
-            if (hash(data) == "5782f43674bb71db7a84e631860d9367b566d4cb7af5f678ae89ca8eb8212d59") {
-                val delta = java.nio.ByteBuffer.wrap(wazeFile("$dir/traffic.delta"))
-                while (delta.hasRemaining()) delta.get(data, delta.int, 4)
-                if (hash(data) != "4abb573ce75c6f93755104d5d139c540fd9cde6a8494e301888429254ca43409")
-                    throw PatchException("Invalid Waze traffic delta")
-                stock.writeBytes(data)
-                get("$dir/libgwtraffic.so", copy = false).writeBytes(wazeFile("$dir/libgwtraffic.so"))
-            }
-        }
+        if (!stock.isFile) throw PatchException("Waze Mod needs the ARM64 split")
+        val data = stock.readBytes()
+        if (hash(data) != "ad086889536dc73bedb13655b960e84af618fc3cac528ba21441978c94fe9c1e")
+            throw PatchException("Expected the Waze 5.30.5.0 ARM64 library")
+        val delta = java.nio.ByteBuffer.wrap(wazeFile("$dir/traffic.delta"))
+        while (delta.hasRemaining()) delta.get(data, delta.int, 4)
+        if (hash(data) != "a4607e78e04e7cb10157d954b0cf9052d72ea985b6528e452834a3d4565d5f1b")
+            throw PatchException("Invalid Waze traffic delta")
+        stock.writeBytes(data)
+        get("$dir/libgwtraffic.so", copy = false).writeBytes(wazeFile("$dir/libgwtraffic.so"))
     }
 }

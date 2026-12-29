@@ -66,8 +66,6 @@ import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.regex.Pattern;
 
-import app.morphe.extension.music.patches.ChangeMiniplayerColorPatch;
-import app.morphe.extension.music.settings.Settings;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
@@ -393,6 +391,27 @@ public final class M3NavigationFilter {
     private static final PathInterpolator EXPRESSIVE_INTERPOLATOR =
             new PathInterpolator(0.2f, 0f, 0f, 1f);
 
+    private static final String OFFICIAL_SETTINGS_CLASS =
+            "app.morphe.extension.music.settings.Settings";
+    private static final String OFFICIAL_CHANGE_MINIPLAYER_COLOR_CLASS =
+            "app.morphe.extension.music.patches.ChangeMiniplayerColorPatch";
+
+    private static boolean officialSettingsResolved = false;
+    @Nullable private static Class<?> officialSettingsClass;
+    @Nullable private static BooleanSetting optMiniplayerNextButton;
+    @Nullable private static BooleanSetting optMiniplayerPreviousButton;
+    @Nullable private static BooleanSetting optChangeMiniplayerColor;
+    @Nullable private static BooleanSetting optChangeNavigationBarColor;
+    @Nullable private static BooleanSetting optHideNavigationBar;
+    @Nullable private static BooleanSetting optHideNavigationBarHomeButton;
+    @Nullable private static BooleanSetting optHideNavigationBarSamplesButton;
+    @Nullable private static BooleanSetting optHideNavigationBarExploreButton;
+    @Nullable private static BooleanSetting optHideNavigationBarLibraryButton;
+    @Nullable private static BooleanSetting optHideNavigationBarUpgradeButton;
+    @Nullable private static BooleanSetting optHideNavigationBarLabel;
+    @Nullable private static BooleanSetting optMiniplayerGlass;
+    @Nullable private static BooleanSetting optNavigationBarGlass;
+
     static {
         prefEnabled = ENABLED.get();
         if (prefEnabled) {
@@ -511,10 +530,9 @@ public final class M3NavigationFilter {
         if (prefEnabled && !syncingOfficialHarmony) {
             syncingOfficialHarmony = true;
             try {
-                if (Settings.CHANGE_MINIPLAYER_COLOR.get() != enabled) {
-                    Settings.CHANGE_MINIPLAYER_COLOR.save(enabled);
-                }
-            } catch (Exception ex) {
+                ensureOfficialSettingsResolved();
+                saveIfDifferent(optChangeMiniplayerColor, enabled);
+            } catch (Throwable ex) {
                 Logger.printException(() -> "onDynamicColorSettingChanged failure", ex);
             } finally {
                 syncingOfficialHarmony = false;
@@ -540,18 +558,48 @@ public final class M3NavigationFilter {
     }
 
     /**
-     * Hooks Morphe's official Setting availability rules so conflicting official toggles
-     * are automatically greyed out across all Morphe Settings screens while M3 Redesign is ON.
+     * Resolves official Morphe Settings fields once via reflection so version changes
+     * (e.g. removed/renamed/retyped fields in Morphe Patches dev builds) never throw NoSuchFieldError.
      */
+    private static void ensureOfficialSettingsResolved() {
+        if (officialSettingsResolved) return;
+        officialSettingsResolved = true;
+        try {
+            officialSettingsClass = Class.forName(OFFICIAL_SETTINGS_CLASS);
+        } catch (ClassNotFoundException ex) {
+            Logger.printDebug(() -> "Official Morphe Settings class not present: " + OFFICIAL_SETTINGS_CLASS);
+            return;
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Failed resolving official Morphe Settings class", ex);
+            return;
+        }
+
+        optMiniplayerNextButton = getOptionalBooleanSetting("MINIPLAYER_NEXT_BUTTON");
+        optMiniplayerPreviousButton = getOptionalBooleanSetting("MINIPLAYER_PREVIOUS_BUTTON");
+        optChangeMiniplayerColor = getOptionalBooleanSetting("CHANGE_MINIPLAYER_COLOR");
+        optChangeNavigationBarColor = getOptionalBooleanSetting("CHANGE_NAVIGATION_BAR_COLOR");
+        optHideNavigationBar = getOptionalBooleanSetting("HIDE_NAVIGATION_BAR");
+        optHideNavigationBarHomeButton = getOptionalBooleanSetting("HIDE_NAVIGATION_BAR_HOME_BUTTON");
+        optHideNavigationBarSamplesButton = getOptionalBooleanSetting("HIDE_NAVIGATION_BAR_SAMPLES_BUTTON");
+        optHideNavigationBarExploreButton = getOptionalBooleanSetting("HIDE_NAVIGATION_BAR_EXPLORE_BUTTON");
+        optHideNavigationBarLibraryButton = getOptionalBooleanSetting("HIDE_NAVIGATION_BAR_LIBRARY_BUTTON");
+        optHideNavigationBarUpgradeButton = getOptionalBooleanSetting("HIDE_NAVIGATION_BAR_UPGRADE_BUTTON");
+        optHideNavigationBarLabel = getOptionalBooleanSetting("HIDE_NAVIGATION_BAR_LABEL");
+        optMiniplayerGlass = getOptionalBooleanSetting("MINIPLAYER_GLASS");
+        optNavigationBarGlass = getOptionalBooleanSetting("NAVIGATION_BAR_GLASS");
+    }
+
     @Nullable
     private static Setting<?> getOptionalSetting(String fieldName) {
+        Class<?> cls = officialSettingsClass;
+        if (cls == null) return null;
         try {
-            Field f = Settings.class.getField(fieldName);
+            Field f = cls.getField(fieldName);
             Object val = f.get(null);
             if (val instanceof Setting<?> s) return s;
         } catch (NoSuchFieldException ex) {
             Logger.printDebug(() -> "Optional setting not present in this Morphe version: " + fieldName);
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "getOptionalSetting failure for " + fieldName, ex);
         }
         return null;
@@ -563,16 +611,42 @@ public final class M3NavigationFilter {
         return (s instanceof BooleanSetting bs) ? bs : null;
     }
 
+    private static boolean isOfficialBooleanEnabled(@Nullable BooleanSetting setting) {
+        if (setting == null) return false;
+        try {
+            return setting.get();
+        } catch (Throwable ex) {
+            Logger.printException(() -> "Failed reading official setting " + setting.key, ex);
+            return false;
+        }
+    }
+
+    private static boolean isOfficialNavBarHidden() {
+        ensureOfficialSettingsResolved();
+        return isOfficialBooleanEnabled(optHideNavigationBar);
+    }
+
+    private static void backupBooleanSetting(SharedPreferences.Editor editor, @Nullable BooleanSetting setting) {
+        if (setting != null) {
+            editor.putBoolean(setting.key, setting.get());
+        }
+    }
+
+    /**
+     * Hooks Morphe's official Setting availability rules so conflicting official toggles
+     * are automatically greyed out across all Morphe Settings screens while M3 Redesign is ON.
+     */
     static void hookOfficialSettingsAvailability() {
         if (officialAvailabilityHooked) return;
         officialAvailabilityHooked = true;
         try {
+            ensureOfficialSettingsResolved();
             Setting<?>[] conflicting = new Setting<?>[]{
-                    Settings.MINIPLAYER_NEXT_BUTTON,
-                    Settings.MINIPLAYER_PREVIOUS_BUTTON,
-                    Settings.CHANGE_MINIPLAYER_COLOR,
-                    Settings.CHANGE_NAVIGATION_BAR_COLOR,
-                    getOptionalSetting("MINIPLAYER_GLASS"),
+                    optMiniplayerNextButton,
+                    optMiniplayerPreviousButton,
+                    getOptionalSetting("CHANGE_MINIPLAYER_COLOR"),
+                    optChangeNavigationBarColor,
+                    optMiniplayerGlass,
                     getOptionalSetting("MINIPLAYER_GLASS_OPACITY"),
                     getOptionalSetting("MINIPLAYER_GLASS_BLUR"),
                     getOptionalSetting("MINIPLAYER_GLASS_RIM"),
@@ -582,7 +656,7 @@ public final class M3NavigationFilter {
                     getOptionalSetting("MINIPLAYER_GLASS_HIDE_PROGRESS_BAR"),
                     getOptionalSetting("MINIPLAYER_GLASS_CORNER_RADIUS"),
                     getOptionalSetting("MINIPLAYER_GLASS_ARTWORK_PADDING"),
-                    getOptionalSetting("NAVIGATION_BAR_GLASS"),
+                    optNavigationBarGlass,
                     getOptionalSetting("NAVIGATION_BAR_GLASS_OPACITY"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_BLUR"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_RIM"),
@@ -592,13 +666,13 @@ public final class M3NavigationFilter {
                     getOptionalSetting("NAVIGATION_BAR_GLASS_HEIGHT"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_WIDTH"),
                     getOptionalSetting("NAVIGATION_BAR_GLASS_BUTTON_SPACING"),
-                    Settings.HIDE_NAVIGATION_BAR,
-                    Settings.HIDE_NAVIGATION_BAR_HOME_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_SAMPLES_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_EXPLORE_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_LIBRARY_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_UPGRADE_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_LABEL
+                    optHideNavigationBar,
+                    optHideNavigationBarHomeButton,
+                    optHideNavigationBarSamplesButton,
+                    optHideNavigationBarExploreButton,
+                    optHideNavigationBarLibraryButton,
+                    optHideNavigationBarUpgradeButton,
+                    optHideNavigationBarLabel
             };
 
             Field availabilityField = null;
@@ -623,12 +697,12 @@ public final class M3NavigationFilter {
                                 ? Setting.parentsAll(existing, notM3)
                                 : notM3;
                         availabilityField.set(s, combined);
-                    } catch (Exception ex) {
+                    } catch (Throwable ex) {
                         Logger.printException(() -> "Failed updating availability for " + s.key, ex);
                     }
                 }
             }
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "hookOfficialSettingsAvailability failure", ex);
         }
     }
@@ -677,77 +751,72 @@ public final class M3NavigationFilter {
 
     private static void enforceOfficialHarmonySettings(@Nullable Context rawContext, boolean createBackupIfNeeded) {
         try {
-            BooleanSetting glassNavSetting = getOptionalBooleanSetting("NAVIGATION_BAR_GLASS");
-            BooleanSetting glassMiniSetting = getOptionalBooleanSetting("MINIPLAYER_GLASS");
+            ensureOfficialSettingsResolved();
             Context ctx = resolveAppContext(rawContext);
             if (createBackupIfNeeded && ctx != null) {
                 SharedPreferences sp = ctx.getSharedPreferences(PREFS_HARMONY_BACKUP, Context.MODE_PRIVATE);
                 if (!sp.getBoolean(KEY_BACKUP_ACTIVE, false)) {
-                    SharedPreferences.Editor editor = sp.edit()
-                            .putBoolean(KEY_BACKUP_ACTIVE, true)
-                            .putBoolean(Settings.MINIPLAYER_NEXT_BUTTON.key, Settings.MINIPLAYER_NEXT_BUTTON.get())
-                            .putBoolean(Settings.MINIPLAYER_PREVIOUS_BUTTON.key, Settings.MINIPLAYER_PREVIOUS_BUTTON.get())
-                            .putBoolean(Settings.CHANGE_MINIPLAYER_COLOR.key, Settings.CHANGE_MINIPLAYER_COLOR.get())
-                            .putBoolean(Settings.CHANGE_NAVIGATION_BAR_COLOR.key, Settings.CHANGE_NAVIGATION_BAR_COLOR.get())
-                            .putBoolean(Settings.HIDE_NAVIGATION_BAR.key, Settings.HIDE_NAVIGATION_BAR.get())
-                            .putBoolean(Settings.HIDE_NAVIGATION_BAR_HOME_BUTTON.key, Settings.HIDE_NAVIGATION_BAR_HOME_BUTTON.get())
-                            .putBoolean(Settings.HIDE_NAVIGATION_BAR_SAMPLES_BUTTON.key, Settings.HIDE_NAVIGATION_BAR_SAMPLES_BUTTON.get())
-                            .putBoolean(Settings.HIDE_NAVIGATION_BAR_EXPLORE_BUTTON.key, Settings.HIDE_NAVIGATION_BAR_EXPLORE_BUTTON.get())
-                            .putBoolean(Settings.HIDE_NAVIGATION_BAR_LIBRARY_BUTTON.key, Settings.HIDE_NAVIGATION_BAR_LIBRARY_BUTTON.get())
-                            .putBoolean(Settings.HIDE_NAVIGATION_BAR_UPGRADE_BUTTON.key, Settings.HIDE_NAVIGATION_BAR_UPGRADE_BUTTON.get())
-                            .putBoolean(Settings.HIDE_NAVIGATION_BAR_LABEL.key, Settings.HIDE_NAVIGATION_BAR_LABEL.get());
-                    if (glassNavSetting != null) {
-                        editor.putBoolean(glassNavSetting.key, glassNavSetting.get());
-                    }
-                    if (glassMiniSetting != null) {
-                        editor.putBoolean(glassMiniSetting.key, glassMiniSetting.get());
-                    }
+                    SharedPreferences.Editor editor = sp.edit().putBoolean(KEY_BACKUP_ACTIVE, true);
+                    backupBooleanSetting(editor, optMiniplayerNextButton);
+                    backupBooleanSetting(editor, optMiniplayerPreviousButton);
+                    backupBooleanSetting(editor, optChangeMiniplayerColor);
+                    backupBooleanSetting(editor, optChangeNavigationBarColor);
+                    backupBooleanSetting(editor, optHideNavigationBar);
+                    backupBooleanSetting(editor, optHideNavigationBarHomeButton);
+                    backupBooleanSetting(editor, optHideNavigationBarSamplesButton);
+                    backupBooleanSetting(editor, optHideNavigationBarExploreButton);
+                    backupBooleanSetting(editor, optHideNavigationBarLibraryButton);
+                    backupBooleanSetting(editor, optHideNavigationBarUpgradeButton);
+                    backupBooleanSetting(editor, optHideNavigationBarLabel);
+                    backupBooleanSetting(editor, optNavigationBarGlass);
+                    backupBooleanSetting(editor, optMiniplayerGlass);
                     editor.apply();
                 }
             }
 
             // Disable Morphe v2.5.0 Glass Miniplayer & Glass Nav Bar first so they never double-blur or fight M3
-            saveIfDifferent(glassMiniSetting, false);
-            saveIfDifferent(glassNavSetting, false);
+            saveIfDifferent(optMiniplayerGlass, false);
+            saveIfDifferent(optNavigationBarGlass, false);
             // Use official MiniplayerPreviousNextButtonsPatch to hide Next & Previous buttons
-            saveIfDifferent(Settings.MINIPLAYER_NEXT_BUTTON, false);
-            saveIfDifferent(Settings.MINIPLAYER_PREVIOUS_BUTTON, false);
-            // Sync official ChangeMiniplayerColorPatch with M3 Dynamic Color
-            saveIfDifferent(Settings.CHANGE_MINIPLAYER_COLOR, prefDynamicColor);
-            saveIfDifferent(Settings.CHANGE_NAVIGATION_BAR_COLOR, false);
+            saveIfDifferent(optMiniplayerNextButton, false);
+            saveIfDifferent(optMiniplayerPreviousButton, false);
+            // Sync official ChangeMiniplayerColorPatch with M3 Dynamic Color (if present as BooleanSetting)
+            saveIfDifferent(optChangeMiniplayerColor, prefDynamicColor);
+            saveIfDifferent(optChangeNavigationBarColor, false);
             // Disable conflicting official navigation bar modes
-            saveIfDifferent(Settings.HIDE_NAVIGATION_BAR, false);
-            saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_HOME_BUTTON, false);
-            saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_LIBRARY_BUTTON, false);
-            saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_SAMPLES_BUTTON, true);
-            saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_EXPLORE_BUTTON, true);
-            saveIfDifferent(Settings.HIDE_NAVIGATION_BAR_UPGRADE_BUTTON, true);
-        } catch (Exception ex) {
+            saveIfDifferent(optHideNavigationBar, false);
+            saveIfDifferent(optHideNavigationBarHomeButton, false);
+            saveIfDifferent(optHideNavigationBarLibraryButton, false);
+            saveIfDifferent(optHideNavigationBarSamplesButton, true);
+            saveIfDifferent(optHideNavigationBarExploreButton, true);
+            saveIfDifferent(optHideNavigationBarUpgradeButton, true);
+        } catch (Throwable ex) {
             Logger.printException(() -> "enforceOfficialHarmonySettings failure", ex);
         }
     }
 
     private static void restoreOfficialHarmonySettings(@Nullable Context rawContext) {
         try {
+            ensureOfficialSettingsResolved();
             Context ctx = resolveAppContext(rawContext);
             if (ctx == null) return;
             SharedPreferences sp = ctx.getSharedPreferences(PREFS_HARMONY_BACKUP, Context.MODE_PRIVATE);
             if (!sp.getBoolean(KEY_BACKUP_ACTIVE, false)) return;
 
             BooleanSetting[] backedUp = new BooleanSetting[]{
-                    Settings.MINIPLAYER_NEXT_BUTTON,
-                    Settings.MINIPLAYER_PREVIOUS_BUTTON,
-                    Settings.CHANGE_MINIPLAYER_COLOR,
-                    Settings.CHANGE_NAVIGATION_BAR_COLOR,
-                    getOptionalBooleanSetting("MINIPLAYER_GLASS"),
-                    getOptionalBooleanSetting("NAVIGATION_BAR_GLASS"),
-                    Settings.HIDE_NAVIGATION_BAR,
-                    Settings.HIDE_NAVIGATION_BAR_HOME_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_SAMPLES_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_EXPLORE_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_LIBRARY_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_UPGRADE_BUTTON,
-                    Settings.HIDE_NAVIGATION_BAR_LABEL
+                    optMiniplayerNextButton,
+                    optMiniplayerPreviousButton,
+                    optChangeMiniplayerColor,
+                    optChangeNavigationBarColor,
+                    optMiniplayerGlass,
+                    optNavigationBarGlass,
+                    optHideNavigationBar,
+                    optHideNavigationBarHomeButton,
+                    optHideNavigationBarSamplesButton,
+                    optHideNavigationBarExploreButton,
+                    optHideNavigationBarLibraryButton,
+                    optHideNavigationBarUpgradeButton,
+                    optHideNavigationBarLabel
             };
             for (BooleanSetting s : backedUp) {
                 if (s != null && sp.contains(s.key)) {
@@ -755,14 +824,19 @@ public final class M3NavigationFilter {
                 }
             }
             sp.edit().putBoolean(KEY_BACKUP_ACTIVE, false).apply();
-        } catch (Exception ex) {
+        } catch (Throwable ex) {
             Logger.printException(() -> "restoreOfficialHarmonySettings failure", ex);
         }
     }
 
     private static void saveIfDifferent(@Nullable BooleanSetting setting, boolean value) {
-        if (setting != null && setting.get() != value) {
-            setting.save(value);
+        if (setting == null) return;
+        try {
+            if (setting.get() != value) {
+                setting.save(value);
+            }
+        } catch (Throwable ex) {
+            Logger.printException(() -> "saveIfDifferent failure for " + setting.key, ex);
         }
     }
 
@@ -855,7 +929,7 @@ public final class M3NavigationFilter {
         if (!prefEnabled || content == null) return height;
         try {
             initSettings(content.getContext());
-            if (!prefEnabled || Settings.HIDE_NAVIGATION_BAR.get()) return height;
+            if (!prefEnabled || isOfficialNavBarHidden()) return height;
 
             if (currentBrowseContentRef.get() != content) {
                 currentBrowseContentRef = new WeakReference<>(content);
@@ -901,7 +975,7 @@ public final class M3NavigationFilter {
                         content.getViewTreeObserver().removeOnGlobalLayoutListener(this);
                         return;
                     }
-                    if (!prefEnabled || Settings.HIDE_NAVIGATION_BAR.get()) return;
+                    if (!prefEnabled || isOfficialNavBarHidden()) return;
                     long now = SystemClock.uptimeMillis();
                     boolean scrolling = (now - lastScrollActivityMs) < SCROLL_SETTLE_MS;
                     if (scrolling || (now - lastListPadScanMs) < LIST_PAD_SCAN_INTERVAL_MS) {
@@ -926,7 +1000,7 @@ public final class M3NavigationFilter {
             pendingListPadTask = null;
             try {
                 if (currentBrowseContentRef.get() != content || !content.isAttachedToWindow()) return;
-                if (!prefEnabled || Settings.HIDE_NAVIGATION_BAR.get()) return;
+                if (!prefEnabled || isOfficialNavBarHidden()) return;
                 long now = SystemClock.uptimeMillis();
                 if ((now - lastScrollActivityMs) < SCROLL_SETTLE_MS) {
                     scheduleDeferredListPadding(content, group);
@@ -1403,11 +1477,12 @@ public final class M3NavigationFilter {
         if (!colorFieldChecked) {
             colorFieldChecked = true;
             try {
-                lastMiniplayerColorField = ChangeMiniplayerColorPatch.class.getDeclaredField("lastMiniplayerColor");
+                Class<?> colorPatchClass = Class.forName(OFFICIAL_CHANGE_MINIPLAYER_COLOR_CLASS);
+                lastMiniplayerColorField = colorPatchClass.getDeclaredField("lastMiniplayerColor");
                 lastMiniplayerColorField.setAccessible(true);
-            } catch (NoSuchFieldException ex) {
+            } catch (ClassNotFoundException | NoSuchFieldException ex) {
                 Logger.printDebug(() -> "ChangeMiniplayerColorPatch.lastMiniplayerColor not present");
-            } catch (Exception ex) {
+            } catch (Throwable ex) {
                 Logger.printException(() -> "lastMiniplayerColor reflection setup failure", ex);
             }
         }
@@ -1530,7 +1605,7 @@ public final class M3NavigationFilter {
         M3NavigationViews.M3NavCapsulesView overlay = overlayViewRef.get();
         ViewGroup stockMini = stockMiniplayerRef.get();
 
-        boolean patchActive = prefEnabled && !Settings.HIDE_NAVIGATION_BAR.get();
+        boolean patchActive = prefEnabled && !isOfficialNavBarHidden();
         updatePivotBarAndTabs(decorView, patchActive);
 
         if (overlay == null || stockMini == null || !stockMini.isAttachedToWindow()) return;
@@ -2562,10 +2637,11 @@ public final class M3NavigationFilter {
             }
         }
         setViewVisibilityById(stockMini, MEDIA_ROUTE_CONTAINER_ID, View.VISIBLE);
+        ensureOfficialSettingsResolved();
         setViewVisibilityById(stockMini, PREV_BTN_ID,
-                Settings.MINIPLAYER_PREVIOUS_BUTTON.get() ? View.VISIBLE : View.GONE);
+                isOfficialBooleanEnabled(optMiniplayerPreviousButton) ? View.VISIBLE : View.GONE);
         setViewVisibilityById(stockMini, NEXT_BTN_ID,
-                Settings.MINIPLAYER_NEXT_BUTTON.get() ? View.VISIBLE : View.GONE);
+                isOfficialBooleanEnabled(optMiniplayerNextButton) ? View.VISIBLE : View.GONE);
         View subtitle = (SUBTITLE_ID != 0) ? stockMini.findViewById(SUBTITLE_ID) : null;
         if (subtitle != null && subtitle.getParent() instanceof View subRow) {
             subRow.setVisibility(View.VISIBLE);

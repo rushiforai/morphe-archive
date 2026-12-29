@@ -45,6 +45,16 @@ final class AboutPage {
         PreferenceCategory about = category(screen, L10n.t("About"));
         about.addPreference(mark(info(context, L10n.t("Version"), L10n.f("HushPinterest %1$s on Pinterest %2$s",
                 L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName()))), SettingsIcons.ABOUT));
+        // The whole note the main page's card puts in one line, here for good, Got it or not.
+        Preference account = new Row(context);
+        account.setKey(HushPinterestPreferenceFragment.ABOUT_ACCOUNT);
+        account.setTitle(L10n.t("About your account"));
+        account.setPersistent(false);
+        account.setOnPreferenceClickListener(p -> {
+            page.showAccountNote(context);
+            return true;
+        });
+        about.addPreference(mark(account, SettingsIcons.ABOUT));
         // Switches live in one application-wide store, while Pinterest can hold several accounts.
         about.addPreference(mark(info(context, L10n.t("Accounts"), L10n.t("Every switch here applies to all the "
                 + "accounts in this Pinterest app, not only the one you have open.")), SettingsIcons.ABOUT));

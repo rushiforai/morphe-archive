@@ -33,6 +33,9 @@ private const val GMS_CORE_VENDOR = "app.morphe"
 
 private const val GMS_CORE_PACKAGE = "$GMS_CORE_VENDOR.android.gms"
 
+/** MicroG-RE 7 and older; only looked up, to tell its users that they need version 8. */
+private const val OLD_GMS_CORE_PACKAGE = "app.revanced.android.gms"
+
 /** Credential Manager's type for a Sign in with Google ID token. */
 private const val GOOGLE_ID_TOKEN_TYPE = "com.google.android.libraries.identity.googleid.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL"
 
@@ -554,9 +557,9 @@ private val gmsCoreSupportResourcePatch = resourcePatch {
             // Package visibility: without this entry Android 11+ hides GmsCore from the app.
             val queries = document.getElementsByTagName("queries").item(0) as? Element
                 ?: document.createElement("queries").also { document.documentElement.insertBefore(it, application) }
-            queries.appendChild(document.createElement("package").also {
-                it.setAttribute("android:name", GMS_CORE_PACKAGE)
-            })
+            for (name in listOf(GMS_CORE_PACKAGE, OLD_GMS_CORE_PACKAGE)) {
+                queries.appendChild(document.createElement("package").also { it.setAttribute("android:name", name) })
+            }
         }
     }
 }
@@ -658,7 +661,8 @@ internal fun appGmsCoreSupportPatch(
 /**
  * `isGooglePlayServicesAvailable(Context, int)` in an obfuscated app: the only static (Context, int) -> int method that
  * reads both the "com.google.app.id" and "com.google.android.gms.version" manifest entries. It then checks that the
- * Play services package is signed by Google, which GmsCore is not; answering 0 (SUCCESS) is what the named patch does.
+ * Play services package is signed by Google, which GmsCore is not. The answer is now SUCCESS, except for the Maps library when
+ * GmsCore is missing: it would load its code from a package that is not there and crash the app.
  */
 private fun BytecodePatchContext.patchObfuscatedAvailabilityCheck() {
     fun Method.isAvailabilityCheck(): Boolean {
@@ -675,7 +679,8 @@ private fun BytecodePatchContext.patchObfuscatedAvailabilityCheck() {
             method.addInstructions(
                 0,
                 """
-                    const/4 v0, 0x0
+                    invoke-static/range { p0 .. p1 }, Lapp/loki/extension/MicroG;->status(Landroid/content/Context;I)I
+                    move-result v0
                     return v0
                 """,
             )

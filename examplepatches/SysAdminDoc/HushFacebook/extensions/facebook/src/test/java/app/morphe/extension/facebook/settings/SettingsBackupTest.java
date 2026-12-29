@@ -327,6 +327,7 @@ public class SettingsBackupTest {
         Settings.TAB_BAR_WIDTH.resetToDefault();
         Settings.TAB_BAR_HEIGHT.resetToDefault();
         Settings.TEXT_BOX_DARKNESS.resetToDefault();
+        Settings.REACTION_FACE_SIZE.resetToDefault();
         Settings.POST_PICTURE_SIZE.resetToDefault();
         Settings.COMMENT_PICTURE_SIZE.resetToDefault();
         Settings.REEL_PICTURE_SIZE.resetToDefault();
@@ -381,7 +382,7 @@ public class SettingsBackupTest {
         for (Setting<?> setting : SettingsBackup.VALUES) {
             assertFalse(setting.key + " is carried and kept out at once", VALUES_STAY_OUT.containsKey(setting.key));
         }
-        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.HIDDEN_MARKETPLACE_SELLERS, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.GROUP_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.CENTER_FEED_WIDTH, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
+        assertEquals(Arrays.<Setting<?>>asList(Settings.HIDDEN_WORDS, Settings.KEPT_WORDS, Settings.HIDDEN_SOURCES, Settings.HIDDEN_FEED_TYPES, Settings.HIDE_POSTS_OVER_REACTIONS, Settings.HIDE_POSTS_OLDER_THAN, Settings.STORIES_TRAY_SIZE, Settings.HIDDEN_MARKETPLACE_SELLERS, Settings.REEL_LIKE_FLOOR, Settings.REEL_VIEW_FLOOR, Settings.REEL_COMMENT_FLOOR, Settings.REEL_CLEAN_RETURN, Settings.BURN_IN_GUARD, Settings.BURN_IN_WAIT, Settings.BURN_IN_LEVEL, Settings.GRAY_REELS_OVER, Settings.REEL_POST_DATE_STYLE, Settings.REELS_ORDER, Settings.GROUP_ORDER, Settings.HOLD_REACTION, Settings.COMMENTS_HEIGHT, Settings.RECENTLY_WATCHED_KEEP, Settings.CHAT_BACKGROUND_COLOR, Settings.HIDDEN_SHARE_ITEMS, Settings.HIDDEN_POST_MENU_ITEMS, Settings.MENU_ORDER, Settings.HIDDEN_MENU_TILES, Settings.MENU_TILE_ORDER, Settings.MENU_TILES_SHOWN, Settings.HOME_FEED, Settings.TAB_ORDER, Settings.SEE_THROUGH_OPACITY, Settings.SEE_THROUGH_BLUR, Settings.TOP_BAR_COLOR, Settings.TOP_BAR_SECOND_COLOR, Settings.TAB_BAR_WIDTH, Settings.TAB_BAR_HEIGHT, Settings.CENTER_FEED_WIDTH, Settings.AMOLED_BACKGROUND, Settings.AMOLED_LIGHT_BACKGROUND, Settings.HEADER_TEXT, Settings.HEADER_TEXT_FONT, Settings.PREVIEW_LEFT_OUT_REACTIONS, Settings.REACTION_FACE_SIZE, Settings.POST_PICTURE_SIZE, Settings.COMMENT_PICTURE_SIZE, Settings.REEL_PICTURE_SIZE, Settings.SEEN_POSTS_KEEP, Settings.FOLD_POST_TEXT, Settings.FOLD_COMMENTS, Settings.FOLD_REEL_CAPTIONS, Settings.TEXT_BOX_DARKNESS, Settings.SAVE_TO,
                 Settings.SAVE_FOLDER, Settings.VIDEO_SUBFOLDER, Settings.PHOTO_SUBFOLDER, Settings.DOWNLOAD_QUALITY,
                 Settings.FILENAME_TEMPLATE, Settings.PHOTO_FILENAME_TEMPLATE, Settings.DOWNLOAD_ACTION, Settings.SEND_TO_APP,
                 Settings.START_TAB, Settings.FEEDS_SUBTAB, Settings.COMMENT_ORDER, Settings.PLAYBACK_QUALITY,
@@ -475,6 +476,21 @@ public class SettingsBackupTest {
         assertFalse(Settings.SHOW_REEL_DOWNLOAD_BUTTON.savedValue());
         Settings.DOWNLOAD_REELS.save(true);
         assertFalse("enabling downloads forgot the saved sidebar choice", Settings.SHOW_REEL_DOWNLOAD_BUTTON.get());
+    }
+
+    /** A file that turns Take breaks on starts the break count as its switch does, with no row tapped. */
+    @Test
+    public void aFileThatTurnsBreaksOnStartsTheCount() throws Exception {
+        try {
+            Settings.TAKE_BREAKS.save(true);
+            String on = SettingsBackup.create();
+            Settings.TAKE_BREAKS.save(false);
+            assertTrue("the import left the break count stopped",
+                    app.morphe.extension.facebook.misc.BreakTimerForTests.turningOnCounts(
+                            () -> SettingsBackup.apply(SettingsBackup.parse(on))));
+        } finally {
+            Settings.TAKE_BREAKS.resetToDefault();
+        }
     }
 
     @Test
@@ -1184,6 +1200,39 @@ public class SettingsBackupTest {
         assertEquals(picks, SettingsBackup.Snapshot.fromBundle(state).menuTiles);
         state.putString("hidden_menu_tiles", "gaming,gaming");
         assertNull(SettingsBackup.Snapshot.fromBundle(state).menuTiles);
+    }
+
+    /**
+     * A file that clears Reactions to leave out of previews says so before it's applied, and a file
+     * that sets them names them (#721): the S22's import preview listed nothing for that change.
+     */
+    @Test
+    public void leftOutReactionsComeBackAndTheirChangeIsNamed() throws Exception {
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha,angry");
+        String file = SettingsBackup.create();
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+        SettingsBackup.Snapshot setting = SettingsBackup.parse(file);
+        assertEquals("haha,angry", setting.leftOutReactionsChange());
+        assertEquals("The reaction previews will leave out Haha and Angry.",
+                plainText(SettingsBackupPreference.leftOutReactionsSentence(setting.leftOutReactionsChange())));
+        assertEquals(1, SettingsBackup.apply(setting));
+        assertEquals("haha,angry", Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue());
+
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+        String cleared = SettingsBackup.create();
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+        SettingsBackup.Snapshot clearing = SettingsBackup.parse(cleared);
+        assertEquals("an empty list is a change", "", clearing.leftOutReactionsChange());
+        assertEquals("Every reaction will show in the reaction previews.",
+                SettingsBackupPreference.leftOutReactionsSentence(clearing.leftOutReactionsChange()));
+        assertEquals(1, SettingsBackup.apply(clearing));
+        assertEquals("", Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue());
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.resetToDefault();
+    }
+
+    /** [text] without the marks that keep a name's own direction to itself. */
+    private static String plainText(String text) {
+        return text.replaceAll("[\u2066-\u2069]", "");
     }
 
     /**

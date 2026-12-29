@@ -46,20 +46,25 @@ import {
 } from '../../lib/react.ts';
 import type { ScrollView } from 'react-native';
 import type { Component, Element, Node } from '../../lib/react.ts';
-import { isReply, markdownOf } from '../../lib/crack-chat.ts';
-import type { GetChatMessageList, StoryMessage as Message } from '../../lib/crack-chat.ts';
+import type { ScreenRoute } from '../../lib/chat-screen.ts';
+import { isReply, markdownOf, storyTurns } from '../../lib/crack-chat.ts';
+import type {
+  CrackRoom,
+  GetChatMessageList,
+  StoryMessage as Message,
+} from '../../lib/crack-chat.ts';
 import { crack, findDesignSystem } from '../../lib/crack.ts';
 import { crackExport } from '../../lib/modules.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { ScreenProps } from '../../lib/screen.tsx';
-import { cursorTrail, isRecord, sleep } from '../../lib/util.ts';
+import { cursorTrail, sleep } from '../../lib/util.ts';
 
 /** What the row and the extractor's screen use of Crack's chat code, besides its design system. */
 interface ChatParts {
   ChatRoomSettingTitle: Component<{ title: string }>;
   /** A row of a chat's settings screen. An "arrow" row leads somewhere. */
   ChatRoomSettingItemMenu: Component<{ title: string; type: 'arrow'; onPress(): void }>;
-  useGetEpisodeChat: (chatId: string) => object | null | undefined;
+  useGetEpisodeChat: (chatId: string) => { chat?: CrackRoom | null };
   getChatMessageList: GetChatMessageList;
 }
 
@@ -152,20 +157,6 @@ function stopIfCancelled(job: Job): void {
   }
 }
 
-/** The turn of each message, for messages oldest first. */
-function turnsOf(messages: Array<Message>): Array<number> {
-  const turnOfReply = new Map<string | undefined, number>();
-  return messages.map((message) => {
-    // A message that is not a reply leads up to the next one.
-    if (!isReply(message)) {
-      return turnOfReply.size + 1;
-    }
-    const turn = turnOfReply.get(message.parentTurnId) ?? turnOfReply.size + 1;
-    turnOfReply.set(message.parentTurnId, turn);
-    return turn;
-  });
-}
-
 /** Where the newest `turns` turns end in messages newest first, or -1 while they hold no older turn. */
 function endOfNewestTurns(messages: Array<Message>, turns: number): number {
   const replies = new Set<string | undefined>();
@@ -193,7 +184,7 @@ async function fetchMessages(
     const response = await fetchPage({ chatId, cursor, limit: PAGE_SIZE, sortOrder: 'desc' });
     stopIfCancelled(job);
 
-    const page = ((response && response.messages) || []).filter((message) => message !== null);
+    const page = response.messages;
     page.forEach((message) => listed.add(message._id));
     for (const message of page) {
       // A direction message that the pages do not list themselves follows the message that holds it.
@@ -205,7 +196,7 @@ async function fetchMessages(
       messages.push(message);
     }
     pages++;
-    cursor = (response && response.nextCursor) || undefined;
+    cursor = response.nextCursor || undefined;
     const done = !cursor || (!!isEnough && isEnough(messages));
     if (done || pages % 5 === 0) {
       job.log(`  페이지 ${pages} / 누적 ${messages.length}개`);
@@ -265,7 +256,7 @@ async function collect(
     }
     job.log('전체 대화를 불러오는 중... (턴 구간 모드)');
     const all = (await fetchMessages(fetchPage, chatId, job)).reverse();
-    const turns = turnsOf(all);
+    const turns = storyTurns(all);
     const total = turns.length ? turns[turns.length - 1] : 0;
     job.log(`전체 ${total}턴(${all.length}개 메시지) 중 ${start}~${end}턴 추출`);
     if (start > total) {
@@ -384,18 +375,12 @@ const DEFAULTS: Settings = {
 };
 
 /** The chat the extractor was opened for: its settings screen's route params, passed on by the row. */
-interface ChatParams {
-  chatId: string;
-  characterInfo?: unknown;
-}
+type ChatParams = NonNullable<ScreenRoute['params']> & { chatId: string };
 
 /** What Crack's settings screen shows as the chat's name: its title, or the story's character. */
 function useTitle(parts: ChatParts, params: ChatParams): string {
-  const answer = parts.useGetEpisodeChat(params.chatId);
-  const chat = isRecord(answer) && isRecord(answer.chat) ? answer.chat : {};
-  const character = isRecord(params.characterInfo) ? params.characterInfo.characterName : undefined;
-  const title = [chat.title, character].find((name) => typeof name === 'string' && !!name);
-  return typeof title === 'string' ? title : params.chatId;
+  const { chat } = parts.useGetEpisodeChat(params.chatId);
+  return chat?.title || params.characterInfo?.characterName || params.chatId;
 }
 
 function ExtractorScreen(
@@ -564,17 +549,17 @@ palace.plugin({
     });
     onCleanup(extractor.register());
     onCleanup(
-      wrapFunction('EpisodeChatSettingScreen', (Screen) => {
-        return function ChatTextExtractorSettingScreen(props: { route?: { params?: unknown } }) {
+      wrapFunction<{ route: ScreenRoute }>('EpisodeChatSettingScreen', (Screen) => {
+        return function ChatTextExtractorSettingScreen(props) {
           // Crack's screen renders as part of this component, hooks and all, so the row can go among its rows.
           const screen = Screen(props);
           // Without everything the row and its screen are made of, Crack's screen stays as it is.
           const parts = findChatParts();
-          const params = props.route && isRecord(props.route.params) ? props.route.params : {};
-          if (!parts || typeof params.chatId !== 'string' || !params.chatId) {
+          const { chatId, characterInfo } = props.route.params ?? {};
+          if (!parts || !chatId) {
             return screen;
           }
-          const chat: ChatParams = { chatId: params.chatId, characterInfo: params.characterInfo };
+          const chat: ChatParams = { chatId, characterInfo };
           const { ChatRoomSettingTitle: Title, ChatRoomSettingItemMenu: Row } = parts;
           const rows = [
             <Title key="chat-text-extractor-title" title="내보내기" />,

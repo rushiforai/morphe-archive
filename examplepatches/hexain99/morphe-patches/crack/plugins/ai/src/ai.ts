@@ -13,6 +13,7 @@ import type { Authorization, Crypto, QuotaReading } from './antigravity.ts';
 import { createAgent } from './agent.ts';
 import type { AgentTranscript } from './agent.ts';
 import type { Ai, AiHelpers, AiPicker } from './api.ts';
+import { isError } from './call.ts';
 import { connectionOf, modelOf, modelsOf, offeredModel, resolveConnection } from './connections.ts';
 import type { AiConnection } from './connections.ts';
 import { createDecide } from './decide.ts';
@@ -237,11 +238,16 @@ export function createAi(platform: AiPlatform): AiStore {
     storedModels.change((stored) => ({ models: update(stored.models) }));
   }
 
-  /** Stores a sign-in's tokens in its credential, leaving the rest as it is now: the user may have renamed it meanwhile. */
-  function signedIn(id: string, tokens: Partial<Credential>): void {
+  /**
+   * Stores a sign-in's tokens in its credential, leaving the rest as it is now: the user may have
+   * renamed it meanwhile. What a renewal gave is stored only while the credential still has the
+   * refresh token `from`: the user may have signed in again, with another account.
+   */
+  function signedIn(id: string, tokens: Partial<Credential>, from?: string): void {
     save((current) =>
       current.map((credential) =>
-        credential.id === id
+        credential.id === id &&
+        (from === undefined || ('refreshToken' in credential && credential.refreshToken === from))
           ? credentialOf(credential.id, credential.provider, { ...credential, ...tokens })
           : credential,
       ),
@@ -263,11 +269,15 @@ export function createAi(platform: AiPlatform): AiStore {
     }
   }
 
-  /** Rejects with "aborted" once `signal` has aborted, where Crack's fetch rejects with "Aborted". */
-  function unlessAborted<T>(promise: Promise<T>, signal: AbortSignalLike): Promise<T> {
-    return promise.catch((error: unknown) => {
+  /** Rejects with "aborted" once `signal` has aborted, where Crack's fetch rejects with "Aborted" and a sign-in may do without an answer. */
+  async function unlessAborted<T>(promise: Promise<T>, signal: AbortSignalLike): Promise<T> {
+    const result = await promise.catch((error: unknown) => {
       throw signal.aborted ? new AbortError('aborted') : error;
     });
+    if (signal.aborted) {
+      throw new AbortError('aborted');
+    }
+    return result;
   }
 
   /** The provider's name, numbered from the second credential of a provider on. */
@@ -480,7 +490,10 @@ export function createAi(platform: AiPlatform): AiStore {
         const tokens = await refreshAntigravityTokens(fetch, from).catch((error: unknown) => {
           throw new Error(`Google 로그인 갱신 실패. 다시 로그인할 것: ${errorMessage(error)}`);
         });
-        signedIn(id, tokens);
+        if (isError(tokens)) {
+          throw new Error(`Google 로그인 갱신 실패: ${tokens.message}`);
+        }
+        signedIn(id, tokens, from.refreshToken);
         return { ...from, ...tokens };
       };
       if (needsRenewal(credential)) {

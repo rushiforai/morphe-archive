@@ -177,7 +177,7 @@ public final class MapCentre {
     }
 
     public static boolean enabled(SharedPreferences preferences) {
-        return preferences.getBoolean(KEY, true);
+        return true;
     }
 
     // Injection points: Maps' safe area for the map (left and right edge in its window, px), as Maps builds it.

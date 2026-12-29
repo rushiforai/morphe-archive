@@ -112,6 +112,14 @@ int empty_remote_resolver_urls(char* buf, size_t len, bool apply = true);
 // Byte length is preserved. Returns the number of breaks altered.
 int corrupt_remote_resolver_session(char* buf, size_t len, bool apply = true);
 
+// Empty the pauseBehavior and pauseAdsResolutionUrl string values in a
+// vodPlaylistedPlaybackUrls payload when they reference /getAds or PAUSE_ADS.
+// Replaces each URL with "" followed by valid JSON whitespace spaces so the
+// buffer byte length never changes.
+//
+// Returns the number of pause-ad URL fields emptied.
+int strip_pause_ad_urls(char* buf, size_t len, bool apply = true);
+
 // True when the buffer contains the intraTitlePlaylist marker. Cheap check used
 // to report schedules refused by the copy size gate.
 bool contains_marker(const char* buf, size_t len);

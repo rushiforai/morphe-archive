@@ -49,6 +49,66 @@ public class GboardCustomStickersStoreTest {
         assertNull(GboardCustomStickersStore.findPack(context, pack.id));
     }
 
+    @Test public void sortingChangesTheShownOrderUntilAStickerIsDragged() throws Exception {
+        String id = GboardCustomStickersStore.createPack(context, "Sorted").id;
+        for (int size : new int[] {16, 24, 32}) {
+            GboardCustomStickersStore.addSticker(context, id, png(size, size));
+        }
+        List<String> own = GboardCustomStickersStore.findPack(context, id).stickers;
+        String a = own.get(0), b = own.get(1), c = own.get(2);
+        // Added in the order b, c, a.
+        long[] times = {3_000_000L, 1_000_000L, 2_000_000L};
+        for (int i = 0; i < 3; i++) {
+            assertTrue(GboardCustomStickersStore.stickerFile(context, id, own.get(i))
+                    .setLastModified(times[i]));
+        }
+        assertEquals(own, shown(id));
+        GboardCustomStickersStore.setSort(context, id, GboardCustomStickersStore.Sort.OLDEST);
+        assertEquals(List.of(b, c, a), shown(id));
+        GboardCustomStickersStore.setSort(context, id, GboardCustomStickersStore.Sort.NEWEST);
+        assertEquals(List.of(a, c, b), shown(id));
+        GboardCustomStickersStore.recordUse(context, id, c);
+        GboardCustomStickersStore.recordUse(context, id, c);
+        GboardCustomStickersStore.recordUse(context, id, b);
+        GboardCustomStickersStore.recordUse(context, id, "not in the pack.png");
+        GboardCustomStickersStore.setSort(context, id, GboardCustomStickersStore.Sort.USED);
+        assertEquals(List.of(c, b, a), shown(id));
+        GboardCustomStickersStore.setSort(context, id, GboardCustomStickersStore.Sort.NEWEST);
+        // The dragged order is kept underneath, and the choice survives saving.
+        assertEquals(own, GboardCustomStickersStore.findPack(context, id).stickers);
+        assertEquals(GboardCustomStickersStore.Sort.NEWEST, GboardCustomStickersStore.fromJson(
+                GboardCustomStickersStore.toJson(GboardCustomStickersStore.load(context)))
+                .get(0).sort);
+
+        GboardCustomStickersStore.moveStickers(context, id, List.of(b), 0);
+        GboardCustomStickersStore.Pack dragged = GboardCustomStickersStore.findPack(context, id);
+        assertEquals(GboardCustomStickersStore.Sort.MANUAL, dragged.sort);
+        assertEquals(List.of(b, a, c), dragged.stickers);
+    }
+
+    /** Stands in for Gboard's Image, whose id is the public field "h". */
+    public static final class FakeImage {
+        public final String h;
+        public FakeImage(String id) { h = id; }
+    }
+
+    @Test public void onlyTheSettingsTileKeepsATapFromBeingSent() throws Exception {
+        assertTrue(GboardCustomStickersRuntime.onStickerTapped(
+                new FakeImage(GboardCustomStickersRuntime.SETTINGS_TILE_ID)));
+        assertFalse(GboardCustomStickersRuntime.onStickerTapped(new FakeImage("stock")));
+        assertFalse(GboardCustomStickersRuntime.onStickerTapped(new FakeImage(null)));
+        assertFalse(GboardCustomStickersRuntime.onStickerTapped("no id field"));
+        Bitmap tile = BitmapFactory.decodeFile(
+                GboardCustomStickersStore.settingsTile(context).getPath());
+        assertEquals(255, Color.alpha(tile.getPixel(128, 128)));
+        assertEquals(0, Color.alpha(tile.getPixel(0, 0)));
+    }
+
+    private List<String> shown(String id) {
+        return GboardCustomStickersStore.sorted(context,
+                GboardCustomStickersStore.findPack(context, id)).stickers;
+    }
+
     @Test public void tagsAreSavedCleanedAndFoundWhileTyping() throws Exception {
         GboardCustomStickersStore.Pack pack = GboardCustomStickersStore.createPack(context, "Tags");
         GboardCustomStickersStore.addSticker(context, pack.id, png(16, 16));
@@ -86,6 +146,164 @@ public class GboardCustomStickersStoreTest {
         assertEquals(List.of("Mèo", "haha", "chó"),
                 GboardCustomStickersTagsDialog.history(packs));
         assertEquals(List.of("a", "b"), GboardCustomStickersTagsDialog.split(" a, ,b, A"));
+    }
+
+    @Test public void movingToAnotherPackKeepsEditsTagsTimesAndUses() throws Exception {
+        String from = GboardCustomStickersStore.createPack(context, "From").id;
+        String to = GboardCustomStickersStore.createPack(context, "To").id;
+        for (int size : new int[] {16, 24, 32}) {
+            GboardCustomStickersStore.addSticker(context, from, png(size, size));
+        }
+        GboardCustomStickersStore.addSticker(context, to, png(40, 40));
+        List<String> own = GboardCustomStickersStore.findPack(context, from).stickers;
+        String source = own.get(1);
+        assertTrue(GboardCustomStickersStore.stickerFile(context, from, source)
+                .setLastModified(1_000_000L));
+        GboardCustomStickersStore.Edits edits =
+                new GboardCustomStickersStore.Edits(0, 50, 0, 0xFFFFFFFF);
+        String shown = GboardCustomStickersStore.saveEdited(context, from, source, edits);
+        GboardCustomStickersStore.setTags(context, from, List.of(shown), "haha");
+        GboardCustomStickersStore.recordUse(context, from, shown);
+
+        GboardCustomStickersStore.moveToPack(context, from,
+                List.of(own.get(0), shown, "unknown.png"), to);
+        assertEquals(List.of(own.get(2)),
+                GboardCustomStickersStore.findPack(context, from).stickers);
+        GboardCustomStickersStore.Pack target = GboardCustomStickersStore.findPack(context, to);
+        assertEquals(List.of(own.get(0), shown), target.stickers.subList(1, 3));
+        assertEquals(source, target.sourceOf(shown));
+        assertEquals(edits, target.editsOf(shown));
+        assertEquals("haha", target.tagsOf(shown));
+        File moved = GboardCustomStickersStore.stickerFile(context, to, source);
+        assertEquals(1_000_000L, moved.lastModified());
+        assertTrue(GboardCustomStickersStore.stickerFile(context, to, shown).isFile());
+        assertFalse(GboardCustomStickersStore.stickerFile(context, from, source).exists());
+        assertFalse(GboardCustomStickersStore.stickerFile(context, from, shown).exists());
+        GboardCustomStickersStore.setSort(context, to, GboardCustomStickersStore.Sort.USED);
+        assertEquals(shown, shown(to).get(0));
+    }
+
+    @Test public void archivesCanBeAddedToAnExistingPack() throws Exception {
+        String from = GboardCustomStickersStore.createPack(context, "From").id;
+        String to = GboardCustomStickersStore.createPack(context, "To").id;
+        GboardCustomStickersStore.addSticker(context, from, png(64, 64));
+        GboardCustomStickersStore.addSticker(context, from, png(72, 72));
+        GboardCustomStickersStore.Edits own =
+                new GboardCustomStickersStore.Edits(0, 50, 0, 0xFFFFFFFF);
+        GboardCustomStickersStore.Edits defaults =
+                new GboardCustomStickersStore.Edits(0, 100, 0, 0xFFFFFFFF);
+        GboardCustomStickersStore.saveEdited(context, from,
+                GboardCustomStickersStore.findPack(context, from).stickers.get(0), own);
+        GboardCustomStickersStore.setDefaults(context, to, defaults);
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        GboardCustomStickersStore.exportPack(context, from, zip);
+
+        org.junit.Assert.assertArrayEquals(new int[] {2, 0},
+                GboardCustomStickersStore.importInto(context, to, zip.toByteArray()));
+        org.junit.Assert.assertArrayEquals(new int[] {0, 2},
+                GboardCustomStickersStore.importInto(context, to, zip.toByteArray()));
+        assertEquals(2, GboardCustomStickersStore.load(context).size());
+        GboardCustomStickersStore.Pack target = GboardCustomStickersStore.findPack(context, to);
+        assertEquals("To", target.name);
+        assertEquals(2, target.stickers.size());
+        assertEquals(own, target.editsOf(target.stickers.get(0)));
+        assertEquals(defaults, target.editsOf(target.stickers.get(1)));
+        for (String sticker : target.stickers) {
+            assertTrue(GboardCustomStickersStore.stickerFile(context, to, sticker).isFile());
+            assertTrue(GboardCustomStickersStore.stickerFile(context, to,
+                    target.sourceOf(sticker)).isFile());
+        }
+
+        try {
+            GboardCustomStickersStore.importInto(context, to, "not a zip".getBytes());
+            org.junit.Assert.fail("Not an archive");
+        } catch (java.io.IOException expected) {
+            assertEquals(2, GboardCustomStickersStore.load(context).size());
+        }
+    }
+
+    @Test public void importIntoSkipsRepeatsButKeepsOtherEdits() throws Exception {
+        String first = GboardCustomStickersStore.createPack(context, "First").id;
+        String second = GboardCustomStickersStore.createPack(context, "Second").id;
+        GboardCustomStickersStore.addSticker(context, first, png(64, 64));
+        GboardCustomStickersStore.addSticker(context, second, png(64, 64));
+        ByteArrayOutputStream both = new ByteArrayOutputStream();
+        GboardCustomStickersStore.exportAll(context, both);
+        String to = GboardCustomStickersStore.createPack(context, "To").id;
+        // The same image in two packs of one archive is added once.
+        org.junit.Assert.assertArrayEquals(new int[] {1, 1},
+                GboardCustomStickersStore.importInto(context, to, both.toByteArray()));
+
+        GboardCustomStickersStore.Edits edits =
+                new GboardCustomStickersStore.Edits(0, 50, 0, 0xFFFFFFFF);
+        GboardCustomStickersStore.saveEdited(context, first,
+                GboardCustomStickersStore.findPack(context, first).stickers.get(0), edits);
+        ByteArrayOutputStream edited = new ByteArrayOutputStream();
+        GboardCustomStickersStore.exportPack(context, first, edited);
+        org.junit.Assert.assertArrayEquals(new int[] {1, 0},
+                GboardCustomStickersStore.importInto(context, to, edited.toByteArray()));
+        GboardCustomStickersStore.Pack target = GboardCustomStickersStore.findPack(context, to);
+        assertEquals(edits, target.editsOf(target.stickers.get(1)));
+    }
+
+    @Test public void movingKeepsBothImagesWhenFileNamesClash() throws Exception {
+        String from = GboardCustomStickersStore.createPack(context, "From").id;
+        GboardCustomStickersStore.addSticker(context, from, png(16, 16));
+        ByteArrayOutputStream zip = new ByteArrayOutputStream();
+        GboardCustomStickersStore.exportPack(context, from, zip);
+        // An imported pack keeps the file names of the exported one.
+        String to = GboardCustomStickersStore.importArchive(context, zip.toByteArray(), "x")
+                .get(0).id;
+        GboardCustomStickersStore.moveToPack(context, from,
+                GboardCustomStickersStore.findPack(context, from).stickers, to);
+        List<String> stickers = GboardCustomStickersStore.findPack(context, to).stickers;
+        assertEquals(2, new java.util.HashSet<>(stickers).size());
+        for (String sticker : stickers) {
+            assertTrue(GboardCustomStickersStore.stickerFile(context, to, sticker).isFile());
+        }
+    }
+
+    @Test public void recentStickersAreFollowedAfterMovingAndEditing() throws Exception {
+        String from = GboardCustomStickersStore.createPack(context, "From").id;
+        String to = GboardCustomStickersStore.createPack(context, "To").id;
+        GboardCustomStickersStore.addSticker(context, from, png(64, 64));
+        String file = GboardCustomStickersStore.findPack(context, from).stickers.get(0);
+        String sent = from + "/" + file;
+        assertEquals(sent, GboardCustomStickersStore.currentId(context, sent));
+
+        GboardCustomStickersStore.moveToPack(context, from, List.of(file), to);
+        assertEquals(to + "/" + file, GboardCustomStickersStore.currentId(context, sent));
+
+        String shown = GboardCustomStickersStore.saveEdited(context, to, file,
+                new GboardCustomStickersStore.Edits(0, 50, 0, 0xFFFFFFFF));
+        assertEquals(to + "/" + shown, GboardCustomStickersStore.currentId(context, sent));
+
+        GboardCustomStickersStore.deletePack(context, from);
+        assertEquals(to + "/" + shown, GboardCustomStickersStore.currentId(context, sent));
+        GboardCustomStickersStore.deleteSticker(context, to, shown);
+        org.junit.Assert.assertNull(GboardCustomStickersStore.currentId(context, sent));
+        // Gboard's own stickers are left alone.
+        assertEquals("stock/1", GboardCustomStickersStore.currentId(context, "stock/1"));
+        assertEquals("", GboardCustomStickersStore.currentId(context, ""));
+    }
+
+    @Test public void aFailedMoveChangesNothing() throws Exception {
+        String from = GboardCustomStickersStore.createPack(context, "From").id;
+        String to = GboardCustomStickersStore.createPack(context, "To").id;
+        GboardCustomStickersStore.addSticker(context, from, png(16, 16));
+        GboardCustomStickersStore.addSticker(context, from, png(24, 24));
+        List<String> own = GboardCustomStickersStore.findPack(context, from).stickers;
+        assertTrue(GboardCustomStickersStore.stickerFile(context, from, own.get(1)).delete());
+        try {
+            GboardCustomStickersStore.moveToPack(context, from, own, to);
+            org.junit.Assert.fail("A missing image must stop the move");
+        } catch (java.io.IOException expected) {
+            // The first image was already copied.
+        }
+        assertEquals(own, GboardCustomStickersStore.findPack(context, from).stickers);
+        assertTrue(GboardCustomStickersStore.findPack(context, to).stickers.isEmpty());
+        assertTrue(GboardCustomStickersStore.stickerFile(context, from, own.get(0)).isFile());
+        assertFalse(GboardCustomStickersStore.stickerFile(context, to, own.get(0)).exists());
     }
 
     @Test public void coverDefaultsToFirstStickerAndFallsBackWhenDeleted() throws Exception {

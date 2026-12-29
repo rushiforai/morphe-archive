@@ -26,7 +26,7 @@ final class SettingsCatalog {
                 "upcoming_alert_display_style number_of_alerts_shown alert_list_size icon_size_in_the_list_v2"),
         new Page("display", "map", "map",
                 "m3_mode m3_appearance m3_traffic m3_signs m3_gauge m3_guidance accent_color map " +
-                "use_alternative_traffic_data show_normal_traffic_green satellite satellite_show satellite_source satellite_token satellite_google_token oled_map show_the_wazemod_quick_report " +
+                "use_alternative_traffic_data show_normal_traffic_green satellite satellite_show satellite_source satellite_token satellite_google_token share_drive_pin oled_map show_the_wazemod_quick_report " +
                 "center_the_map_in_landscape show_wme_data_signs_on_the sign_icon_size_on_the_map " +
                 "show_wazes_original_speedometer use_the_accent_color_for_the " +
                 "wazes_original_gauge_large_limit_sign size_of_wazes_original_speedometer " +
@@ -151,7 +151,7 @@ final class SettingsCatalog {
         }
     }
 
-    static List<Result> index(java.util.function.Function<String,String> title) {
+    static List<Result> index(java.util.function.Function<String,String> title, boolean canReport) {
         List<Result> results = new ArrayList<>();
         boolean vn = Region.inVietnam();
         for (Page p : PAGES) {
@@ -159,6 +159,8 @@ final class SettingsCatalog {
             results.add(new Result(p, "", name));
             for (String key : p.keys) {
                 if (!vn && (key.equals("support_via_qr_code") || key.equals("motorcycle_limit") || key.equals("show_the_minimum_speed_sign_on"))) continue;
+                if (!canReport && (key.equals("show_the_wazemod_quick_report")
+                        || key.equals("tap_the_speed_limit_sign_to"))) continue;
                 if (vn && key.equals("alert_distance_police")) continue;
                 String label = I18n.tr("settings." + key);
                 if (label != null && !label.isEmpty() && !label.equals(name) && !label.contains("{0}"))

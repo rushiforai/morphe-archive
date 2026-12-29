@@ -47,7 +47,7 @@ The draft, Crack's summaries, and cues are never sent.
 
 A room that knows up to 120 rows sends them all. A room that knows more sends 120:
 
-1. **The always-on list.** Up to 12 memories on it, then the 5 oldest relationships that neither the model nor the player decided about, whatever the batch is about. A character who left long ago is whom the list is for, and no batch would bring them up. This also fills the list of a chat that learned before it existed, a few characters a batch.
+1. **The always-on list.** Up to 12 memories on it, then the 5 oldest relationships that neither the model nor the player decided about, whatever the batch is about. A character who left long ago is whom the list is for, and no batch would bring them up. This also fills the list of a chat that learned before it existed, a few characters a batch. Old promises have no such place; a [review](#reviewing-the-stored-memories) reads them all at once.
 2. **Ranked rows, best first.** The room's rows are ranked against the batch and the context turn. With semantic search off, by the words of each row's title and body. With semantic search on, by the chosen encoder alone, on the device or at the cloud pack's connection, without the composer's cutoff and limit.
 3. **What each of these rows links to directly**, right after it: the rows its roles name, such as who took part in a scene or whom a promise binds, and a promise together with its phase.
 4. **The rows the story changed last**, for the slots left.
@@ -86,12 +86,30 @@ The same answer marks the memories that go with every message ([Recall](recall.m
 - **The player's own.** What the player put on with "늘 붙이기" or took off with "목록에서 빼기" stays so. The request tells the model which those are (`list=player` and `list=removed`).
 - **One mark each.** A mark (`pinned:<memory>`) holds through every change of its memory and goes with it. Marks are part of the room's chain, so a rewind takes them back and a fork inherits them.
 
+### Reviewing the stored memories
+
+A batch rewrites a character only on a line it reads, and a chat that knows more than 120 rows shows it only some of them. So a chat with a long history keeps old characters as they first were, and its list lacks old promises. "기존 기억 다시 살펴보기" on the learning page brings one chat up to date when the player presses it.
+
+- **What it reads:** every learned row once, in the order of the story, 100 a request, besides the rows those link to and the ones on the always-on list. A promise comes with its phase. No message is learned again, so what the learner never stored stays missing. Turns that wait go on waiting.
+- **What the model decides:** the new sentence of each character the stored facts show changed, naming the facts it rests on, and what goes on the always-on list or off it. What it decided in one request shows in the rows of the next, and the last leaves everything as it should stay. It adds no memory and changes no promise's phase.
+- **What the code checks:** a character is a known entity whose sentence the player did not write (직접 고침), and the facts it rests on are ones the model was told. Marks are checked as a batch's are. An entry that fails is left out by itself, with a log entry.
+- **Evidence:** the new sentence takes the excerpts of the facts it rests on, so it goes back to the former one once all of their messages are deleted.
+- **How it is stored:** all at once after the last request, as one checkpoint that covers the same messages as the learned batch before it. A rewind of turns learned later goes back to it and keeps it; an edit of a message learned before it takes it back, and the player may review again. A fork that copied all the messages learned by then starts with it. Existing forks stay as they are. When nothing changed, no step is added.
+- **When it stores nothing:** the player pressed "멈추기", an answer could not be used twice in a row (once with "에이전트 학습", whose run fixes its own answer), or the chat or its memories changed while it ran. None of this pauses learning.
+- **Ways of learning:** it needs "대화에서 배우기" on and asks the learning connection and model, whether the chat learns by itself or only by "지금 배우기". With "에이전트 학습", each request is a run with `read`, `search`, `messages`, and `submit`, without a limit on requests. The player's edit of the learning prompt goes along.
+- **Progress:** the page counts the requests, the notification reads "기억 다시 살펴보기 1/6", and a learning wake waits until it ends.
+
 ### Unusable answers
 
 In standard one-shot learning, an answer is unusable when it is not the requested JSON, skips a line, or holds an observation that fails a check, however many of its other observations pass. It stores no change and no summary, and the batch stays waiting at the last checkpoint.
 
 - The wake then asks about the batch once more, respecting an edit, a stop, or learning turned off in between. This costs one more generative request and may give different observations; a batch whose first answer passes still makes one.
 - After two unusable answers in a row, the room pauses until the player runs "지금 배우기" (the learning page explains the pause). Nothing of a failed answer is kept for repair.
+
+### Changes while the model answers
+
+- When the player changes a memory or a rule collection while a request is out, its answer is dropped, since it was asked for with the memories as they were. The wake asks again at once, which costs one more request per change and counts as no unusable answer.
+- When a message of the chat changes instead, "지금 배우기" asks again at once and still learns everything waiting. An automatic wake leaves the turns to the wake that the change brings.
 
 ## Agentic learning
 
@@ -120,7 +138,7 @@ Before learning, a wake compares the chat's messages with what was learned from 
 
 ### Deleting learned messages
 
-Following the player's deletion (`삭제`) of a learned message (reply or player message) does not ask the model. Once Crack's server confirms the deletion and edits/deletions pause for 5 seconds:
+Following the player's deletion (`삭제`) of a learned message (reply or player message) does not ask the model, and happens also while the room is paused or its AI connection is gone. Once Crack's server confirms the deletion and edits/deletions pause for 5 seconds:
 
 - If the chat reads as before without the deleted messages, one checkpoint (`지운 메시지 반영`) removes each entry whose newest version cites only messages the chat no longer holds, or restores its newest version that still cites a message it holds (for example, deleting a reply that kept a promise reopens the promise), and covers the chat as it now reads. An entry that cites some deleted messages and some the chat still holds stays, as a new version that cites only the latter, so a memory outlives its first source while another remains and goes with its last. A line that only mentions the memory was never a source and keeps nothing.
 - A link that pins what its target said, such as what a report is about, holds while the target only loses sources. Any other change to the target ends the link for good, also an edit back to the same text. The change history lists no change for an entry that only lost sources.

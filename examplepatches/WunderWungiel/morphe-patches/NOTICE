@@ -23,6 +23,68 @@ provided that such references:
 Third-party code
 ================
 
+The StepsApp patch "MicroG support" is based on hxreborn/morphe-patches
+(https://github.com/hxreborn/morphe-patches), commit 4d9f274, which ports parts of it from
+MorpheApp/morphe-patches (https://github.com/MorpheApp/morphe-patches). It was modified for this
+project on 2026-12-28. Copyright (C) 2026 Morphe, Copyright © 2026 hxreborn. GNU General Public
+License v3.0 only. The files based on it name their origin at the top.
+
+Contains material by hxreborn. The hxreborn NOTICE says:
+
+----
+
+Additional term under GPLv3 Section 7(b) for material hxreborn adds to
+this work: files whose header points to this NOTICE, and hxreborn's
+changes to ported files. Code by the authors listed under Credits gets
+no new term from it.
+
+When conveying this material or modified versions of it:
+
+  1. Preserve the file headers and this NOTICE.
+
+  2. If the work has interactive user interfaces, the Appropriate
+     Legal Notices they display must include either the copyright
+     notice "© hxreborn", with or without a year, or the attribution
+     "Contains material by hxreborn".
+
+----
+
+The NOTICE of MorpheApp/morphe-patches says:
+
+----
+
+Morphe NOTICE
+
+https://github.com/MorpheApp/morphe-patches
+
+=============
+
+GPLv3 Section 7b: Preservation of User Notices
+
+All derivative works (source code and binaries) must include this
+NOTICE text and provide it to the software user.
+
+Portions of this software are provided "AS IS" by the Morphe software project.
+Any express or implied warranties, including the implied warranties of
+merchantability and fitness for a particular purpose, are disclaimed.
+
+
+GPLv3 Section 7c: Prohibiting Misrepresentation of Origin
+
+You are prohibited from misrepresenting the origin of the Program,
+and modified versions of the Program must be identified and marked in
+reasonable ways as different from the original version so as not to cause
+confusion regarding their origin.
+
+
+GPLv3 Section 7e: Declining Grant of Trademark Rights
+
+This License does not grant any rights or permission under trademark law
+to use the name "Morphe" or any of the Program's trade names, trademarks,
+service marks, or logos.
+
+----
+
 The Niagara Launcher patches "Use Open-Meteo weather" and "Open Breezy Weather" are based on
 heval99/Heval-Morphe-Patches (https://github.com/heval99/Heval-Morphe-Patches), licensed under
 the GNU General Public License v3.0, at commit df4d1e3. They were modified for this project on

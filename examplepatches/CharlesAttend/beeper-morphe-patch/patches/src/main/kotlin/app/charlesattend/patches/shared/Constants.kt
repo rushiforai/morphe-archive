@@ -16,4 +16,15 @@ object Constants {
             AppTarget(version = "4.63.0")
         )
     )
+
+    val COMPATIBILITY_BEREAL = Compatibility(
+        name = "BeReal",
+        packageName = "com.bereal.ft",
+        // APKMirror has BeReal as an APK bundle (APKM).
+        apkFileType = ApkFileType.APKM,
+        appIconColor = 0x000000,
+        targets = listOf(
+            AppTarget(version = "3.105.1")
+        )
+    )
 }

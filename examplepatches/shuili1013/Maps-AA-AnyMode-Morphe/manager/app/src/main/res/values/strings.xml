@@ -185,7 +185,7 @@
 
     <string name="alerts_title">提示</string>
     <string name="alerts_note">僅供參考，請依現場標誌與速限行駛。</string>
-    <string name="points_held">執法點 %1$d 個（另有 %2$d 個待確認，不會提示），資料日期 %3$s。%4$s</string>
+    <string name="points_held">執法點 %1$d 個，其中 %2$d 個由網友回報（另有 %3$d 個待確認，不會提示）。官方資料日期 %4$s。%5$s</string>
     <string name="points_taken">Maps 已取用。</string>
     <string name="points_not_taken">Maps 尚未取用，開啟一次 Maps 就會更新。</string>
     <string name="alerts_more">只在導航時提示。\n\n導航途中開啟，會從下一次導航開始生效；關閉則立即生效。\n\n資料可能過時或有缺漏，請一律依現場標誌、號誌與速限行駛。</string>
@@ -294,7 +294,7 @@
     <string name="about_credit_dutch">JohninNL 與貢獻者，地圖修補的基礎，GPLv3</string>
     <string name="about_credit_king">fcaronte，安裝方法，GPLv3</string>
     <string name="about_data_title">資料來源</string>
-    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。提供機關並未為本 App 背書。</string>
+    <string name="about_data">內政部警政署、國道公路警察局、各縣市警察局與縣市政府的資料，經過整理與修改。開放資料依「政府資料開放授權條款第 1 版」使用；警察局網站上的公告依各網站的規定使用。完整來源列在第三方聲明。標示「網友回報」的執法點與更正不是政府資料。提供機關並未為本 App 背書。</string>
     <string name="about_notice_title">第三方聲明</string>
     <string name="about_credit_microg">登入 Google 帳號</string>
     <string name="about_notice_note">使用的程式與資料來源</string>

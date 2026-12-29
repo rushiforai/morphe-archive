@@ -699,7 +699,6 @@ theme_cleared	เปลี่ยนกลับไปใช้สีตามว
 theme_change	การเปลี่ยนธีม
 theme_file_help	ธีมคือข้อความในรูปแบบเช่น {"name": "Sunset", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true} โดย accent จะเปลี่ยนสีฟ้าของ Messenger และ neutral จะเปลี่ยนสีเทา ทั้งสองค่ายังคงความสว่างเดิมของ Messenger เพื่อให้อ่านข้อความได้ง่าย "คัดลอกธีม" จะดึงสีที่ใช้อยู่เพื่อนำไปแก้ไขหรือแชร์ บันทึกธีมเป็นไฟล์จะเก็บธีมเป็นไฟล์ .json และเปิดไฟล์ธีมจะใช้ไฟล์นั้น
 about	เกี่ยวกับ HushMessenger
-version	เวอร์ชัน
 installed	การควบคุมที่ติดตั้งแล้ว
 screen_art_blurry	ไฟล์ Messenger ที่ดาวน์โหลดนี้มีเฉพาะไอคอนสำหรับหน้าจอความละเอียด %1$s dpi เท่านั้น แต่โทรศัพท์เครื่องนี้มีความละเอียด %2$s dpi ไอคอนจึงอาจดูเบลอ วิธีแก้ไขคือให้แพตช์ไฟล์จาก APKMirror ที่ระบุว่า nodpi หรือเวอร์ชันที่ตรงกับหน้าจอของคุณ
 copy	คัดลอกข้อมูลการตั้งค่า
@@ -1574,3 +1573,7 @@ forward_several_go	ส่งต่อ
 forward_several_step	ข้อความ %1$d จาก %2$d
 # context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
 forward_several_stopped	หยุดที่ %1$d จาก %2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta มองเห็นสวิตช์ที่มีเครื่องหมาย ! สีแดงได้ ถ้ากังวลก็ปิดไว้
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	ดูรายการ

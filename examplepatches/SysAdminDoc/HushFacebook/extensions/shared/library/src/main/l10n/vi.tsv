@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Bảng tin sẽ khô
 The feed will hide posts with more than %1$s reactions.	Bảng tin sẽ ẩn bài viết có hơn %1$s cảm xúc.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Ẩn bài viết bạn đã xem
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Bài viết bạn đã cuộn qua sẽ không xuất hiện khi bảng tin tải lại. Danh sách chỉ ở trên điện thoại này. Tắt mục này sẽ xóa sạch danh sách.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Bài viết bạn đã cuộn qua hoặc đã bày tỏ cảm xúc sẽ không xuất hiện khi bảng tin tải lại. Danh sách chỉ ở trên điện thoại này. Tắt mục này sẽ xóa sạch danh sách.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Ẩn bài viết đã xem trong
 Turn on %1$s to use this.	Bật %1$s để dùng mục này.
@@ -1971,7 +1971,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	Ẩn thanh trên cùng
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Bỏ toàn bộ thanh trên cùng của Trang chủ, cả khoảng trống nó chiếm, để bảng tin bắt đầu từ đầu màn hình. Mọi thứ trên thanh cũng mất theo; các tab vẫn còn nếu đang ở trên cùng. Thanh vẫn giữ lại nếu có Menu trong đó. Cài đặt Hushfacebook vẫn mở được từ lối tắt trên biểu tượng ứng dụng Facebook. Khởi động lại Facebook để thấy thay đổi.
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Bỏ toàn bộ thanh trên cùng của Trang chủ, cả khoảng trống nó chiếm, để bảng tin bắt đầu từ đầu màn hình. Mọi thứ trên thanh cũng mất theo; các tab vẫn còn nếu đang ở trên cùng. Menu cũng mất theo, nhưng vẫn có ở trên cùng mỗi tab khác. Cài đặt Hushfacebook vẫn mở được từ lối tắt trên biểu tượng ứng dụng Facebook. Khởi động lại Facebook để thấy thay đổi.
 Hide the Create button	Ẩn nút Tạo
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Gỡ nút + để tạo bài viết, thước phim và tin khỏi thanh trên cùng. Hãy khởi động lại Facebook để thấy thay đổi.
 Hide the search button	Ẩn nút tìm kiếm
@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	Chưa thấy loại nào. Hãy cuộn Trang chủ rồi quay lại.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	Danh sách loại bảng tin cần ẩn sẽ trống.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	Mọi biểu cảm sẽ hiện trong bản xem trước.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	Bản xem trước sẽ bỏ %1$s.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	Danh sách loại bảng tin cần ẩn sẽ có %1$d loại.
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2804,6 +2808,8 @@ Block	Chặn
 Couldn't open Block for this comment.	Không mở được Chặn cho bình luận này.
 Block button on reaction lists	Nút chặn ở danh sách cảm xúc
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Trong danh sách những người đã bày tỏ cảm xúc với bài viết, nút ở mỗi dòng, như Thêm bạn bè hoặc Nhắn tin, trở thành Chặn. Chạm một lần sẽ mở màn hình chặn của Facebook.
+Hold a profile picture to see it bigger	Nhấn giữ ảnh đại diện để xem lớn hơn
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Trong danh sách những người đã bày tỏ cảm xúc về bài viết, nhấn giữ ảnh của một người để xem ảnh lớn. Chạm hoặc Quay lại để đóng, còn chạm thường vẫn mở trang cá nhân của họ. Khi bật tùy chọn này, danh sách tải ảnh lớn hơn.
 Couldn't open Block for this person.	Không mở được Chặn cho người này.
 this person	người này
 Most viewed on profile Reels	Xem nhiều nhất trong Reels của trang cá nhân
@@ -2902,7 +2908,6 @@ Open in Facebook from the share menu	Open in Facebook trong menu chia sẻ
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	Chia sẻ một liên kết Facebook từ trình duyệt của Messenger hoặc ứng dụng khác rồi chọn Open in Facebook để mở tại đây.
 GmsCore support	Hỗ trợ GmsCore
 Clone install under another package name	Cài bản sao với tên gói khác
-Version %1$s for Facebook %2$s	Phiên bản %1$s cho Facebook %2$s
 Show all settings as a list	Hiện tất cả cài đặt dạng danh sách
 Show settings by category	Hiện cài đặt theo danh mục
 Story play button	Nút phát tin
@@ -3592,8 +3597,8 @@ Sections as tiles	Các mục dạng ô
 Descriptions behind an info button	Mô tả sau nút thông tin
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Về tài khoản của bạn
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook không cho phép các phiên bản đã chỉnh sửa của ứng dụng. Đến nay chúng tôi chưa thấy báo cáo nào về tài khoản Facebook bị cấm vì dùng các bản vá này. Công tắc có dấu ! màu đỏ thay đổi những gì ứng dụng báo cho Meta, nên Meta có thể thấy khi chúng được bật. Hãy để tắt nếu bạn muốn giữ riêng tư.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Đến nay chưa có báo cáo nào về việc bị cấm trên Facebook, nhưng Meta có thể thấy các công tắc có dấu ! màu đỏ khi chúng được bật.
 # context: button that closes the notice under the settings header for good
 Got it	Đã hiểu
 Show About your account	Hiện “Về tài khoản của bạn”
@@ -3783,7 +3788,7 @@ Upload photos in HD	Tải ảnh lên ở chất lượng HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Ảnh bạn đăng lên bảng feed được tải lên qua chế độ tải HD của chính Facebook, cạnh dài tối đa 6144 điểm ảnh thay vì 2048. Áp dụng cho ảnh tiếp theo bạn đăng.
 Appear offline	Hiển thị ngoại tuyến
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Bạn bè không thấy bạn đang hoạt động khi bạn dùng Facebook, còn bạn vẫn thấy ai đang hoạt động. Có hiệu lực vào lần tới Facebook chạy nền hoặc quay lại.
-Show them	Hiện
+See them	Xem
 Turn them all off	Tắt tất cả
 None of them are on.	Không có công tắc nào đang bật.
 Switches Meta can see are off.	Đã tắt các công tắc Meta có thể thấy.
@@ -4047,6 +4052,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	Ẩn reel bạn đã xem
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reel bạn đã phát vài giây sẽ không xuất hiện trong các reel tải tiếp theo, ở tab Reels và sau một reel bạn mở từ Trang chủ. Reel bạn đã mở và reel đang phát vẫn được giữ.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	Tính cả reel bạn lướt qua
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	Reel phát trên màn hình của bạn khoảng một giây cũng được tính là đã xem, nên reel bạn lướt qua sau khi nhìn qua cũng không xuất hiện lại.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Bật %1$s trong Bảng tin để chúng không quay lại trong Reels.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4120,3 +4129,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s lượt lưu
 %1$s saves	%1$s lượt lưu
+Run Reels behind the tab bar	Reels phía sau thanh tab
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	Khi bật Thanh trong suốt hoặc Thanh tab bo tròn và tab ở dưới cùng, reel nằm sát mép dưới màn hình, phía sau thanh tab, và dải đen của Facebook chuyển lên phía trên thay vì nằm dưới chú thích. Reel đang chờ chạm sẽ hiện ảnh bìa ở vị trí Facebook đặt cho đến khi phát. Khi bật "Cho Reels lấp đầy màn hình", reel lấp đầy màn hình đã nằm phía sau thanh tab, nên tùy chọn này chỉ di chuyển các reel không lấp đầy màn hình.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Biểu cảm bỏ khỏi bản xem trước
+None picked. Every reaction shows in the previews.	Chưa chọn gì. Mọi biểu cảm đều hiện trong bản xem trước.
+Left out: %s	Đã bỏ: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Bật %1$s trước.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Kích thước biểu tượng cảm xúc
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Độ lớn của các biểu tượng cảm xúc dưới bài viết, ở đầu phần bình luận và trên bình luận, tính bằng phần trăm kích thước của Facebook, từ %1$s đến %2$s. Để trống để dùng %3$s. Thay đổi sẽ hiện trên các bài viết được hiển thị sau đó.
+Reaction faces show at %1$s percent of Facebook's size.	Biểu tượng cảm xúc hiện ở %1$s phần trăm kích thước của Facebook.

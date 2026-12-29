@@ -179,8 +179,13 @@ val bypassLimitsAndUnlocksPatch = patch(
 
             if (!patchedTimeout &&
                 method.returnType == "V" &&
-                method.parameterTypes == listOf("I") &&
-                "connectedTimestamp:" in strs
+                (method.parameterTypes == listOf("I") || method.parameterTypes == listOf("I", "I")) &&
+                insns.any {
+                    val mr = it.methodRef()
+                    mr?.definingClass == XVPN_SDK_CLASS &&
+                        mr.name == "proxyServiceResetRunTime" &&
+                        mr.parameterTypes == listOf("J")
+                }
             ) {
                 method.addInstructions(0, "const p1, 0x83d600")
                 patchedTimeout = true

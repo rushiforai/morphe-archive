@@ -54,6 +54,22 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
     public static final StringSetting STORY_VIEWS_HIDDEN_FROM =
             new StringSetting("hushgram_story_views_hidden_from", "");
 
+    /**
+     * The accounts on {@link #SWITCHER_HIDDEN_ACCOUNTS} leave Instagram's account switchers
+     * ({@link app.hushgram.extension.instagram.profile.SwitcherAccounts}, #1277). They stay signed
+     * in. Read each time a switcher lists the accounts, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_SWITCHER_ACCOUNTS =
+            new BooleanSetting("hushgram_hide_switcher_accounts", FALSE);
+
+    /**
+     * The usernames {@link #HIDE_SWITCHER_ACCOUNTS} keeps out, one per line. Its row asks the PIN or
+     * the phone's lock before it opens, since it names them, and a backup leaves it out like the
+     * hidden chats. Empty to start.
+     */
+    public static final StringSetting SWITCHER_HIDDEN_ACCOUNTS = new StringSetting(
+            "hushgram_switcher_hidden_accounts", "", false, false, null, parent(HIDE_SWITCHER_ACCOUNTS));
+
     /** A separate opt-in for the direct visual-media receipt. Ordinary chat receipts stay native. */
     public static final BooleanSetting VIEW_DM_MEDIA_ANONYMOUSLY =
             new BooleanSetting("hushgram_view_dm_media_anonymously", FALSE);
@@ -626,6 +642,14 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
      * ({@link app.hushgram.extension.instagram.direct.KindnessReminder}, #588). Off to start.
      */
     public static final BooleanSetting HIDE_KINDNESS_REMINDER = new BooleanSetting("hushgram_hide_kindness_reminder", FALSE);
+
+    /**
+     * A GIF or sticker picked in the keyboard while writing in a chat goes to it: a GIF with a Tenor
+     * or Giphy address as Instagram's own GIF message, anything else through Instagram's send screen,
+     * where you tap Send ({@link app.hushgram.extension.instagram.direct.KeyboardMedia}, #643).
+     * Read each time the message box asks for the keyboard, so it needs no restart. Off to start.
+     */
+    public static final BooleanSetting KEYBOARD_MEDIA = new BooleanSetting("hushgram_keyboard_media", FALSE);
 
     /**
      * Who can ring your phone with an Instagram call

@@ -36,6 +36,23 @@ tasks.test {
     classpath += files(testAarDir.map { fileTree(it) { include("*.jar") } })
 }
 tasks.withType<JavaCompile>().configureEach { options.encoding = "UTF-8" }
+val modVersion = project.version.toString()
+val versionSources = layout.buildDirectory.dir("generated/mod-version")
+val generateModVersion = tasks.register("generateModVersion") {
+    inputs.property("modVersion", modVersion)
+    outputs.dir(versionSources)
+    doLast {
+        val source = versionSources.get().file("app/morphe/extension/swiftkey/mods/settings/ModBuildVersion.java").asFile
+        source.parentFile.mkdirs()
+        source.writeText("""
+            package app.morphe.extension.swiftkey.mods.settings;
+            final class ModBuildVersion {
+                static final String VALUE = "$modVersion";
+            }
+        """.trimIndent())
+    }
+}
+sourceSets.main { java.srcDir(generateModVersion) }
 val dexDir = layout.buildDirectory.dir("dex")
 val dex by tasks.registering(JavaExec::class) {
     dependsOn(tasks.jar)

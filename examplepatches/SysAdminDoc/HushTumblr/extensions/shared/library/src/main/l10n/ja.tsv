@@ -263,7 +263,6 @@ Leaves the badges out after blog names in posts, replies and messages. A blog's 
 Text size	文字サイズ
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Tumblrの文字を、端末のフォントサイズ設定による大きさよりも大きく、または小さくします。大きさは下で選べます.
 Size	サイズ
-%1$s of your phone's text size. Tap to change.	端末の文字サイズの%1$sです。タップして変更できます.
 Couldn't save the size. Try again.	サイズを保存できませんでした。もう一度お試しください.
 # context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
 More images per post	1つの投稿に追加できる画像を増やす
@@ -635,7 +634,6 @@ About 10 lines	約10行
 About half a screen	画面の約半分
 About a screen	約1画面分
 About two screens	約2画面分
-%1$s. Tap to change.	%1$s。タップして変更できます.
 Couldn't save the length. Try again.	長さを保存できませんでした。もう一度お試しください.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	長い文章を展開
@@ -791,14 +789,18 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	参加ボタンを非表示
 Takes the Join button out of the header of community posts in your feeds.	フィードに表示されるコミュニティの投稿のヘッダーから、参加ボタンを取り除きます.
-# context: title of the notice card at the top of the settings main page
+# context: title of the notice card at the top of the settings main page, of the row under About that opens the whole note, and of that note's dialog
 About your Tumblr account	Tumblrアカウントについて
-# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+# context: the whole note in the dialog the About your Tumblr account row under About opens; Automattic is the company that runs Tumblr; the red ! is the mark on some switches
 Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblrの規約では、このような改変版アプリの使用は認められていません。ただし、HushTumblrの使用を理由にTumblrアカウントが停止または利用禁止になったという報告は、今のところ確認していません。赤い「!」が付いたスイッチは、Tumblrの運営会社であるAutomatticにアプリが送る情報を変えるため、オンにしていることが先方にわかります.
 # context: button on the warning card and in a setting's help sheet; one tap closes it
 Got it	OK
-# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
-Version %1$s for Tumblr %2$s	バージョン%1$s（Tumblr %2$s用）
+# context: the one-line text of the notice card at the top of the settings main page, under its title About your Tumblr account; the red ! is the mark on switches Tumblr's servers can see
+Tumblr can see the switches with a red !, so leave those off if you'd rather keep that private.	赤い「!」が付いたスイッチはTumblr側にわかるので、知られたくない場合はオフのままにしてください.
+# context: button on the notice card beside Got it; a tap opens Search listing every switch with the red !
+See them	表示
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	先に%sをオンにしてください.
 # context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
 Content	コンテンツ
 # context: name of a group of categories on the settings main page: how Tumblr looks
@@ -833,7 +835,7 @@ Everything here is already at its default.	このページの設定はすべて�
 Tap to apply changes	タップして変更を適用
 # context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
 Coffee Ko-fi donate	コーヒー Ko-fi 寄付 支援
-# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+# context: red line under a switch whose change Tumblr's servers can see, led by a small red !; See them on the notice card searches for this exact line
 Tumblr can see this.	この変更はTumblr側にわかります.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	図: %1$s、%2$s、次に%3$s
@@ -868,3 +870,9 @@ Enter valid Tumblr blog names, one a line.	有効なTumblrのブログ名を1行
 Blogs saved	ブログを保存しました
 The list is empty. Tap to add blog names.	リストは空です。タップしてブログ名を追加できます.
 Always shows reblogs from: %1$s	リブログを常に表示するブログ: %1$s
+# context: the Footer buttons on the right switch on the Posts page, and its summary. The footer is the row of buttons under each post (reply, reblog, like, save, share); keep Tumblr's own words for those buttons, as the other footer switches do.
+Footer buttons on the right	フッターのボタンを右に寄せる
+Groups the reply, reblog and like buttons together at the right of the footer under posts, the way older Tumblr versions did, instead of spreading them across it.	投稿の下のフッターにある返信、リブログ、「スキ!」のボタンを、横いっぱいに広げずに、以前のTumblrのように右側にまとめて表示します.
+# context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
+Hide asks	質問を非表示
+Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	回答済みの質問とそのリブログをダッシュボードから取り除きます。ブログ、タグ、検索、受信箱には引き続き表示されます.

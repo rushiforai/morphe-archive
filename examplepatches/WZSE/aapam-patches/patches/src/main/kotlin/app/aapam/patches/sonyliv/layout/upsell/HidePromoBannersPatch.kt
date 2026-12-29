@@ -2,10 +2,20 @@ package app.aapam.patches.sonyliv.layout.upsell
 
 import app.aapam.patches.sonyliv.shared.Constants.COMPATIBILITY_SONYLIV
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.p0Register
+import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 @Suppress("unused")
-val hidePromoBannersPatch = bytecodePatch(
+val hidePromoBannersPatch = patch(
     name = "Hide promo banners",
     description = "Hides the CleverTap-driven subscribe/premium promo banners and promo trays on " +
         "the home screen. Content rows and CleverTap pop-ups/overlays are not affected.",
@@ -15,36 +25,68 @@ val hidePromoBannersPatch = bytecodePatch(
 
     execute {
         // 6.23.1 support: Force the home-screen getters to return null
-        val returnNull = """
-            const/4 v0, 0x0
-            return-object v0
-        """
-        GetCTListRowDataFingerprint.methodOrNull?.addInstructions(0, returnNull)
-        GetCTBannerRowDataFingerprint.methodOrNull?.addInstructions(0, returnNull)
+        GetCTListRowDataFingerprint.methodOrNull?.returnEarly(null)
+        GetCTBannerRowDataFingerprint.methodOrNull?.returnEarly(null)
 
         // 6.29.11+ support: Force empty banner model so isEmpty flag is set true
         GetCTBannerDataV2Fingerprint.methodOrNull?.let { method ->
             val bannerClass = method.returnType
             method.addInstructions(
                 0,
-                """
-                    new-instance v0, $bannerClass
-                    const-string v1, ""
-                    invoke-direct { v0, v1, v1, v1 }, $bannerClass-><init>(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
-                    return-object v0
-                """,
+                listOf(
+                    BuilderInstruction21c(
+                        Opcode.NEW_INSTANCE,
+                        0,
+                        ImmutableTypeReference(bannerClass),
+                    ),
+                    BuilderInstruction21c(
+                        Opcode.CONST_STRING,
+                        1,
+                        ImmutableStringReference(""),
+                    ),
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_DIRECT,
+                        4,
+                        0,
+                        1,
+                        1,
+                        1,
+                        0,
+                        ImmutableMethodReference(
+                            bannerClass,
+                            "<init>",
+                            listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
+                            "V",
+                        ),
+                    ),
+                    BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                ),
             )
         }
 
         // 6.29.11+ support: Immediately hide the CleverTap list row tray
         PopulateCTListTrayV2Fingerprint.methodOrNull?.let { method ->
-            val definingClass = method.definingClass
+            val p0 = method.p0Register
             method.addInstructions(
                 0,
-                """
-                    invoke-virtual { p0 }, $definingClass->h()V
-                    return-void
-                """,
+                listOf(
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_VIRTUAL,
+                        1,
+                        p0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            method.definingClass,
+                            "h",
+                            emptyList(),
+                            "V",
+                        ),
+                    ),
+                    BuilderInstruction10x(Opcode.RETURN_VOID),
+                ),
             )
         }
     }

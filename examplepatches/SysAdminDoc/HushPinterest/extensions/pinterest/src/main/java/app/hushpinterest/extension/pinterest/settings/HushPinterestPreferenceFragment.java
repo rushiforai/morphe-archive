@@ -87,6 +87,8 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
     static final String GEN_AI_INTERESTS_URL = "https://www.pinterest.com/homefeed/edit/gen_ai_topics";
     /** The key of Support HushPinterest, the settings home page's last row. It stores nothing. */
     static final String SUPPORT = "action_support_hushpinterest";
+    /** About your account under About, which opens the whole note. It stores nothing. */
+    static final String ABOUT_ACCOUNT = "action_about_your_account";
     /** The English of the row listing what Pause can't reach, and its key in {@link L10n}. */
     static final String STAYS_WHILE_PAUSED = "Stays in while paused";
     /** The Check now row's key. It stores nothing: no setting has this name. */
@@ -868,6 +870,17 @@ public final class HushPinterestPreferenceFragment extends AbstractPreferenceFra
         if (setting == Settings.HIDE_COMMENT_PREVIEWS) {
             pref.setSummary(InterfacePage.commentPreviewsSummary(Settings.HIDE_COMMENTS.savedValue()));
         }
+    }
+
+    /**
+     * The whole note the main page's About your account card puts in one line, here for good,
+     * whether or not Got it was tapped.
+     */
+    void showAccountNote(Context context) {
+        show(new AlertDialog.Builder(context)
+                .setTitle(L10n.t("About your account"))
+                .setMessage(SettingsDialog.riskText())
+                .setPositiveButton(L10n.t("Close"), null));
     }
 
     /**

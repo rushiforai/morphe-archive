@@ -49,4 +49,23 @@ class Sources(unittest.TestCase):
       self.assertEqual(len(rows),2);self.assertEqual(len(calls),1);self.assertIn('dl.google.com',calls[0])
       root.joinpath('snap.json').unlink()
       with self.assertRaises(ValueError):m.report(root,read)
+ def test_whole_configuration_graph(self):
+    with tempfile.TemporaryDirectory() as directory:
+      r=Path(directory); one=r/'summaries'; one.mkdir()
+      gav={'group':'io.github.morpheapp','name':'morphe-patcher','version':'2.9.2'}
+      edge={'selected':gav,'parent':{'project':'private:file:///ignored'},'constraint':False,'requested':'do not publish this'}
+      key='project:patches/compileClasspath'; inv={'configurations':{key:{'status':'resolved','edges':[edge,edge]},'project:/usage':{'status':'not-resolvable'}},'failures':[]}
+      snap={'manifests':{'build':{'resolved':{'x':{'package_url':'pkg:maven/io.github.morpheapp/morphe-patcher@2.9.2'}}}}}
+      f=r/'graph.json'; f.write_text(json.dumps(inv)); (one/'snapshot.json').write_text(json.dumps(snap))
+      calls=[]
+      def read(url): calls.append(url);return xml(['2.9.2'])
+      rows=m.report(one,read,f,'2.9.2');self.assertEqual((len(rows),len(calls)),(1,1))
+      lines=(one/'configuration-versions.csv').read_text()
+      self.assertEqual(lines.count(',morphe-patcher,'),1); self.assertIn('not-resolvable',lines)
+      self.assertNotIn('private:',lines);self.assertNotIn('do not publish',lines)
+      with self.assertRaisesRegex(ValueError,'Patcher catalog'):m.report(one,read,f,'2.9.1')
+      inv['failures']=['failed']; f.write_text(json.dumps(inv))
+      with self.assertRaisesRegex(ValueError,'Incomplete'):m.report(one,read,f,'2.9.2')
+      inv['failures']=[]; inv['configurations']['https://bad/path']=inv['configurations'].pop(key); f.write_text(json.dumps(inv))
+      with self.assertRaisesRegex(ValueError,'identifier'):m.report(one,read,f,'2.9.2')
 if __name__=='__main__': unittest.main()

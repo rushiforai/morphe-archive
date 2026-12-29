@@ -11,32 +11,29 @@ object Constants {
     val PDB_COMPATIBILITY = Compatibility(
         name = "Pdb",
         packageName = "pdb.app",
-        apkFileType = ApkFileType.APK,
+        apkFileType = ApkFileType.APKS,
         appIconColor = 0x6C5CE7,
-        // Signer of the analyzed 2.144.0 base APK (CN=pdb, OU=16songs).
+        // Signer of the analyzed 2.145.0 base APK (CN=pdb, OU=16songs).
         signatures = setOf("1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"),
         targets = listOf(
-            AppTarget(version = "2.135.1", versionCode = 2709),
-            // 2.143.0 (versionCode 2785) — re-anchored: the app-scoped base
-            // activity moved Lez0; → Ljd1;, and the profile ⋮ menu row model,
-            // menu host, click dispatcher and chat icon id were all re-resolved
-            // (see patches/pdb/soul/ProfileChatAnchors.kt and PdbReanchorTest).
-            AppTarget(version = "2.143.0", versionCode = 2785),
-            // 2.144.0 (versionCode 2793), minSdk 29; new signer
-            // (CN=pdb, OU=16songs).
-            AppTarget(version = "2.144.0", versionCode = 2793, minSdk = 29)
+            // 2.145.0 (versionCode 2800), minSdk 29, APKS: base + config.arm64_v8a
+            // + density/locale splits. From-scratch anchor set in patches/pdb/.
+            AppTarget(version = "2.145.0", versionCode = 2800, minSdk = 29)
         )
     )
 
     val SKILLSHARE_COMPATIBILITY = Compatibility(
         name = "Skillshare",
         packageName = "com.skillshare.Skillshare",
-        // Single signed APK (no split splits), minSdk 21 / targetSdk 36.
+        // Single signed APK (no split splits); 5.5.0 is minSdk 23 / targetSdk 36.
         apkFileType = ApkFileType.APK,
         appIconColor = 0x00C06F,
-        // Signer of the analyzed 5.4.81 build (CN=fuze.cc).
+        // Signer of the analyzed 5.4.81 and 5.5.0 builds (CN=fuze.cc).
         signatures = setOf("da27959206fe1efefc8cbeb8922f6ff3a88f615135e663afef9fdfd82b83aaf4"),
         targets = listOf(
+            // 5.5.0 (versionCode 7711), minSdk 23; signer unchanged. Sentry was
+            // removed from this build, so the tracker patch skips that optional anchor.
+            AppTarget(version = "5.5.0", versionCode = 7711, minSdk = 23),
             AppTarget(version = "5.4.81", versionCode = 7706, minSdk = 21)
         )
     )
@@ -172,7 +169,9 @@ object Constants {
         appIconColor = 0x00A0DC,
         signatures = setOf("b04f1f3ee9399ec2a19a4d5dfe2d9bfe708726d1a0ad20ab3dd8464d0d66fd5f"),
         targets = listOf(
-            // Same Jooble cert across 1.47.0 and 1.49.0 (verified).
+            // 1.51.0 (versionCode 295879), minSdk 24; signer unchanged.
+            AppTarget(version = "1.51.0", versionCode = 295879, minSdk = 24),
+            // Same Jooble cert across 1.47.0, 1.49.0 and 1.51.0 (verified).
             AppTarget(version = "1.49.0", versionCode = 264064, minSdk = 24),
             AppTarget(version = "1.47.0", versionCode = 247611, minSdk = 24)
         )
@@ -186,7 +185,9 @@ object Constants {
         appIconColor = 0x0CAA41,
         signatures = setOf("417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952"),
         targets = listOf(
-            // Same Glassdoor cert across 13.15.1 and 13.16.0 (verified).
+            // 13.18.1 (versionCode 125682), minSdk 32; signer unchanged.
+            AppTarget(version = "13.18.1", versionCode = 125682, minSdk = 32),
+            // Same Glassdoor cert across 13.15.1, 13.16.0 and 13.18.1 (verified).
             AppTarget(version = "13.16.0", versionCode = 125340, minSdk = 32),
             AppTarget(version = "13.15.1", versionCode = 125125, minSdk = 32)
         )
@@ -309,6 +310,12 @@ object Constants {
             AppTarget(
                 version = "3.2.5",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 397),
+                minSdk = 26,
+            ),
+            // 3.2.6 (versionCode 398), minSdk 26; signer unchanged (CN=moonshot).
+            AppTarget(
+                version = "3.2.6",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 398),
                 minSdk = 26,
             )
         )
@@ -493,13 +500,20 @@ object Constants {
     val SIDER_COMPATIBILITY = Compatibility(
         name = "Sider",
         packageName = "ai.sider.ChatGPT.android",
-        // APKCube split bundle (.apks): base + arm64 + density splits, minSdk 29.
+        // Split bundle (.xapk): base + config.arm64_v8a + config.xxhdpi splits,
+        // 4.2.1 is minSdk 26.
         apkFileType = ApkFileType.APKS,
         appIconColor = 0x10A37F,
         // CN=Android, OU=Android, O=Google Inc. (analyzed base APK); single signer,
         // no rotation.
         signatures = setOf("8ee4db83d4c82dc8b045ff46f61915aaf4bdefae454b42c2e39397ab49f09722"),
         targets = listOf(
+            // 4.2.1 (versionCode 172), minSdk 26; signer unchanged.
+            AppTarget(
+                version = "4.2.1",
+                versionCodes = mapOf(SupportedAbi.ARM64_V8A to 172),
+                minSdk = 26,
+            ),
             AppTarget(
                 version = "4.1.0",
                 versionCodes = mapOf(SupportedAbi.ARM64_V8A to 170),

@@ -93,11 +93,13 @@ import app.morphe.extension.shared.Utils;
  * and wins. Active only in the main process of such a car. Otherwise
  * every injection point returns the original value. A new choice applies after the app restarts,
  * because Maps reads the vehicle type and creates its listeners when it starts.
+ * <p>
+ * A plug-in hybrid (DiLink 3) gets its battery and fuel level only, and Maps nothing ({@link BydHybrid}).
  */
 @SuppressWarnings("unused")
 public final class BydBatteryPatch {
     private static final String TAG = "MorpheBydBattery";
-    private static final String PREFERENCES = "morphe_byd_battery";
+    static final String PREFERENCES = "morphe_byd_battery";
     private static final String KEY_ENABLED = "enabled";
     private static final String BYD_SDK_CLASS = "android.hardware.bydauto.statistic.BYDAutoStatisticDevice";
     /** Connector names Maps' demo EV vehicle parses: Type 2 AC and CCS2 DC of the Thai Dolphin. */
@@ -147,7 +149,8 @@ public final class BydBatteryPatch {
     /**
      * A capacity below this on a model outside {@link #DEFAULT_ON_MODEL_IDS}, without the owner's choice, is taken for a
      * plug-in hybrid (DM-i, 8–26.6 kWh on DiLink 3; BYD's smallest electric car, the Seagull, has about 29 usable): not
-     * sent to Maps in that process, off by default from the next start. A DM-i with a larger battery is not caught.
+     * sent to Maps, its levels only (from 0.3.1), unless BYD's energy type says electric. {@link BydHybrid} also catches a
+     * DM-i with a larger battery.
      */
     private static final int MIN_BEV_WH = 26000;
     /** Hybrid-size readings in a row (10 s apart) before the verdict is stored: one stale reading at boot is not one. */
@@ -383,12 +386,16 @@ public final class BydBatteryPatch {
      */
     public static void attachBaseContext(Context base) {
         try {
-            if (active || base == null || !SafeMode.on(base, SafeMode.BYD_BATTERY) || !isEnabled(base) || !isByd()) return;
+            if (reads() || base == null || !SafeMode.on(base, SafeMode.BYD_BATTERY) || !isEnabled(base) || !isByd()) return;
             if (!base.getPackageName().equals(Application.getProcessName())) return;
             // DiLink 3: the BYD SDK. DiLink 5 has none: the TS car adapter. Neither: not started.
             boolean sdk = hasBydSdk();
             if (!sdk) Class.forName(TsEnergyReader.ADAPTER_CLASS);
             context = base;
+            if (sdk && knownHybrid(base)) {
+                startLevels();
+                return;
+            }
             loadKg = storedLoad(base);
             restoreSocStep(base);
             authority = base.getPackageName() + AUTHORITY_SUFFIX;
@@ -402,9 +409,7 @@ public final class BydBatteryPatch {
             savedGuided = base.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).getString(KEY_GUIDED, "");
             guided = BydForecast.Tracker.load(savedGuided);
             reader = sdk ? new BydEnergyReader() : new TsEnergyReader();
-            HandlerThread thread = new HandlerThread(TAG, Process.THREAD_PRIORITY_BACKGROUND);
-            thread.start();
-            worker = new Handler(thread.getLooper());
+            startWorker();
             active = true;
             worker.post(() -> BydDriveLog.initialize(base));
             // The BYD SDK needs the application context, which exists once the Application is created.
@@ -416,13 +421,44 @@ public final class BydBatteryPatch {
         }
     }
 
+    private static void startWorker() {
+        HandlerThread thread = new HandlerThread(TAG, Process.THREAD_PRIORITY_BACKGROUND);
+        thread.start();
+        worker = new Handler(thread.getLooper());
+    }
+
+    // A hybrid by an earlier start's verdict: its levels only. Maps is told nothing, as with BYD battery off.
+    private static void startLevels() {
+        reader = new BydEnergyReader();
+        startWorker();
+        BydHybrid.start();
+        worker.postDelayed(BydBatteryPatch::pollLevels, START_DELAY_MS);
+        ReportLog.i(TAG, "BYD battery on for a hybrid (" + BydHybrid.stored(context) + "): the battery and fuel level only");
+    }
+
+    /**
+     * Whether this car is a hybrid from an earlier look (BydHybrid): its levels only. Never on a model in
+     * {@link #DEFAULT_ON_MODEL_IDS}; the battery's size alone gives way to an owner who turned BYD battery on (publish does
+     * the same), not to one who turned it off.
+     */
+    private static boolean knownHybrid(Context context) {
+        String verdict = BydHybrid.stored(context);
+        return !verdict.isEmpty() && !(BydHybrid.bySize(verdict) && userChose(context) && isEnabled(context))
+                && !defaultOnModel(modelId(context));
+    }
+
+    /** Whether BYD battery reads the car in this process: for Maps ({@link #isActive}), or a hybrid's levels alone. */
+    static boolean reads() {
+        return active || BydHybrid.fromStart();
+    }
+
     /** Whether BYD battery feeds Maps in this process (on in Settings, its switch on, a BYD car, the main process). */
     static boolean isActive() {
         return active;
     }
 
     /** The dashboard percentage of the model Maps can read now, NaN while there is none (before a reading, or withdrawn). */
-    /** Runs [task] on the BYD battery worker thread after [delayMs]; false when there is no worker (not active). */
+    /** Runs [task] on the BYD battery worker thread after [delayMs]; false when there is no worker (not running). */
     static boolean postToWorker(Runnable task, long delayMs) {
         Handler handler = worker;
         return handler != null && handler.postDelayed(task, delayMs);
@@ -607,12 +643,49 @@ public final class BydBatteryPatch {
     }
 
     // Worker thread only.
+    private static void openReader() {
+        if (reader.ready()) return;
+        String status = reader.init(context);
+        if (!status.equals(readerStatus)) ReportLog.i(TAG, (reader instanceof BydEnergyReader ? "BYD SDK " : "") + status);
+        readerStatus = status;
+    }
+
+    // Worker thread only: a hybrid (startLevels, or found by poll). Back to poll when later readings say it is none.
+    private static void pollLevels() {
+        try {
+            openReader();
+            hybridLevels();
+        } catch (Throwable error) {
+            if (failures++ % 30 == 0) ReportLog.w(TAG, "BYD levels failed: " + BydEnergyReader.describe(error));
+        }
+        ReportBuilder.saveSnapshot(context, false);
+        if (active && !BydHybrid.found()) worker.postDelayed(BydBatteryPatch::poll, POLL_MS);
+        else worker.postDelayed(BydBatteryPatch::pollLevels, POLL_MS);
+    }
+
+    // Worker thread only, DiLink 3: the look for a hybrid and its levels (BydHybrid). True once the car is one: Maps then gets
+    // nothing. The car's units are read with the levels, for its speed on the map and in Maps' position.
+    private static boolean hybridLevels() throws JSONException {
+        if (!(reader instanceof BydEnergyReader) || !reader.ready()) return false;
+        BydEnergyReader.Sample levels = BydHybrid.look(context, (BydEnergyReader) reader, MIN_BEV_WH, defaultOnModel(modelId(context)));
+        if (levels == null || !BydHybrid.found() && !BydHybrid.fromStart()) return false;
+        if (levels.refused != null && levels.fuel < 0) readingDenied(levels.refused);
+        else readingAllowed();
+        levels.gpsKmh = BydAltitude.speedKmh(context);
+        toKilometres(levels);
+        MapsUnits.store(context);
+        return true;
+    }
+
+    // Worker thread only.
     private static void poll() {
         try {
-            if (!reader.ready()) {
-                String status = reader.init(context);
-                if (!status.equals(readerStatus)) ReportLog.i(TAG, (reader instanceof BydEnergyReader ? "BYD SDK " : "") + status);
-                readerStatus = status;
+            openReader();
+            if (hybridLevels()) {
+                withdrawModel();
+                ReportBuilder.saveSnapshot(context, true);
+                worker.postDelayed(BydBatteryPatch::pollLevels, POLL_MS);
+                return;
             }
             // After the reader, which usually creates the instrument device; one attempt per process. DiLink 3 only.
             if (outsideTemperature == null && reader instanceof BydEnergyReader && reader.ready()) {
@@ -650,8 +723,8 @@ public final class BydBatteryPatch {
             if (sample == null) {
                 BydVehicleModel.unavailable("sdk_unavailable");
                 BydSpeedBands.unavailable();
-                // The TS adapter's raw values reach the report even when no reading passes.
-                if (reader instanceof TsEnergyReader) ReportBuilder.saveSnapshot(context, false);
+                // The raw values reach the report even when no reading passes (the TS adapter's, BydHybrid's).
+                ReportBuilder.saveSnapshot(context, false);
             } else {
                 if (reader instanceof BydEnergyReader) readingAllowed();
                 // Data only (the learning windows' speed, the standing drain, DiLink 5's drive records): never decides a reading.
@@ -742,8 +815,12 @@ public final class BydBatteryPatch {
         }
         if (stepped) saveSocStep();
         int capacityWh = Math.max(current, (int) Math.round(capacity));
-        if (sample.soc >= 10 && capacityWh < MIN_BEV_WH && !userChose(context) && !defaultOnModel(modelId(context))) {
-            hybridBattery(capacityWh);
+        // Below 10% the size does not show: a battery that read small until then still is. A car that says it is electric
+        // has a small one after as many readings (fewer can be stale ones at boot).
+        boolean small = sample.soc >= 10 ? capacityWh < MIN_BEV_WH : smallReadings >= HYBRID_READINGS;
+        if (small && !userChose(context) && !defaultOnModel(modelId(context))
+                && !(BydHybrid.electric() && smallReadings >= HYBRID_READINGS)) {
+            hybridBattery(sample.soc >= 10 ? capacityWh : smallBatteryWh);
             return;
         }
         // Published from here (the hybrid notice goes); a full-size reading also undoes the hybrid count and its verdict.
@@ -1843,16 +1920,19 @@ public final class BydBatteryPatch {
     }
 
     // Worker thread only. A hybrid-size battery (MIN_BEV_WH): Maps gets no model while the readings say so (withdrawn if it
-    // had one); HYBRID_READINGS in a row store the verdict, which keeps the default off from the next start.
+    // had one) and the levels show; HYBRID_READINGS in a row store the verdict, which holds from the next start.
     private static void hybridBattery(int capacityWh) {
-        if (++smallReadings == HYBRID_READINGS) {
-            String text = String.format(Locale.ROOT, "battery_kwh %.1f", capacityWh / 1000.0);
-            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_MISMATCH, true)
-                    .putString(KEY_MISMATCH_TEXT, text).apply();
-            ReportLog.i(TAG, "model check: " + text + ", a plug-in hybrid's size in " + HYBRID_READINGS
-                    + " readings: not sent to Maps, off by default from the next start");
+        boolean electric = BydHybrid.electric();
+        if (++smallReadings == HYBRID_READINGS && !electric && BydHybrid.stored(context).isEmpty()) {
+            BydHybrid.store(context, BydHybrid.sizeVerdict(capacityWh), HYBRID_READINGS + " readings of a hybrid's size");
         }
         smallBatteryWh = capacityWh;
+        BydHybrid.small(!electric);
+        withdrawModel();
+    }
+
+    // Worker thread only: Maps gets no model, and the one it had is taken back.
+    private static void withdrawModel() {
         BydDisplayCurve.clear();
         if (energyModel != null) {
             energyModel = null;
@@ -1937,15 +2017,13 @@ public final class BydBatteryPatch {
     // SOC below 10%), the count stays.
     private static void fullSizeBattery(int capacityWh) {
         smallBatteryWh = 0;
+        BydHybrid.small(false);
         if (capacityWh <= 0) return;
         boolean stored = smallReadings >= HYBRID_READINGS;
         smallReadings = 0;
         String text = String.format(Locale.ROOT, "full_size_kwh %.1f", capacityWh / 1000.0);
-        if (stored && mismatchText(context).startsWith("battery_kwh ")) {
-            context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putBoolean(KEY_MISMATCH, false)
-                    .putString(KEY_MISMATCH_TEXT, text).apply();
-        }
-        ReportLog.i(TAG, "model check: " + text + " after hybrid-size readings" + (stored ? ", verdict withdrawn" : ""));
+        if (stored && BydHybrid.bySize(BydHybrid.stored(context))) BydHybrid.store(context, "", text);
+        ReportLog.i(TAG, "model check: " + text + " after hybrid-size readings");
     }
 
     /** The owner turned BYD battery on or off in the dialog (the stored choice wins over every default). */
@@ -1968,7 +2046,8 @@ public final class BydBatteryPatch {
             SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
             // Maps' other processes only read: one writing its older copy of the file could undo the main process's keys.
             if (context.getPackageName().equals(Application.getProcessName())) withdrawRoadUnitsVerdict(context, preferences);
-            value = preferences.getBoolean(KEY_MISMATCH, false);
+            // Up to 0.3.0 a hybrid's battery size was kept here (BydHybrid.stored).
+            value = preferences.getBoolean(KEY_MISMATCH, false) && !BydHybrid.bySize(preferences.getString(KEY_MISMATCH_TEXT, ""));
         } catch (RuntimeException error) {
             value = false;
         }
@@ -2162,9 +2241,9 @@ public final class BydBatteryPatch {
             if (untestedByd(context)) return thai ? "ปิด · ยังไม่ได้ทดสอบรุ่นนี้" : "Off · model not tested";
             return thai ? "ปิด" : "Off";
         }
-        if (!active) return thai ? "เปิด · ไม่พบระบบรถ BYD" : "On · no BYD system found";
         if (deniedNow) return thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads";
-        if (smallBatteryWh > 0) return thai ? "เปิด · แบตขนาดไฮบริด ไม่ส่งให้ Maps" : "On · hybrid-size battery, not sent to Maps";
+        if (BydHybrid.on()) return thai ? "เปิด · รถไฮบริด แสดงเฉพาะระดับ" : "On · hybrid, levels only";
+        if (!active) return thai ? "เปิด · ไม่พบระบบรถ BYD" : "On · no BYD system found";
         double soc = lastSoc;
         if (Double.isNaN(soc)) return thai ? "เปิด · รอแบตเตอรี่" : "On · waiting for the battery";
         // With BYD's table the load preset, which the user changes before a trip.
@@ -2239,6 +2318,10 @@ public final class BydBatteryPatch {
         private final M3.LevelBar levelBar;
         private final View tripLogButtons;
         private final View batteryDivider, detailsDivider;
+        // On a hybrid the battery card holds the battery and the fuel level alone.
+        private final LinearLayout fuel;
+        private final TextView switchTitle, fuelPercent;
+        private final M3.LevelBar fuelBar;
         // The two pairs of badges share a row when the card is wide enough.
         private final Badge kmBadge, healthBadge, temperatureBadge, outsideBadge;
         private final LinearLayout badges, badgeRowTop, badgeRowBottom;
@@ -2318,8 +2401,7 @@ public final class BydBatteryPatch {
             switchRow.setPadding(px(24), px(4), px(16), px(4));
             selectable(switchRow);
             LinearLayout switchText = vertical();
-            TextView switchTitle = text(18, primary, false);
-            switchTitle.setText(thai ? "ใช้แบตเตอรี่รถใน Maps" : "Use the car's battery in Maps");
+            switchTitle = text(18, primary, false);
             status = text(14, secondary, false);
             switchText.addView(switchTitle);
             switchText.addView(status);
@@ -2360,6 +2442,26 @@ public final class BydBatteryPatch {
                     LinearLayout.LayoutParams.WRAP_CONTENT);
             barParams.setMargins(0, px(8), 0, px(8));
             battery.addView(levelBar, barParams);
+            fuel = vertical();
+            LinearLayout fuelTop = horizontal();
+            fuelTop.setGravity(Gravity.TOP);
+            fuelPercent = text(44, primary, true);
+            fuelPercent.setIncludeFontPadding(false);
+            fuelTop.addView(fuelPercent, wrap());
+            TextView fuelLabel = text(17, primary, false);
+            fuelLabel.setPadding(px(12), 0, 0, 0);
+            fuelLabel.setText(thai ? "น้ำมัน" : "Fuel");
+            fuelTop.addView(fuelLabel, weight(1));
+            fuel.addView(fuelTop);
+            fuelBar = new M3.LevelBar(themed, colors);
+            LinearLayout.LayoutParams fuelBarParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            fuelBarParams.setMargins(0, px(8), 0, px(8));
+            fuel.addView(fuelBar, fuelBarParams);
+            LinearLayout.LayoutParams fuelParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT);
+            fuelParams.setMargins(0, px(8), 0, 0);
+            battery.addView(fuel, fuelParams);
             batteryNote = text(14, secondary, false);
             LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2633,11 +2735,51 @@ public final class BydBatteryPatch {
             update();
         }
 
+        // Of everything that comes with a battery Maps knows, only [views].
+        private void showOnly(View... views) {
+            dismissRangeMenu();
+            List<View> shown = Arrays.asList(views);
+            for (View view : new View[]{batteryDivider, battery, tripLogCard, fallbackUsage, modelNotice, load, arrival, phone,
+                    lastSection, phoneDetails, detailsDivider, detailsToggle, guidedSection, modelSection, tripLogSection, usage,
+                    carSection}) {
+                show(view, shown.contains(view));
+            }
+        }
+
+        // A hybrid (BydHybrid): the two levels, and why there is nothing else.
+        private void showLevels() {
+            int batteryNow = BydHybrid.percent(), fuelNow = BydHybrid.fuel();
+            status.setText(deniedNow ? (thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads")
+                    : batteryNow < 0 && fuelNow < 0 ? (thai ? "เปิด · รออ่านระดับจากรถ" : "On · waiting for the car's levels")
+                    : (thai ? "เปิด · รถไฮบริด แสดงเฉพาะระดับ" : "On · hybrid, levels only"));
+            intro.setText(thai ? "แสดงเฉพาะระดับแบตและน้ำมัน Maps คำนวณแบตตอนถึงปลายทางให้รถที่ใช้น้ำมันด้วยไม่ได้"
+                    : "Shows the battery and fuel level only. Maps can't calculate the battery on arrival for a car that also uses fuel.");
+            show(intro, true);
+            showOnly(batteryDivider, battery);
+            setLevel(percent, levelBar, batteryNow);
+            energy.setText(thai ? "แบตเตอรี่" : "Battery");
+            setLevel(fuelPercent, fuelBar, fuelNow);
+            for (View view : new View[]{batteryNote, badges, range}) show(view, false);
+        }
+
+        private void setLevel(TextView number, M3.LevelBar bar, int level) {
+            number.setText(level >= 0 ? level + "%" : "–");
+            number.setTextColor(level >= 0 ? primary : secondary);
+            bar.setLevel(level >= 0 ? level / 100f : Float.NaN, colors);
+        }
+
         void update() {
             boolean enabled = isEnabled(host);
             if (toggle.isChecked() != enabled) toggle.setChecked(enabled);
+            boolean hybrid = BydHybrid.on() || knownHybrid(host);
+            switchTitle.setText(hybrid ? thai ? "แสดงระดับแบตและน้ำมัน" : "Show the battery and fuel level"
+                    : thai ? "ใช้แบตเตอรี่รถใน Maps" : "Use the car's battery in Maps");
+            show(fuel, BydHybrid.on());
+            if (enabled && BydHybrid.on()) {
+                showLevels();
+                return;
+            }
             if (!enabled || !active) {
-                dismissRangeMenu();
                 boolean refused = !enabled && isByd() && hasBydSdk() && denied(host);
                 boolean untested = !enabled && !refused && untestedByd(host), far = untested && mismatch(host);
                 status.setText(!enabled ? (refused ? (thai ? "ปิด · ระบบรถไม่ให้อ่านแบต" : "Off · the car refuses battery reads")
@@ -2646,7 +2788,9 @@ public final class BydBatteryPatch {
                         : (thai ? "ปิด" : "Off"))
                         : (thai ? "เปิด · ไม่พบระบบรถ BYD (BYD SDK)" : "On · no BYD vehicle system (BYD SDK) found"));
                 intro.setText(!enabled
-                        ? (thai ? "เปิดเพื่อให้ Maps รู้ระดับแบต แสดงแบตเมื่อถึงปลายทาง และวางจุดแวะชาร์จ"
+                        ? (hybrid ? thai ? "เปิดเพื่อดูระดับแบตและน้ำมันบนแผนที่ เปลี่ยนแล้วแอปจะเริ่มใหม่"
+                        : "Turn on to see the battery and fuel level on the map. The app restarts after a change."
+                        : thai ? "เปิดเพื่อให้ Maps รู้ระดับแบต แสดงแบตเมื่อถึงปลายทาง และวางจุดแวะชาร์จ"
                         + " เปลี่ยนแล้วแอปจะเริ่มใหม่"
                         : "Turn on so Maps knows the battery level, shows the battery on arrival and plans charging stops."
                         + " The app restarts after a change.")
@@ -2660,28 +2804,23 @@ public final class BydBatteryPatch {
                         + "), so this starts off. You can turn it on, but the battery on arrival may be far off.")
                         + (!untested || far ? "" : thai
                         ? "\n\nรถรุ่นนี้ (" + modelText(host, true) + ") ยังไม่มีผลทดสอบ จึงปิดไว้ก่อน เปิดเองได้"
-                        + " แต่แบตเมื่อถึงปลายทางอาจคลาดเคลื่อน ไม่รองรับปลั๊กอินไฮบริด (DM-i)"
+                        + " แต่แบตเมื่อถึงปลายทางอาจคลาดเคลื่อน " + (hasBydSdk() ? "รถปลั๊กอินไฮบริด (DM-i) จะเห็นเฉพาะระดับแบตและน้ำมัน"
+                        : "ไม่รองรับปลั๊กอินไฮบริด (DM-i)")
                         : "\n\nThis car model (" + modelText(host, false) + ") has no test results yet, so this starts off."
                         + " You can turn it on, but the battery on arrival may be less accurate."
-                        + " Plug-in hybrids (DM-i) are not supported.")
+                        + (hasBydSdk() ? " A plug-in hybrid (DM-i) shows its battery and fuel level only."
+                        : " Plug-in hybrids (DM-i) are not supported."))
                         : (thai ? "ไม่พบระบบรถ BYD จึงไม่ได้ส่งข้อมูลแบตให้ Maps ปิดได้ถ้าไม่ใช่รถ BYD"
                         : "No BYD vehicle system found, so Maps gets no battery data. Turn this off on other cars."));
                 show(intro, true);
-                for (View view : new View[]{batteryDivider, battery, tripLogCard, fallbackUsage, modelNotice, load, arrival, phone,
-                        lastSection, phoneDetails, detailsDivider, detailsToggle, guidedSection, modelSection, tripLogSection, usage,
-                        carSection}) {
-                    show(view, false);
-                }
+                showOnly();
                 return;
             }
             show(intro, false);
             long now = SystemClock.elapsedRealtime();
             boolean fresh = energyModel != null;
             long sampledAt = lastSampleAt, readAt = lastMapsReadAt;
-            status.setText(smallBatteryWh > 0
-                    ? (thai ? "เปิด · แบตขนาดไฮบริด (DM-i) ไม่ส่งให้ Maps จะปิดตั้งแต่เปิดแอปครั้งถัดไป"
-                    : "On · a hybrid-size battery (DM-i), not sent to Maps; off from the next start")
-                    : fresh
+            status.setText(fresh
                     ? readAt == 0 ? (thai ? "เปิด · รอ Maps อ่านข้อมูล" : "On · waiting for Maps to read")
                     : (thai ? "เปิด · ส่งให้ Maps แล้ว" : "On · sent to Maps")
                     : deniedNow ? (thai ? "เปิด · ระบบรถไม่ให้อ่านแบต" : "On · the car refuses battery reads")
@@ -3999,18 +4138,28 @@ public final class BydBatteryPatch {
     // Maps reads the vehicle type and creates its listeners at start, so the app restarts. The battery
     // dialog stays open behind this one, so Cancel returns to it unchanged.
     private static void confirmRestart(Activity activity, boolean enable) {
-        boolean thai = UiDensityPatch.isThai(activity);
+        boolean thai = UiDensityPatch.isThai(activity), hybrid = BydHybrid.on() || knownHybrid(activity);
         new M3.Builder(activity)
-                .setTitle(enable ? (thai ? "เปิดใช้แบตเตอรี่รถใน Maps?" : "Use the car's battery in Maps?")
+                .setTitle(hybrid ? enable ? (thai ? "แสดงระดับแบตและน้ำมัน?" : "Show the battery and fuel level?")
+                        : (thai ? "เลิกแสดงระดับแบตและน้ำมัน?" : "Stop showing the battery and fuel level?")
+                        : enable ? (thai ? "เปิดใช้แบตเตอรี่รถใน Maps?" : "Use the car's battery in Maps?")
                         : (thai ? "เลิกใช้แบตเตอรี่รถใน Maps?" : "Stop using the car's battery in Maps?"))
                 .setMessage(thai
-                        ? "Maps จะเริ่มใหม่ การนำทางที่กำลังทำงานจะหยุด" + (enable ? "" : " หลังจากนี้ Maps จะไม่รู้ระดับแบตของรถ")
-                        : "Maps restarts. Active navigation stops." + (enable ? "" : " Maps will no longer know the car's battery level."))
+                        ? "Maps จะเริ่มใหม่ การนำทางที่กำลังทำงานจะหยุด" + (enable || hybrid ? "" : " หลังจากนี้ Maps จะไม่รู้ระดับแบตของรถ")
+                        : "Maps restarts. Active navigation stops."
+                        + (enable || hybrid ? "" : " Maps will no longer know the car's battery level."))
                 .setPositiveButton(thai ? (enable ? "เปิดและเริ่มใหม่" : "ปิดและเริ่มใหม่")
                         : (enable ? "Turn on and restart" : "Turn off and restart"), (dialog, which) -> {
+                    // Off before a hybrid-size battery was stored: on again must show the levels, not feed Maps.
+                    if (!enable && BydHybrid.on() && smallBatteryWh > 0 && BydHybrid.stored(activity).isEmpty()) {
+                        BydHybrid.store(activity, BydHybrid.sizeVerdict(smallBatteryWh), "turned off by the owner");
+                    }
+                    SharedPreferences.Editor edit = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit();
+                    // A hybrid goes back to the default: "on" as the owner's choice would feed Maps a hybrid-size battery.
+                    if (enable && hybrid && defaultOn(activity)) edit.remove(KEY_ENABLED);
+                    else edit.putBoolean(KEY_ENABLED, enable);
                     // commit, not apply: the process exits right after.
-                    boolean saved = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-                            .edit().putBoolean(KEY_ENABLED, enable).commit();
+                    boolean saved = edit.commit();
                     ReportLog.i(TAG, "BYD battery " + (enable ? "on" : "off") + " (saved " + saved + "), restarting");
                     Utils.restartApp(activity);
                 })
@@ -4047,10 +4196,17 @@ public final class BydBatteryPatch {
 
     /** For the speed and battery on the map: the dashboard's whole percent while BYD battery runs with a fresh reading, else -1. */
     static int shownPercent() {
+        int hybrid = BydHybrid.percent();
+        if (hybrid >= 0) return hybrid;
         double soc = lastSoc;
         long at = lastSampleAt;
         if (!active || at == 0 || Double.isNaN(soc) || SystemClock.elapsedRealtime() - at > FRESH_MS) return -1;
         return (int) Math.round(soc);
+    }
+
+    /** For the same: a hybrid's fuel level, whole percent, -1 without a fresh one and on every other car. */
+    static int shownFuel() {
+        return BydHybrid.fuel();
     }
 
     /** Whether BYD battery runs and reads the TS car adapter (DiLink 5), which then keeps the adapter connected. */
@@ -4061,7 +4217,7 @@ public final class BydBatteryPatch {
 
     /** Whether BYD battery runs with the BYD SDK's reader, which reads the display speed ({@link #speedKmh}). */
     static boolean readsBydSpeed() {
-        return active && reader instanceof BydEnergyReader;
+        return reads() && reader instanceof BydEnergyReader;
     }
 
     /** For the speed on the map: the car's display speed, km/h, one BYD SDK call on the caller's thread; NaN when unknown. */
@@ -4106,12 +4262,14 @@ public final class BydBatteryPatch {
 
     /**
      * Whether BYD battery starts on without a stored choice, with the BYD SDK (the DiLink 3 platform it was tested and
-     * reported on): a model in {@link #DEFAULT_ON_MODEL_IDS}, or another one with DiCarServer's tables and no mismatch
-     * verdict ({@link #checkMismatch}). Wider than {@link #testedModel}, never used for it.
+     * reported on): a model in {@link #DEFAULT_ON_MODEL_IDS}, a hybrid (its levels only), or another one with
+     * DiCarServer's tables and no mismatch verdict ({@link #checkMismatch}). Wider than {@link #testedModel}, never used
+     * for it.
      */
     private static boolean defaultOn(Context context) {
         if (!hasBydSdk() || denied(context)) return false;
-        return defaultOnModel(modelId(context)) || hasEnergyTables(context) && !mismatch(context);
+        return defaultOnModel(modelId(context)) || !BydHybrid.stored(context).isEmpty()
+                || hasEnergyTables(context) && !mismatch(context);
     }
 
     /**
@@ -4274,9 +4432,6 @@ public final class BydBatteryPatch {
         int at = text.indexOf(' ');
         if (at < 0) return text;
         String source = text.substring(0, at), value = text.substring(at + 1);
-        if (source.equals("battery_kwh")) {
-            return thai ? "แบต " + value + " kWh ขนาดของปลั๊กอินไฮบริด (DM-i)" : "battery " + value + " kWh, a plug-in hybrid's size (DM-i)";
-        }
         boolean log = source.equals("trip_log");
         return thai ? (log ? "บันทึกทริปของ BYD " : "ช่วงความเร็ว ") + value + " ของตาราง"
                 : (log ? "BYD's trip log " : "speed records ") + value + " the table";
@@ -4408,7 +4563,7 @@ public final class BydBatteryPatch {
                 .put("trip_log", on ? tripLogReport() : JSONObject.NULL)
                 .put("display_curve", on ? BydDisplayCurve.status() : JSONObject.NULL)
                 .put("arrival_band", on ? BydDisplayCurve.bandStatus() : JSONObject.NULL)
-                .put("units", MapsUnits.report().put("car", on && carUnits != null ? carUnits.report() : JSONObject.NULL))
+                .put("units", MapsUnits.report().put("car", carUnits != null ? carUnits.report() : JSONObject.NULL))
                 .put("km_per_percent", on && sampled ? finiteOrNull(kmPerPercent(sampleSoc, sampleEnergyWh, BydVehicleModel.status()))
                         : JSONObject.NULL)
                 .put("model_mismatch", mismatch(context) ? mismatchText(context) : JSONObject.NULL)
@@ -4416,6 +4571,8 @@ public final class BydBatteryPatch {
                 .put("model_mismatch_stored", storedMismatch(context) ? mismatchText(context) : JSONObject.NULL)
                 .put("model_check_text", mismatchText(context).isEmpty() ? JSONObject.NULL : mismatchText(context))
                 .put("small_battery_wh", smallBatteryWh > 0 ? smallBatteryWh : JSONObject.NULL)
+                // The battery and fuel level only, and the values the car gives for them.
+                .put("hybrid", hasBydSdk() ? BydHybrid.report(context, reader) : JSONObject.NULL)
                 // BYD SDK reads refused: the verdict this process started with, and whether this process saw them.
                 .put("sdk_denied", denied(context) ? deniedText(context) : JSONObject.NULL)
                 .put("sdk_denied_now", deniedNow)

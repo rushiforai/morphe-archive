@@ -4,13 +4,15 @@
  */
 package app.hushtumblr.extension.tumblr.settings;
 
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.preference.Preference;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.ReplacementSpan;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -30,8 +32,9 @@ import app.hushtumblr.extension.shared.settings.BooleanSetting;
  * service, the people a link is shared with).
  *
  * <p>No HushTumblr user has reported a suspended account, so the line says only that Tumblr can see
- * the switch, not that it can cost the account. Painted as the row binds, in the leading icon's
- * place, so the row's own summary and the words a search looks through stay as they were.
+ * the switch, not that it can cost the account. Painted as the row binds, led by a small red "!" in
+ * the line itself (the 2026-12-28 redesign moved it there from the row's start), so the row's own
+ * summary and the words a search looks through stay as they were.
  */
 final class TumblrSees {
     /** The switches Tumblr can see, by setting key. */
@@ -76,17 +79,10 @@ final class TumblrSees {
         return ScreenColors.DEFAULT.danger;
     }
 
-    /** Paints the red "!" and the red line on a marked row. Any other row is left as it was bound. */
+    /** Paints the red line, led by a small red "!", on a marked row. Any other row is left as it was bound. */
     static void paint(View row, Preference preference) {
         if (!marked(preference)) return;
         int shown = preference.isEnabled() ? red() : ScreenColors.half(red());
-        ImageView icon = row.findViewById(android.R.id.icon);
-        if (icon != null) {
-            icon.clearColorFilter();
-            icon.setImageTintList(null);
-            icon.setImageDrawable(new CategoryTiles.Glyph(row.getContext(), CategoryTiles.Glyph.BANG_RING, shown));
-            icon.setVisibility(View.VISIBLE);
-        }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary == null) return;
         // Android hides an empty summary without clearing it, so a hidden one's text is another row's.
@@ -125,15 +121,43 @@ final class TumblrSees {
         SpannableStringBuilder text = new SpannableStringBuilder();
         if (!TextUtils.isEmpty(base)) text.append(base).append('\n');
         int start = text.length();
-        text.append(line());
+        text.append(BANG).append(' ').append(line());
         text.setSpan(new Line(color), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new BangSpan(color), start, start + BANG.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return text;
     }
+
+    /** The character the red "!" is drawn over, so the text still reads right copied or spoken. */
+    static final String BANG = "!";
 
     /** The red line's colour, a type of its own so the line can be found again. */
     static final class Line extends ForegroundColorSpan {
         Line(int color) {
             super(color);
+        }
+    }
+
+    /** The red "!" in its ring, as tall as the letters beside it, over {@link #BANG}. */
+    static final class BangSpan extends ReplacementSpan {
+        final int color;
+
+        BangSpan(int color) {
+            this.color = color;
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt metrics) {
+            return Math.round(paint.getTextSize());
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom,
+                         Paint paint) {
+            int size = Math.round(paint.getTextSize());
+            int middle = Math.round(y + (paint.ascent() + paint.descent()) / 2);
+            CategoryTiles.Glyph bang = new CategoryTiles.Glyph(size, CategoryTiles.Glyph.BANG_RING, color);
+            bang.setBounds(Math.round(x), middle - size / 2, Math.round(x) + size, middle - size / 2 + size);
+            bang.draw(canvas);
         }
     }
 }

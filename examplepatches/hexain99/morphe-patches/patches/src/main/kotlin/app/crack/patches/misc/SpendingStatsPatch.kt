@@ -6,14 +6,14 @@ import app.crack.patches.shared.Constants.COMPATIBILITY_CRACK
 import app.morphe.patcher.patch.patch
 
 /**
- * Adds statistics of the crackers and money the account spent to MY.
+ * Adds statistics of the crackers and money the account spent, and of when the crackers it has left expire, to MY.
  *
  * The Palace plugin `spending-stats` in `crack/plugins` adds the row and draws the screens it opens.
  */
 @Suppress("unused")
 val spendingStatsPatch = patch(
     name = "Spending statistics",
-    description = "Adds a page to MY that charts the crackers and money you spent, with your top stories, chat modes, and extras.",
+    description = "Adds a page to MY that charts the crackers and money you spent, with your top stories, chat modes, and extras, and lists when the crackers you have left expire.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRACK)

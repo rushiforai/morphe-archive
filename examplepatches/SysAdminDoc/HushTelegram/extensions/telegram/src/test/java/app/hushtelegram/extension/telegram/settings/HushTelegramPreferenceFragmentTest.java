@@ -816,6 +816,13 @@ public class HushTelegramPreferenceFragmentTest {
                     String.valueOf(page.findPreference(Settings.VIDEO_TRACKS.key).getSummary()));
             // The video menu stays as Telegram has it until the switch is turned on.
             assertFalse(Settings.VIDEO_TRACKS.key, ((SwitchPreference) page.findPreference(Settings.VIDEO_TRACKS.key)).isChecked());
+            assertEquals("Mute button for videos", String.valueOf(page.findPreference(Settings.VIDEO_MUTE_BUTTON.key).getTitle()));
+            assertEquals("A speaker button sits beside a video's settings button at the top while it plays. One tap mutes "
+                    + "or unmutes that video without changing the phone's volume. The next video plays as usual, and a "
+                    + "volume key brings the sound back.",
+                    String.valueOf(page.findPreference(Settings.VIDEO_MUTE_BUTTON.key).getSummary()));
+            // The viewer's top bar stays as Telegram has it until the switch is turned on (#185).
+            assertFalse(Settings.VIDEO_MUTE_BUTTON.key, ((SwitchPreference) page.findPreference(Settings.VIDEO_MUTE_BUTTON.key)).isChecked());
             assertEquals("Play videos in another app", String.valueOf(page.findPreference(Settings.EXTERNAL_PLAYER.key).getTitle()));
             assertEquals("Tapping a video in a chat opens it in a player app like VLC or MX Player. Videos that aren't "
                     + "downloaded stream as they play. Secret, view-once and protected videos stay in Telegram's player.",
@@ -882,8 +889,12 @@ public class HushTelegramPreferenceFragmentTest {
             assertEquals("Telegram asks the screen for 60 Hz instead of its top rate. It uses less battery, and scrolling "
                     + "looks less smooth. Restart Telegram to see the change.",
                     String.valueOf(page.findPreference(Settings.LIMIT_60_HZ.key).getSummary()));
-            // Telegram keeps its own speed rating and refresh rate until the switches are turned on (#166).
-            for (BooleanSetting setting : Arrays.asList(Settings.SLOWER_PHONE, Settings.LIMIT_60_HZ)) {
+            assertEquals("Use the phone layout on a tablet", String.valueOf(page.findPreference(Settings.PHONE_LAYOUT.key).getTitle()));
+            assertEquals("On a tablet, Telegram shows one screen at a time like it does on a phone, instead of the chat "
+                    + "list beside the open chat. Phones don't change. Restart Telegram to see the change.",
+                    String.valueOf(page.findPreference(Settings.PHONE_LAYOUT.key).getSummary()));
+            // Telegram keeps its own speed rating, refresh rate and tablet layout until the switches are turned on (#166, #181).
+            for (BooleanSetting setting : Arrays.asList(Settings.SLOWER_PHONE, Settings.LIMIT_60_HZ, Settings.PHONE_LAYOUT)) {
                 assertFalse(setting.key, ((SwitchPreference) page.findPreference(setting.key)).isChecked());
             }
             assertEquals("Play voice messages one at a time", String.valueOf(page.findPreference(Settings.VOICE_ONE_AT_A_TIME.key).getTitle()));
@@ -2431,6 +2442,26 @@ public class HushTelegramPreferenceFragmentTest {
         PatchFamily.capabilitiesForTests = EnumSet.noneOf(PatchFamily.Capability.class);
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             assertNull(pageOf(controller).findPreference(Settings.MESSAGE_MENU_REMIND.key));
+        }
+    }
+
+    /** Message history has its own switch, off at first, on builds whose chat search from a sender was found (#182). */
+    @Test
+    public void theMessageHistoryRowIsOffAndOnlyOnBuildsThatCanSearchFromASender() throws Exception {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.MESSAGE_MENU_REPEAT);
+        PatchFamily.capabilitiesForTests = EnumSet.of(PatchFamily.Capability.REMIND_ME, PatchFamily.Capability.MESSAGE_HISTORY);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            SwitchPreference row = (SwitchPreference) pageOf(controller).findPreference(Settings.MESSAGE_MENU_HISTORY.key);
+            assertNotNull(row);
+            assertEquals("Add Message history to the message menu", String.valueOf(row.getTitle()));
+            assertEquals("Opens Telegram's search in the chat with the message's sender already picked, so you see "
+                    + "everything they sent there. Works on your own messages and on posts sent as a channel. "
+                    + "Secret chats, Saved Messages and channel posts don't have it.", String.valueOf(row.getSummary()));
+            assertFalse(row.isChecked());
+        }
+        PatchFamily.capabilitiesForTests = EnumSet.noneOf(PatchFamily.Capability.class);
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            assertNull(pageOf(controller).findPreference(Settings.MESSAGE_MENU_HISTORY.key));
         }
     }
 

@@ -1,3 +1,13 @@
+## [1.27.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.26.0...v1.27.0) (2026-12-28)
+### 🔧 Improvements
+
+* Maintenance release.
+
+## [1.26.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.25.0...v1.26.0) (2026-12-28)
+### ✨ New Features
+
+* **autoforward:** show cached names for unlisted rule chats ([c006d5a](https://github.com/rahul9999xda/morphe-patches/commit/c006d5a71a9339ff7dcdde9d4f0d075b1ec57538))
+
 ## [1.25.0](https://github.com/rahul9999xda/morphe-patches/compare/v1.24.0...v1.25.0) (2026-12-27)
 ### 🏗️ Build / Compatibility
 

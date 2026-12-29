@@ -24,7 +24,9 @@ public final class VerifyMonetApk {
         try (var a = new ZipFile(args[0]); var b = new ZipFile(args[1])) {
             for (var entry : Collections.list(a.entries())) {
                 String name = entry.getName();
-                if (entry.isDirectory() || name.matches("classes[0-9]*\\.dex") || name.startsWith("META-INF/")) continue;
+                // Morphe Desktop rewrites the baseline profile for the new DEX files.
+                if (entry.isDirectory() || name.matches("classes[0-9]*\\.dex") || name.startsWith("META-INF/")
+                    || name.startsWith("assets/dexopt/baseline.prof")) continue;
                 var other = b.getEntry(name);
                 if (other == null) throw new AssertionError("Missing entry " + name);
                 try (var before = a.getInputStream(entry); var after = b.getInputStream(other)) {

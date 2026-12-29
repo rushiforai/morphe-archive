@@ -45,7 +45,7 @@ public class PointsStoreTest {
 
     private final Application app = RuntimeEnvironment.getApplication();
     private final Context service = new ContextWrapper(app);
-    private final File saved = new File(app.getFilesDir(), "tw_points.bin");
+    private final File saved = new File(app.getFilesDir(), "tw_points.bin"), reported = new File(app.getFilesDir(), "tw_points_community.bin");
 
     /** Pamogug, as far as the points go. */
     public static class Provider extends ContentProvider {
@@ -55,6 +55,9 @@ public class PointsStoreTest {
         static volatile boolean dies;
         static final List<String> have = new CopyOnWriteArrayList<>();
 
+        static byte[] reports;
+        static String reportsMade;
+
         static void has(byte[] f, String m) { file = f; hash = Points.hash(f); made = m; version = 1; }
 
         @Override public boolean onCreate() { return true; }
@@ -63,15 +66,17 @@ public class PointsStoreTest {
             if (file == null || !u.getPath().equals("/v1/points")) return null;
             have.add(u.getQueryParameter("have"));
             MatrixCursor c = new MatrixCursor(new String[] {"layer", "version", "made", "hash", "bytes", "count", "added"});
-            c.addRow(new Object[] {"community", 1, "2099-01-01T00:00:00Z", "00", 1, 1, 1});
+            c.addRow(new Object[] {"mine", 1, "2099-01-01T00:00:00Z", "00", 1, 1, 1});
+            if (reports != null) c.addRow(new Object[] {"community", 1, reportsMade, Points.hash(reports), reports.length, 1, 1});
             c.addRow(new Object[] {"official", version, made, hash, file.length, 1, 1});
             return c;
         }
         @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
-            assertEquals("/v1/points/official", u.getPath());
+            boolean official = u.getPath().equals("/v1/points/official");
+            if (!official) assertEquals("/v1/points/community", u.getPath());
             try {
                 File f = File.createTempFile("points", null);
-                Files.write(f.toPath(), file);
+                Files.write(f.toPath(), official ? file : reports);
                 return ParcelFileDescriptor.open(f, ParcelFileDescriptor.MODE_READ_ONLY);
             } catch (java.io.IOException e) {
                 throw new FileNotFoundException();
@@ -110,9 +115,11 @@ public class PointsStoreTest {
         first = PointsTest.bundled();
         later = PointsTest.packed(PointsTest.json().put("made", "2030-01-01T00:00:00Z").toString());
         Provider.file = null;
+        Provider.reports = null;
         Provider.dies = false;
         Provider.have.clear();
         Files.deleteIfExists(saved.toPath());
+        Files.deleteIfExists(reported.toPath());
     }
 
     @After public void tearDown() {
@@ -139,6 +146,36 @@ public class PointsStoreTest {
         Provider.dies = true;
         assertEquals("own copy", get().from);
         assertEquals("2030-01-01T00:00:00Z", get().made);
+    }
+
+    @Test public void whatUsersReportedIsALayerOfItsOwn() throws Exception {
+        Files.write(saved.toPath(), first);
+        Files.write(reported.toPath(), PointsTest.reported());
+        int all = get().points.size();
+        assertEquals(1, all - Points.read(first, "test").points.size());
+
+        // Newer ones with one more, beside official ones that are damaged.
+        org.json.JSONObject o = new org.json.JSONObject(new String(Points.bytes(new java.util.zip.GZIPInputStream(
+                new java.io.ByteArrayInputStream(PointsTest.reported())), 100_000), "UTF-8"));
+        o.getJSONArray("points").put(new org.json.JSONObject(o.getJSONArray("points").getJSONObject(0).toString()).put("id", "c-00000000"));
+        byte[] two = PointsTest.packed(o.put("made", "2030-01-01T00:00:00Z").toString());
+        pamogug();
+        Provider.has(Arrays.copyOf(later, 5000), "2030-01-01T00:00:00Z");
+        Provider.reports = two;
+        Provider.reportsMade = "2030-01-01T00:00:00Z";
+        PointsStore.ask(app);
+        becomes(() -> get().points.size() == all + 1);
+        assertTrue(Arrays.equals(two, Files.readAllBytes(reported.toPath())));
+        assertTrue(Arrays.equals(first, Files.readAllBytes(saved.toPath())));
+
+        // The other way round: the official ones never wait for the reports.
+        PointsStore.forget();
+        Files.write(reported.toPath(), new byte[10]);
+        Provider.has(later, "2030-01-01T00:00:00Z");
+        Provider.reports = new byte[20];
+        get();
+        becomes(() -> get().made.startsWith("2030"));
+        assertEquals(all - 1, get().points.size());
     }
 
     @Test public void withNothingButPamogug() throws Exception {

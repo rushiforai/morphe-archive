@@ -138,7 +138,7 @@ class PalacePluginsPlugin @Inject constructor(private val exec: ExecOperations) 
                 },
             )
             // package.json names the libraries whose licenses the about plugin shows.
-            inputs.files(source.file("build.mjs"), source.file("package.json"), source.file("package-lock.json"))
+            inputs.files(source.file("build.mjs"), source.file("tsconfig.json"), source.file("package.json"), source.file("package-lock.json"))
             inputs.files(notices)
             // build.mjs reads this LICENSE, Palace's own, for the about plugin.
             inputs.file(extension.license).withPropertyName("palacePlugins.license")

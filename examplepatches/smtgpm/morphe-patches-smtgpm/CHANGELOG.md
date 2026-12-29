@@ -1,3 +1,26 @@
+## [1.14.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0...v1.14.0) (2026-12-28)
+
+### ✨ New Features
+
+* **Exoty Belote:** automate rewards and add ad, privacy and Unity patches ([baff749](https://github.com/smtgpm/morphe-patches-smtgpm/commit/baff7497b7ab559597126045fd8529909c719b31))
+* **Exoty Belote:** skip onboarding and hide purchase promotions ([8432579](https://github.com/smtgpm/morphe-patches-smtgpm/commit/843257937754b665021cec5e17d032c519029f0a))
+* **Le Monde:** Support 9.31.1 (910020242) ([ec82cbe](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ec82cbe0c8b715f2dfa4781cbe3e30d71d695489))
+* support Morphe MicroG 8 and legacy MicroG-RE in both Belote games ([573a16c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/573a16c507eab831fd2caa3ffa200d6b892fbf72))
+
+## [1.14.0-dev.2](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.14.0-dev.1...v1.14.0-dev.2) (2026-12-28)
+
+### ✨ New Features
+
+* **Exoty Belote:** skip onboarding and hide purchase promotions ([8432579](https://github.com/smtgpm/morphe-patches-smtgpm/commit/843257937754b665021cec5e17d032c519029f0a))
+* support Morphe MicroG 8 and legacy MicroG-RE in both Belote games ([573a16c](https://github.com/smtgpm/morphe-patches-smtgpm/commit/573a16c507eab831fd2caa3ffa200d6b892fbf72))
+
+## [1.14.0-dev.1](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.13.0...v1.14.0-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* **Exoty Belote:** automate rewards and add ad, privacy and Unity patches ([baff749](https://github.com/smtgpm/morphe-patches-smtgpm/commit/baff7497b7ab559597126045fd8529909c719b31))
+* **Le Monde:** Support 9.31.1 (910020242) ([ec82cbe](https://github.com/smtgpm/morphe-patches-smtgpm/commit/ec82cbe0c8b715f2dfa4781cbe3e30d71d695489))
+
 ## [1.13.0](https://github.com/smtgpm/morphe-patches-smtgpm/compare/v1.12.0...v1.13.0) (2026-12-27)
 
 ### ✨ New Features

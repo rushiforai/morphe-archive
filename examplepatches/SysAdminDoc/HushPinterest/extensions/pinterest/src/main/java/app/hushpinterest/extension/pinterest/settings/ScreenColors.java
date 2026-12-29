@@ -78,6 +78,8 @@ final class ScreenColors {
     final int title;
     /** Row summaries and a dialog's message. */
     final int summary;
+    /** A field's hint and a row's "?" mark: a step quieter than a summary. */
+    final int hint;
     /** Section titles. */
     final int heading;
     /** A switch that's on, a selected choice and a focused field. */
@@ -110,23 +112,34 @@ final class ScreenColors {
     static final int THEME = android.R.style.Theme_Material_NoActionBar;
 
     private ScreenColors() {
+        // WCAG 2.2 ratios on the black page, its card and the dialog, measured 2026-12-28.
         background = Color.BLACK;
-        dialog = 0xFF0C111B;
-        title = 0xFFF3F5FA;
-        summary = 0xFFA9B4C7;
+        // The 2026-12-28 redesign's neutral greys in place of the navy ones: cards just raised
+        // enough off the black page to show the groups, and a dialog one step above them. The
+        // blues stay HushPinterest's own.
+        card = 0xFF121214;
+        dialog = 0xFF18181B;
+        // 19.29 on the page, 17.18 on the card, 16.27 on the dialog.
+        title = 0xFFF5F5F7;
+        // 8.16, 7.27, 6.89.
+        summary = 0xFFA1A1A6;
+        // 5.74 on the card, 5.43 on the dialog.
+        hint = 0xFF8E8E93;
+        // 8.92 on the page, 7.95 on the card, 7.52 on the dialog.
         heading = 0xFF78A9FF;
         accent = 0xFF3478E8;
         actionFill = 0xFF2E70D9;
-        // 3.8 on the card; the light grey knob reads on it at 3.3.
+        // 3.97 on the card, 4.46 on the page; the light grey knob reads on it at 3.35.
         switchOff = 0xFF737379;
-        // 5.3 on the card; the white knob reads on it at 3.4.
+        // 5.45 on the card; the white knob reads on it at 3.4.
         switchOn = 0xFF2E9E4C;
-        divider = 0xFF2A3344;
-        // 5.7 on the card, 6.3 on the page.
+        divider = 0xFF2A2A2D;
+        // 5.90 on the card, 6.62 on the page.
         danger = 0xFFFF5449;
-        card = 0xFF10151F;
-        outline = 0xFF3A4A66;
-        controlOutline = 0xFF697C9E;
+        // 2.12 on the card, 2.01 on the dialog: a standalone card's edge.
+        outline = 0xFF4A4A4E;
+        // 4.51 on the card, 4.27 on the dialog, 3.42 on the status card's blue end.
+        controlOutline = 0xFF7C7C82;
         selectedCard = 0xFF17294B;
         statusEnd = 0xFF172B4A;
         iconBadge = 0xFF1C2C48;
@@ -152,6 +165,24 @@ final class ScreenColors {
     }
 
     /**
+     * [color] for a disabled row's title, at 60% (the 2026-12-28 redesign): at 38% the title read
+     * dimmer than the line under it, so a resting row's order turned upside down.
+     */
+    static ColorStateList titleWhenDisabled(int color) {
+        int dimmed = (color & 0x00FFFFFF) | 0x99000000;
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
+    }
+
+    /**
+     * [color] for a disabled row's summary, at 75%: that line is where a greyed-out row says what
+     * to turn on first, so it still reads at 4.56 on the card.
+     */
+    static ColorStateList summaryWhenDisabled(int color) {
+        int dimmed = (color & 0x00FFFFFF) | 0xBF000000;
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
+    }
+
+    /**
      * The text of a dialog's outlined actions, such as Cancel, takes the lighter heading colour.
      */
     int secondaryActionText() {
@@ -170,17 +201,16 @@ final class ScreenColors {
         return screen.fontScale >= LARGE_TEXT || screen.screenWidthDp < NARROW_SCREEN_DP;
     }
 
-    /** With less than this much of the screen's width per unit of text size, a row's words need its icon's room too. */
-    private static final int ICON_SCREEN_DP = 200;
+    /** The main page's glyphs, drawn in the summary grey with no tile behind them, and the room after one. */
+    static final int GLYPH_DP = 22;
+    static final int GLYPH_GAP_DP = 16;
 
     /**
-     * Whether a row that has [icon] shows it. The icon is decoration, and at the largest text it
-     * left a switch's name a column a few letters wide. A category's tile stays, since nothing
-     * else shares its row, and so does the red ! the account notice speaks of.
+     * Whether [preference]'s row starts with a glyph: the main page's own rows do, and the ones the
+     * grid view draws as colored tiles. A category's rows start with their names (2026-12-28).
      */
-    private static boolean showsIcon(Preference preference, View icon, int tile) {
-        Configuration screen = icon.getResources().getConfiguration();
-        return tile != 0 || PinterestSees.marked(preference) || screen.screenWidthDp >= ICON_SCREEN_DP * screen.fontScale;
+    static boolean leadsWithGlyph(Preference preference) {
+        return onMainPage(preference);
     }
 
     /**
@@ -195,14 +225,14 @@ final class ScreenColors {
 
     /** A row's title and summary, its switch if it has one, and its chevron if a tap opens something. */
     void paintRow(View row, Preference preference) {
-        boolean overview = onMainPage(preference);
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
             // Reset to defaults is a button: its name in the middle, in the heading blue.
             boolean reset = SettingsNavigation.RESET.equals(preference.getKey());
-            title.setTextColor(dimmedWhenDisabled(reset ? heading : this.title));
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 15 : 16);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            title.setTextColor(titleWhenDisabled(reset ? heading : this.title));
+            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP);
+            // Every row's name in one regular weight, on the main page and a category's alike.
+            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             // Across the row, so a switch's ? sits by the switch and they line up down the card.
             ViewGroup.LayoutParams across = title.getLayoutParams();
             if (across != null && across.width != ViewGroup.LayoutParams.MATCH_PARENT) {
@@ -222,9 +252,10 @@ final class ScreenColors {
         }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
-            summary.setTextColor(dimmedWhenDisabled(this.summary));
-            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
+            summary.setTextColor(summaryWhenDisabled(this.summary));
+            summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, SUMMARY_SP);
             summary.setLineSpacing(0, 1);
+            summary.setPaddingRelative(0, dp(row, 2), 0, 0);
             summary.setSingleLine(false);
             summary.setMaxLines(Integer.MAX_VALUE);
             splitLongWords(summary);
@@ -247,39 +278,32 @@ final class ScreenColors {
         }
         paintChevron(row, preference);
         ImageView icon = row.findViewById(android.R.id.icon);
-        if (icon != null && preference.getIcon() != null) {
-            // The main page's rows wear a colored tile with the glyph in white; every other row
-            // keeps its line icon.
-            int tile = CategoryTiles.color(preference);
-            int glyphSize = tile != 0 ? CategoryTiles.TILE_DP : 24;
+        View iconFrame = icon != null && icon.getParent() instanceof ViewGroup && icon.getParent() != row
+                ? (View) icon.getParent() : null;
+        if (icon != null && preference.getIcon() != null && leadsWithGlyph(preference)) {
+            // The main page's rows lead with their glyph alone, in the summary's grey: the colored
+            // tiles they wore made a column of badges down the page. The grid view keeps its tiles.
             ViewGroup.LayoutParams imageSize = icon.getLayoutParams();
-            imageSize.width = dp(row, glyphSize);
-            imageSize.height = dp(row, glyphSize);
+            imageSize.width = dp(row, GLYPH_DP);
+            imageSize.height = dp(row, GLYPH_DP);
             icon.setLayoutParams(imageSize);
             // From 2x text Samsung lays a switch row out from tw_preference_switch_large, which puts
             // the gap on the icon itself and nests its frame in a separate line. Replace both native
             // shapes' padding and margins so the glyph keeps the same box and the text the same edge.
-            int inset = tile != 0 ? dp(row, CategoryTiles.GLYPH_INSET_DP) : 0;
-            icon.setPadding(inset, inset, inset, inset);
-            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            if (tile != 0) {
-                icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
-                icon.setBackground(CategoryTiles.tile(row.getContext(), tile, CategoryTiles.RADIUS_DP));
-                icon.setImageAlpha(preference.isEnabled() ? 0xFF : 0x80);
-            } else {
-                icon.setImageTintList(dimmedWhenDisabled(heading));
-                icon.setBackground(null);
-                icon.setImageAlpha(0xFF);
-            }
+            icon.setPadding(0, 0, 0, 0);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setImageTintList(dimmedWhenDisabled(this.summary));
+            icon.setBackground(null);
+            icon.setImageAlpha(0xFF);
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            if (icon.getParent() instanceof ViewGroup) {
-                ViewGroup frame = (ViewGroup) icon.getParent();
-                frame.setPaddingRelative(0, 0, dp(row, ICON_GAP_DP), 0);
+            if (iconFrame instanceof ViewGroup) {
+                ViewGroup frame = (ViewGroup) iconFrame;
+                frame.setPaddingRelative(0, 0, dp(row, GLYPH_GAP_DP), 0);
                 frame.setMinimumWidth(0);
-                frame.setVisibility(showsIcon(preference, icon, tile) ? View.VISIBLE : View.GONE);
+                frame.setVisibility(View.VISIBLE);
                 ViewGroup.LayoutParams size = frame.getLayoutParams();
-                size.width = dp(row, glyphSize + ICON_GAP_DP);
-                size.height = dp(row, glyphSize);
+                size.width = dp(row, GLYPH_DP + GLYPH_GAP_DP);
+                size.height = dp(row, GLYPH_DP);
                 // Halfway down the row, whether its text takes one line or five.
                 if (size instanceof LinearLayout.LayoutParams) {
                     ((LinearLayout.LayoutParams) size).gravity = Gravity.CENTER_VERTICAL;
@@ -294,6 +318,12 @@ final class ScreenColors {
                     startMargin(line, 0);
                 }
             }
+        } else if (iconFrame != null && iconFrame.getId() == android.R.id.icon_frame) {
+            // A category's rows start with their names (2026-12-28). Gone, not invisible, so the
+            // text takes the room; Preference shows the frame again when it binds a row with an icon.
+            iconFrame.setVisibility(View.GONE);
+        } else if (icon != null) {
+            icon.setVisibility(View.GONE);
         }
         paintSurface(row, preference, true, true);
     }
@@ -335,13 +365,15 @@ final class ScreenColors {
         row.setBackground(preference.isSelectable()
                 ? new RippleDrawable(ColorStateList.valueOf(half(accent)), inset, null) : inset);
         // Explicit padding after the inset background prevents its padding from moving the text.
-        int horizontal = CARD_SIDE_DP + (overview ? 14 : 12);
-        int vertical = overview ? 6 : 10;
+        boolean toggle = row.findViewById(android.R.id.switch_widget) != null;
+        int horizontal = CARD_SIDE_DP + CARD_TEXT_DP;
+        int vertical = toggle ? SWITCH_ROW_PAD_DP : overview ? 8 : 10;
         row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + above),
                 dp(row, horizontal), dp(row, vertical + below));
         // The widget's frame takes the row's height and never adds to it, so a switch gets its
-        // whole 48 dp only from a row that leaves it that much between the paddings.
-        int height = overview ? 56 : row.findViewById(android.R.id.switch_widget) != null ? 48 + 2 * vertical : 64;
+        // whole 48 dp only from a row that leaves it that much between the paddings: a switch row
+        // keeps 4 dp over and under its 48 dp, 56 dp in all, as the redesign's switch rows are.
+        int height = toggle ? 48 + 2 * vertical : ROW_MIN_DP;
         row.setMinimumHeight(dp(row, height + above + below));
         // Two rows of one card meet at a hairline that starts where the text does.
         if (first) {
@@ -354,7 +386,9 @@ final class ScreenColors {
                 ViewGroup.LayoutParams size = frame.getLayoutParams();
                 if (frame.getVisibility() == View.VISIBLE && size != null && size.width > 0) lead = size.width;
             }
-            row.setForeground(new Hairline(divider, row.getPaddingStart() + lead, side, Math.max(1, dp(row, 1) / 2)));
+            // It stops as far in from the card's other edge, so it never runs into the card's side.
+            row.setForeground(new Hairline(divider, row.getPaddingStart() + lead,
+                    dp(row, CARD_SIDE_DP + CARD_TEXT_DP), Math.max(1, dp(row, 1) / 2)));
         }
     }
 
@@ -366,19 +400,21 @@ final class ScreenColors {
         return ColorStateList.valueOf(card);
     }
 
+    /** A section label's size, and how far it keeps from the screen's side: just in from the card's edge. */
+    static final int LABEL_SP = 15;
+    static final int LABEL_SIDE_DP = ScreenColors.CARD_SIDE_DP + 4;
+    /** A label's room over it and under it, before the card's own 6 dp edge. */
+    static final int LABEL_ABOVE_DP = 14;
+    static final int LABEL_BELOW_DP = 4;
+
     /**
-     * A group's name over its card: quiet small capitals outside any card, lined up with the
-     * card's text edge.
+     * A group's name over its card: a quiet grey label in sentence case outside any card (the
+     * 2026-12-28 redesign; small capitals before that).
      */
     void paintGroupLabel(View row) {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(summary);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            title.setLetterSpacing(0.06f);
-            title.setTextLocale(L10n.textLocale(title.getContext()));
-            title.setAllCaps(true);
+            paintLabelText(title);
             // The stock row keeps 16 dp over and under its text, which doubled the room around the
             // name.
             if (title.getParent() instanceof View && title.getParent() != row) {
@@ -389,10 +425,55 @@ final class ScreenColors {
         }
         row.setBackground(null);
         row.setForeground(null);
-        int side = CARD_SIDE_DP + 14;
-        row.setPaddingRelative(dp(row, side), dp(row, 22), dp(row, side), dp(row, 8));
+        row.setPaddingRelative(dp(row, LABEL_SIDE_DP), dp(row, LABEL_ABOVE_DP), dp(row, LABEL_SIDE_DP),
+                dp(row, LABEL_BELOW_DP));
         row.setMinimumHeight(0);
     }
+
+    /**
+     * A plain line a card would hold alone on a category's page, like a note that a part of a patch
+     * isn't in this build, is a note on the page instead of a box of its own (the 2026-12-28 review:
+     * too many boxes). A row a tap does something with, a switch or a row of its own kind keeps its
+     * card. Only the list knows which rows share a card, so it asks.
+     */
+    static boolean note(Preference preference, boolean first, boolean last) {
+        return first && last && !preference.isSelectable()
+                && preference.getClass() == SettingsRows.Row.class
+                && preference.getParent() instanceof PreferenceCategory
+                && CategoryTiles.color(preference) == 0;
+    }
+
+    /** No card: the title in a group label's grey type, the line under it in the summary grey. */
+    void paintNote(View row) {
+        row.setBackground(null);
+        row.setForeground(null);
+        row.setPaddingRelative(dp(row, LABEL_SIDE_DP), dp(row, LABEL_ABOVE_DP), dp(row, LABEL_SIDE_DP),
+                dp(row, LABEL_BELOW_DP));
+        row.setMinimumHeight(0);
+        TextView title = row.findViewById(android.R.id.title);
+        if (title != null) paintLabelText(title);
+        TextView line = row.findViewById(android.R.id.summary);
+        if (line != null) line.setTextColor(summary);
+    }
+
+    private void paintLabelText(TextView title) {
+        title.setTextColor(summary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_SP);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setLetterSpacing(0);
+        title.setAllCaps(false);
+    }
+
+    /** Every row's name, on the main page and a category's alike: one size, one weight. */
+    static final int TITLE_SP = 17;
+    /** The line under a name. */
+    static final int SUMMARY_SP = 14;
+    /** How far a row's text keeps from its card's edge. */
+    static final int CARD_TEXT_DP = 16;
+    /** The least a row inside a card is tall, on the main page and a category's alike. */
+    static final int ROW_MIN_DP = 52;
+    /** A switch row's room over and under its 48 dp switch. */
+    static final int SWITCH_ROW_PAD_DP = 4;
 
     /**
      * The status card on its own card, with a quiet blue that gathers toward the end side, so it
@@ -414,13 +495,11 @@ final class ScreenColors {
     }
 
     /** A card's outer corners. The rows inside one meet square, with a hairline between them. */
-    static final int CARD_RADIUS_DP = 14;
+    static final int CARD_RADIUS_DP = 12;
     static final int JOIN_RADIUS_DP = 0;
     /** How far a card keeps from either side of the screen, and the room above and below it. */
-    static final int CARD_SIDE_DP = 18;
+    static final int CARD_SIDE_DP = 16;
     static final int CARD_GAP_DP = 6;
-    /** The room between a row's icon and its text. */
-    static final int ICON_GAP_DP = 14;
     /** A switch: a 52 by 32 pill with a round 24 dp knob 4 dp in from its ends. */
     static final int TRACK_WIDTH_DP = 52;
     static final int TRACK_HEIGHT_DP = 32;
@@ -617,19 +696,12 @@ final class ScreenColors {
         DEFAULT.paintCursorAndHandles(field);
     }
 
-    /** A section title. */
+    /** A section title over the cards it names: the same quiet grey label as a group's name. */
     void paintHeading(View row) {
         TextView title = row.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(heading);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            title.setLetterSpacing(0.07f);
-            // Capitals follow the view's text language, which is Pinterest's. The words can be in
-            // another one: English picked on a Turkish Pinterest read "MORE SETT\u0130NGS".
-            title.setTextLocale(L10n.textLocale(title.getContext()));
-            title.setAllCaps(true);
-        }
-        row.setPaddingRelative(dp(row, SIDE_DP + 4), dp(row, 20), dp(row, SIDE_DP + 4), dp(row, 8));
+        if (title != null) paintLabelText(title);
+        row.setPaddingRelative(dp(row, LABEL_SIDE_DP), dp(row, LABEL_ABOVE_DP), dp(row, LABEL_SIDE_DP),
+                dp(row, LABEL_BELOW_DP));
     }
 
     /** Marks the chevron a row was given, so a recycled row's can be found and taken off. */
@@ -960,7 +1032,7 @@ final class ScreenColors {
      * own teal, so they take the accent the buttons have.
      */
     void paintField(EditText field) {
-        field.setHintTextColor(dimmedWhenDisabled(summary));
+        field.setHintTextColor(dimmedWhenDisabled(hint));
         field.setBackgroundTintList(null);
         field.setBackground(fieldSurface(field, RADIUS_DP));
         field.setPaddingRelative(dp(field, CONTENT_DP), dp(field, 12), dp(field, CONTENT_DP), dp(field, 12));

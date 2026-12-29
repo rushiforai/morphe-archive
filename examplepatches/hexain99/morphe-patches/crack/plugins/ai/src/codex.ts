@@ -8,7 +8,9 @@ import { AbortError } from '@azure/abort-controller';
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { fromBase64Url, toBytes } from '../../lib/binary.ts';
 import { timeoutSignal } from '../../lib/timeout.ts';
+import { isError, postRenewal } from './call.ts';
 import type { CredentialOf } from './credentials.ts';
+import type { AiError } from './result.ts';
 import { isRecord, text } from '../../lib/util.ts';
 import { parse } from './util.ts';
 
@@ -204,20 +206,15 @@ export async function completeDeviceLogin(
 export async function refreshCodexTokens(
   fetch: typeof globalThis.fetch,
   credential: CodexTokens,
-): Promise<CodexTokens> {
-  const r = await fetch(`${ISSUER}/oauth/token`, {
-    method: 'POST',
+): Promise<CodexTokens | AiError> {
+  const answer = await postRenewal(fetch, {
+    url: `${ISSUER}/oauth/token`,
     headers: JSON_HEADERS,
     body: JSON.stringify({
       client_id: CLIENT_ID,
       grant_type: 'refresh_token',
       refresh_token: credential.refreshToken,
     }),
-    signal: timeoutSignal(45_000),
   });
-  const body = await r.text();
-  if (!r.ok) {
-    throw new Error(`HTTP ${r.status} ${body.slice(0, 300).replace(/\n/g, ' ')}`);
-  }
-  return tokensFrom(parse(body), credential);
+  return isError(answer) ? answer : tokensFrom(parse(answer.text), credential);
 }

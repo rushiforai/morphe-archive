@@ -67,12 +67,11 @@ class GboardBluetoothMicrophonePatchContractTest {
             StandardCharsets.UTF_8,
         )
 
-        val voiceFeaturesSection = readme
-            .substringAfter("## Active Patch Catalog (35 patches)")
-            .substringAfter("Language, AI, Suggestions")
-            .substringBefore("</details>")
+        val featuresSection = readme
+            .substringAfter("## GboardSamsung Features")
+            .substringBefore("## Building from Source")
 
-        assertTrue(voiceFeaturesSection.contains("`Use Bluetooth Microphone`"))
+        assertTrue(featuresSection.contains("Bluetooth mic", ignoreCase = true))
     }
 
     private fun repositoryRoot(): Path {

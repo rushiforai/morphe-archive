@@ -53,6 +53,6 @@ The build and catalog pick up new patches by themselves. These lists do not, and
 
 ## 5. Validate and commit
 
-Use [validate-patches](../validate-patches/SKILL.md). If asked to commit, use `feat(<app>): <what it does>`. Releasing is a separate step that the user starts.
+Use [validate-patches](../validate-patches/SKILL.md). If asked to commit, use `feat(<app>): <what it does>`, with the app name from `Compatibility` as `<app>`. Releasing is a separate step that the user starts.
 
 Finish by telling the user what to test on the phone.

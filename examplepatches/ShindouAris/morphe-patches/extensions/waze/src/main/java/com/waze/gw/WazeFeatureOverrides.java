@@ -48,6 +48,7 @@ final class WazeFeatureOverrides {
     /** Only referenced to undo the earlier Share drive experiment. */
     private static final String LEGACY_SHARE_DRIVE = "CONFIG_VALUE_SHARE_DRIVE_FEATURE_ENABLED";
 
+    private static final String SHOW_WAZE_TRAFFIC = "CONFIG_VALUE_MAP_SHOW_TRAFFIC_JAMS";
     private static final long CHECK_INTERVAL_MS = 30000L;
 
     private static volatile long lastCheckMs;
@@ -73,7 +74,7 @@ final class WazeFeatureOverrides {
                 return;
             }
             restoreLegacyCameraSettings(prefs);
-            refreshTrafficFlow();
+            syncTrafficFlow(prefs);
             if (!Gateway.modEnabled()) return;
             Boolean selector = readBool(VEHICLE_SELECTOR);
             boolean vehicleOn = prefs.getBoolean(PREF_VEHICLE_SELECTOR, VEHICLE_SELECTOR_DEFAULT);
@@ -401,6 +402,15 @@ final class WazeFeatureOverrides {
         return restore;
     }
 
+    static synchronized void refreshTrafficFlow() {
+        SharedPreferences prefs = prefs();
+        if (prefs != null) syncTrafficFlow(prefs);
+    }
+
+    private static void syncTrafficFlow(SharedPreferences prefs) {
+        pinConfig(prefs, AlternativeTraffic.replacesStockTraffic(), SHOW_WAZE_TRAFFIC, Boolean.FALSE);
+    }
+
     private static Long parseLong(String text) {
         try { return Long.valueOf(text); } catch (NumberFormatException e) { return null; }
     }
@@ -421,7 +431,7 @@ final class WazeFeatureOverrides {
     private static Integer configId(String field) {
         try {
             Object key = configKey(field);
-            Object id = key.getClass().getMethod("e").invoke(key);
+            Object id = key.getClass().getMethod("f").invoke(key);
             return id instanceof Integer ? (Integer) id : null;
         } catch (Throwable t) {
             return null;
@@ -478,7 +488,7 @@ final class WazeFeatureOverrides {
 
     // ---------------- Waze config access (reflection) ----------------
     private static Object configManager() throws Exception {
-        return Class.forName("com.waze.ConfigManager").getMethod("getInstance").invoke(null);
+        return Class.forName("com.waze.ConfigManager").getMethod("c").invoke(null);
     }
 
     private static Object configKey(String field) throws Exception {
@@ -491,7 +501,7 @@ final class WazeFeatureOverrides {
             Object manager = configManager();
             Object key = configKey(field);
             if (manager == null || key == null) return null;
-            Object value = manager.getClass().getMethod("getConfigValueBool", key.getClass())
+            Object value = manager.getClass().getMethod("u", key.getClass())
                     .invoke(manager, key);
             return value instanceof Boolean ? (Boolean) value : null;
         } catch (Throwable t) {
@@ -509,7 +519,7 @@ final class WazeFeatureOverrides {
             Object manager = configManager();
             Object key = configKey(field);
             if (manager == null || key == null) return null;
-            Object value = manager.getClass().getMethod("getConfigValueLong", key.getClass())
+            Object value = manager.getClass().getMethod("b", key.getClass())
                     .invoke(manager, key);
             return value instanceof Long ? (Long) value : null;
         } catch (Throwable t) {
@@ -523,7 +533,7 @@ final class WazeFeatureOverrides {
             Object manager = configManager();
             Object key = configKey(field);
             if (manager == null || key == null) return null;
-            Object value = manager.getClass().getMethod("getConfigValueString", key.getClass())
+            Object value = manager.getClass().getMethod("e", key.getClass())
                     .invoke(manager, key);
             return value instanceof String ? (String) value : null;
         } catch (Throwable t) {
@@ -536,7 +546,7 @@ final class WazeFeatureOverrides {
             Object manager = configManager();
             Object key = configKey(field);
             if (manager == null || key == null) return false;
-            manager.getClass().getMethod("setConfigValueLong", key.getClass(), long.class)
+            manager.getClass().getMethod("r", key.getClass(), long.class)
                     .invoke(manager, key, Long.valueOf(value));
             return true;
         } catch (Throwable t) {
@@ -550,7 +560,7 @@ final class WazeFeatureOverrides {
             Object manager = configManager();
             Object key = configKey(field);
             if (manager == null || key == null) return false;
-            manager.getClass().getMethod("setConfigValueString", key.getClass(), String.class)
+            manager.getClass().getMethod("s", key.getClass(), String.class)
                     .invoke(manager, key, value);
             return true;
         } catch (Throwable t) {
@@ -564,19 +574,13 @@ final class WazeFeatureOverrides {
             Object manager = configManager();
             Object key = configKey(field);
             if (manager == null || key == null) return false;
-            manager.getClass().getMethod("setConfigValueBool", key.getClass(), boolean.class)
+            manager.getClass().getMethod("p", key.getClass(), boolean.class)
                     .invoke(manager, key, Boolean.valueOf(value));
             return true;
         } catch (Throwable t) {
             Log.w(TAG, "setConfigValueBool " + field + " failed", t);
             return false;
         }
-    }
-
-    static synchronized void refreshTrafficFlow() {
-        SharedPreferences prefs = prefs();
-        if (prefs != null) pinConfig(prefs, AlternativeTraffic.replacesStockTraffic(),
-                "CONFIG_VALUE_MAP_SHOW_TRAFFIC_JAMS", Boolean.FALSE);
     }
 
     private static SharedPreferences prefs() {

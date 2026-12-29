@@ -12,7 +12,7 @@ it also has an arm64-v8a image and the ABI split is included).
 | **Remove upsells & promos** | ✅ | Modular-UI upsells (upsell-shape predicate), subscription bottom-sheet upsells (one chokepoint), and the dedicated upsell screens. See below. |
 | **Google Sign-In support** | ✅ | Classic `SignInHubActivity` Google sign-in through MicroG/GmsCore: original certificate `0B2B63B14D04BD13FC14C75AADC1B1FA0E446337`, package visibility, account permissions and GoogleApiAvailability success. Requires an installed MicroG/gmsCore fork with a signed-in account. |
 | **Remove telemetry** | ✅ | GA4 + first-party Room analytics + Mapbox telemetry. |
-| **Extra settings screen / resources** | ✅ | Native-style in-app screen (accent, upsell toggles, touch lock, share-overlay unlock). |
+| **Extra settings screen / resources** | ✅ | Native-style in-app screen (accent, upsell toggles, touch lock, share-overlay unlock). The recording-screen touch lock dims the whole screen with a dark scrim while locked so the lock state and **Tap to unlock** pill are unmistakable. |
 | **AMOLED dark theme**, **Custom app name** | ✅ | Theme/branding resources. |
 
 
@@ -56,6 +56,27 @@ fork vendors (`app.*`) in `gmsLocationManagerActionReplacement`.
 the shared-patch fix, no `GmsClient`/`API_UNAVAILABLE` errors; MicroG registered a
 high-accuracy GPS request and a mock-GPS walk recorded 0.13 km, the Mapbox map rendered
 and suggested routes appeared under "From your location".
+
+## MicroG 8 runtime location permission prerequisite (2026-12-28)
+
+Switching the default vendor to `app.morphe.android.gms` (Morphe MicroG 8.0) routes Strava's
+fused-location client to the namespaced action
+`app.morphe.android.location.internal.GoogleLocationManagerService.START`, which MicroG 8
+declares. A second, host-side failure mode remains on Android 14+: if MicroG 8 itself has not
+been granted `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION`, and
+`ACCESS_BACKGROUND_LOCATION`, its `LocationManager.ensurePermissions()` tries to start its
+non-exported `AskPermissionActivity` from the bound service, Android blocks the background
+activity launch, and Strava stays on "Acquiring GPS" with no prompt. The host app cannot grant
+another package's runtime permissions, so the shared GmsCore extension detects a
+location-using host whose MicroG package lacks those grants and shows a one-time dialog with
+an **Open MicroG settings** shortcut. The lifecycle hook is armed from the manifest-registered
+`GmsCoreInitProvider` before any Activity, so the notice no longer depends on Strava's
+transient `SplashActivity` still being resumed. The stock-GMS exclusion is built at runtime
+because the GmsCore bytecode patch rewrites `com.google.android.gms` string constants to the
+selected MicroG vendor; embedding that literal in the extension turned the guard into a
+vendor-vs-vendor check and silently disabled the notice for `app.morphe.android.gms`. Granting
+Location (and "Allow all the time" for background recording) to MicroG fixes acquisition.
+MicroG RE 7.6.2 with pre-granted permissions is unaffected.
 
 ## The upsell leak (v4, 2026-11-11) — root cause and fix
 

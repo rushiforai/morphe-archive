@@ -1,6 +1,6 @@
 # Google Maps Automotive for MicroG on BYD cars
 
-Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe MicroG 8.0.0](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0). The patched app, **Maps**, installs alongside phone Google Maps. This repository publishes `.mpp` bundles only; bring your own original APK.
+Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe MicroG 8.0.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.1). The patched app, **Maps**, installs alongside phone Google Maps. This repository publishes `.mpp` bundles only; bring your own original APK.
 
 [BYD Files](https://tryy.cc/byd), PIN: 344993
 
@@ -10,7 +10,7 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe Mic
 
 ### Screen
 
-- **Display size**: Fits the car layout to split screen.
+- **Display size**: Makes everything in Maps smaller or larger with − and +, for example to fit split screen.
 - **Language**: English or Thai for this app, whatever the head unit's language.
 - **Driver side**: Puts Maps' cards on the driver's side.
 - **Day/night colors**: By headlights, by time (18:00 to 06:00 by default) or the head unit's own mode.
@@ -21,6 +21,7 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe Mic
 - **Vehicle icon**: A 3D car on the map instead of the arrow: a BYD Dolphin, Atto 3, Seal or Sealion 7, or Google's car, SUV or truck. The one you choose is downloaded once (up to 0.3 MB): BYD cars from this project's server, the others from Google. The arrow is the default.
 - **Floating window**: During guidance, when the camera, another app or Home covers Maps, a small window shows the next turn, the map and the arrival time. On BYD it shows only in D, and after P, R or N only once the car has been in D for 30 seconds, so it never covers the rear camera. After you start guidance, keep Maps open for about 10 seconds, or about 30 while driving, so the window can get ready. It needs "Display over other apps", which the Floating window row in Maps' Settings opens. If the window doesn't show on Android 12 or newer, turn on "Use picture-in-picture" in that row.
 - **Cluster map**: If Maps also draws a map on the instrument cluster, it uses the main map's colors and layers.
+- **HUD and instrument cluster**, off by default: During guidance, the next turn on the head-up display, and BYD's turn card or Google's map on the instrument cluster. Its row in Settings shows only on BYD cars that let apps do this. Made for the Sealion 7, not tested on a car yet.
 
 ### BYD battery (EV)
 
@@ -31,11 +32,12 @@ Google Maps Automotive on a BYD DiLink 3 head unit (Android 10) with [Morphe Mic
 - Choose the battery to arrive with at charging stops, choose whether Maps adds charging stops, and see the battery health.
 - Charging times from your car's own fast-charging power: learned from DC charges with Maps open, or picked in the battery dialog.
 - **Battery on the phone**, on by default: Maps sends the battery percentage and this car's energy model (capacity, weight, consumption, charging curves, outside temperature) to your Google account, so Google Maps on your phone can show the battery. A switch in the BYD battery dialog turns it off.
+- **Plug-in hybrids** on DiLink 3 get the battery and fuel level only, on the map and in the BYD battery dialog. Maps can't calculate the battery on arrival for a car that also uses fuel.
 - **BYD's trip log**: Maps reads the car's trip log, so a new install starts from the car's real consumption. Without "Do it now", tap **Allow** on the card in the BYD battery dialog, then on Android's prompt.
 
 ### More
 
-- **Send to car** from phone Google Maps on the same Google account, with a status check.
+- **Send to car** from phone Google Maps on the same Google account, with a status check. Navigation to a place you send starts by itself after 10 seconds; the Send to car row in Settings turns that off.
 - **BYD navigation volume** for spoken directions.
 - **BYD motion sensors**: On cars with the Dolphin's, the Seal's or the Sealion 7's sensors, Maps uses the car's gyro, accelerometer and speed to place the arrow between GPS fixes.
 - **Even map motion**: Maps shows its map frames at even intervals, so the map moves with fewer small jerks.
@@ -51,11 +53,11 @@ Most features have a row in Maps' Settings. All patches except Search card start
 
 ## Tested
 
-Tested on a BYD Dolphin (DiLink 3.0, Android 10) with Morphe MicroG 8.0.0.
+Tested on a BYD Dolphin (DiLink 3.0, Android 10) with Morphe MicroG 8.0.1.
 
 - Other BYD models, DiLink 5 and Android 11 or newer are untested.
 - BYD battery starts on for every BYD on DiLink 3 that has BYD's energy tables. If the car's own data is too far from its table, or the car refuses the battery readings, it starts off and the dialog says why. On DiLink 5 it starts off.
-- Plug-in hybrids are not supported.
+- Plug-in hybrids are untested.
 
 ## Requirements
 
@@ -67,7 +69,7 @@ Tested on a BYD Dolphin (DiLink 3.0, Android 10) with Morphe MicroG 8.0.0.
 
 ### 1. Morphe MicroG on the head unit
 
-1. Install `microg-8.0.0-icon-arm64-v8a.apk` from [Morphe MicroG 8.0.0](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.0). If you have MicroG-RE 7, don't uninstall it first.
+1. Install `microg-8.0.1-icon-arm64-v8a.apk` from [Morphe MicroG 8.0.1](https://github.com/MorpheApp/MicroG-RE/releases/tag/8.0.1). If you have MicroG-RE 7, don't uninstall it first.
 2. Turn OFF **Morphe MicroG** in BYD's **Disable Autostart**.
 3. Open Morphe MicroG. If you had MicroG-RE 7, it copies your account; otherwise sign in.
 4. For Send to car, turn on **Cloud messaging** and keep **Device registration** on.
@@ -83,7 +85,7 @@ Tested on a BYD Dolphin (DiLink 3.0, Android 10) with Morphe MicroG 8.0.0.
 
 2. Turn on **Settings › Advanced › Expert mode**.
 3. Drop the original APK onto **Drop APK here** and click **Continue**.
-4. Optional: To rename the app, set **App name** under **Configure options** of "Google Maps Automotive for MicroG-RE".
+4. Optional: To rename the app, set **App name** under **Configure options** of "Google Maps Automotive for MicroG".
 5. Click **Patch**. Leave **Continue on error** off, and don't patch in a synced folder such as Google Drive.
 
 ### 3. Maps on the head unit
@@ -106,7 +108,7 @@ Reports leave out your location, e-mail, VIN and push tokens, and are deleted af
 ## Patches list
 
 <!-- PATCHES_START -->
-[v0.3.0](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.3.0) · 26 patches
+[v0.3.1](https://github.com/fangkampanat/google-maps-automotive-patches/releases/tag/v0.3.1) · 27 patches
 
 Eligible versions: 26.11.300005.E.
 
@@ -114,22 +116,23 @@ Eligible versions: 26.11.300005.E.
 | --- | --- | --- |
 | 3D buildings | Adds Maps' own 3D buildings to the map layers. Google hides them in this app. The cluster map shows them only when you turn them on. |  |
 | BYD GPS interval | On BYD DiLink 3 (Android 10), asks for GPS every 500 ms instead of every 100 ms. The car delivers a fix every 500 ms either way. |  |
-| BYD battery (EV) | Feeds the BYD battery into Maps' EV routing (battery on arrival, chargers). On by default on DiLink 3 cars with BYD's energy tables, unless the car's own data is too far from the table; off on DiLink 5. A Settings row turns it on or off and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; a switch there turns that off. |  |
+| BYD battery (EV) | Feeds the BYD battery into Maps' EV routing (battery on arrival, chargers). On by default on DiLink 3 cars with BYD's energy tables, unless the car's own data is too far from the table; off on DiLink 5. A plug-in hybrid on DiLink 3 gets its battery and fuel level only, as Maps can't calculate the battery on arrival for a car that also uses fuel. A Settings row turns it on or off and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; a switch there turns that off. |  |
 | BYD location flicker fix | Holds back BYD's brief location off/on flips for up to 3 s, so Maps does not flash its location lockout. |  |
 | BYD motion sensors | On BYD cars with the Dolphin's, the Seal's or the Sealion 7's motion sensors, Maps' dead reckoning between GPS fixes uses the car's gyroscope, accelerometer and speed (on DiLink 3 the speed needs BYD battery on). Tested on a Dolphin, a Seal and a Sealion 7. |  |
 | BYD navigation volume | Plays Maps' spoken directions on BYD's navigation volume instead of the media volume. |  |
-| Battery icon | Shows the battery on arrival and at chargers as a horizontal battery with the percentage inside, green, yellow or red by level, where Maps shows the percentage beside its battery icon (guidance card, stops, search results). On BYD the map also shows the car's speed and battery in a bottom corner. A Battery icon row in Settings switches back to Maps' icon, moves the speed and battery to the top or turns them off. |  |
+| Battery icon | Shows the battery on arrival and at chargers as a horizontal battery with the percentage inside, green, yellow or red by level, where Maps shows the percentage beside its battery icon (guidance card, stops, search results). On BYD the map also shows the car's speed and battery, and a plug-in hybrid's fuel level, in a bottom corner. A Battery icon row in Settings switches back to Maps' icon, moves the speed and battery to the top or turns them off. |  |
 | Charging networks and station details | Turns on parts of Maps that Google keeps off on some cars: choosing your charging networks (EV payment filters in Settings), the networks a station takes, and how to find the charger, with photos. Each shows only where Google has the data. |  |
 | Even map motion | Shows the map's frames at even intervals, so the map and the floating window move with fewer small jerks. A frame may come up to 0.03 s later. |  |
 | Floating Maps window | Shows the next turn, the map and the arrival time in a small window at the bottom right during guidance, when the camera, another app or Home covers Maps. Tap the window to open Maps; drag it to move it, or drag its top-left corner to resize it. On BYD it shows only in D; after P, R or N it comes back after 30 s in D. It needs "Display over other apps"; its Settings row opens that page, turns the window on or off, keeps it off Home and sets its size and opacity. |  |
-| Google Maps Automotive for MicroG-RE | Runs Google Maps for Android Automotive on Android 10 with Morphe MicroG 8.0.0, named "Maps" unless the App name option says otherwise. Adds display size, language, driver side and day/night color settings, a problem report, an update check and a safe mode. The cluster map uses the main map's colors and satellite layer. | • App name |
+| Google Maps Automotive for MicroG | Runs Google Maps for Android Automotive on Android 10 with Morphe MicroG 8.0.1, named "Maps" unless the App name option says otherwise. Adds display size, language, driver side and day/night color settings, a problem report, an update check and a safe mode. The cluster map uses the main map's colors and satellite layer. | • App name |
 | Google account switch | Choose which Morphe MicroG account Maps uses, in a Google account row in Settings. Another app signed with your key, or adb, can switch it with the broadcast app.morphe.mapsautomotive.SWITCH_ACCOUNT or app.morphe.android.apps.maps.automotive.SWITCH_ACCOUNT sent to Maps' package. |  |
+| HUD and instrument cluster | For BYD cars with a head-up display or an instrument cluster that takes navigation from apps (known from a Sealion 7, not tested on one yet). During guidance: the next turn on the HUD, and BYD's turn card or Google's map on the cluster. Off by default: choose in the HUD and instrument cluster row in Settings, which other cars do not show. |  |
 | Home and Work shortcuts | Turns the third and fourth icons under the search box into Home and Work, but keeps a charging or gas station icon there. Tap Home or Work to start the route to the place saved in your Google account. |  |
 | Location in the background | On Android 10, keeps Maps' GPS working while another app covers Maps during guidance or with Maps in a launcher's frame, with a notification. A switch in the Position and arrow row in Settings. |  |
 | Navigation speech | Lets Maps use the head unit's text-to-speech voice for spoken directions when Google's online voice has none ready, so you hear street names instead of short canned prompts. |  |
 | Position priority | Starts Maps' position and guidance threads at a higher CPU priority, so the arrow doesn't fall behind while another app keeps the head unit busy. A switch in the Position and arrow row in Settings. |  |
 | Search card starts collapsed | The home screen's search card opens collapsed to the search box; the chevron expands it. |  |
-| Send to car | Lets phone Maps send a trip to the head unit through Morphe MicroG (push routes, the notification service identity and maps.app.goo.gl links). A sent trip opens on the display Maps is on, so Maps stays in a launcher's map frame. Adds a Send to car row in Settings: a status check and the car's name in phone Maps (default "Vehicle 1"). |  |
+| Send to car | Lets phone Maps send a trip to the head unit through Morphe MicroG (push routes, the notification service identity and maps.app.goo.gl links). A sent trip opens on the display Maps is on, so Maps stays in a launcher's map frame, and navigation starts by itself 10 seconds later. Adds a Send to car row in Settings: a status check, the car's name in phone Maps (default "Vehicle 1") and the switch for that start. |  |
 | Smooth arrow | Stops the arrow from jumping back while driving or stopping: it aims at where the car is now, not where a late position put it. A switch in the Position and arrow row in Settings. |  |
 | Speed limits | Shows Maps' own speed limit sign also without guidance, on every road where Google's map data has a limit. Google turns it on for this app only in some countries. |  |
 | Stuck position fix | Keeps Maps from starting at an old place: with a good GPS fix it leaves out the position it saved when the car last stopped. If the arrow still stays more than 200 m from GPS while the car is parked, Maps works out its position again. |  |

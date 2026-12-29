@@ -1,3 +1,10 @@
+# [1.23.2](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.23.2) (2026-12-29)
+
+### Bug Fixes
+
+* **Account switcher theme loss (#8):** keep `current_theme_settings.preferences_pb` intact when switching accounts so each Chess.com account keeps its own board, piece set, background, and sound settings; patch settings stay shared per device.
+* **Board colors default:** switched **Board colors** to OFF by default so choosing a board/piece/background theme in Chess.com's Theme screen updates immediately instead of being overridden by the default green board colors.
+
 # [1.23.1](https://github.com/Showshin/Showshin-Patches/releases/tag/v1.23.1) (2026-12-28)
 
 ### Bug Fixes

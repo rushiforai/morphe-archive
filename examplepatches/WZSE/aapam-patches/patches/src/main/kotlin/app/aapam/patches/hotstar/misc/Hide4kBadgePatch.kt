@@ -1,17 +1,20 @@
 package app.aapam.patches.hotstar.misc
 
 import app.aapam.patches.hotstar.shared.Constants
-import app.aapam.patches.util.returnEarly
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
 private const val AAPAM_SETTINGS = "Lapp/aapam/extension/hotstar/AapamSettings;"
 private const val ASLI_4K_VIEW_TYPE = "Lcom/hotstar/widget/player/Asli4kBadgingView;"
@@ -24,6 +27,7 @@ val hide4kBadgePatch = patch(
     default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_HOTSTAR_TV)
+    category("Android TV")
     extendWith("extensions/extension.mpe")
 
     execute {
@@ -60,14 +64,14 @@ val hide4kBadgePatch = patch(
                     }
                 }
             }
+            val filterRef = ImmutableMethodReference(AAPAM_SETTINGS, "filter4kBadgeVisibility", listOf("I"), "I")
             for ((idx, visReg) in hookSites.asReversed()) {
-                method.addInstructions(
-                    idx,
-                    """
-                        invoke-static { v$visReg }, $AAPAM_SETTINGS->filter4kBadgeVisibility(I)I
-                        move-result v$visReg
-                    """,
-                )
+                val invokeInsn = if (visReg < 16) {
+                    BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, visReg, 0, 0, 0, 0, filterRef)
+                } else {
+                    BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, visReg, 1, filterRef)
+                }
+                method.addInstructions(idx, listOf(invokeInsn, BuilderInstruction11x(Opcode.MOVE_RESULT, visReg)))
             }
         }
 
@@ -90,14 +94,14 @@ val hide4kBadgePatch = patch(
                         null
                     }
                 }
+                val filterRef = ImmutableMethodReference(AAPAM_SETTINGS, "filter4kBadgeVisibility", listOf("I"), "I")
                 for ((idx, visReg) in hookSites.asReversed()) {
-                    method.addInstructions(
-                        idx,
-                        """
-                            invoke-static { v$visReg }, $AAPAM_SETTINGS->filter4kBadgeVisibility(I)I
-                            move-result v$visReg
-                        """,
-                    )
+                    val invokeInsn = if (visReg < 16) {
+                        BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, visReg, 0, 0, 0, 0, filterRef)
+                    } else {
+                        BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, visReg, 1, filterRef)
+                    }
+                    method.addInstructions(idx, listOf(invokeInsn, BuilderInstruction11x(Opcode.MOVE_RESULT, visReg)))
                 }
             }
         }

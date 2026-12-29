@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/GabrielCR99/roveridev-morphe-patches/compare/v1.1.0...v1.1.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* Sign in through Morphe MicroG 8.0 ([6e814f5](https://github.com/GabrielCR99/roveridev-morphe-patches/commit/6e814f503c33f595966d864f86bd8f47f99ace57))
+
 ## [1.1.0](https://github.com/GabrielCR99/roveridev-morphe-patches/compare/v1.0.2...v1.1.0) (2026-12-22)
 
 ### ✨ New Features

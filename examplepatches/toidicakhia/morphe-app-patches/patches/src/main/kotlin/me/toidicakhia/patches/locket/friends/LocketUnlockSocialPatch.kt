@@ -17,7 +17,7 @@
  * along with morphe-app-patches.  If not, see <https://www.gnu.org/licenses/>.
  */
 // Adapted from RyuuseiAkira/locket-patches (GPL-3.0).
-// Unlock Groups, Rollcall & Birthday.
+// Unlock Groups & Birthday.
 
 package me.toidicakhia.patches.locket.friends
 
@@ -26,8 +26,8 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
 val locketUnlockSocialPatch = locketConfigTogglePatch(
-    name = "Unlock Groups, Rollcall & Birthday",
-    description = "Enables Groups chat and creation, Rollcall and Birthday frames " + "that are otherwise gated off.",
+    name = "Unlock Groups & Birthday",
+    description = "Enables Groups chat and creation, and Birthday frames, with Rollcall available as its own patch.",
     category = LocketCategories.FRIENDS,
     markMethod = "markUnlockSocialPatchApplied",
 )

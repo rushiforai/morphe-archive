@@ -1,15 +1,21 @@
 package hooman.morphe.extension.swiftkey.gigaam;
 
+import app.morphe.extension.swiftkey.mods.settings.ModJournal;
+import app.morphe.extension.swiftkey.mods.settings.ModSettings;
+
 import android.content.Intent;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.RemoteException;
 import android.speech.RecognitionService;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.util.Log;
+import android.widget.Toast;
 
 import dev.jason.gboardpatches.extension.gigaam.GigaAmGgufNative;
 import com.k2fsa.sherpa.onnx.FeatureConfig;
@@ -40,6 +46,10 @@ public final class GigaAmRecognitionService extends RecognitionService {
     private static volatile String loadedModelPath;
     private static volatile long sharedGgufHandle;
     private static volatile String loadedGgufPath;
+    private static volatile long sharedTinyAsrHandle;
+    private static volatile String loadedTinyAsrPath;
+    private static volatile String loadedTinyAsrLangs;
+    private static final AtomicInteger activeTinyAsrSessions = new AtomicInteger(0);
     private static volatile GigaAmRecognitionService activeInstance;
 
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
@@ -54,8 +64,17 @@ public final class GigaAmRecognitionService extends RecognitionService {
 
     @Override
     protected void onStartListening(Intent recognizerIntent, Callback listener) {
+        ModSettings.preferences(this);
         activeInstance = this;
         GigaAmVoiceConfig.init(this);
+        if (GigaAmVoiceConfig.isVoiceOverlayEnabled(this)) {
+            android.inputmethodservice.InputMethodService ims = GigaAmVoiceHook.getActiveInputMethodService();
+            if (ims != null && !GigaAmVoiceOverlay.isVisible() && GigaAmVoiceOverlay.start(ims)) {
+                Log.i(TAG, "Redirected RecognitionService.onStartListening -> GigaAmVoiceOverlay");
+                safeError(listener, SpeechRecognizer.ERROR_NO_MATCH);
+                return;
+            }
+        }
         GigaAmVoiceHook.finishComposingOnStart();
         String langExtra = recognizerIntent != null ? recognizerIntent.getStringExtra(RecognizerIntent.EXTRA_LANGUAGE) : null;
         String kbLang = GigaAmVoiceHook.detectActiveKeyboardLanguage(this);
@@ -67,7 +86,9 @@ public final class GigaAmRecognitionService extends RecognitionService {
             activeLanguage = "ru";
         }
         String configured = GigaAmVoiceConfig.getEngine(this);
-        if (GigaAmVoiceConfig.ENGINE_UKRAINIAN.equals(configured)) {
+        if (GigaAmVoiceConfig.isCloudEngine(configured)) {
+            sessionEngine = configured;
+        } else if (GigaAmVoiceConfig.ENGINE_UKRAINIAN.equals(configured)) {
             sessionEngine = GigaAmVoiceConfig.ENGINE_UKRAINIAN;
         } else if (GigaAmVoiceConfig.isAutoUkByLayout(this)
                 && "uk".equals(activeLanguage)
@@ -76,7 +97,11 @@ public final class GigaAmRecognitionService extends RecognitionService {
         } else {
             sessionEngine = configured;
         }
-        Log.i(TAG, "onStartListening lang=" + activeLanguage + " (extra=" + langExtra + ", kbLang=" + kbLang + ") sessionEngine=" + sessionEngine);
+        ModJournal.record(GigaAmVoiceConfig.isCloudEngine(sessionEngine)
+                ? ModJournal.Event.VOICE_CLOUD
+                : (GigaAmVoiceConfig.ENGINE_GGUF.equals(sessionEngine)
+                        ? ModJournal.Event.VOICE_GGUF
+                        : ModJournal.Event.VOICE_ONNX));
         recording.set(true);
         cancelled.set(false);
         stopRequested.set(false);
@@ -87,6 +112,7 @@ public final class GigaAmRecognitionService extends RecognitionService {
 
     @Override
     protected void onStopListening(Callback listener) {
+        ModJournal.record(ModJournal.Event.VOICE_STOP);
         Log.i(TAG, "onStopListening called");
         stopRequested.set(true);
         recording.set(false);
@@ -104,6 +130,7 @@ public final class GigaAmRecognitionService extends RecognitionService {
 
     @Override
     protected void onCancel(Callback listener) {
+        ModJournal.record(ModJournal.Event.VOICE_CANCEL);
         boolean onStopMode = !GigaAmVoiceConfig.isStreamingMode(this);
         Log.i(TAG, "onCancel called (onStopMode=" + onStopMode + ", recording=" + recording.get() + ")");
         if (recording.get() || stopRequested.get()) {
@@ -119,6 +146,7 @@ public final class GigaAmRecognitionService extends RecognitionService {
 
     private void runSession(Callback listener) {
         boolean streaming = GigaAmVoiceConfig.isStreamingMode(this);
+        boolean isCloud = GigaAmVoiceConfig.isCloudEngine(sessionEngine);
         long silenceTimeoutMs = GigaAmVoiceConfig.getSilenceTimeoutMs(this);
         int minBuf = AudioRecord.getMinBufferSize(
                 SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -162,7 +190,7 @@ public final class GigaAmRecognitionService extends RecognitionService {
                         }
                         lastVoiceMs = now;
                     }
-                    if (streaming && speechStarted
+                    if (!isCloud && streaming && speechStarted
                             && (now - lastPartialMs) >= STREAM_INTERVAL_MS
                             && (pcm.size() - lastPartialBytes) >= 16000
                             && partialBusy.compareAndSet(false, true)) {
@@ -204,7 +232,6 @@ public final class GigaAmRecognitionService extends RecognitionService {
                                 try {
                                     String phrase = decodeAudio(phraseSnap);
                                     if (phrase != null && !phrase.isEmpty()) {
-                                        Log.i(TAG, "Continuous chunk commit: " + phrase);
                                         hasComposing.set(false);
                                         GigaAmVoiceHook.commitStreamingFinal(phrase);
                                     } else if (hasComposing.getAndSet(false)) {
@@ -269,7 +296,7 @@ public final class GigaAmRecognitionService extends RecognitionService {
                 safeError(listener, SpeechRecognizer.ERROR_NO_MATCH);
                 return;
             }
-            Log.i(TAG, "Sending final results: " + text);
+            ModJournal.record(ModJournal.Event.VOICE_RESULT);
             if (streaming) {
                 GigaAmVoiceHook.commitStreamingFinal(text);
                 if (!cancelSeen.get()) {
@@ -291,35 +318,132 @@ public final class GigaAmRecognitionService extends RecognitionService {
         }
     }
 
-    private synchronized String decodeAudio(byte[] raw) {
-        float[] samples = pcm16ToFloat(raw);
-        String text;
-        if (GigaAmVoiceConfig.ENGINE_GGUF.equals(sessionEngine)) {
-            text = decodeGgufBatch(samples);
-            if (text == null) return null;
-        } else {
-            OfflineRecognizer recognizer = ensureRecognizer();
-            if (recognizer == null) return null;
-            OfflineStream stream = recognizer.createStream();
-            try {
-                stream.acceptWaveform(samples, SAMPLE_RATE);
-                recognizer.decode(stream);
-                text = recognizer.getResult(stream).getText();
-            } finally {
-                stream.release();
-            }
-        }
-        return text == null ? "" : text.trim();
+    private static final Object DECODE_LOCK = new Object();
+
+    public static float computeRmsDbStatic(byte[] bytes, int len) {
+        return computeRmsDb(bytes, len);
     }
 
-    private synchronized String decodeGgufBatch(float[] samples) {
+    public static String decodeAudioStatic(android.content.Context ctx, String engine, String lang, byte[] raw) {
+        synchronized (DECODE_LOCK) {
+            boolean filterHallucinations = GigaAmVoiceConfig.isSilenceHallucinationFilterEnabled(ctx);
+            int vadLevel = GigaAmVoiceConfig.getVadNoiseGateLevel(ctx);
+            if (vadLevel > 0 && !hasRealSpeechEnergy(raw, vadLevel)) {
+                return "";
+            }
+            if (GigaAmVoiceConfig.isCloudEngine(engine)) {
+                try {
+                    String apiKey = GigaAmVoiceConfig.getCloudApiKey(ctx, engine);
+                    String cloudLang = GigaAmVoiceConfig.getCloudLanguage(ctx);
+                    Log.i(TAG, "Cloud ASR request: engine=" + engine + " lang=" + cloudLang + " bytes=" + raw.length);
+                    String text = CloudAsrClient.transcribe(engine, apiKey, raw, cloudLang);
+                    String cleaned = text == null ? "" : text.trim();
+                    return filterHallucinations ? stripSilenceHallucination(cleaned, raw) : cleaned;
+                } catch (Throwable t) {
+                    Log.e(TAG, "Cloud ASR failed (" + engine + "): " + t.getMessage(), t);
+                    final String msg = t.getMessage();
+                    if (ctx != null && msg != null && !msg.isEmpty()) {
+                        new Handler(Looper.getMainLooper()).post(() -> {
+                            try { Toast.makeText(ctx.getApplicationContext(), msg, Toast.LENGTH_LONG).show(); } catch (Throwable ignored) {}
+                        });
+                    }
+                    return null;
+                }
+            }
+            float[] samples = pcm16ToFloat(raw);
+            String text;
+            if (GigaAmVoiceConfig.ENGINE_GGUF.equals(engine)) {
+                text = decodeGgufBatchFor(ctx, lang, samples);
+                if (text == null) return null;
+            } else if (GigaAmVoiceConfig.ENGINE_MULTILINGUAL.equals(engine)
+                    && GigaAmVoiceConfig.isMultilingualGgufVariant(GigaAmVoiceConfig.resolveActiveMultilingualVariant(ctx))) {
+                String variant = GigaAmVoiceConfig.resolveActiveMultilingualVariant(ctx);
+                File multiGguf = GigaAmVoiceConfig.findMultilingualGgufFile(ctx, variant);
+                String multiLang = GigaAmVoiceConfig.getMultilingualNativeLangOrNull(ctx);
+                text = decodeGgufBatchForFile(ctx, multiGguf, multiLang, samples);
+                if (text == null) return null;
+            } else if (GigaAmVoiceConfig.ENGINE_TINYASR.equals(engine)) {
+                text = decodeTinyAsrBatchFor(ctx, lang, samples);
+                if (text == null) return null;
+            } else {
+                OfflineRecognizer recognizer = ensureRecognizerFor(ctx, engine);
+                if (recognizer == null) return null;
+                OfflineStream stream = recognizer.createStream();
+                try {
+                    stream.acceptWaveform(samples, SAMPLE_RATE);
+                    recognizer.decode(stream);
+                    text = recognizer.getResult(stream).getText();
+                } finally {
+                    stream.release();
+                }
+            }
+            String cleaned = text == null ? "" : text.trim();
+            return filterHallucinations ? stripSilenceHallucination(cleaned, raw) : cleaned;
+        }
+    }
+
+    /** Returns true if the PCM16 buffer exceeds the user-configured VAD noise gate level (1..10). */
+    public static boolean hasRealSpeechEnergy(byte[] pcm, int vadLevel) {
+        if (vadLevel <= 0) return true;
+        if (pcm == null || pcm.length < 3200) return false;
+        final int winBytes = 1600; // 50 ms at 16kHz PCM16
+        float minDb = 2.0f + vadLevel * 0.45f;      // level 1 -> 2.45 dB, level 5 -> 4.25 dB, level 10 -> 6.5 dB
+        float minPeakDb = 2.5f + vadLevel * 0.55f;  // level 1 -> 3.05 dB, level 5 -> 5.25 dB, level 10 -> 8.0 dB
+        int minWindows = vadLevel >= 5 ? 3 : 2;
+        int voiceWindows = 0;
+        float peakDb = 0f;
+        for (int off = 0; off + winBytes <= pcm.length; off += winBytes) {
+            long sum = 0;
+            int n = winBytes / 2;
+            for (int i = 0; i < n; i++) {
+                short s = (short) ((pcm[off + i * 2] & 0xFF) | (pcm[off + i * 2 + 1] << 8));
+                sum += (long) s * s;
+            }
+            double rms = Math.sqrt((double) sum / n);
+            float db = rms < 1.0 ? 0f : (float) Math.max(0.0, 20.0 * Math.log10(rms / 300.0));
+            if (db > peakDb) peakDb = db;
+            if (db >= minDb) voiceWindows++;
+        }
+        return voiceWindows >= minWindows && peakDb >= minPeakDb;
+    }
+
+    /** Drops typical ASR silence/breath hallucination artifacts (Mm-hmm, Ohhh, Uh-huh, Hmm, stray single letters). */
+    public static String stripSilenceHallucination(String text, byte[] pcm) {
+        if (text == null || text.isEmpty()) return "";
+        String norm = text.toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[\\p{Punct}\\s—–…]+", "");
+        if (norm.isEmpty()) return "";
+        if (norm.matches("^(m+h+m+|uh+huh+|u+h+|u+m+|o+h+|a+h+|h+m+|e+h+|e+r+|h+u+h+|m+m+|y|о+х+|м+м+|х+м+|э+э+)$")) {
+            Log.i(TAG, "Filtered silence hallucination: '" + text + "'");
+            return "";
+        }
+        return text;
+    }
+
+    private String decodeAudio(byte[] raw) {
+        return decodeAudioStatic(this, sessionEngine, activeLanguage, raw);
+    }
+
+    private void showToast(final String message) {
+        if (message == null || message.isEmpty()) return;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                Toast.makeText(getApplicationContext(), message, Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {}
+        });
+    }
+
+    private static String decodeGgufBatchFor(android.content.Context ctx, String lang, float[] samples) {
+        return decodeGgufBatchForFile(ctx, GigaAmVoiceConfig.findGgufModelFile(ctx), lang, samples);
+    }
+
+    private static String decodeGgufBatchForFile(android.content.Context ctx, File gguf, String lang, float[] samples) {
         if (!GigaAmGgufNative.ensureLoaded()) {
             Log.e(TAG, "libtranscribe_jni.so failed to load");
             return null;
         }
-        File gguf = GigaAmVoiceConfig.findGgufModelFile(this);
         if (gguf == null) {
-            Log.e(TAG, "GigaAM-Dev GGUF model not found");
+            Log.e(TAG, "GGUF model not found");
             return null;
         }
         String path = gguf.getAbsolutePath();
@@ -337,19 +461,94 @@ public final class GigaAmRecognitionService extends RecognitionService {
             }
             Log.i(TAG, "Loaded GGUF model from " + path);
         }
-        return GigaAmGgufNative.nativeRunBatch(sharedGgufHandle, samples, activeLanguage);
+        return GigaAmGgufNative.nativeRunBatch(sharedGgufHandle, samples, lang);
     }
 
-    private synchronized OfflineRecognizer ensureRecognizer() {
-        if (GigaAmVoiceConfig.ENGINE_UKRAINIAN.equals(sessionEngine)) {
-            return ensureUkrainianRecognizer();
-        }
-        File dir = GigaAmVoiceConfig.findModelDirectory(this);
-        if (dir == null) {
-            Log.e(TAG, "GigaAM v4 model directory not found");
+    private static String ensureTinyAsrLoadedLocked(android.content.Context ctx, String lang) {
+        if (!TinyAsrNative.ensureLoaded()) {
+            Log.e(TAG, "libtinyasr_jni.so failed to load");
             return null;
         }
-        String path = dir.getAbsolutePath();
+        File asrFile = GigaAmVoiceConfig.findTinyAsrModelFile(ctx);
+        File vadFile = GigaAmVoiceConfig.findTinyAsrVadFile(ctx);
+        if (asrFile == null || vadFile == null) {
+            Log.e(TAG, "TinyASR model or silero_vad.onnx not found");
+            return null;
+        }
+        String key = asrFile.getAbsolutePath() + "|" + vadFile.getAbsolutePath();
+        if (sharedTinyAsrHandle == 0L || (!key.equals(loadedTinyAsrPath) && activeTinyAsrSessions.get() == 0)) {
+            if (sharedTinyAsrHandle != 0L) {
+                TinyAsrNative.nativeFree(sharedTinyAsrHandle);
+                sharedTinyAsrHandle = 0L;
+            }
+            sharedTinyAsrHandle = TinyAsrNative.nativeLoad(asrFile.getAbsolutePath(), vadFile.getAbsolutePath(), 0);
+            loadedTinyAsrPath = sharedTinyAsrHandle != 0L ? key : null;
+            if (sharedTinyAsrHandle == 0L) {
+                Log.e(TAG, "TinyASR load failed: " + TinyAsrNative.nativeLastError());
+                return null;
+            }
+            loadedTinyAsrLangs = TinyAsrNative.nativeLangs(sharedTinyAsrHandle);
+            Log.i(TAG, "Loaded TinyASR from " + asrFile.getAbsolutePath() + " langs=" + loadedTinyAsrLangs);
+        }
+        String prefLang = GigaAmVoiceConfig.getTinyAsrLang(ctx);
+        String targetLang = "auto".equalsIgnoreCase(prefLang) ? lang : prefLang;
+        return TinyAsrNative.pickSupportedLang(loadedTinyAsrLangs, targetLang);
+    }
+
+    /** Opens a native TinyASR streaming session using the shared loaded model handle. */
+    public static long openTinyAsrSession(android.content.Context ctx, String lang) {
+        synchronized (DECODE_LOCK) {
+            String resolvedLang = ensureTinyAsrLoadedLocked(ctx, lang);
+            if (resolvedLang == null || sharedTinyAsrHandle == 0L) return 0L;
+            long session = TinyAsrNative.nativeSessionNew(sharedTinyAsrHandle, resolvedLang, 0, 0);
+            if (session == 0L) {
+                Log.e(TAG, "TinyASR session open failed: " + TinyAsrNative.nativeLastError());
+                return 0L;
+            }
+            activeTinyAsrSessions.incrementAndGet();
+            Log.i(TAG, "Opened TinyASR streaming session lang=" + resolvedLang);
+            return session;
+        }
+    }
+
+    /** Frees a native TinyASR streaming session previously opened via {@link #openTinyAsrSession}. */
+    public static void closeTinyAsrSession(long sessionHandle) {
+        if (sessionHandle == 0L) return;
+        try {
+            TinyAsrNative.nativeSessionFree(sessionHandle);
+        } finally {
+            activeTinyAsrSessions.decrementAndGet();
+        }
+    }
+
+    public static float[] pcm16ToFloatStatic(byte[] bytes) {
+        return pcm16ToFloat(bytes);
+    }
+
+    private static String decodeTinyAsrBatchFor(android.content.Context ctx, String lang, float[] samples) {
+        String resolvedLang = ensureTinyAsrLoadedLocked(ctx, lang);
+        if (resolvedLang == null || sharedTinyAsrHandle == 0L) return null;
+        String json = TinyAsrNative.nativeTranscribeBatch(sharedTinyAsrHandle, resolvedLang, samples, 0);
+        if (json == null) {
+            Log.e(TAG, "TinyASR decode failed: " + TinyAsrNative.nativeLastError());
+            return null;
+        }
+        return TinyAsrNative.extractBatchText(json);
+    }
+
+    private static OfflineRecognizer ensureRecognizerFor(android.content.Context ctx, String engine) {
+        if (GigaAmVoiceConfig.ENGINE_UKRAINIAN.equals(engine)) {
+            return ensureUkrainianRecognizerFor(ctx);
+        }
+        boolean isMultilingual = GigaAmVoiceConfig.ENGINE_MULTILINGUAL.equals(engine);
+        File dir = isMultilingual
+                ? GigaAmVoiceConfig.findMultilingualModelDirectory(ctx)
+                : GigaAmVoiceConfig.findModelDirectory(ctx);
+        if (dir == null) {
+            Log.e(TAG, (isMultilingual ? "GigaAM Multilingual v2" : "GigaAM v4") + " model directory not found");
+            return null;
+        }
+        String path = dir.getAbsolutePath() + (isMultilingual ? "#multi_v2" : "");
         if (sharedRecognizer != null && path.equals(loadedModelPath)) {
             return sharedRecognizer;
         }
@@ -388,12 +587,12 @@ public final class GigaAmRecognitionService extends RecognitionService {
 
         sharedRecognizer = new OfflineRecognizer(null, config);
         loadedModelPath = path;
-        Log.i(TAG, "Loaded GigaAM v4 from " + path);
+        Log.i(TAG, "Loaded " + (isMultilingual ? "GigaAM Multilingual v2" : "GigaAM v4") + " from " + path);
         return sharedRecognizer;
     }
 
-    private synchronized OfflineRecognizer ensureUkrainianRecognizer() {
-        File dir = GigaAmVoiceConfig.findUkrainianModelDirectory(this);
+    private static OfflineRecognizer ensureUkrainianRecognizerFor(android.content.Context ctx) {
+        File dir = GigaAmVoiceConfig.findUkrainianModelDirectory(ctx);
         if (dir == null) {
             Log.e(TAG, "GigaAM Ukrainian model directory not found");
             return null;
@@ -458,7 +657,7 @@ public final class GigaAmRecognitionService extends RecognitionService {
         }
         double rms = Math.sqrt((double) sum / n);
         if (rms < 1.0) return 0f;
-        return (float) Math.max(0.0, 20.0 * Math.log10(rms / 300.0));
+        return (float) Math.max(0.0, 20.0 * Math.log10(rms / 100.0));
     }
 
     private static void safeReady(Callback l) {
@@ -488,6 +687,7 @@ public final class GigaAmRecognitionService extends RecognitionService {
     }
 
     private static void safeError(Callback l, int code) {
+        ModJournal.record(ModJournal.Event.VOICE_ERROR);
         try { l.error(code); } catch (RemoteException ignored) {}
     }
 }

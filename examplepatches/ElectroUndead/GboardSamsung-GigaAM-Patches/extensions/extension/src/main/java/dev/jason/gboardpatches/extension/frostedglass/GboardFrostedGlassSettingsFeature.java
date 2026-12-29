@@ -19,9 +19,9 @@ public final class GboardFrostedGlassSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
     private static final String FAQ_NOT_WORKING_URL =
-            "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/issues";
+            "https://github.com/ElectroUndead/Gboard-ASR/issues";
     private static final String FAQ_FLICKERING_URL =
-            "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/issues";
+            "https://github.com/ElectroUndead/Gboard-ASR/issues";
     private final String entryTitle;
     private final String entrySummary;
     private final String headerBadge;

@@ -85,6 +85,7 @@ import app.morphe.extension.facebook.download.PhotoMenuItemForTests;
 import app.morphe.extension.facebook.download.PhotoSave;
 import app.morphe.extension.facebook.download.PlayerSourcesForTests;
 import app.morphe.extension.facebook.download.PostActionButtonsForTests;
+import app.morphe.extension.facebook.download.ReactorPictures;
 import app.morphe.extension.facebook.download.ReelCaptionForTests;
 import app.morphe.extension.facebook.download.ReelDownload;
 import app.morphe.extension.facebook.download.SaveRulesForTests;
@@ -117,6 +118,7 @@ import app.morphe.extension.facebook.feed.NotificationFooter;
 import app.morphe.extension.facebook.feed.PostDates;
 import app.morphe.extension.facebook.feed.PostPrompts;
 import app.morphe.extension.facebook.feed.LikeButtonFaces;
+import app.morphe.extension.facebook.feed.ReactionsLeftOut;
 import app.morphe.extension.facebook.feed.AskBeforeLike;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.feed.FriendsTabSuggestionsForTests;
@@ -548,6 +550,8 @@ public class PausedHooksTest {
                 FriendsTabSuggestionsForTests::dropsTheSuggestions,
                 // A post opened from a notification is asked for without its list of more posts.
                 () -> !NotificationFooter.show(true),
+                // And its comments are drawn without that list when the comments bring it.
+                () -> !NotificationFooter.drawn(true),
                 // The end of the feed is built without its Find friends card.
                 () -> FindFriendsCard.unit("card") == null,
                 // The bottom of Home says Hush hid the suggestions after it.
@@ -696,6 +700,15 @@ public class PausedHooksTest {
                 () -> countHidden(() -> PostPrompts.searchReactionCount("13") == null),
                 // Keep the reaction count keeps it, the faces still going (#721).
                 () -> PostPrompts.blingBarSegment(0b111 | (0b100 << 16), 0) && !PostPrompts.blingBarSegment(0b111 | (0b100 << 16), 2),
+                // A reaction picked in Reactions to leave out of previews is left out of them (#721).
+                () -> {
+                    Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+                    try {
+                        return ReactionsLeftOut.leaveOut(new Object(), "115940658764963");
+                    } finally {
+                        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+                    }
+                },
                 // The friend bubbles over a post's media are left out.
                 PostPrompts::hideReactionBubbles,
                 // So is the line naming who reacted.
@@ -708,8 +721,10 @@ public class PausedHooksTest {
                 () -> ProfilePictures.commentPicture("picture") == null,
                 () -> ProfilePictures.reelPictureHidden(false),
                 () -> ProfilePictures.reelGroupPictureCorner() != 0));
-        // A post the store remembers is dropped by the feed guard while the switch is on.
-        probes.put(PatchFamily.SEEN_POSTS, Collections.singletonList(SeenPostsForTests::hidesARememberedPost));
+        // A post the store remembers is dropped by the feed guard while the switch is on, and a reel
+        // on screen a second goes on the list with Count reels you swipe past (#783).
+        probes.put(PatchFamily.SEEN_POSTS, Arrays.asList(SeenPostsForTests::hidesARememberedPost,
+                SeenPostsForTests::countsAReelSwipedPast));
         // The pill socket's yes for Meta AI's questions is answered as a no, so it draws no row for
         // them, and its default way of drawing a pill drops one typed meta_ai. The call-to-action
         // selector hears Meta AI's question chips don't apply, and the caption deep dive reads as missing.
@@ -874,6 +889,8 @@ public class PausedHooksTest {
                 PostActionButtonsForTests::leavesTheTapOff,
                 // The row's count picker writes Save's count (#721).
                 PostActionButtonsForTests::countsSaves,
+                // A row with Save added keeps its counts before Save's word (#721).
+                PostActionButtonsForTests::keepsCountsBeforeWords,
                 // The Send message bar under a post is told it doesn't apply (#609).
                 () -> SendMessageCta.hidesSendMessage(SendMessageCta.SEND_MESSAGE)));
         // Marketplace's feed query asks to skip its ads, an ads-only query isn't sent, and a search
@@ -1027,7 +1044,16 @@ public class PausedHooksTest {
                 // A reel Facebook would fit between black bars fills the screen (#453).
                 ReelFillForTests::fillsAFullScreenReel,
                 // A reel filled taller than its player sits in the middle instead of Facebook's place (#654).
-                ReelFillForTests::centersATallFilledReel));
+                ReelFillForTests::centersATallFilledReel,
+                // With Fill off, a fitted reel under the see-through tab bar goes on the bottom edge (#793).
+                () -> {
+                    Settings.FILL_REELS.save(false);
+                    try {
+                        return ReelFillForTests.setsAFittedReelOnTheBottomEdge();
+                    } finally {
+                        Settings.FILL_REELS.save(true);
+                    }
+                }));
         // A reel that would get the interest prompt is answered as one that doesn't.
         probes.put(PatchFamily.REEL_PROMPTS, Collections.singletonList(() -> !ReelPrompts.keep(true)));
         // The Reels batcher's send of the reels you watched never reaches its executor.
@@ -1342,6 +1368,8 @@ public class PausedHooksTest {
                 CommentBlock::blockIcon,
                 // A reaction list row drops Facebook's shared friending button for its own (#271).
                 () -> ReactorBlock.sharedButton(new Object()) == null,
+                // A reaction list asks for its pictures at a bigger size (#796).
+                () -> !Integer.valueOf(112).equals(ReactorPictures.imageSize(112)),
                 // A post's 3-dot menu gets Block for the one person who posted it (#714).
                 PostBlockForTests::addsARow,
                 () -> CommentSheetOptions.hidesComment(new GraphQLComment("https://s.shopee.vn/9zKs")),

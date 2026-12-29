@@ -3,6 +3,11 @@ name: Release
 
 on:
   workflow_dispatch:
+    inputs:
+      skip_commit_check:
+        description: Release even if a commit names an app that Manager does not know
+        type: boolean
+        default: false
   push:
     branches: [main]
   pull_request:
@@ -20,11 +25,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v6
         with:
           distribution: zulu
           java-version: '27'
+      - run: python3 .github/scripts/test_check_commit_scopes.py
       - run: ./gradlew build --no-daemon
+      - name: Check the app names in the commits to release
+        if: github.event_name == 'workflow_dispatch' && !inputs.skip_commit_check
+        run: ./gradlew generatePatchesList --no-daemon && python3 .github/scripts/check_commit_scopes.py
 
   release:
     name: Release patch bundle

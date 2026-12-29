@@ -1,10 +1,11 @@
 package ajstrick81.morphe.patches.primevideo.nativehook
 
 import ajstrick81.morphe.patches.primevideo.shared.Constants
-import app.morphe.patcher.patch.ResourcePatchContext
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
 
-private fun ResourcePatchContext.bundleNativeHooks(abis: List<String>) {
+private fun bundleNativeHooks(abis: List<String>) {
     for (abi in abis) {
         val resourcePath = "/native/$abi/libpvhook.so"
         val soBytes = object {}.javaClass.getResourceAsStream(resourcePath)
@@ -14,7 +15,7 @@ private fun ResourcePatchContext.bundleNativeHooks(abis: List<String>) {
                     "matching NDK ABI and add it to patches/src/main/resources/native/$abi/.",
             )
 
-        get("lib/$abi/libpvhook.so").apply {
+        resourceFile("lib/$abi/libpvhook.so").apply {
             parentFile?.mkdirs()
             writeBytes(soBytes)
         }
@@ -29,7 +30,7 @@ private fun ResourcePatchContext.bundleNativeHooks(abis: List<String>) {
 
 // 6.23.23 ships only armeabi-v7a.
 @Suppress("unused")
-val bundleNativeHookPatchV6_23 = resourcePatch(
+val bundleNativeHookPatchV6_23 = patch(
     name = "Bundle native ad-strip hook",
     description = "Packages the Prime Video libignite interception library for this APK's ABIs.",
 ) {
@@ -40,7 +41,7 @@ val bundleNativeHookPatchV6_23 = resourcePatch(
 // 6.24.5 is an all-ABI APKM. Bundle both libraries so the merged APK works on
 // 32-bit and 64-bit TVs instead of silently loading only on the test device.
 @Suppress("unused")
-val bundleNativeHookPatchV6_24 = resourcePatch(
+val bundleNativeHookPatchV6_24 = patch(
     name = "Bundle native ad-strip hook",
     description = "Packages the Prime Video libignite interception library for this APK's ABIs.",
 ) {

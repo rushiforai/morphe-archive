@@ -300,6 +300,52 @@ public class CueJumpsTest {
     }
 
     @Test
+    public void aJumpMaySetBsSpeedFromThereOn() {
+        // kept with a loop of 0, to 0.0001, 0.5 to 2 only, and never on A's
+        MixOverride o = ov("{\"v\":1,\"cues\":{\"in\":[[3,40,1.5,1.05004],[6,50,null,3],[9,60,2,0.9]],\"out\":[[1,2,1,1.2],[4,5]]}}");
+        assertEquals("[[\"3\",\"40\",\"1.5\",\"1.05\"],[\"6\",\"50\"],[\"9\",\"60\",\"0\",\"0.9\"]]", cues(o.cuesIn));
+        assertEquals("[[\"1\",\"2\",\"1\"],[\"4\",\"5\"]]", cues(o.cuesOut));
+        assertEquals("3 s: B 40 s looping 1.5 s at x1.05, 6 s: B 50 s, 9 s: B 60 s at x0.9", MixOverride.cueText(o.cuesIn, "B"));
+        String file = MixFile.text(MixFile.write(Collections.singletonList(new MixFile.Mix(new MixFile.Song(A, null, null), new MixFile.Song(B, null, null), o))));
+        assertTrue(MixFile.same(o, MixFile.read(file).mixes.get(0).override));
+        // on the plan each cue says its speed: it holds until the next one with its own
+        Planner.Plan p = go(synced("[[2,30],[4,40,0,1.05],[6,50],[13,37,0,0.98]]"));
+        assertEquals("[[\"2\",\"30\"],[\"4\",\"40\",\"0\",\"1.05\"],[\"6\",\"50\",\"0\",\"1.05\"],[\"13\",\"37\",\"0\",\"0.98\"]]", cues(p.cuesIn));
+
+        Mix m = cueMix(new double[][]{{2, 30}, {4, 40, 0, 1.05}, {6, 50, 0, 1.05}, {13, 37, 0, 1.04}});
+        assertEquals(31, m.in.trackAt(m.t0 + 3), 1e-6);
+        assertEquals(40 + 1.05, m.in.trackAt(m.t0 + 5), 1e-6);
+        assertEquals(50 + 6 * 1.05, m.in.trackAt(m.t0 + 12), 1e-6);
+        assertEquals(1.04, m.in.rateAt(m.t0 + 15), 1e-9);
+        assertEquals(37 + 4 * 1.04, m.in.trackAt(m.t0 + 17), 1e-6);
+        // the glide back starts from the last cue's speed, not the mix's x1, and ends before YT takes over
+        assertTrue(m.in.rateAt(m.t0 + 17.1) > 1.035 && m.in.rateAt(m.t0 + 19) < 1.03 && m.in.rateAt(m.t0 + 19) > 1.01);
+        assertEquals(1, m.in.rateAt(m.elementAt), 1e-9);
+        assertTrue(m.elementAt >= m.t0 + 17 + 4);
+        // the song plays straight on over the mix's end and the whole glide: no jump at any knot
+        for (double t = m.t0 + 13; t < m.elementAt + 5; t += 0.05) {
+            double step = m.in.trackAt(t + 0.05) - m.in.trackAt(t);
+            assertTrue("at " + (t - m.t0) + ": " + step, step > 0.0499 && step < 0.0521);
+        }
+    }
+
+    @Test
+    public void bsEffectsAreBackAtRestJustAfterTheWindow() {
+        Mix.Lane l = new Mix.Lane(0).set(0, 1).lin(-12, 10);
+        l.toRest(10);
+        assertEquals(-12, l.at(10), 1e-9);
+        assertEquals("a ramp, not a step", -6, l.at(10.03), 1e-6);
+        assertEquals(0, l.at(10.06), 1e-9);
+        assertEquals(0, l.at(50), 0);
+        // one that ends at rest, or an empty one, is left as it is
+        Mix.Lane at = new Mix.Lane(20000).set(500, 1).lin(20000, 10), none = new Mix.Lane(20);
+        at.toRest(10);
+        none.toRest(10);
+        assertEquals(2, at.pts.size());
+        assertTrue(none.empty());
+    }
+
+    @Test
     public void withoutCuesTheDeckIsAsBefore() {
         Planner.Plan p = go(synced(null));
         Mix m = Mix.blend(p, "a", "b", 263);

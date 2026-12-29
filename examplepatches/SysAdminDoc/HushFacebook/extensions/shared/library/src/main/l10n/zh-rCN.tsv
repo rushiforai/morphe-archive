@@ -1687,8 +1687,8 @@ The feed won't hide posts for how many reactions they have.	动态消息不会�
 The feed will hide posts with more than %1$s reactions.	动态消息将隐藏回应数超过 %1$s 的帖子。
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	隐藏你已看过的帖子
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	你已滑过的帖子在动态消息再次加载时不会出现。该列表保存在这部手机上。关闭此项会将其清空。
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	你已滑过或发表过心情的帖子在动态消息再次加载时不会出现。该列表保存在这部手机上。关闭此项会将其清空。
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	已看帖子保持隐藏的时间
 Turn on %1$s to use this.	开启“%1$s”后才能使用此项。
@@ -1966,7 +1966,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	隐藏顶部栏
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	去掉主页的整个顶部栏和它占用的空间，让动态从屏幕最上方开始。栏里的所有内容都会一起消失；标签栏在顶部时会保留。顶部栏里有“菜单”时会保留顶部栏。仍可从 Facebook 应用图标的快捷方式打开 Hushfacebook 设置。重启 Facebook 后生效。
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	去掉主页的整个顶部栏和它占用的空间，让动态从屏幕最上方开始。栏里的所有内容都会一起消失；标签栏在顶部时会保留。“菜单”也会一起消失，但其他每个标签顶部仍有它。仍可从 Facebook 应用图标的快捷方式打开 Hushfacebook 设置。重启 Facebook 后生效。
 Hide the Create button	隐藏创建按钮
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	从顶栏移除用于创建帖子、Reels 和快拍的 + 按钮。重启 Facebook 后可看到更改。
 Hide the search button	隐藏搜索按钮
@@ -2572,6 +2572,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	还没有看到任何类型。先浏览一下主页再回来看看。
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	你要隐藏的动态类型列表将为空。
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	预览中将显示所有回应。
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	预览中将排除%1$s。
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	你要隐藏的动态类型列表将包含 %1$d 个类型。
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2799,6 +2803,8 @@ Block	屏蔽
 Couldn't open Block for this comment.	无法为这条评论打开屏蔽。
 Block button on reaction lists	心情列表上的屏蔽按钮
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	在对帖子发表心情的用户列表中，每一行的按钮（如加好友或发消息）会变成屏蔽。点一下就会打开 Facebook 自己的屏蔽页面。
+Hold a profile picture to see it bigger	长按头像查看大图
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	在对帖子发表心情的用户列表中，长按某人的头像即可查看大图。点一下或按返回即可关闭，普通点按仍会打开对方的主页。开启后，列表会加载更大的头像。
 Couldn't open Block for this person.	无法为这个人打开屏蔽。
 this person	这个人
 Most viewed on profile Reels	主页 Reels 按观看次数排序
@@ -2897,7 +2903,6 @@ Open in Facebook from the share menu	分享菜单中的 Open in Facebook
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	在 Messenger 的浏览器或其他应用中分享 Facebook 链接，选择 Open in Facebook，即可在这里打开。
 GmsCore support	GmsCore 支持
 Clone install under another package name	以其他包名安装副本
-Version %1$s for Facebook %2$s	版本 %1$s，适用于 Facebook %2$s
 Show all settings as a list	以列表显示所有设置
 Show settings by category	按类别显示设置
 Story play button	快拍播放按钮
@@ -3587,8 +3592,8 @@ Sections as tiles	以磁贴显示各部分
 Descriptions behind an info button	说明收在信息按钮后
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	关于你的账户
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook 不允许使用修改版应用。到目前为止，我们还没有看到有 Facebook 账户因使用这些补丁而被封禁的报告。带红色 ! 的开关会改变应用告诉 Meta 的内容，所以这些开关开启时 Meta 能看到。如果你想保持私密，就让它们保持关闭.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	到目前为止还没有 Facebook 封号的报告，但带红色 ! 的开关开启时 Meta 能看到.
 # context: button that closes the notice under the settings header for good
 Got it	知道了
 Show About your account	显示“关于你的账户”
@@ -3778,7 +3783,7 @@ Upload photos in HD	以高清上传照片
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	你发到动态的照片会通过 Facebook 自己的高清上传发出，长边最多 6144 像素，而不是 2048。从你发的下一张照片开始生效。
 Appear offline	显示为离线
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	你使用 Facebook 时，好友看不到你在线，你仍能看到谁在线。在 Facebook 下次进入后台或回到前台时生效。
-Show them	查看
+See them	查看
 Turn them all off	全部关闭
 None of them are on.	没有开着的开关。
 Switches Meta can see are off.	Meta 能看到的开关已关闭。
@@ -4042,6 +4047,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	隐藏你已看过的 Reels
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	你播放过几秒的 Reels 不会出现在之后加载的 Reels 中，包括 Reels 标签页和从主页打开的 Reels 之后。你打开的那条和正在播放的那条会保留。
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	把划过的 Reels 也算作已看
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	在屏幕上播放了约一秒的 Reels 也算作已看过，所以你看一眼就划走的那条也不会再出现。
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	在动态消息中开启“%1$s”，它们就不会再出现在 Reels 中。
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4115,3 +4124,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s 次收藏
 %1$s saves	%1$s 次收藏
+Run Reels behind the tab bar	Reels 延伸到标签栏后方
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	开启透明栏或圆角标签栏且标签栏在底部时，Reels 贴在屏幕底边，延伸到标签栏后方，Facebook 留下的黑边会移到上方，而不是在说明文字下面。等待点按的 Reels 会在 Facebook 安排的位置显示封面，直到开始播放。开启“让 Reels 填满屏幕”时，填满屏幕的 Reels 本来就在标签栏后方，所以这项只会移动没有填满屏幕的 Reels.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	预览中不显示的回应
+None picked. Every reaction shows in the previews.	未选择。预览中显示所有回应。
+Left out: %s	已排除：%s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	请先开启“%1$s”.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	回应图标大小
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	帖子下方、评论顶部和评论上的回应图标大小，以 Facebook 大小的百分比表示，范围 %1$s 到 %2$s。留空则使用 %3$s。更改会在之后显示的帖子上生效.
+Reaction faces show at %1$s percent of Facebook's size.	回应图标以 Facebook 大小的百分之 %1$s 显示.

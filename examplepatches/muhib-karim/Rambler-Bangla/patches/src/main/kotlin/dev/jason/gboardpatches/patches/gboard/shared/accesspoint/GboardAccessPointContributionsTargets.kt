@@ -9,4 +9,10 @@ internal object GboardAccessPointContributionsTargets {
     val controllerConstructor = GboardMethodTarget("Lmwv;", "<init>", listOf("Landroid/content/Context;", "Lmyc;"), "V")
     val accessPointList = GboardMethodTarget("Lmwv;", "w", emptyList(), "Ljava/util/List;")
     val accessPointListUpdate = GboardMethodTarget("Lmwv;", "E", listOf("Ljava/util/List;"), "V")
+    val accessPointsPanelLayout = GboardMethodTarget(
+        "Lcom/google/android/libraries/inputmethod/accesspoint/widget/AccessPointsPanelV2;",
+        "o",
+        emptyList(),
+        "V",
+    )
 }

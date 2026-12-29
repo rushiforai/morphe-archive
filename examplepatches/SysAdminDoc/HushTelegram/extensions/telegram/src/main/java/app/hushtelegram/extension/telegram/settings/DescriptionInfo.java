@@ -68,23 +68,25 @@ final class DescriptionInfo {
 
     /**
      * Puts the ? at the end of a bound [view]'s title, opening [row]'s sheet, and hides the
-     * description under it unless a screen reader is on or the row is greyed out, where the
-     * description says what to turn on first. The ? draws over an object replacement character: over
-     * a space it vanished whenever something after it wrapped, since a line doesn't draw the spaces
-     * at its end (S22, 2026-12-22).
+     * description under it unless a screen reader is on or the row is greyed out, where the line
+     * under the title says why ({@link ScreenColors#restingLine}). The ? draws over an object
+     * replacement character: over a space it vanished whenever something after it wrapped, since a
+     * line doesn't draw the spaces at its end (S22, 2026-12-22).
      */
     static void bind(View view, Preference row, ScreenColors colors) {
         TextView title = view.findViewById(android.R.id.title);
         if (title == null || TextUtils.isEmpty(row.getTitle())) return;
-        int size = Math.round(title.getTextSize());
-        Mark mark = new Mark(colors, size);
+        // A little under the title's letters, so a larger font size grows it along with them.
+        float density = view.getResources().getDisplayMetrics().density;
+        int size = Math.max(Math.round(16 * density), Math.round(title.getTextSize() * 0.9f));
+        Mark mark = new Mark(colors.hint, size);
         mark.setBounds(0, 0, size, size);
         SpannableStringBuilder text = new SpannableStringBuilder(row.getTitle()).append((char) 0xA0).append(NewRowDots.HOLDER);
         text.setSpan(new ImageSpan(mark, DynamicDrawableSpan.ALIGN_BASELINE), text.length() - 1, text.length(),
                 Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         title.setText(text);
         title.setContentDescription(row.getTitle());
-        int reach = Math.max(size, Math.round(48 * view.getResources().getDisplayMetrics().density));
+        int reach = Math.max(size, Math.round(48 * density));
         title.setOnTouchListener(new View.OnTouchListener() {
             private boolean down;
 
@@ -141,36 +143,36 @@ final class DescriptionInfo {
         return Math.abs(x - centre) <= reach / 2f && y >= top - slack && y <= bottom + slack;
     }
 
-    /** A "?" on a soft disc in the heading color. */
+    /**
+     * A plain "?" in the hint gray (the 2026-12-28 review): no disc behind it, so a page of switches
+     * doesn't grow a second column of badges beside them.
+     */
     static final class Mark extends Drawable {
-        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** The color the "?" is drawn in. */
+        final int color;
         private final Paint glyph = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int size;
 
-        Mark(ScreenColors colors, int size) {
+        Mark(int color, int size) {
+            this.color = color;
             this.size = size;
-            disc.setColor((colors.heading & 0x00FFFFFF) | 0x33000000);
-            glyph.setColor(colors.heading);
+            glyph.setColor(color);
             glyph.setTextAlign(Paint.Align.CENTER);
-            glyph.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            glyph.setTextSize(size * 0.95f);
+            glyph.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
 
         @Override
         public void draw(Canvas canvas) {
             Rect bounds = getBounds();
-            float diameter = Math.min(bounds.width(), bounds.height()) * 0.92f;
-            float x = bounds.exactCenterX();
-            float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, diameter / 2, disc);
-            glyph.setTextSize(diameter * 0.66f);
             Paint.FontMetrics metrics = glyph.getFontMetrics();
-            canvas.drawText("?", x, y - (metrics.ascent + metrics.descent) / 2, glyph);
+            canvas.drawText("?", bounds.exactCenterX(), bounds.exactCenterY() - (metrics.ascent + metrics.descent) / 2, glyph);
         }
 
         @Override public int getIntrinsicWidth() { return size; }
         @Override public int getIntrinsicHeight() { return size; }
-        @Override public void setAlpha(int alpha) { disc.setAlpha(alpha); glyph.setAlpha(alpha); }
-        @Override public void setColorFilter(@Nullable ColorFilter filter) { disc.setColorFilter(filter); glyph.setColorFilter(filter); }
+        @Override public void setAlpha(int alpha) { glyph.setAlpha(alpha); }
+        @Override public void setColorFilter(@Nullable ColorFilter filter) { glyph.setColorFilter(filter); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }

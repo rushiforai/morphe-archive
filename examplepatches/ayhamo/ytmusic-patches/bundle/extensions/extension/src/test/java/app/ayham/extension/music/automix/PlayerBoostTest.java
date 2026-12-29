@@ -40,7 +40,7 @@ public class PlayerBoostTest {
 
     @Test
     public void aBoostTakenByAnotherAppIsNotCountedAsHeard() {
-        // no effect, or an equalizer app took it: a mix turns that song's deck down by the boost (Engine.unboost)
+        // no effect, or an equalizer app took it: a mix turns that song's deck down by the boost (Engine.deckTrim)
         assertFalse(PlayerBoost.active(null));
         PlayerBoost.Boost b = new PlayerBoost.Boost(null);
         assertTrue(PlayerBoost.active(b));
@@ -54,9 +54,39 @@ public class PlayerBoostTest {
         for (Path d = Paths.get(System.getProperty("user.dir")).toAbsolutePath(); d != null; d = d.getParent())
             for (String sub : new String[]{"", "extension/", "extensions/extension/", "bundle/extensions/extension/"}) {
                 Path p = d.resolve(sub + rel);
-                if (Files.isRegularFile(p)) return new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
+                if (Files.isRegularFile(p)) return new String(Files.readAllBytes(p), StandardCharsets.UTF_8).replace("\r\n", "\n");
             }
         throw new AssertionError(rel + " not found from " + System.getProperty("user.dir"));
+    }
+
+    /** From [from] to the next [to] in [src]. */
+    private static String part(String src, String from, String to) {
+        int a = src.indexOf(from), b = src.indexOf(to, a);
+        assertTrue(from + " not found", a >= 0 && b > a);
+        return src.substring(a, b);
+    }
+
+    @Test
+    public void theBoostAndAnEqualizerThatMustBeAloneNeverMeet() throws Exception {
+        String boost = source("PlayerBoost.java"), eq = source("../features/EqPresets.java");
+        String attach = part(boost, "static Boost attach(", "new android.media.audiofx.DynamicsProcessing(");
+        assertTrue("no boost is made next to it", attach.contains("if (app.ayham.extension.music.features.EqPresets.equalizerAlone())"));
+        assertTrue("nor expected for a player not started", part(boost, "static boolean expected()", "}").contains("!app.ayham.extension.music.features.EqPresets.equalizerAlone()"));
+        // a change of the preset: the boost goes first and comes back last
+        String changed = part(eq, "private static void changed()", "private static synchronized void reapply()");
+        int drop = changed.indexOf("dropBoosts()"), again = changed.indexOf("reapply();"), back = changed.indexOf("restoreBoosts()");
+        assertTrue(drop > 0 && drop < again && again < back);
+        // "room" returns with the reverb before any equalizer is made
+        String on = part(eq, "private static synchronized void attach(", "new Equalizer(");
+        assertTrue(on.contains("if (reverbOnly(preset))") && on.contains("return;\n            }\n            eq = "));
+    }
+
+    @Test
+    public void aMixDeckIsDownByTheBoostOnlyWhereOurPlayerPlaysWithoutIt() {
+        assertEquals(0.5012f, Engine.deckTrim(6, true, false), 1e-3f);
+        assertEquals("the boost is heard", 1f, Engine.deckTrim(6, true, true), 0);
+        assertEquals("YouTube's audio is heard", 1f, Engine.deckTrim(6, false, false), 0);
+        assertEquals("no boost for this song", 1f, Engine.deckTrim(0, true, false), 0);
     }
 
     @Test
@@ -64,7 +94,7 @@ public class PlayerBoostTest {
         String direct = source("AddonDirect.java"), pcm = source("AddonPcm.java"), engine = source("Engine.java");
         assertTrue("our player boosts through PlayerBoost", direct.contains("PlayerBoost.attach("));
         assertTrue("the decks bake a boost by the same rule", pcm.contains("PlayerBoost.wanted(db)"));
-        assertTrue("a mix's addon deck follows the player's boost", engine.contains("unboost(ro, m.outId)") && engine.contains("unboost(ri, m.inId)"));
+        assertTrue("a mix's addon deck follows the player's boost", engine.contains("levelOutTarget * trimOut, li = levelInTarget * trimIn"));
         assertFalse("LoudnessEnhancer is a compressor, not a gain", direct.contains("new android.media.audiofx.LoudnessEnhancer"));
     }
 }

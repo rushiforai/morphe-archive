@@ -1,5 +1,86 @@
 # Changelog
 
+## 1.5.2
+
+Small update. No need to patch again unless you want these.
+
+### Changed
+
+- **Patch log** is no longer selected by default. It is for the developer only.
+- **GPS counter** runs only while Patch log is recording, so Maps does less in the background.
+
+## 1.5.1
+
+For the battery planner: **BYD Destroyer Services `1.8.2` or newer**.
+
+### New
+
+- **Hybrid: warnings follow the fuel.** Maps warns, in writing and by voice, only when the fuel won't last, and its button searches gas stations. No charging stops are added.
+- **Hybrid: a trip you can't make shows 0% battery and 0% fuel.** Far trips show battery and fuel too.
+- **Full EV:** Google's battery warnings and charging stops, as they are.
+- **Clearer EV/Hybrid settings:** choose **Off**, **Google Maps original** or **BYD Destroyer Services**. The last one follows your car, Full EV or Hybrid, and shows only what matters for it. **Low range warnings** can be **By fuel** or **Like an EV**.
+- **GPS counter in the log:** once a minute, how many GPS positions the car gives and how many reach Maps. Needs the **Patch log** patch with recording on. It never logs where you are.
+
+### Changed
+
+- **Live card: Car info** follows the car model, colour and sunroof set in BYD Destroyer Services, with a finer drawing of the Destroyer 05.
+- **Live card: Car info** shows the driving style (**Eco**, **Normal** or **Sport**) beside EV / HEV. Needs the newest BYD Destroyer Services `1.8.8`.
+- **Live card: Now playing** comes in 1/3 and 2/3, and its settings are shorter.
+- **Live cards in portrait:** Now playing fits narrow screens better.
+
+### Fixed
+
+- **Now playing finds YouTube Music's lyrics much more often.** It could pick a live show, a cover or another song by the same artist. Now the title and artist must match, live and fan videos get the song's lyrics too, and it tries more than one result.
+- **BYD vehicle icon:** a newly picked vehicle was ignored until Maps was reopened. Maps now asks to restart after you pick one.
+- **Restart now** opens Maps again. On Android 10 it closed Maps and left it closed (EV/Hybrid, Display size and Navigation voice engine too).
+
+## 1.5.1-dev.5
+
+**Test version.**
+
+### Fixed
+
+- **Hybrid with "Don't add" charging stops:** Maps no longer says the battery isn't enough, and no longer offers "Add charging stop". That warning came with the route and was never covered by this setting.
+- **"Don't add" works again from the start** (broken since `1.5.1-dev.1`): Maps reads it while starting, before BYD Destroyer Services had said the car is a hybrid.
+
+## 1.5.1-dev.4
+
+**Test version.**
+
+### Fixed
+
+- **Maps crashed in portrait** when the 2/3 Now playing card showed alone (`1.5.1-dev.3` only): working out the card's width and height went round in circles.
+- **Now playing, 2/3 in portrait, shows its lyrics again:** the line being sung and the next one, both whole.
+- **The improvements of `1.5.0` are back.** The `1.5.1` test versions were built without them: two portrait cards at full width, whole lyric lines, and "Fuel use" and "Tyres" on Car info.
+
+## 1.5.1-dev.3
+
+**Test version.**
+
+### Fixed
+
+- **Portrait Now playing overlap:** on narrow solo portrait cards, uses the compact cover size and respects the card's minimum expanded height so the cover art no longer overlaps the app icon or progress bar, and the title/artist stay readable.
+- **Car info settings subtitle:** changed `"Car colour and sunroof"` under Appearance to `"Car model"`.
+
+## 1.5.1-dev.2
+
+**Test version.**
+
+### Changed
+
+- **Car model, colour & sunroof moved to BYD Destroyer Services:** the Maps Car info live card now follows `car_model`, `car_colour` and `has_sunroof` from Services (API 18; falls back to Cosmos Black on older Services). Removed the duplicate colour and sunroof pickers from Maps' Car info settings page.
+- **Soft Ridges hood shading:** updated the Destroyer 05 drawing to match Services (subtle sculpted shading along the real hood creases instead of thick flat stripes).
+
+## 1.5.1-dev.1
+
+**Test version.**
+
+### Changed
+
+- **BYD Settings → EV/Hybrid mode choices reworked:** now **Off** (no battery or range calculations in Maps), **Google Maps original** (Google's built-in range calculator as it is), or **BYD Destroyer Services** (automatically follows Full EV or Hybrid from Services, no separate EV/Hybrid toggle to get out of sync).
+- Existing installs that used `EV` or `Hybrid` migrate automatically to **BYD Destroyer Services**.
+- In **BYD Destroyer Services** mode, Full EV cars (like BYD Seagull) hide fuel-only options and keep Google's charging stops active, while Hybrid cars keep the battery/fuel arrival and charging-stop options.
+
 ## 1.5.0
 
 **This is the first real stable version.** The versions before it were really beta versions, so please update to this one.
@@ -40,7 +121,7 @@ It needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD De
 
 ## 1.4.6
 
-**Before you update:** this version needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**. Not everything in it was tried in a car yet.
+**Before you update:** this version needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD Destroyer Services `1.8.2` or newer**.
 
 ### Added
 
@@ -158,7 +239,7 @@ It needs **Morphe MicroG `8.0` or newer** and, for the battery planner, **BYD De
 - **Live cards: the same top row on every card**: the app's icon in the same place and the buttons and X at the same spots on the music card and Car info.
 - **Live cards: Google Sans everywhere.** The cards bring their own Google Sans (Flex, Open Font License) instead of borrowing Maps' font, which on the car wasn't always Google Sans.
 
-- **New patch: BYD vehicle icon.** Your vehicle instead of the arrow while navigating, as phone Maps offers it: Google's 3D **car**, **truck** or **SUV**, chosen in **BYD Settings → Vehicle icon** (the arrow until you choose). The car version of Maps has Google's models and their drawing inside but no screen to choose one, and Google's switch for it is off there; the patch turns it on when a model is chosen. Maps downloads the model from Google once (needs the internet) and shows it the next time navigation starts. Not yet tried on the car.
+- **New patch: BYD vehicle icon.** Your vehicle instead of the arrow while navigating, as phone Maps offers it: Google's 3D **car**, **truck** or **SUV**, chosen in **BYD Settings → Vehicle icon** (the arrow until you choose). The car version of Maps has Google's models and their drawing inside but no screen to choose one, and Google's switch for it is off there; the patch turns it on when a model is chosen. Maps downloads the model from Google once (needs the internet) and shows it the next time navigation starts.
 - **Live card: Car info:** its title row is like the music card's: **BYD Destroyer Services' icon**, no "Car info" title.
 - **BYD battery planner (Hybrid): the low-battery alert** ("Arriving with 6% battery", with Add charging stop) follows the level the car keeps and shows the fuel, like every other battery figure (it came as ready text from Google, so it was missed).
 - **Live cards: two cards at a time.** The music card and Car info can show together, one above the other on the card's side. The new **split button** (two boxes, in the music card's top row or Car info's title row) adds the other card. Drag the **line between them** to share the height (it snaps to a third, a half or two thirds; double-tap it for half), and **hold** it to swap which card is on top. A card's **X** takes just that card away; the other gets all the room. Each card turns small by itself when its part is too short. With too little room for both, the music card shows alone until there is room again.
@@ -445,7 +526,7 @@ Everything new since 1.0.0.
 - Car info: the headlights in the car's drawing follow the car instead of always being on. Needs BYD Destroyer Services
   1.1.0.dev-3 or newer.
 - Car info updates every 2 seconds (was 5).
-- Car info no longer says "Not confirmed on the car yet". When the car reports only some windows, the card says so.
+- When the car reports only some windows, Car info says so.
 
 ## 1.1.0
 
@@ -458,8 +539,7 @@ Everything new since 1.0.0.
 - The card only shows whole sections: scroll to see the ones that don't fit.
 - Choose the order of the Live cards: BYD Settings → Live cards → Cards shown → Order. Swiping now goes round:
   after the last card comes the first.
-- Doors, windows and tyre pressure aren't confirmed on a car yet, and the card says so. What the car doesn't report is
-  left out.
+- What the car doesn't report is left out.
 
 ## 1.0.0
 
@@ -470,4 +550,4 @@ this repository's history and its GitHub releases.
   without it: the Live card now only looks for Spotify under its own name (`com.spotify.*`).
 - **Patch log** is for Google Maps Automotive only (no longer Spotify). Its "Maps log" icon is a generic log icon
   instead of a second Maps icon.
-- Shorter README; the details moved to `docs/DETAILS.md`.
+- Shorter README.

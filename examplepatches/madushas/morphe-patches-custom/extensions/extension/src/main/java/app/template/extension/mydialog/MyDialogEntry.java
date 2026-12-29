@@ -26,18 +26,19 @@ import app.template.extension.shared.settings.MorpheFab;
  * React Native's managed hierarchy, so reconciliation can never remove it.
  *
  * The scan: a throttled tick (the RN runtime re-creates the content view on
- * host events) walks the content view for the marker TextView ("Username" on
- * the settings screen; "Settings" / the patched footer on other screens) and
- * positions the row exactly on the marker's rect, following it on scroll.
+ * host events) walks the content view for a settings-page-only marker TextView
+ * ("Username" card or the Device ID footer) so the FAB never appears on the
+ * main/home or menu screens.
  *
  * Hooks never throw: any failure leaves the app exactly as stock.
  */
 public final class MyDialogEntry {
-    // Stable on-screen text markers the row anchors above, in fallback order
-    // (18.7.3 verified on device: the settings page has NO Device-ID footer row).
+    // Stable settings-page-only text markers, in fallback order (18.7.3 verified
+    // on device: the settings page has the Username card and NO Device-ID footer row).
+    // A generic "Settings" label is deliberately NOT matched because it can also
+    // appear on the main/home and menu screens.
     private static final String[] MARKERS = {
             "Username",   // app's settings screen: above the first row (top of the list)
-            "Settings",   // app's features/menu screen: above the app's Settings row
             "Device ID",  // fixtures that still ship the footer row
     };
     /** The footer label after the FAB patch rewrites it: "ID ⚡<patch version>". */
@@ -106,12 +107,13 @@ public final class MyDialogEntry {
     }
 
     /**
-     * Whether a rendered text is the settings-page footer label this row anchors to.
+     * Whether a rendered text is a settings-page-only marker.
      *
-     * Two states must both match: the stock label ("Device ID") and the patched
-     * footer label the FAB patch writes ("ID ⚡<patch version>"). Matching the
-     * version by prefix keeps the row working across patch releases without a
-     * fresh edit. Label+value renders are accepted by prefix.
+     * Accepted markers are the settings page's "Username" card and its footer label
+     * ("Device ID" or the patched "ID ⚡<patch version>"). Matching the version by
+     * prefix keeps the entry working across patch releases without a fresh edit.
+     * A generic "Settings" label is intentionally rejected because it can also
+     * appear on main/menu screens. Label+value renders are accepted by prefix.
      */
     public static boolean isFooterMarker(final CharSequence text) {
         if (text == null) return false;
@@ -222,14 +224,14 @@ public final class MyDialogEntry {
      * depth-limited DFS never reached the settings rows (the row parked top-left).
      */
         /**
-     * The marker TextView the row is placed on: the FIRST marker in priority
-     * order (Username -> Settings -> Device ID) that is on screen.
+     * The settings-page marker TextView the FAB is anchored to: the FIRST marker
+     * in priority order (Username -> Device ID) that is on screen.
      *
      * Priority matters here and is device-verified: the settings screen renders
      * BOTH the "Settings" title bar and the "Username" card, and a single
-     * shallowest-first pass always resolved the title bar, leaving the entry on
-     * the app bar instead of the user card. One budgeted BFS per marker — the
-     * budget is per marker, and the walk reaches the deep cards fine.
+     * shallowest-first pass always resolved the title bar (also present on other
+     * screens). One budgeted BFS per marker — the budget is per marker, and the
+     * walk reaches the deep cards fine.
      */
     private static View findFooterMarkerView(ViewGroup root) {
         for (final String marker : MARKERS) {

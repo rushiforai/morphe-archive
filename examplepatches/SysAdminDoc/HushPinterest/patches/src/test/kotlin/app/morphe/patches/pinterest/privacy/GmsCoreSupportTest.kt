@@ -392,11 +392,11 @@ class GmsCoreSupportTest {
     @Test
     fun `the patch asks which microG-RE and takes only the two it knows`() {
         val option = microGOption()
-        assertEquals("app.revanced", option.default)
-        assertEquals(mapOf("MicroG 7" to "app.revanced", "MicroG 8" to "app.morphe"), option.values)
+        assertEquals("MicroG 8 since 8.0.0 went stable on 2026-12-25", "app.morphe", option.default)
+        assertEquals(mapOf("MicroG 8" to "app.morphe", "MicroG 7" to "app.revanced"), option.values)
         assertTrue(option.required)
         assertThrows(OptionException::class.java) { option.value = "com.google" }
-        assertEquals("a refused pick changes nothing", "app.revanced", option.value)
+        assertEquals("a refused pick changes nothing", "app.morphe", option.value)
     }
 
     /** Runs [block] with [microG] picked in the patch's options, then puts the default back. */

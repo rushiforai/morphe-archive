@@ -149,10 +149,10 @@ public final class NetflixRuntime {
     private NetflixRuntime() {
     }
 
-    // JNI_OnLoad changes process-wide libc behavior. Leave Android 15+ and isolated
-    // services untouched. Settings need an attached application, not the early base context.
+    // Keep isolated services untouched, while allowing libkxguard.so on Android 15+
+    // since the guard binary is 16 KiB aligned and XOM-safe.
     static boolean supportsNativeStartup(int sdk, boolean isolated) {
-        return sdk < 35 && !isolated;
+        return !isolated;
     }
 
     public static synchronized void onAttachBaseContext(Context context) {

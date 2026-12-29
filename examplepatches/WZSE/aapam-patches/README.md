@@ -22,39 +22,42 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.14.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.14.0)** · `main` · 39 patches across 13 apps
+> **[v1.15.0](https://github.com/WZSE/aapam-patches/releases/tag/v1.15.0)** · `main` · 41 patches across 13 apps
 
 | App | Supported Versions | Patches |
 | :--- | :--- | :---: |
-| **JioHotstar Android TV** | `26.11.23.1`, `26.12.07.0` | 9 |
+| **JioHotstar** | `26.11.23.1`, `26.12.07.0`, `26.12.07.1` | 12 |
 | **Telegram** | `12.8.3`, `12.10.1` | 1 |
 | **SonyLIV Android TV** | `6.23.1`, `6.29.13` | 5 |
-| **MyGate** | `7.37.0`, `7.38.2` | 2 |
-| **Prime Video Android TV** | `6.23.23+v15.5.0.70-armv7a`, `6.24.5+v16.0.0.231-allAbis`, `6.24.8+v16.0.0.361-allAbis` | 7 |
+| **Prime Video Android TV** | `6.23.23+v15.5.0.70-armv7a`, `6.24.15+v16.0.1.422-allAbis`, `6.24.8+v16.0.0.361-allAbis`, `6.24.5+v16.0.0.231-allAbis` | 7 |
+| **CheQ** | `5.2.9` | 2 |
 | **INDmoney** | `9.9.92` | 2 |
 | **CRED** | `6.2.4.228`, `6.2.1.214`, `6.1.9.205`, `6.1.6.170`, `6.1.4.157`, `6.1.2.144` | 3 |
-| **CheQ** | `5.2.9` | 1 |
-| **Coloring and Learn** | `2.28` | 2 |
+| **MyGate** | `7.37.0`, `7.38.2`, `7.43.0` | 1 |
 | **True Phone Dialer & Contacts** | `2.0.24` | 1 |
 | **ZEE5 Android TV** | `5.83.2`, `5.92.4` | 3 |
 | **Airtel Xstream Play (Android TV)** | `1.43.0` | 2 |
 | **Monect PC Link TV** | `8.3.4` | 1 |
+| **Coloring and Learn** | Any | 1 |
 
 <details open>
-<summary><b>JioHotstar Android TV</b> — 9 patches (<code>26.11.23.1</code>, <code>26.12.07.0</code>)</summary>
+<summary><b>JioHotstar</b> — 12 patches (3 versions)</summary>
 <br>
 
-| Patch | Description |
-| :--- | :--- |
-| **Aapam Extended Settings** | Adds an Aapam Settings menu inside Help & Settings to toggle patches at runtime. |
-| **Disable launch sound** | Mutes the splash loading sound and skips the fixed logo wait so the app opens as soon as startup finishes. |
-| **Enable debug logs** | Logs Hotstar network routing and CTA rewrite events to logcat under the HotstarNet tag. |
-| **Hide 4K badge** | Hides the permanent ASLI 4K logo during playback to reduce OLED burn-in risk. |
-| **Hide live brand badge** | Hides the JioHotstar and LIVE logo overlay during live matches. |
-| **Hide live view counter** | Hides the live viewer count (e.g. Views) during live matches. |
-| **Multi account support** | Enables automatic multi-account session saving and switching inside Aapam Settings. |
-| **Pretend as Mobile App** | Makes the Android TV app appear as the mobile app during playback so mobile-only plans work on TV. |
-| **Remove ads** | Removes pre-roll, mid-roll, live-match, and billboard ads. |
+| Patch | Description | Versions |
+| :--- | :--- | :--- |
+| **Aapam Extended Settings** | Adds an Aapam Settings menu inside Help & Settings to turn patches on or off. | `26.11.23.1`, `26.12.07.0` |
+| **Auto-mute live ads** | Automatically mutes and dims the screen during live ad breaks. Tap to unmute anytime. | `26.12.07.1` |
+| **Disable launch sound** | Mutes the splash loading sound and skips the fixed logo wait so the app opens as soon as startup finishes. | `26.11.23.1`, `26.12.07.0` |
+| **Enable debug logs** | Enables diagnostic logs for troubleshooting TV patches. | `26.11.23.1`, `26.12.07.0` |
+| **Enable logs** | Enables diagnostic logs for troubleshooting mobile patches. | `26.12.07.1` |
+| **Hide 4K badge** | Hides the permanent ASLI 4K logo during playback to reduce OLED burn-in risk. | `26.11.23.1`, `26.12.07.0` |
+| **Hide live ad tabs** | Hides sponsored tabs and buttons (like Order Food and Shop) during live matches. | `26.12.07.1` |
+| **Hide live brand badge** | Hides the JioHotstar and LIVE logo overlay during live matches on Android TV. | All |
+| **Hide live view counter** | Hides the live viewer count during live matches on Android TV. | All |
+| **Multi account support** | Lets you save and switch between multiple accounts inside Aapam Settings. | `26.11.23.1`, `26.12.07.0` |
+| **Pretend as Mobile App** | Makes the Android TV app appear as the mobile app during playback so mobile-only plans work on TV. | `26.11.23.1`, `26.12.07.0` |
+| **Remove ads** | Removes video, live-match, and home-screen banner ads. | All |
 
 </details>
 
@@ -83,18 +86,7 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary><b>MyGate</b> — 2 patches (<code>7.37.0</code>, <code>7.38.2</code>)</summary>
-<br>
-
-| Patch | Description |
-| :--- | :--- |
-| **Block Flutter Ads** | Removes home feed advertisements and sponsored community notice cards. |
-| **Unlock Premium Plan** | Enables premium resident status and removes promotional banners. |
-
-</details>
-
-<details open>
-<summary><b>Prime Video Android TV</b> — 7 patches (3 versions)</summary>
+<summary><b>Prime Video Android TV</b> — 7 patches (4 versions)</summary>
 <br>
 
 > **6.23.23+v15.5.0.70-armv7a:** Special thanks to the original author ajstrick81 for the baseline implementation of these patches.
@@ -108,6 +100,17 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | **Override certificate pinning** | Adds a network_security_config trusting user CAs (no pin sets) so AdGuard Premium can inspect the app's platform-stack HTTPS. Optional adjunct: Prime Video's ad plane is largely native libcurl, so DNS blocking is the primary tool. | All |
 | **Prime Video extension** | Integrates the Prime Video ATV extension for ad group skipping. | All |
 | **Skip ads** | Multi-layer ad suppression targeting the SSAI schedule, impression reporting, and the Volley network chokepoint. | `6.23.23+v15.5.0.70-armv7a` |
+
+</details>
+
+<details open>
+<summary><b>CheQ</b> — 2 patches (<code>5.2.9</code>)</summary>
+<br>
+
+| Patch | Description | Options |
+| :--- | :--- | :--- |
+| **Default to Dashboard Tab** | Always opens the Home dashboard on launch instead of the CheQ Credit Card (AU) application tab. |  |
+| **Disable Spying & Security Checks** | Removes RootBeer, installed-app spying (QUERY_ALL_PACKAGES & package probing), Developer Options alert, and App-Shield RASP monitoring (UI/input spying, screenshot blocking, and blocking threat dialogs). | • Asset DEX Key + IV (hex) |
 
 </details>
 
@@ -135,23 +138,12 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 </details>
 
 <details open>
-<summary><b>CheQ</b> — 1 patch (<code>5.2.9</code>)</summary>
-<br>
-
-| Patch | Description | Options |
-| :--- | :--- | :--- |
-| **Disable Spying & Security Checks** | Removes RootBeer, installed-app spying (QUERY_ALL_PACKAGES & package probing), Developer Options alert, and App-Shield RASP monitoring (UI/input spying, screenshot blocking, and blocking threat dialogs). | • Asset DEX Key + IV (hex) |
-
-</details>
-
-<details open>
-<summary><b>Coloring and Learn</b> — 2 patches (<code>2.28</code>)</summary>
+<summary><b>MyGate</b> — 1 patch (3 versions)</summary>
 <br>
 
 | Patch | Description |
 | :--- | :--- |
-| **Disable ads** | Removes all AdMob ads (banner, interstitial, rewarded, rewarded interstitial, app open) by intercepting the Corona SDK AdMob plugin bridge before any ad is initialised, loaded, or shown. |
-| **Unlock ad-free** | Hooks CoronaRuntime.onWillLoadMain() to execute a Lua bootstrap script that stubs in-app purchases (Tienda.ProductoComprado returning 'S'), hides promo/ad UI buttons, and stubs libads. |
+| **Disable ads** | Removes ads, promotional banners, and sponsored notice cards. |
 
 </details>
 
@@ -195,6 +187,16 @@ Click here to add these patches to Morphe: https://morphe.software/add-source?gi
 | Patch | Description |
 | :--- | :--- |
 | **Unlock Premium** | Unlocks full Premium VIP status across Monect PC Link TV, enabling 4K/2K/1080p remote desktop streaming, up to 10 hosts, unlimited file transfers, custom screen casting ratios, and removing all ads. |
+
+</details>
+
+<details open>
+<summary><b>Coloring and Learn</b> — 1 patch (Any version)</summary>
+<br>
+
+| Patch | Description |
+| :--- | :--- |
+| **Unlock ad-free** | Unlocks the ad-free experience and hides promo and ad buttons. |
 
 </details>
 <!-- PATCHES_END -->

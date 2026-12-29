@@ -24,6 +24,7 @@ import kotlin.Unit;
 /** Make Pillo's light/banner alarm mode use fullscreen only while the device is locked. */
 public final class PilloHybridNotificationPatch {
     public static final String NAME = "Pillo - Hybrid Lock-Screen Notifications";
+    public static final String EXPERIMENTAL = NAME + Pillo627.EXPERIMENTAL;
     static final String PACKAGE = "xyz.rtrvr.pillo";
     static final Set<String> VERSIONS = new LinkedHashSet<>(Arrays.asList("0.6.20", "0.6.19"));
     static final String TARGET = "Lxyz/rtrvr/pillo/alarm/process/StartAlarmProcess;";
@@ -33,10 +34,14 @@ public final class PilloHybridNotificationPatch {
 
     private PilloHybridNotificationPatch() {}
 
+    public static BytecodePatch getPilloHybridNotificationPatch() { return create(false); }
+    public static BytecodePatch getPilloHybridNotificationExperimentalPatch() { return create(true); }
+
     @SuppressWarnings({"unchecked", "deprecation"})
-    public static BytecodePatch getPilloHybridNotificationPatch() {
-        return PatchKt.bytecodePatch(NAME,
-            "Use fullscreen alarms while the phone is locked and banner notifications while it is unlocked. Select Pillo's Banner/Light notification mode.",
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? EXPERIMENTAL : NAME,
+            "Use fullscreen alarms while the phone is locked and banner notifications while it is unlocked. Select Pillo's Banner/Light notification mode."
+                + (experimental ? Pillo627.EXPERIMENTAL_NOTE : ""),
             false, builder -> {
                 builder.compatibleWith(new Compatibility(
                     PACKAGE,
@@ -45,14 +50,18 @@ public final class PilloHybridNotificationPatch {
                     ApkFileType.APK,
                     null,
                     null,
-                    Arrays.asList(
-                        new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null),
+                    experimental ? Collections.singletonList(new AppTarget(null, null, true, Pillo627.MIN_SDK, null)) : Arrays.asList(
+                        new AppTarget("0.6.31", null, false, null, null), new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null),
                         new AppTarget("0.6.20", null, false, null, null),
                         new AppTarget("0.6.19", null, false, null, null)
                     ),
                     app.morphe.patcher.patch.FormFactor.MOBILE, false
                 ));
                 builder.execute(context -> {
+                    if (experimental) {
+                        Pillo627.anyVersion(context, PilloResolver.Feature.NOTIFICATIONS, null);
+                        return Unit.INSTANCE;
+                    }
                     if (Pillo627.supports(context)) {
                         Pillo627.hybridNotification(context);
                         return Unit.INSTANCE;

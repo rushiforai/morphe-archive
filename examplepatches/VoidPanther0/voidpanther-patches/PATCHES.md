@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.7.0** (`main`) · **158 patches** across **14 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v2.2.0** (`main`) · **212 patches** across **14 apps** · back to [README](README.md)
 
 ---
 
@@ -180,10 +180,64 @@
 
 | Patch | Details |
 |---|---|
+| **Block AnalyticsSDK hooks** | Blocks AnalyticsSDK hook calls by default.. |
+| **Block SDK report uploads** | Blocks SDK report/crash upload calls by default.. |
+| **Block in-app update manager** | Blocks in-app update manager prompts by default.. |
+| **Block notification report callbacks** | Blocks notification report callbacks by default.. |
 | **Disable Firebase Analytics collection** | Forces Firebase Analytics collection off when the app turns it on. |
 | **Disable Firebase Analytics event logging** | Drops events sent to Firebase Analytics. |
+| **Disable ads and promos** | Disables ad/promo SDK surfaces by default where supported.. |
+| **Disable fog of war** | Enables no-fog toggle by default in the in-game settings.. |
 | **Disable in-app update prompt** | Stops the in-app update check from reporting an available update. |
+| **Disable vibration feedback** | Disables in-game vibration feedback by default.. |
+| **Enable SSL pinning bypass toggle** | Enables SSL pinning bypass toggle by default for debugging/network testing.. |
+| **Enable aim assist** | Enables aim assist toggle by default in the in-game settings.. |
+| **Enable anti-AFK keep alive** | Enables anti-AFK keep-alive toggle by default in the in-game settings.. |
+| **Enable anti-cheat report block** | Enables anti-cheat report blocking toggle by default in the in-game settings.. |
+| **Enable attack speed boost** | Enables attack speed boost toggle by default in the in-game settings.. |
+| **Enable auto basic attack** | Enables auto basic attack toggle by default in the in-game settings.. |
+| **Enable auto enemy lock** | Enables auto-aim/auto-lock assist toggle by default in the in-game settings.. |
+| **Enable auto recall low HP** | Enables auto-recall-on-low-HP toggle by default in the in-game settings.. |
+| **Enable auto skill** | Enables auto-skill toggle by default in the in-game settings.. |
+| **Enable camera zoom out** | Enables camera zoom-out toggle by default in the in-game settings.. |
+| **Enable damage boost** | Enables damage boost toggle by default in the in-game settings.. |
+| **Enable drone view camera** | Enables the drone/wide camera view toggle by default in the in-game settings.. |
+| **Enable enemy defense zero** | Enables enemy defense-zero toggle by default in the in-game settings.. |
+| **Enable expanded map view** | Enables expanded map view and wide camera settings by default for full-map awareness.. |
+| **Enable fast recall** | Enables fast recall toggle by default in the in-game settings.. |
+| **Enable fast respawn** | Enables fast respawn toggle by default in the in-game settings.. |
+| **Enable fast skill cast** | Enables fast skill cast toggle by default in the in-game settings.. |
+| **Enable god mode** | Enables god-mode toggle by default in the in-game settings.. |
+| **Enable high in-game camera view** | Enables high/expanded in-game camera view by default for better battlefield visibility.. |
+| **Enable hitbox extend** | Enables hitbox/range extend toggle by default in the in-game settings.. |
+| **Enable magic damage boost** | Enables magic damage boost toggle by default in the in-game settings.. |
+| **Enable map hack wide view** | Enables the wide map reveal/map hack toggle by default in the in-game settings.. |
+| **Enable move speed boost** | Enables movement speed boost toggle by default in the in-game settings.. |
+| **Enable native profile A (no fog/cull)** | Enables native gameplay profile A (no fog/no cull static offsets) by default.. |
+| **Enable native profile B (120 FPS cap)** | Enables native gameplay profile B (force 120 FPS cap static offset) by default.. |
+| **Enable no mana cost** | Enables no mana/energy cost toggle by default in the in-game settings.. |
+| **Enable no skill cooldown** | Enables no-cooldown toggle by default in the in-game settings.. |
+| **Enable physical damage boost** | Enables physical damage boost toggle by default in the in-game settings.. |
+| **Enable radar/map reveal** | Enables radar map reveal toggle by default in the in-game settings.. |
+| **Enable super regen** | Enables super HP/mana regen toggle by default in the in-game settings.. |
+| **Enable unlock FPS levels** | Enables FPS unlock toggle by default in the in-game settings.. |
+| **Enable unlock skins/heroes client-side** | Enables client-side skin/hero unlock toggle by default in the in-game settings.. |
+| **Enable wallhack vision** | Enables wallhack/see-through toggle by default in the in-game settings.. |
+| **Force 120 FPS profile** | Enables the 120 FPS native profile toggle by default.. |
+| **Hide grass vision block** | Enables hide-grass toggle by default in the in-game settings.. |
+| **Hide nickname locally** | Hides your nickname locally in the in-game UI by default.. |
 | **In-game patch settings** | Adds an in-game button that opens switches for the client-side patches. |
+| **Keep screen on during matches** | Keeps the screen awake during gameplay to prevent idle dimming.. |
+| **Real-time FPS overlay** | Shows a real-time FPS counter overlay on screen during gameplay. |
+| **Show FPS overlay** | Enables FPS overlay toggle by default in the in-game settings.. |
+| **Show all player icons on minimap** | Enables minimap/entity icon visibility so player icons remain visible including hidden/brush states when offsets are supplied.. |
+| **Show enemy HP ESP** | Enables enemy HP/health display toggle by default in the in-game settings.. |
+| **Show enemy cooldowns** | Enables enemy cooldown display toggle by default in the in-game settings.. |
+| **Show enemy heroes on map** | Enables enemy hero visibility toggle by default in the in-game settings.. |
+| **Show enemy outline ESP** | Enables enemy outline ESP toggle by default in the in-game settings.. |
+| **Show hero icons ESP** | Enables hero icon/minimap ESP toggle by default in the in-game settings.. |
+| **Show monster/jungle ESP** | Enables monster and jungle ESP toggle by default in the in-game settings.. |
+| **Show tower range vision** | Enables tower range vision toggle by default in the in-game settings.. |
 | **Unlock highest display refresh rate** | Selects the highest supported display refresh rate instead of capping it to the in-game FPS setting. |
 
 ---

@@ -25,14 +25,17 @@ import android.widget.TextView;
 
 /**
  * What a changed Messenger means for an account, after HushGram's RiskNotice, MetaSees and suspended section: the card
- * under the main page's header with Got it, the red ! on switches Meta can see, and the "If your account gets suspended"
- * row that opens in place. The words claim only what's been seen: no reports of Messenger accounts banned for these
- * patches so far, so the notice says that, and a red ! says only that Meta can see the switch.
+ * at the top of the main page with See them and Got it, the whole warning under About, the red ! on switches Meta can
+ * see, and the "If your account gets suspended" row that opens in place. The words claim only what's been seen: no
+ * reports of Messenger accounts banned for these patches so far, so the warning says that, and a red ! says only that
+ * Meta can see the switch.
  */
 final class RiskNotice {
     /** Set once Got it is tapped: the notice never shows again. */
     static final String DISMISSED = "hushmessenger_risk_notice_dismissed";
-    static final String TAG = "risk_notice", GOT_IT = "risk_notice_got_it";
+    static final String TAG = "risk_notice", GOT_IT = "risk_notice_got_it", SEE_THEM = "risk_notice_see_them";
+    /** The whole warning, under About, whether or not Got it was tapped. */
+    static final String FULL = "risk_full";
     static final String SUSPENDED = "suspended", SUSPENDED_STEPS = "suspended_steps", SUSPENDED_LINK = "suspended_help_link";
     /** Facebook's help page for a suspended account, which a Messenger account is. */
     static final String HELP_PAGE = "https://www.facebook.com/help/103873106370583";
@@ -48,8 +51,12 @@ final class RiskNotice {
     /** The red for [ui]: its own error red on the light look, a brighter one on the dark looks. */
     static int red(SettingsUi ui) { return ui.light ? ui.error : DARK_RED; }
 
-    /** The card: a red ! at the start, the title and the plain-words summary, and Got it at the bottom end. */
-    static LinearLayout create(Context context, SettingsUi ui, SettingsText text, Runnable gotIt) {
+    /**
+     * The card, after HushGram's 2026-12-28 notice: a red ! at the start, the title and one plain-words sentence, and See
+     * them and Got it at the bottom end. See them is left off when [seeThem] is null, for a build with no red ! switch.
+     * The whole warning moved under About (full).
+     */
+    static LinearLayout create(Context context, SettingsUi ui, SettingsText text, Runnable seeThem, Runnable gotIt) {
         LinearLayout card = ui.column();
         card.setTag(TAG);
         card.setBackground(ui.cardShape());
@@ -66,21 +73,44 @@ final class RiskNotice {
         title.setTag("risk_notice_title");
         title.setAccessibilityHeading(true);
         words.addView(title, new LinearLayout.LayoutParams(-1, -2));
-        TextView summary = ui.text(text.get("risk_summary"), 14, ui.muted, false);
+        TextView summary = ui.text(text.get("risk_short"), 14, ui.muted, false);
         summary.setTag("risk_notice_summary");
         LinearLayout.LayoutParams summarySpace = new LinearLayout.LayoutParams(-1, -2);
         summarySpace.topMargin = ui.dp(4);
         words.addView(summary, summarySpace);
         top.addView(words, new LinearLayout.LayoutParams(0, -2, 1));
         card.addView(top, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout buttons = ui.row();
+        buttons.setTag("risk_notice_buttons");
+        if (seeThem != null) {
+            TextView see = link(context, ui, text.get("see_them"));
+            see.setTag(SEE_THEM);
+            see.setOnClickListener(view -> seeThem.run());
+            buttons.addView(see, new LinearLayout.LayoutParams(-2, -2));
+        }
         TextView button = link(context, ui, text.get("got_it"));
         button.setTag(GOT_IT);
         button.setOnClickListener(view -> gotIt.run());
+        buttons.addView(button, new LinearLayout.LayoutParams(-2, -2));
         LinearLayout.LayoutParams buttonSpace = new LinearLayout.LayoutParams(-2, -2);
         buttonSpace.gravity = Gravity.END;
         buttonSpace.topMargin = ui.dp(4);
-        card.addView(button, buttonSpace);
+        card.addView(buttons, buttonSpace);
         return card;
+    }
+
+    /** The whole warning for About: the notice's title over what it once said in full. */
+    static LinearLayout full(SettingsUi ui, SettingsText text) {
+        LinearLayout block = ui.column();
+        block.setTag(FULL);
+        TextView title = ui.text(text.get("risk_title"), 15, ui.text, true);
+        title.setAccessibilityHeading(true);
+        block.addView(title, new LinearLayout.LayoutParams(-1, -2));
+        TextView words = ui.text(text.get("risk_summary"), 14, ui.muted, false);
+        LinearLayout.LayoutParams wordsSpace = new LinearLayout.LayoutParams(-1, -2);
+        wordsSpace.topMargin = ui.dp(4);
+        block.addView(words, wordsSpace);
+        return block;
     }
 
     /**
@@ -134,12 +164,12 @@ final class RiskNotice {
             ImageView icon = new ImageView(ui.context);
             icon.setImageDrawable(SettingsIcons.icon(ui.context, step[1], ui.muted));
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24));
-            iconSpace.setMarginStart(ui.dp(CategoryRows.TILE_START_DP + 3));
+            LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(ui.dp(CategoryRows.GLYPH_DP), ui.dp(CategoryRows.GLYPH_DP));
+            iconSpace.setMarginStart(ui.dp(CategoryRows.GLYPH_START_DP));
             row.addView(icon, iconSpace);
             TextView words = ui.text(text.get(step[0]), 14, ui.text, false);
             LinearLayout.LayoutParams wordsSpace = new LinearLayout.LayoutParams(0, -2, 1);
-            wordsSpace.setMarginStart(ui.dp(CategoryRows.TITLE_START_DP + 3));
+            wordsSpace.setMarginStart(ui.dp(CategoryRows.TITLE_START_DP));
             wordsSpace.setMarginEnd(ui.dp(CategoryRows.END_DP));
             row.addView(words, wordsSpace);
             steps.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -148,7 +178,8 @@ final class RiskNotice {
         link.setTag(SUSPENDED_LINK);
         link.setOnClickListener(view -> openHelp.run());
         LinearLayout.LayoutParams linkSpace = new LinearLayout.LayoutParams(-2, -2);
-        linkSpace.setMarginStart(ui.dp(CategoryRows.TILE_START_DP + CategoryTiles.TILE_DP));
+        // The link pads 16 dp itself, so its words start on the titles' line.
+        linkSpace.setMarginStart(ui.dp(CategoryRows.TITLE_INSET_DP - 16));
         steps.addView(link, linkSpace);
         return steps;
     }

@@ -14,7 +14,7 @@ public class LocalPlusTest {
         Map<String, Boolean> booleans = new HashMap<>();
         Map<String, Long> longs = new HashMap<>();
 
-        LocalPlus.apply(booleans, longs);
+        LocalPlus.apply(java.util.EnumSet.allOf(LocalPlus.Feature.class), booleans, longs);
 
         assertEquals(Boolean.TRUE, booleans.get("123645::1")); // has_access_to_ig_plus
         assertEquals(Boolean.TRUE, booleans.get("107913::0")); // story peeks
@@ -34,5 +34,33 @@ public class LocalPlusTest {
         assertNull(booleans.get("125004")); // never force universal id that enables 125004::0 upsell
         assertEquals(Boolean.FALSE, booleans.get("125004::0")); // story fonts upsell off
         assertEquals(Long.valueOf(100), longs.get("106589::2"));
+    }
+
+    @Test
+    public void eachSwitchOpensOnlyItsOwnFeature() {
+        Map<String, Boolean> booleans = new HashMap<>();
+        Map<String, Long> longs = new HashMap<>();
+
+        LocalPlus.apply(java.util.EnumSet.of(LocalPlus.Feature.MESSAGE_PEEK), booleans, longs);
+
+        assertEquals(Boolean.TRUE, booleans.get("117726::0"));
+        assertEquals(Boolean.TRUE, booleans.get("123645::1"));
+        assertEquals(Boolean.FALSE, booleans.get("107913::0")); // story peek is off, not left to IG
+        assertEquals(Boolean.FALSE, booleans.get("125481::2")); // so are chat fonts
+
+        booleans.clear();
+        LocalPlus.apply(java.util.EnumSet.noneOf(LocalPlus.Feature.class), booleans, longs);
+        assertEquals(0, booleans.size());
+    }
+
+    @Test
+    public void eachEntrypointFollowsItsSwitch() {
+        java.util.Set<LocalPlus.Feature> allButPeek = java.util.EnumSet.complementOf(
+                java.util.EnumSet.of(LocalPlus.Feature.MESSAGE_PEEK));
+
+        assertEquals(-1, LocalPlus.gate(allButPeek, "DIRECT_MESSAGE_PEEK"));
+        assertEquals(1, LocalPlus.gate(allButPeek, "STORY_PREVIEW"));
+        assertEquals(1, LocalPlus.gate(allButPeek, "STORY_2X_PLAYBACK")); // no switch of its own
+        assertEquals(0, LocalPlus.gate(java.util.EnumSet.noneOf(LocalPlus.Feature.class), "CHAT_FONTS"));
     }
 }

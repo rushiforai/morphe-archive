@@ -83,6 +83,15 @@ public final class BydGps {
 
     /** Injection point: start of Maps' location request wrapper. The interval to ask [provider] for, in ms. */
     public static long interval(String provider, long maps) {
+        long asked = choose(provider, maps);
+        try {
+            if (LocationManager.GPS_PROVIDER.equals(provider) && BydCar.isByd()) GpsCounter.asks(asked);
+        } catch (Throwable ignored) {
+        }
+        return asked;
+    }
+
+    private static long choose(String provider, long maps) {
         try {
             if (!LocationManager.GPS_PROVIDER.equals(provider) || !BydCar.isByd() || !on(KEY_RATE)) return maps;
             long car = carInterval();
@@ -235,7 +244,7 @@ public final class BydGps {
             rows.add(SettingsPage.Row.toggle("Match the car's GPS rate",
                     (on(KEY_RATE) ? "Maps asks for GPS at the car's own rate (" + rateText() + ")"
                             : "Maps asks for GPS every 100 ms during guidance") + byd, on(KEY_RATE),
-                    value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); }));
+                    value -> { if (p != null) p.edit().putBoolean(KEY_RATE, value).apply(); GpsCounter.again(); }));
             rows.add(SettingsPage.Row.toggle("Hide brief location flips",
                     "Maps shows \"Turn on location\" only after location has been off for 3 s. Hidden this time: " + flips,
                     on(KEY_FLICKER),

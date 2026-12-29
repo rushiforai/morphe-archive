@@ -21,9 +21,8 @@ import java.util.logging.Logger
 @Suppress("unused")
 val cloneAppPatch = resourcePatch(
     name = "Clone app",
-    description = "Installs the app as a numbered clone." +
-        "Pick a clone number (1–50). Each number is a different package " +
-        "(app.clone1, app.clone2…). On update, re-apply the same number on each clone.",
+    description = "Installs a second copy of the app with its own data. " +
+        "Pick a number (1–50). Use the same number again when you update that copy.",
     default = false,
 ) {
     val cloneNumberOption = stringOption(
@@ -158,22 +157,66 @@ val cloneAppPatch = resourcePatch(
             stringRefs.add("app_name")
         }
 
-        // --- strings.xml: append " N" to those name strings ---
+        // --- strings.xml: resolve @string/ aliases, then append " N" ---
+        // Apps like Quetta use label -> @string/A and A = "@string/B" (alias).
+        // Appending to the alias leaves the launcher showing the raw resource name.
         val stringFiles = listOf(
             "res/values/strings.xml",
             "res/values-en/strings.xml",
             "res/values-es/strings.xml",
         )
+
+        fun resolveStringValue(
+            map: Map<String, String>,
+            name: String,
+            depth: Int = 0,
+        ): String? {
+            if (depth > 8) return null
+            val raw = map[name] ?: return null
+            val trimmed = raw.trim()
+            return if (trimmed.startsWith("@string/")) {
+                resolveStringValue(map, trimmed.removePrefix("@string/"), depth + 1) ?: trimmed
+            } else {
+                raw
+            }
+        }
+
         for (path in stringFiles) {
             try {
                 document(path).use { document ->
+                    val byName = mutableMapOf<String, String>()
                     forEachElement(document.getElementsByTagName("string")) { str ->
                         val name = str.getAttribute("name")
-                        if (name in stringRefs) {
-                            val text = str.textContent ?: return@forEachElement
-                            if (!text.endsWith(suffix)) {
-                                str.textContent = text + suffix
-                            }
+                        if (name.isNotEmpty()) {
+                            byName[name] = str.textContent ?: ""
+                        }
+                    }
+
+                    val resolvedTargets = linkedMapOf<String, String>()
+                    for (ref in stringRefs) {
+                        val value = resolveStringValue(byName, ref) ?: continue
+                        // Prefer editing the leaf string (real text), not intermediate aliases
+                        var leaf = ref
+                        var cur = byName[ref]?.trim()
+                        var guard = 0
+                        while (cur != null && cur.startsWith("@string/") && guard < 8) {
+                            leaf = cur.removePrefix("@string/")
+                            cur = byName[leaf]?.trim()
+                            guard++
+                        }
+                        resolvedTargets[leaf] = value
+                        // Also rewrite the first ref if it was an alias so it is plain text
+                        if (leaf != ref) {
+                            resolvedTargets[ref] = value
+                        }
+                    }
+
+                    forEachElement(document.getElementsByTagName("string")) { str ->
+                        val name = str.getAttribute("name")
+                        val base = resolvedTargets[name] ?: return@forEachElement
+                        val newText = if (base.endsWith(suffix)) base else base + suffix
+                        if (str.textContent != newText) {
+                            str.textContent = newText
                         }
                     }
                 }

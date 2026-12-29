@@ -160,6 +160,9 @@ import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProv
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.TopSwipeZoneAvailability;
 import app.morphe.extension.youtube.videoplayer.PlayAllButton.PlaylistIDPrefix;
 import app.morphe.extension.youtube.videoplayer.PlayerIcons;
+import app.morphe.extension.youtube.yandex.YandexServer;
+import app.morphe.extension.youtube.yandex.YandexSettingsImport;
+import app.morphe.extension.youtube.yandex.YandexVoice;
 
 @SuppressWarnings("unused")
 public class Settings extends SharedYouTubeSettings {
@@ -201,6 +204,7 @@ public class Settings extends SharedYouTubeSettings {
 
     // Feed
     public static final BooleanSetting SHOW_FULL_FEED_TITLES = new BooleanSetting("morphe_show_full_feed_titles", FALSE, true);
+    public static final BooleanSetting UNCENSOR_THUMBNAILS = new BooleanSetting("morphe_uncensor_thumbnails", FALSE, true);
     public static final BooleanSetting HIDE_ACCOUNT_MENU = new BooleanSetting("morphe_hide_account_menu", FALSE);
     public static final StringSetting HIDE_ACCOUNT_MENU_FILTER_STRINGS = new StringSetting("morphe_hide_account_menu_filter_strings", "", true, parent(HIDE_ACCOUNT_MENU));
     public static final StringSetting HIDE_ACCOUNT_MENU_FILTER_STRINGS_DISCOVERED = new StringSetting("morphe_hide_account_menu_filter_strings_discovered", "", false, ImportExport.EXCLUDE);
@@ -208,6 +212,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_ACCOUNT_MENU_DOWNLOADS = new BooleanSetting("morphe_hide_account_menu_downloads", FALSE);
     public static final BooleanSetting HIDE_ACCOUNT_MENU_LIKED_VIDEOS = new BooleanSetting("morphe_hide_account_menu_liked_videos", FALSE);
     public static final BooleanSetting HIDE_ACCOUNT_MENU_WATCH_LATER = new BooleanSetting("morphe_hide_account_menu_watch_later", FALSE);
+    public static final BooleanSetting HIDE_ACCOUNT_MENU_YOUR_VIDEOS = new BooleanSetting("morphe_hide_account_menu_your_videos", FALSE);
     public static final BooleanSetting HIDE_ACCOUNT_MENU_PRIVACY_TOS_FOOTER = new BooleanSetting("morphe_hide_account_menu_privacy_tos_footer", FALSE);
     public static final BooleanSetting HIDE_ALBUM_CARDS = new BooleanSetting("morphe_hide_album_cards", FALSE, true);
     public static final BooleanSetting HIDE_ARTIST_CARDS = new BooleanSetting("morphe_hide_artist_cards", FALSE);
@@ -286,6 +291,9 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting PLAYLIST_LONG_PRESS_DRAG = new BooleanSetting("morphe_playlist_long_press_drag", FALSE);
     public static final BooleanSetting POST_IMAGE_DOWNLOAD = new BooleanSetting("morphe_post_image_download", TRUE, true);
     public static final BooleanSetting OPEN_POST_IMAGES_FULLSCREEN = new BooleanSetting("morphe_open_post_images_fullscreen", FALSE, true);
+    public static final BooleanSetting SHOW_FULL_FEED_POST_TEXT = new BooleanSetting("morphe_show_full_feed_post_text", FALSE, true);
+    public static final BooleanSetting EXPAND_FEED_POST_TEXT = new BooleanSetting("morphe_expand_feed_post_text", TRUE, true, parentNot(SHOW_FULL_FEED_POST_TEXT));
+    public static final BooleanSetting DISABLE_POST_CARD_COMMUNITY_NAVIGATION = new BooleanSetting("morphe_disable_post_card_community_navigation", FALSE, true);
     public static final BooleanSetting POST_TRANSLATE = new BooleanSetting("morphe_post_translate", TRUE, true);
     public static final BooleanSetting FEED_VIEW_COUNT = new BooleanSetting("morphe_feed_view_count", FALSE, true);
     public static final StringSetting FEED_VIEW_COUNT_PATHS = new StringSetting("morphe_feed_view_count_paths", "", false, ImportExport.EXCLUDE);
@@ -329,6 +337,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting UNWATCHED_VIDEOS_SEARCH = new BooleanSetting("morphe_unwatched_videos_search", TRUE,
             parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
     public static final BooleanSetting UNWATCHED_VIDEOS_CHANNELS = new BooleanSetting("morphe_unwatched_videos_channels", TRUE,
+            parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
+    public static final BooleanSetting UNWATCHED_VIDEOS_RELATED = new BooleanSetting("morphe_unwatched_videos_related", TRUE,
             parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
     public static final IntegerSetting WATCHED_VIDEO_PERCENTAGE = new IntegerSetting("morphe_watched_video_percentage", 90,
             parentsAny(HIDE_WATCHED_VIDEOS, UNWATCHED_VIDEOS_BUTTON));
@@ -402,6 +412,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting HIDDEN_VIDEOS = new StringSetting("morphe_hidden_videos", "", parent(HIDE_VIDEO));
     public static final BooleanSetting HIDDEN_CARD_ROWS_IN_SEARCH = new BooleanSetting("morphe_hidden_card_rows_in_search", TRUE, true);
     public static final BooleanSetting DATE_SEARCH = new BooleanSetting("morphe_date_search", TRUE, true);
+    public static final BooleanSetting FEED_LONG_PRESS_SAVE_PLAYLIST = new BooleanSetting("morphe_feed_long_press_save_playlist", TRUE, true);
+    public static final BooleanSetting SHORTS_CHANNEL_BADGE = new BooleanSetting("morphe_shorts_channel_badge", TRUE, true);
     public static final LongSetting CHANNEL_BLACKLIST_HIDE_COUNT_HOME = new LongSetting("morphe_channel_blacklist_hide_count_home", 0L);
     public static final LongSetting CHANNEL_BLACKLIST_HIDE_COUNT_SUBSCRIPTIONS = new LongSetting("morphe_channel_blacklist_hide_count_subscriptions", 0L);
     public static final LongSetting CHANNEL_BLACKLIST_HIDE_COUNT_SEARCH = new LongSetting("morphe_channel_blacklist_hide_count_search", 0L);
@@ -464,6 +476,12 @@ public class Settings extends SharedYouTubeSettings {
     public static final EnumSetting<AnimationsMode> FORCE_ANIMATIONS = new EnumSetting<>("morphe_force_animations", AnimationsMode.DEFAULT);
     public static final BooleanSetting ANIMATE_SEARCH_CURSOR = new BooleanSetting("morphe_animate_search_cursor", TRUE, new AnimateSearchCursorAvailability());
     public static final BooleanSetting UNGROUP_NOTIFICATIONS = new BooleanSetting("morphe_ungroup_notifications", FALSE);
+    public static final BooleanSetting LIVE_STREAM_CALENDAR = new BooleanSetting("morphe_live_stream_calendar", FALSE);
+    /**
+     * Id of the calendar the user picked last, which only exists on this device.
+     */
+    public static final LongSetting LIVE_STREAM_CALENDAR_ID = new LongSetting("morphe_live_stream_calendar_id", -1L, false, ImportExport.EXCLUDE);
+    public static final BooleanSetting LIVE_STREAM_CALENDAR_ACCESS_DENIED = new BooleanSetting("morphe_live_stream_calendar_access_denied", FALSE, false, ImportExport.EXCLUDE);
     public static final BooleanSetting CHANNEL_SEARCH = new BooleanSetting("morphe_channel_search", TRUE);
     public static final BooleanSetting PLAYLIST_SEARCH = new BooleanSetting("morphe_playlist_search", TRUE);
     public static final BooleanSetting SAVE_TO_PLAYLIST_SEARCH = new BooleanSetting("morphe_save_to_playlist_search", TRUE);
@@ -476,6 +494,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting PLAYLIST_CLEANUP = new BooleanSetting("morphe_playlist_cleanup", FALSE);
     public static final BooleanSetting COPY_VIDEO_TITLE = new BooleanSetting("morphe_copy_video_title", TRUE, true);
     public static final BooleanSetting COPY_COMMENTS = new BooleanSetting("morphe_copy_comments", TRUE, true);
+    public static final BooleanSetting COPY_POST_TEXT = new BooleanSetting("morphe_copy_post_text", FALSE, true);
     public static final BooleanSetting COPY_SELECT_TEXT = new BooleanSetting("morphe_copy_select_text", TRUE, true);
     public static final BooleanSetting COMMENT_SEARCH = new BooleanSetting("morphe_comment_search", TRUE);
     public static final EnumSetting<SearchbarType> SEARCHBAR_TYPE = new EnumSetting<>("morphe_searchbar_type", SearchbarType.DISABLED, true);
@@ -536,16 +555,6 @@ public class Settings extends SharedYouTubeSettings {
     public static final IntegerSetting NAVIGATION_BAR_GLASS_HEIGHT = new IntegerSetting("morphe_navigation_bar_glass_height", 100, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
     public static final IntegerSetting NAVIGATION_BAR_GLASS_WIDTH = new IntegerSetting("morphe_navigation_bar_glass_width", 100, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
     public static final IntegerSetting NAVIGATION_BAR_GLASS_BUTTON_SPACING = new IntegerSetting("morphe_navigation_bar_glass_button_spacing", 48, true, parentsAll(parent(NAVIGATION_BAR_GLASS), parentNot(HIDE_NAVIGATION_BAR), new GlassAvailability()));
-    // Liquid glass. Edited together in the liquid glass dialog, so they have no preferences of their own.
-    public static final BooleanSetting LIQUID_GLASS = new BooleanSetting("morphe_liquid_glass", FALSE);
-    public static final BooleanSetting LIQUID_GLASS_NAVIGATION_BAR = new BooleanSetting("morphe_liquid_glass_navigation_bar", TRUE);
-    public static final BooleanSetting LIQUID_GLASS_MINIPLAYER = new BooleanSetting("morphe_liquid_glass_miniplayer", TRUE);
-    public static final BooleanSetting LIQUID_GLASS_MENUS = new BooleanSetting("morphe_liquid_glass_menus", TRUE);
-    public static final BooleanSetting LIQUID_GLASS_BADGES = new BooleanSetting("morphe_liquid_glass_badges", TRUE);
-    public static final BooleanSetting LIQUID_GLASS_PLAYER_BUTTONS = new BooleanSetting("morphe_liquid_glass_player_buttons", TRUE);
-    public static final IntegerSetting LIQUID_GLASS_TINT_OPACITY = new IntegerSetting("morphe_liquid_glass_tint_opacity", 20);
-    public static final BooleanSetting LIQUID_GLASS_DETACHED_SEARCH = new BooleanSetting("morphe_liquid_glass_detached_search", TRUE);
-    public static final BooleanSetting LIQUID_GLASS_HOLD_DRAG_TABS = new BooleanSetting("morphe_liquid_glass_hold_drag_tabs", TRUE);
     // The glass navigation bar sets the spacing of its buttons.
     public static final BooleanSetting NARROW_NAVIGATION_BUTTONS = new BooleanSetting("morphe_narrow_navigation_buttons", FALSE, true, parentsAll(parentNot(HIDE_NAVIGATION_BAR), parentNot(NAVIGATION_BAR_GLASS)));
 
@@ -568,11 +577,12 @@ public class Settings extends SharedYouTubeSettings {
 
     // Snackbar (General)
     public static final BooleanSetting HIDE_SNACKBAR = new BooleanSetting("morphe_hide_snackbar", FALSE, true);
-    public static final BooleanSetting CUSTOM_SNACKBAR_THEME = new BooleanSetting("morphe_custom_snackbar_theme", FALSE, true, parentNot(HIDE_SNACKBAR));
-    public static final StringSetting CUSTOM_SNACKBAR_COLOR_DARK = new StringSetting("morphe_custom_snackbar_color_dark", "#212121", true, parentsAll(parentNot(HIDE_SNACKBAR), parent(CUSTOM_SNACKBAR_THEME)));
-    public static final StringSetting CUSTOM_SNACKBAR_COLOR_LIGHT = new StringSetting("morphe_custom_snackbar_color_light", "#F1F1F1", true, parentsAll(parentNot(HIDE_SNACKBAR), parent(CUSTOM_SNACKBAR_THEME)));
-    public static final StringSetting CUSTOM_SNACKBAR_STROKE_COLOR = new StringSetting("morphe_custom_snackbar_stroke_color", "#00000000", true, parentsAll(parentNot(HIDE_SNACKBAR), parent(CUSTOM_SNACKBAR_THEME)));
-    public static final IntegerSetting CUSTOM_SNACKBAR_CORNER_RADIUS = new IntegerSetting("morphe_custom_snackbar_corner_radius", 8, true, parentsAll(parentNot(HIDE_SNACKBAR), parent(CUSTOM_SNACKBAR_THEME)));
+    public static final BooleanSetting SNACKBAR_GLASS = new BooleanSetting("morphe_snackbar_glass", FALSE, true, parentNot(HIDE_SNACKBAR));
+    public static final BooleanSetting CUSTOM_SNACKBAR_THEME = new BooleanSetting("morphe_custom_snackbar_theme", FALSE, true, parentsAll(parentNot(HIDE_SNACKBAR), parentNot(SNACKBAR_GLASS)));
+    public static final StringSetting CUSTOM_SNACKBAR_COLOR_DARK = new StringSetting("morphe_custom_snackbar_color_dark", "#212121", true, parentsAll(parentNot(HIDE_SNACKBAR), parentNot(SNACKBAR_GLASS), parent(CUSTOM_SNACKBAR_THEME)));
+    public static final StringSetting CUSTOM_SNACKBAR_COLOR_LIGHT = new StringSetting("morphe_custom_snackbar_color_light", "#F1F1F1", true, parentsAll(parentNot(HIDE_SNACKBAR), parentNot(SNACKBAR_GLASS), parent(CUSTOM_SNACKBAR_THEME)));
+    public static final StringSetting CUSTOM_SNACKBAR_STROKE_COLOR = new StringSetting("morphe_custom_snackbar_stroke_color", "#00000000", true, parentsAll(parentNot(HIDE_SNACKBAR), parentNot(SNACKBAR_GLASS), parent(CUSTOM_SNACKBAR_THEME)));
+    public static final IntegerSetting CUSTOM_SNACKBAR_CORNER_RADIUS = new IntegerSetting("morphe_custom_snackbar_corner_radius", 8, true, parentsAll(parentNot(HIDE_SNACKBAR), parentsAny(CUSTOM_SNACKBAR_THEME, SNACKBAR_GLASS)));
 
     // Toolbar (General)
     public static final BooleanSetting HIDE_TOOLBAR_CAST_BUTTON = new BooleanSetting("morphe_hide_toolbar_cast_button", FALSE, true);
@@ -704,6 +714,8 @@ public class Settings extends SharedYouTubeSettings {
     public static final IntegerSetting QUICK_ACTIONS_TOP_MARGIN = new IntegerSetting("morphe_quick_actions_top_margin", 0, true);
 
     // Ambient mode (Player)
+    /** Build of the system that crashed the app while it copied a video, or empty. */
+    public static final StringSetting VIDEO_COPY_CRASH_SYSTEM = new StringSetting("morphe_video_copy_crash_system", "", false, ImportExport.EXCLUDE);
     public static final BooleanSetting ENHANCED_AMBIENT_MODE = new BooleanSetting("morphe_enhanced_ambient_mode", FALSE, true,
             () -> Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q);
     public static final EnumSetting<AmbientPlacement> ENHANCED_AMBIENT_MODE_PLACEMENT = new EnumSetting<>("morphe_enhanced_ambient_mode_placement", AmbientPlacement.EVERYWHERE, parent(ENHANCED_AMBIENT_MODE));
@@ -987,6 +999,17 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting GLASS_PLAYER_CONTROL_BUTTONS_TINT = new StringSetting("morphe_glass_player_control_buttons_tint", "none", parentsAll(parent(GLASS_PLAYER_CONTROL_BUTTONS), parentNot(HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND), new GlassMenusAvailability()));
     public static final StringSetting GLASS_PLAYER_CONTROL_BUTTONS_TINT_CUSTOM_COLOR = new StringSetting("morphe_glass_player_control_buttons_tint_custom_color", "#3EA6FF", parentsAll(parent(GLASS_PLAYER_CONTROL_BUTTONS), parentNot(HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND), new GlassMenusAvailability(), () -> "custom".equals(Settings.GLASS_PLAYER_CONTROL_BUTTONS_TINT.get())));
     public static final IntegerSetting GLASS_PLAYER_CONTROL_BUTTONS_TINT_INTENSITY = new IntegerSetting("morphe_glass_player_control_buttons_tint_intensity", 30, parentsAll(parent(GLASS_PLAYER_CONTROL_BUTTONS), parentNot(HIDE_PLAYER_CONTROL_BUTTONS_BACKGROUND), new GlassMenusAvailability(), () -> !"none".equals(Settings.GLASS_PLAYER_CONTROL_BUTTONS_TINT.get())));
+    // Liquid glass, drawn over the glass of the other settings.
+    public static final BooleanSetting LIQUID_GLASS = new BooleanSetting("morphe_liquid_glass", FALSE);
+    public static final IntegerSetting LIQUID_GLASS_TINT_OPACITY = new IntegerSetting("morphe_liquid_glass_tint_opacity", 20, parent(LIQUID_GLASS));
+    public static final BooleanSetting LIQUID_GLASS_NAVIGATION_BAR = new BooleanSetting("morphe_liquid_glass_navigation_bar", TRUE, parentsAll(LIQUID_GLASS, NAVIGATION_BAR_GLASS));
+    public static final BooleanSetting LIQUID_GLASS_MINIPLAYER = new BooleanSetting("morphe_liquid_glass_miniplayer", TRUE, parentsAll(LIQUID_GLASS, NAVIGATION_BAR_GLASS, MINIPLAYER_GLASS));
+    public static final BooleanSetting LIQUID_GLASS_MENUS = new BooleanSetting("morphe_liquid_glass_menus", TRUE, parentsAll(LIQUID_GLASS, GLASS_MENUS));
+    public static final BooleanSetting LIQUID_GLASS_BADGES = new BooleanSetting("morphe_liquid_glass_badges", TRUE, parentsAll(LIQUID_GLASS, FEED_GLASS_BADGES));
+    public static final BooleanSetting LIQUID_GLASS_PLAYER_BUTTONS = new BooleanSetting("morphe_liquid_glass_player_buttons", TRUE, parentsAll(LIQUID_GLASS, GLASS_PLAYER_CONTROL_BUTTONS));
+    public static final BooleanSetting LIQUID_GLASS_SNACKBAR = new BooleanSetting("morphe_liquid_glass_snackbar", TRUE, parentsAll(LIQUID_GLASS, SNACKBAR_GLASS));
+    public static final BooleanSetting LIQUID_GLASS_DETACHED_SEARCH = new BooleanSetting("morphe_liquid_glass_detached_search", TRUE, parentsAll(LIQUID_GLASS, NAVIGATION_BAR_GLASS, LIQUID_GLASS_NAVIGATION_BAR));
+    public static final BooleanSetting LIQUID_GLASS_HOLD_DRAG_TABS = new BooleanSetting("morphe_liquid_glass_hold_drag_tabs", TRUE, parentsAll(LIQUID_GLASS, NAVIGATION_BAR_GLASS, LIQUID_GLASS_NAVIGATION_BAR));
     public static final BooleanSetting PLAYER_TOP_BUTTONS_BACKGROUND = new BooleanSetting("morphe_player_top_buttons_background", FALSE);
     public static final BooleanSetting HIDE_PLAYER_PREVIOUS_NEXT_BUTTONS = new BooleanSetting("morphe_hide_player_previous_next_buttons", FALSE, true);
     public static final BooleanSetting HIDE_SETTINGS_BUTTON = new BooleanSetting("morphe_hide_settings_button", FALSE, true);
@@ -1079,6 +1102,7 @@ public class Settings extends SharedYouTubeSettings {
     // ReturnYoutubeDislike settings are declared in SharedYouTubeSettings, since they are shared with YouTube Music.
     public static final EnumSetting<FeedLikes> RYD_FEED_LIKES = new EnumSetting<>("morphe_ryd_feed_likes", FeedLikes.OFF, true, parent(RYD_ENABLED));
     public static final EnumSetting<FeedCountsPosition> RYD_FEED_COUNTS_POSITION = new EnumSetting<>("morphe_ryd_feed_counts_position", FeedCountsPosition.NEXT_TO_VIEW_COUNT, true, parentsAll(parent(RYD_ENABLED), parentNot(RYD_FEED_LIKES, FeedLikes.OFF)));
+    public static final IntegerSetting RYD_FEED_COUNTS_OPACITY = new IntegerSetting("morphe_ryd_feed_counts_opacity", 65, true, parentsAll(parent(RYD_ENABLED), parentNot(RYD_FEED_LIKES, FeedLikes.OFF)));
 
     // Seekbar
     public static final BooleanSetting DISABLE_PRECISE_SEEKING_GESTURE = new BooleanSetting("morphe_disable_precise_seeking_gesture", FALSE);
@@ -1110,6 +1134,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final FloatSetting SHORTS_PLAYBACK_SPEED_DEFAULT = new FloatSetting("morphe_shorts_playback_speed_default", -2.0f);
     public static final BooleanSetting SHORTS_REMEMBER_PLAYBACK_SPEED = new BooleanSetting("morphe_shorts_remember_playback_speed", FALSE);
     public static final BooleanSetting SHORTS_PLAYBACK_SPEED_FLYOUT_BUTTON = new BooleanSetting("morphe_shorts_playback_speed_flyout_button", TRUE);
+    public static final BooleanSetting SHORTS_SPEED_LOCK = new BooleanSetting("morphe_shorts_speed_lock", FALSE, true);
     public static final BooleanSetting HIDE_SHORTS_FLYOUT_AUDIO_TRACK = new BooleanSetting("morphe_hide_shorts_flyout_audio_track", FALSE, new HideAudioTrackFlyoutMenuAvailability());
     public static final BooleanSetting HIDE_SHORTS_FLYOUT_CAPTIONS = new BooleanSetting("morphe_hide_shorts_flyout_captions", FALSE);
     public static final BooleanSetting HIDE_SHORTS_CHANNEL = new BooleanSetting("morphe_hide_shorts_channel", FALSE);
@@ -1146,14 +1171,13 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_SHORTS_LIKE_FOUNTAIN = new BooleanSetting("morphe_hide_shorts_like_fountain", TRUE);
     public static final BooleanSetting HIDE_SHORTS_LOCATION_LABEL = new BooleanSetting("morphe_hide_shorts_location_label", FALSE);
     public static final BooleanSetting HIDE_SHORTS_NAVIGATION_BAR = new BooleanSetting("morphe_hide_shorts_navigation_bar", FALSE, true, parentNot(HIDE_NAVIGATION_BAR));
-    // Shorts seekbar position and Shorts liked heart. Edited in their own dialogs.
     public static final IntegerSetting SHORTS_SEEKBAR_POSITION = new IntegerSetting("morphe_shorts_seekbar_position_percent", 0);
     public static final IntegerSetting SHORTS_SEEKBAR_SIDE_MARGIN = new IntegerSetting("morphe_shorts_seekbar_side_margin", 0);
     public static final BooleanSetting SHORTS_LIKE_PHOTO_ENABLED = new BooleanSetting("morphe_shorts_like_photo_enabled", TRUE);
-    public static final BooleanSetting SHORTS_LIKE_PHOTO_BIG_HEART = new BooleanSetting("morphe_shorts_like_photo_big_heart", TRUE);
-    public static final BooleanSetting SHORTS_LIKE_PHOTO_HEART_SHAPE = new BooleanSetting("morphe_shorts_like_photo_heart_shape", TRUE);
-    public static final IntegerSetting SHORTS_LIKE_PHOTO_SIZE = new IntegerSetting("morphe_shorts_like_photo_size", 112);
-    public static final BooleanSetting SHORTS_LIKE_PHOTO_RIM = new BooleanSetting("morphe_shorts_like_photo_rim", FALSE);
+    public static final BooleanSetting SHORTS_LIKE_PHOTO_BIG_HEART = new BooleanSetting("morphe_shorts_like_photo_big_heart", TRUE, parent(SHORTS_LIKE_PHOTO_ENABLED));
+    public static final BooleanSetting SHORTS_LIKE_PHOTO_HEART_SHAPE = new BooleanSetting("morphe_shorts_like_photo_heart_shape", TRUE, parent(SHORTS_LIKE_PHOTO_ENABLED));
+    public static final IntegerSetting SHORTS_LIKE_PHOTO_SIZE = new IntegerSetting("morphe_shorts_like_photo_size", 112, parent(SHORTS_LIKE_PHOTO_ENABLED));
+    public static final BooleanSetting SHORTS_LIKE_PHOTO_RIM = new BooleanSetting("morphe_shorts_like_photo_rim", FALSE, parentsAll(SHORTS_LIKE_PHOTO_ENABLED, SHORTS_LIKE_PHOTO_HEART_SHAPE));
     public static final BooleanSetting HIDE_SHORTS_NEW_POSTS_BUTTON = new BooleanSetting("morphe_hide_shorts_new_posts_button", TRUE);
     public static final BooleanSetting HIDE_SHORTS_PAUSED_OVERLAY_BUTTONS = new BooleanSetting("morphe_hide_shorts_paused_overlay_buttons", FALSE);
     public static final BooleanSetting HIDE_SHORTS_PREVIEW_COMMENT = new BooleanSetting("morphe_hide_shorts_preview_comment", TRUE);
@@ -1325,6 +1349,12 @@ public class Settings extends SharedYouTubeSettings {
     public static final StringSetting VOT_OPENROUTER_MODEL = new StringSetting("morphe_vot_openrouter_model", "mistralai/mistral-nemo", new OpenRouterServiceAvailability());
     public static final StringSetting VOT_MYMEMORY_EMAIL = new StringSetting("morphe_vot_mymemory_email", "", new MyMemoryServiceAvailability());
     public static final BooleanSetting VOT_USE_NATIVE_TTS = new BooleanSetting("morphe_vot_use_native_tts", FALSE, parent(VOT_ENABLED));
+    public static final EnumSetting<YandexVoice> VOT_YANDEX_VOICE = new EnumSetting<>("morphe_vot_yandex_voice", YandexVoice.OFF, parent(VOT_ENABLED));
+    public static final EnumSetting<YandexServer> VOT_YANDEX_SERVER = new EnumSetting<>("morphe_vot_yandex_server", YandexServer.DIRECT, false, "morphe_vot_yandex_server_user_dialog_message", parent(VOT_ENABLED));
+    public static final StringSetting VOT_YANDEX_CUSTOM_SERVER = new StringSetting("morphe_vot_yandex_custom_server", "", parentsAll(parent(VOT_ENABLED), VOT_YANDEX_SERVER.availability(YandexServer.CUSTOM)));
+    public static final StringSetting VOT_YANDEX_TOKEN = new StringSetting("morphe_vot_yandex_token", "", false, ImportExport.INCLUDE_SENSITIVE);
+    public static final LongSetting VOT_YANDEX_TOKEN_EXPIRY = new LongSetting("morphe_vot_yandex_token_expiry", 0L);
+    public static final StringSetting VOT_YANDEX_ACCOUNT_NAME = new StringSetting("morphe_vot_yandex_account_name", "");
     public static final BooleanSetting VOT_SHOW_HTTP_ERROR_DIALOG = new BooleanSetting("morphe_vot_show_http_error_dialog", TRUE);
 
     // Migration
@@ -1677,6 +1707,7 @@ public class Settings extends SharedYouTubeSettings {
 
         Setting.addImportExportCallback(SponsorBlockSettings.SB_IMPORT_EXPORT_CALLBACK);
         Setting.addImportExportCallback(PlaybackInFeedsPatch.IMPORT_EXPORT_CALLBACK);
+        Setting.addImportExportCallback(new YandexSettingsImport());
         Setting.addImportExportCallback(new Setting.ImportExportCallback() {
             @Override
             public void settingsImported(@Nullable Activity context) {
@@ -1979,6 +2010,14 @@ public class Settings extends SharedYouTubeSettings {
                 0, 100, 1, "%"));
         SeekBarPreference.register(new SeekBarConfig(GLASS_PLAYER_CONTROL_BUTTONS_TINT_INTENSITY,
                 0, 100, 1, "%"));
+        SeekBarPreference.register(new SeekBarConfig(LIQUID_GLASS_TINT_OPACITY,
+                0, 60, 1, "%"));
+        SeekBarPreference.register(new SeekBarConfig(SHORTS_SEEKBAR_POSITION,
+                0, 100, 1, "%"));
+        SeekBarPreference.register(new SeekBarConfig(SHORTS_SEEKBAR_SIDE_MARGIN,
+                0, 48, 1, "dp"));
+        SeekBarPreference.register(new SeekBarConfig(SHORTS_LIKE_PHOTO_SIZE,
+                80, 145, 1, "%"));
         SeekBarPreference.register(new SeekBarConfig(NAVIGATION_BAR_GLASS_OPACITY,
                 0, 100, 1, "%"));
         SeekBarPreference.register(new SeekBarConfig(NAVIGATION_BAR_GLASS_BOTTOM_MARGIN,
@@ -1989,6 +2028,8 @@ public class Settings extends SharedYouTubeSettings {
                 50, 100, 5, "%"));
         SeekBarPreference.register(new SeekBarConfig(NAVIGATION_BAR_GLASS_BUTTON_SPACING,
                 8, 96, 4, "dp"));
+        SeekBarPreference.register(new SeekBarConfig(RYD_FEED_COUNTS_OPACITY,
+                0, 100, 5, "%"));
         SeekBarPreference.register(new SeekBarConfig(PLAYER_OVERLAY_OPACITY,
                 0, 100, 1, "%"));
         SeekBarPreference.register(new SeekBarConfig(PLAYER_CONTROL_BUTTONS_BACKGROUND_OPACITY,

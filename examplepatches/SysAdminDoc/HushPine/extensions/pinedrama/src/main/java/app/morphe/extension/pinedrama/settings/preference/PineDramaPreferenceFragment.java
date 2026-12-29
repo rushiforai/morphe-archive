@@ -789,15 +789,15 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     }
 
     /**
-     * The bar's title: Search settings while a search is typed, else HushPine, left off while the
-     * header's own name is on screen. A category's page has none: its bar is the back arrow alone,
-     * and the page names itself beside its tile.
+     * The bar's title: Search settings while the search is open, else the page's name on a
+     * category's page, else HushPine's logo and name (HushGram's SettingsListCore.showTitle, the
+     * 2026-12-28 redesign: the page used to name itself beside its tile under the chips).
      */
     private void showTitle() {
         if (barHeader == null) return;
-        boolean searching = searchScreen != null && !shownSearch.isEmpty();
-        barHeader.showTitle(searching ? L10n.t(getActivity(), "Search settings") : null,
-                openPage != null || headerNameShown());
+        SettingsMenuPreference page = openPage == null ? null : sectionMenus.get(openPage);
+        barHeader.showTitle(searchScreen != null ? L10n.t(getActivity(), "Search settings") : null,
+                page == null ? null : page.getTitle());
     }
 
     /**
@@ -837,31 +837,18 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         chipSlot.post(chipSlot::requestLayout);
     }
 
-    /**
-     * Whether some of the header's name is on screen. A search scrolls its field to the top and the
-     * header away, and so can a reader, and then the bar names the page.
-     */
-    private boolean headerNameShown() {
-        View view = getView();
-        ListView list = view == null ? null : view.findViewById(android.R.id.list);
-        if (list == null || pageHeader == null) return false;
-        View name = list.findViewWithTag(SettingsHeader.NAME);
-        return name != null && name.isShown() && name.getLocalVisibleRect(new android.graphics.Rect());
-    }
-
     @Override
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
         ListView list = view.findViewById(android.R.id.list);
         if (list != null) {
-            // A layout calls this too, so the bar learns when the header comes and goes as well as scrolls.
+            // A layout calls this too, so the pinned chips come and go as the page's own ones do.
             list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
                 @Override public void onScrollStateChanged(android.widget.AbsListView view, int state) {
                 }
 
                 @Override public void onScroll(android.widget.AbsListView view, int first, int count, int total) {
-                    showTitle();
                     showPinnedChips();
                 }
             });
@@ -1355,14 +1342,18 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
     /**
      * The rows search looks through. In a translated language each one answers to its English name
      * as well: Morphe lists the patches in English, and so do most posts about them, and typing
-     * one of those names found nothing (S25 in German, 2026-12-22).
+     * one of those names found nothing (S25 in German, 2026-12-22). Every row also answers to the
+     * name of the patch that owns its setting, in any language: Look like the store app's switch
+     * is called Pass PineDrama's install checks, and typing the patch's name found nothing (#16).
      */
     private List<SettingsSearchController.SearchResult> searchableRows(Context context) {
         List<SettingsSearchController.SearchResult> rows =
                 buildSearchIndex(context, FeatureGateLabRuntime.isInstalled());
-        if (L10n.isTranslated(context)) {
-            for (SettingsSearchController.SearchResult row : rows) {
-                row.alsoFoundBy(L10n.english(context, row.title));
+        boolean translated = L10n.isTranslated(context);
+        for (SettingsSearchController.SearchResult row : rows) {
+            if (translated) row.alsoFoundBy(L10n.english(context, row.title));
+            for (String patch : SettingsSearchController.patchNamesFor(row.key)) {
+                row.alsoFoundBy(patch);
             }
         }
         return rows;
@@ -1568,13 +1559,14 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
      */
     private void createMasterMenu(Context context, PreferenceScreen screen) {
         // The bar isn't a row: onCreateView pins it above the list, so it stays as the rows scroll.
-        masterHeader = SettingsHeaderPreference.master(context, this::navigateBack);
+        masterHeader = SettingsHeaderPreference.master(context, this::navigateBack, this::openSearch);
         pageHeader = new SettingsHeader(context);
         pageHeader.setOrder(-1000);
         screen.addPreference(pageHeader);
         riskNotice = null;
         if (!Settings.RISK_NOTICE_DISMISSED.savedValue()) {
-            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice);
+            riskNotice = new RiskNoticePreference(context, this::dismissRiskNotice,
+                    RowMarks.anyInBuild() ? this::seeMarkedSwitches : null);
             screen.addPreference(riskNotice);
         }
         searchEntry = new SettingsSearchEntryPreference(context, preference -> {
@@ -1649,6 +1641,20 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         PreferenceScreen screen = getPreferenceScreen();
         if (screen != null && riskNotice != null) screen.removePreference(riskNotice);
         riskNotice = null;
+    }
+
+    /**
+     * See them on the risk notice: Search opens with the red line in it, which every switch TikTok
+     * can see carries, so the results are those switches (HushGram's See them; HushPine has no page
+     * of them to open instead).
+     */
+    private void seeMarkedSwitches() {
+        Activity activity = getActivity();
+        if (activity == null) return;
+        String line = L10n.t(activity, "TikTok can see this.");
+        openSearch();
+        if (searchInput != null) searchInput.setQuery(line);
+        if (!line.equals(shownSearch)) updateSearchResults(line);
     }
 
     /** Where a card ends early on the main page: each row of its last part is a card of its own. */
@@ -1748,7 +1754,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
         if (view != null) view.post(this::showPinnedChips);
     }
 
-    /** A chip per category, the open page's outlined, each opening its page in place. */
+    /** A tab per category, the open page's underlined, each opening its page in place. */
     private List<CategoryStrip.Chip> chips(Context context) {
         List<CategoryStrip.Chip> chips = new ArrayList<>();
         if (context == null || openPage == null) return chips;
@@ -1757,7 +1763,7 @@ public class PineDramaPreferenceFragment extends AbstractPreferenceFragment {
                 SettingsMenuPreference menu = sectionMenus.get(section);
                 if (menu == null) continue;
                 chips.add(new CategoryStrip.Chip(sectionKey(section), L10n.t(context, section.title),
-                        section.icon, section == openPage, () -> openPage(section)));
+                        section == openPage, () -> openPage(section)));
             }
         }
         return chips;

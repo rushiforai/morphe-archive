@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-28T04:28:36",
+  "description": "## 1.2.0 (2026-12-28)\n\n### Added\n- JSON settings export and import under VibeGram Settings -> About -> Backup, with an export choice dialog (Save to Download/Telegram/VibeGram/config or Share file via FileProvider cache), typed key allowlist validation, and live module reload.\n- Actual Telegram version with mismatch warning, active module count, copy-on-tap patch version, Changelog/Repository links, and last backup timestamp in About.",
+  "download_url": "https://github.com/AlexRahvalov/VibeGram-Patches/releases/download/v1.2.0/patches-1.2.0.mpp",
+  "signature_download_url": "",
+  "page_url": "https://github.com/AlexRahvalov/VibeGram-Patches/releases/tag/v1.2.0",
+  "version": "1.2.0"
+}

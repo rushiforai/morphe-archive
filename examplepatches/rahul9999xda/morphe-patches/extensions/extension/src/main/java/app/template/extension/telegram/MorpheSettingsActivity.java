@@ -77,6 +77,8 @@ public final class MorpheSettingsActivity extends Activity {
     private int colorHint;
     private String editingRuleId;
     private final Map<String, TextView> ruleStatsViews = new HashMap<>();
+    // Activity-scoped labels; rule IDs remain authoritative and visible.
+    private final Map<Long, String> peerNameCache = new HashMap<>();
     private final Handler statsHandler = new Handler(Looper.getMainLooper());
     private final Runnable statsRefresh = new Runnable() {
         @Override public void run() {
@@ -90,6 +92,7 @@ public final class MorpheSettingsActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        peerNameCache.clear();
         registerEnabledPreferenceListener();
         syncMasterSwitch();
         statsHandler.removeCallbacks(statsRefresh);
@@ -142,7 +145,6 @@ public final class MorpheSettingsActivity extends Activity {
         super.onCreate(state);
         applyMorpheActionBarIcon();
         store = new SharedPreferencesForwardingRuleStore(this);
-        MorpheRulesBackup.schedule(this);
         buildScreen();
         refreshRules();
     }
@@ -268,7 +270,7 @@ public final class MorpheSettingsActivity extends Activity {
         LinearLayout.LayoutParams importParams = params(-1, dp(44)); importParams.topMargin = dp(6);
         preferencesCard.addView(importRules, importParams);
         importRules.setOnClickListener(v -> importRules());
-        TextView backupNote = label("Automatic private backup: every 24 hours, retaining the 7 most recent snapshots. Manual export creates a portable JSON file.", secondary);
+        TextView backupNote = label("Manual export creates a portable JSON backup that can be restored later.", secondary);
         backupNote.setTextSize(12);
         LinearLayout.LayoutParams noteParams = params(-1, -2); noteParams.topMargin = dp(6);
         preferencesCard.addView(backupNote, noteParams);
@@ -876,12 +878,87 @@ public final class MorpheSettingsActivity extends Activity {
         Toast.makeText(this, enabled ? "Rule restarted" : "Rule paused", Toast.LENGTH_SHORT).show();
     }
 
+    /**
+     * Resolve source/destination labels from the selected account's local Telegram caches.
+     * This intentionally does not depend on the visible dialog list: left/archived peers can
+     * still have cached TLRPC objects. If not cached, preserve the numeric ID.
+     */
+    private String formatChatIds(Set<Long> ids) {
+        if (ids == null || ids.isEmpty()) return "[]";
+        try {
+            ClassLoader cl = getClassLoader();
+            boolean web = "org.telegram.messenger.web".equals(getPackageName());
+            String userConfigName = web ? "e7c" : "a6c";
+            String messagesControllerName = web ? "d97" : "x87";
+
+            Class<?> userConfigClass = Class.forName(userConfigName, false, cl);
+            Field selectedAccountField = findField(userConfigClass, "t0");
+            if (selectedAccountField == null ||
+                    !java.lang.reflect.Modifier.isStatic(selectedAccountField.getModifiers())) {
+                throw new NoSuchFieldException("Telegram 13.4.6 " + userConfigName + ".t0");
+            }
+            selectedAccountField.setAccessible(true);
+            int account = selectedAccountField.getInt(null);
+            if (account < 0 || account >= 4) {
+                throw new IllegalStateException("Selected Telegram account slot is out of range: " + account);
+            }
+
+            Class<?> controllerClass = Class.forName(messagesControllerName, false, cl);
+            java.lang.reflect.Method getInstance = findMethod(controllerClass, "s1", int.class);
+            java.lang.reflect.Method getUser = findMethod(controllerClass, "X1", Long.class);
+            java.lang.reflect.Method getChat = findMethod(controllerClass, "M0", Long.class);
+            if (getInstance == null || getUser == null || getChat == null ||
+                    !java.lang.reflect.Modifier.isStatic(getInstance.getModifiers())) {
+                throw new NoSuchMethodException("Telegram 13.4.6 account/user/chat cache accessors");
+            }
+            getInstance.setAccessible(true);
+            getUser.setAccessible(true);
+            getChat.setAccessible(true);
+            Object controller = getInstance.invoke(null, account);
+            if (controller == null) {
+                throw new IllegalStateException("Telegram MessagesController is unavailable");
+            }
+
+            StringBuilder result = new StringBuilder("[");
+            boolean first = true;
+            for (Long boxedId : ids) {
+                if (boxedId == null) continue;
+                long id = boxedId.longValue();
+                String name = peerNameCache.get(boxedId);
+                if (name == null && id > 0L) {
+                    Object user = getUser.invoke(controller, Long.valueOf(id));
+                    name = (readStringField(user, "first_name") + " "
+                            + readStringField(user, "last_name")).trim();
+                    if (name.isEmpty()) name = readStringField(user, "username");
+                } else if (name == null && id < 0L && id != Long.MIN_VALUE) {
+                    Object chat = getChat.invoke(controller, Long.valueOf(-id));
+                    name = readStringField(chat, "title");
+                    if (name.isEmpty()) name = readStringField(chat, "username");
+                }
+                if (name != null && !name.trim().isEmpty()) {
+                    name = name.trim();
+                    peerNameCache.put(boxedId, name);
+                } else {
+                    name = String.valueOf(id);
+                }
+                if (!first) result.append(", ");
+                result.append(name).append(" (").append(id).append(")");
+                first = false;
+            }
+            return result.append("]").toString();
+        } catch (Throwable error) {
+            android.util.Log.w("MorpheSettingsActivity",
+                    "Could not resolve cached chat names for forwarding rules; showing IDs", error);
+            return ids.toString();
+        }
+    }
+
     private String ruleDetailsText(ForwardingRule rule) {
         String deliveryCount = rule.getDeliveryMode() == ForwardingRule.DeliveryMode.FORWARD
                 ? "Forward queued: " + store.getCount(rule.getId(), "forwardQueued")
                 : "Copy queued: " + store.getCount(rule.getId(), "copyQueued")
                     + " · Skipped media-only: " + store.getCount(rule.getId(), "copySkipped");
-        return "Sources: " + rule.getSourceChatIds() + "\nDestinations: " + rule.getDestinationChatIds()
+        return "Sources: " + formatChatIds(rule.getSourceChatIds()) + "\nDestinations: " + formatChatIds(rule.getDestinationChatIds())
                 + "\nAutomation: " + store.getCount(rule.getId(), "automation") + " · " + deliveryCount
                 + " · Failed: " + store.getCount(rule.getId(), "failed");
     }

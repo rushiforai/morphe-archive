@@ -43,6 +43,7 @@ public final class VpnNotificationHelper {
     private static final String IPIFY_URL = "https://api.ipify.org";
 
     private static volatile Context appContext;
+    public static volatile boolean lookupEgressIp = true;
     private static volatile String currentState = "CONNECTING";
     private static volatile String currentProtocol = "";
     private static volatile String egressIp = "";
@@ -179,6 +180,25 @@ public final class VpnNotificationHelper {
         refreshIfRunning();
     }
 
+    public static void syncAfterAbortedRestart(Context context) {
+        if (context != null) {
+            appContext = context.getApplicationContext();
+        }
+        Context ctx = appContext;
+        if (ctx == null) {
+            return;
+        }
+        String actual = VpnStateBridge.getOwnVpnState(ctx);
+        if (VpnStateBridge.STATE_DISCONNECTED.equals(actual)) {
+            resetSessionInfo();
+            currentState = "DISCONNECTED";
+            cancel();
+        } else {
+            currentState = actual;
+            refreshIfRunning();
+        }
+    }
+
     public static void cancel() {
         Context ctx = appContext;
         if (ctx == null) {
@@ -203,6 +223,9 @@ public final class VpnNotificationHelper {
     }
 
     private static void startEgressLookup() {
+        if (!lookupEgressIp) {
+            return;
+        }
         final int gen = sessionGen;
         Thread t = new Thread(() -> {
             // Brief pause so tun0 routing settles before querying egress.
@@ -250,7 +273,7 @@ public final class VpnNotificationHelper {
                 egressIp = ip;
                 egressCountryCode = cc;
                 egressCity = city;
-                Log.i(TAG, "Egress resolved: ip=" + ip + " cc=" + cc + " city=" + city);
+                Log.i(TAG, "Egress resolved");
                 refreshIfRunning();
             }
             return true;
@@ -280,7 +303,7 @@ public final class VpnNotificationHelper {
             }
             if (gen == sessionGen && "CONNECTED".equals(currentState)) {
                 egressIp = ip;
-                Log.i(TAG, "Egress fallback resolved: ip=" + ip);
+                Log.i(TAG, "Egress fallback resolved");
                 refreshIfRunning();
             }
             return true;

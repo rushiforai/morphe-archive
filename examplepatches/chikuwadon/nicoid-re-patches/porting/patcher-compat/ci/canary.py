@@ -16,6 +16,7 @@ import runpy
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -309,6 +310,20 @@ def witnessed(witness, mpp_digest, targets):
                 record['hosts'][v].get('stock_apply') == 'pass' for v in targets))
 
 
+def await_ready(marker, pin, *, timeout=900):
+    """The same runner publishes a marker only after all actual candidate checks.
+    Until then only official public input preparation is allowed.
+    """
+    require(marker.resolve()==marker,'unsafe local candidate marker')
+    start=time.monotonic()
+    while not marker.exists():
+        require(not marker.is_symlink(),'unsafe local candidate marker')
+        require(time.monotonic()-start<timeout,'timed out waiting for checked private candidate')
+        time.sleep(.2)
+    require(marker.resolve()==marker and marker.is_file() and marker.stat().st_size==65 and
+            marker.read_text(encoding='ascii')==pin+'\n','invalid private candidate readiness marker')
+    print(f'Patcher local candidate ready after {time.monotonic()-start:.3f}s',flush=True)
+
 def main(args):
     cache = args.cache.resolve(); cache.mkdir(parents=True, exist_ok=True)
     work = args.work.resolve(); work.mkdir(parents=True, exist_ok=False)
@@ -328,10 +343,22 @@ def main(args):
         require(args.mpp is not None and args.sha256 is not None, 'expected exact same MPP + SHA')
         mpp, pin = args.mpp.resolve(), digest(args.sha256)
         targets=targets_for(args.mode)
-    require(sha(mpp) == pin, 'MPP identity mismatch')
     targets = list(dict.fromkeys(targets))
-    if args.mode == 'full': require(manifest(mpp)[1] in targets, 'MPP behavior target untested by matrix')
+    ready=getattr(args,'ready_file',None)
+    if ready:
+        require(args.mode=='full' and not stock and ready.resolve()==ready and
+                not ready.is_symlink() and args.mpp.absolute()==mpp and
+                not ready.is_relative_to(cache) and not mpp.is_relative_to(cache),
+                'readiness mode is restricted to a new, locally built private candidate')
+    else:
+        require(sha(mpp)==pin,'MPP identity mismatch')
+    start=time.monotonic()
     matrix = hosts(cache, targets)
+    print(f'Patcher official host preparation {time.monotonic()-start:.3f}s',flush=True)
+    if ready:await_ready(ready,pin)
+    require(sha(mpp) == pin, 'MPP identity mismatch')
+    if args.mode == 'full': require(manifest(mpp)[1] in targets, 'MPP behavior target untested by matrix')
+    validation_started=time.monotonic()
     report = {'mpp_sha256': pin, 'mode': args.mode, 'hosts': {}}
     # Compile the tiny fixture once on the current stable host, then reuse its
     # exact input bytes. The actual MPP is already one identical hash across all rows.
@@ -354,6 +381,7 @@ def main(args):
             row['runtime_graph_sha256'] = rt.graph_sha256
             row['runtime_receipt'] = rt.receipt
         report['hosts'][target] = row
+    print(f'Patcher candidate load and fixture matrix {time.monotonic()-validation_started:.3f}s',flush=True)
     require(sha(mpp) == pin, 'MPP mutated by a host')
     data = json.dumps(report, indent=2, sort_keys=True)
     print(data); (work/'receipt.json').write_text(data+'\n')
@@ -371,5 +399,6 @@ if __name__ == '__main__':
     p.add_argument('--cache', required=True, type=Path)
     p.add_argument('--force', action='store_true', help='watch: retest even a verified unchanged public tuple')
     p.add_argument('--ecj', type=Path, help='optional pre-verified local ECJ when javac is unavailable')
+    p.add_argument('--ready-file', type=Path, help='same-runner checked private candidate marker; full matrix only')
     p.add_argument('--mpp', type=Path); p.add_argument('--sha256'); p.add_argument('--stock', type=Path)
     main(p.parse_args())

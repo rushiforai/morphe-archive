@@ -133,6 +133,7 @@ public class LiquidGlassNavBarHelper {
     // ==========================================
 
     public static void attachToBottomBarActivity(final Activity activity, final ViewGroup bottomBar) {
+        if (!LiquidGlassFeatures.isNavFloatingBottomBar()) return;
         if (activity == null || bottomBar == null) return;
         LiquidGlassHelper.SHOW_MOD_CREDITS = LiquidGlassHelper.verifyCreditsIntegrity();
         try {
@@ -404,6 +405,7 @@ public class LiquidGlassNavBarHelper {
     }
 
     public static void onAccountAvatarUpdated(View tabItemView) {
+        if (!LiquidGlassFeatures.isNavAccountAvatarStyle()) return;
         if (tabItemView == null) return;
         try {
             // Walk up to LiquidGlassDockContainer to check selection state and preserve full-color avatar
@@ -440,6 +442,27 @@ public class LiquidGlassNavBarHelper {
 
     public static View createComposeBackdropView(Context context) {
         try {
+            if (!LiquidGlassFeatures.isNavFloatingBottomBar()) {
+                final View plain = new View(context);
+                if (LiquidGlassFeatures.isNavThreeButtonFix()) {
+                    plain.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                        @Override
+                        public void onViewAttachedToWindow(View v) {
+                            ensureComposeThreeButtonNavInset(v);
+                        }
+
+                        @Override
+                        public void onViewDetachedFromWindow(View v) {}
+                    });
+                    plain.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            ensureComposeThreeButtonNavInset(plain);
+                        }
+                    });
+                }
+                return plain;
+            }
             isLiquidGlassEnabled(context);
             final LiquidGlassDockContainer dock = new LiquidGlassDockContainer(context, null, false);
             dock.setTag("LiquidGlassComposeBackdrop");
@@ -518,6 +541,7 @@ public class LiquidGlassNavBarHelper {
     }
 
     private static void applyThreeButtonInsetToContent(View content, Activity activity, WindowInsets insets) {
+        if (!LiquidGlassFeatures.isNavThreeButtonFix()) return;
         if (content == null) return;
         Context ctx = content.getContext();
         int rawInset = extractBottomNavInset(content, insets);
@@ -560,6 +584,7 @@ public class LiquidGlassNavBarHelper {
     }
 
     private static void ensureComposeThreeButtonNavInset(View dock) {
+        if (!LiquidGlassFeatures.isNavThreeButtonFix()) return;
         if (dock == null) return;
         try {
             View root = dock.getRootView();
@@ -620,6 +645,7 @@ public class LiquidGlassNavBarHelper {
     private static final int SEARCH_STYLED_TAG_KEY = 0x7f0b7711;
 
     public static void attachToSearchToolbar(final ViewGroup toolbar) {
+        if (!LiquidGlassFeatures.isNavSearchToolbarGlass()) return;
         if (toolbar == null) return;
         try {
             Runnable applyTask = new Runnable() {
@@ -1269,7 +1295,9 @@ public class LiquidGlassNavBarHelper {
             } catch (Throwable ignored) {}
 
             // Attach children into modCategory (credits always enforced)
-            attachChildToGroup(modCategory, liquidGlassPref, prefManager);
+            if (LiquidGlassFeatures.isAccountModGlassToggle()) {
+                attachChildToGroup(modCategory, liquidGlassPref, prefManager);
+            }
             LiquidGlassHelper.SHOW_MOD_CREDITS = LiquidGlassHelper.verifyCreditsIntegrity();
             attachChildToGroup(modCategory, vaibhavPref, prefManager);
 
@@ -1313,6 +1341,7 @@ public class LiquidGlassNavBarHelper {
             Context ctx = (Context) getFieldValue(prefObj, "a");
 
             if ("mod_liquid_glass_style".equals(key)) {
+                if (!LiquidGlassFeatures.isAccountModGlassToggle()) return false;
                 boolean newState = getBooleanField(prefObj, "Q", true);
                 setLiquidGlassEnabled(ctx, newState);
                 if (ctx != null) {
@@ -1342,6 +1371,7 @@ public class LiquidGlassNavBarHelper {
             }
 
             if ("mod_download_location".equals(key)) {
+                if (!LiquidGlassFeatures.isAccountModDownloadLocation()) return false;
                 if (ctx != null) {
                     showDownloadLocationDialog(ctx, prefObj);
                 }
@@ -1837,6 +1867,7 @@ public class LiquidGlassNavBarHelper {
     }
 
     private static void applyAccountTabStyle(View tabView, boolean selected) {
+        if (!LiquidGlassFeatures.isNavAccountAvatarStyle()) return;
         ImageView icon = findIconImageView(tabView);
         TextView label = findTabLabelView(tabView);
         boolean glassOn = isLiquidGlassEnabledCached();

@@ -395,3 +395,11 @@ Android 17 の文字アイコンはキャッシュなしで再現し、写真取
 [Manager 2.13.0、Desktop 2.9.0、MicroG 8.0.1-dev.1 の検証結果](docs/testing/google-17.86.11.md)。0.3.36 で配信用のバージョン情報を更新した。17.86.11.ve.arm64 は実際の APK を入手してから別に登録する。
 
 [Issue #21 の履歴と再起動テスト](docs/testing/issue-21.md)。空のタスクは対処済み。HyperOS での復帰失敗は未確認。
+
+## 2026-12-28　非クローン版 Google のアイコン
+
+[Issue #20 の原因、上書き検証、再発防止テスト](docs/testing/issue-20.md)。元の起動先を外す処理はクローン確定時だけ行う。
+
+## 2026-12-28　MicroG 更新通知と APK 監視
+
+[更新案内の再現・修正と Manager / Desktop の検証](docs/testing/microg-updates.md)。配布先改名の影響を受けた既存版は両アプリを再パッチする。Mac の監視は毎朝9時20分、登録元から次の正式版を準備するときに対応版を同期する。[監視の再登録と手動更新](docs/hook-analysis.md)。Google 17.86.11.ve.arm64・17.85.19.sa.arm64 は実ファイル未確認。

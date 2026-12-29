@@ -1,9 +1,10 @@
 # Monet premium
 
-Latest supported input: **Monet 1.1.2** (136) for premium, displayed cards and catalog rows,
-retaining existing 1.1.1/1.1.0/1.0.97 support. See [the 1.1.2 contracts, premium hardening and
+Latest supported input: **Monet 1.1.10** (144) for premium; displayed cards and catalog rows also
+support [1.1.10](Monet1110.md). Existing 1.1.2/1.1.1/1.1.0/1.0.97 support is retained. See [the 1.1.10 premium
+contract below](#1110-premium-contract), [the 1.1.2 contracts, premium hardening and
 port notes](Monet112.md) and [the 1.1.1 contracts and startup investigation](Monet111.md).
-Unversioned verification tasks select 1.1.1. The version-specific sections below
+Unversioned verification tasks select 1.1.10. The version-specific sections below
 record historical evidence.
 
 For separate Nuvio catalog rows on **1.1.0** (existing 1.0.97 support retained), see [MonetCatalogChannels.md](MonetCatalogChannels.md).
@@ -17,11 +18,11 @@ or with either premium alternative.
 
 The bundle provides two alternatives. Select **only one**:
 
-- **Monet - Unlock premium** targets `com.klevico.monet` **1.1.0**, retaining
-  the existing **1.0.97** target.
+- **Monet - Unlock premium** targets `com.klevico.monet` **1.1.10**, retaining
+  the existing **1.1.2 / 1.1.1 / 1.1.0 / 1.0.97** targets.
 - **Monet - Unlock premium (Experimental, any version)** has a null version
   target and experimental metadata. It attempts structural matching on any Monet
-  version; it rejects unsupported layouts. The latest verified input is **1.1.0**.
+  version; it rejects unsupported layouts. The latest verified input is **1.1.10**.
 
 Both are disabled by default to avoid selecting both alternatives together.
 Selecting both causes the second patch to reject the already-modified evaluator.
@@ -43,6 +44,27 @@ Instead, the shared premium evaluator is made true for every input. This covers
 the same local feature access at startup and after billing/license updates, while
 leaving receipt storage, license blobs and purchase processing intact. It does
 not fabricate a Play purchase or server entitlement. No runtime extension is needed.
+
+## 1.1.10 premium contract
+
+- Input: `../OriginalApps/monet-1.1.10.apk`. Manifest: `com.klevico.monet`,
+  version **1.1.10**, code **144**, minimum SDK 26, TV launcher.
+- SHA-256: `d43e2a223a94fbc63b1bb7d2529c81cb7a4e295e3d91bba7f8f70288ad783553`.
+- A single `classes.dex` with **11,411** classes. The unique evaluator is
+  `La/a87;->a()Z`, **public instance**, no parameters, four registers, no try
+  blocks. The same 13 instructions and offsets as 1.1.0 remain. Fields in read
+  order are `b,a,c,d`; the formula is `b || (a && (c || !d))`. `p0=v3`; index 11
+  / code address 19 is `const/4 v3, 0`, followed by `return v3`.
+- `La/te0;-><init>(Landroid/content/Context;La/h31;)V` contains `billing_prefs`
+  and `license_blob_v1` and uniquely invokes `La/a87;-><init>(ZZ)V` — the only
+  anchor in the DEX. That constructor seeds the holder and invokes the evaluator.
+  `La/a87;->c(Z)V` is the holder's only `V (Z)` method: it stores the license
+  field `b` from its parameter and reevaluates. `La/te0;->h(Ljava/lang/String;)Z`
+  persists `license_blob_v1` in `billing_prefs` and triggers that refresh with
+  `true`; `La/ce0;` is the second refresh caller.
+- Raw original-DEX evidence: `../Skills/inspection-evidence/.inspect-monet-1.1.10/`
+  (`notes.md`, `billing.txt`). No runtime extension or fabricated receipt/server
+  entitlement is introduced.
 
 ## 1.1.0 change and native contract
 
@@ -118,7 +140,42 @@ billing storage. Catalog rows and the separate displayed-card patch also support
   constructor alongside `billing_prefs` and `license_blob_v1` strings.
   The exact-version patch additionally requires the reviewed evaluator descriptor.
 
-## Verification (latest input: 1.1.0)
+## Verification (latest input: 1.1.10)
+
+Run from the repository (the PowerShell execution policy may require invoking
+the script through `powershell -NoProfile -ExecutionPolicy Bypass -File`):
+
+```powershell
+.\build-local.ps1 :patches:buildAndroid :patches:verifyMonet :patches:verifyMonet112 :patches:verifyMonetBundle :patches:verifyMonetApk :patches:generatePatchesList :patches:verifyAndroidBundle :patches:verifyMorpheDesktopImport --continue --no-daemon
+```
+
+`verifyMonet` checks unique matching across the original 1.1.10 APK, final/non-final/private,
+relocated-register, wider-goto, NOP, reordered and lazy field loads and a shared return block,
+static/wrong-semantics/field-return/unanchored/missing-refresh/conflicting-refresh/missing/
+ambiguous/changed/already-patched rejection, mutation scope, all sixteen boolean input
+combinations and DEX write/reload. `verifyMonet112` retains the same coverage for 1.1.2.
+`verifyMonetBundle` independently loads and applies each alternative from the built `.mpp`,
+evaluates the serialized hook, and reconstructs the full output class set to detect
+cross-DEX duplication/loss.
+
+Latest bundle: `patches/build/libs/patches-0.24.0.mpp`. Original-DEX and packaged checks
+passed for both alternatives; Desktop 2.8.0 imports all 59 patches across 10 apps;
+`verifyAndroidBundle` confirms Android DEX in the actual MPP. The local Morphe CLI
+(`morphe-desktop-2.8.0-all.jar patch ... -e "Monet - Unlock premium" --unsigned`) rebuilt
+the regular alternative into `../Apps/Monet/Monet-1.1.10-patches-0.24.0-unsigned.apk`
+(22,734,790 bytes, SHA-256 `7575214cb02e8b135a3cb2e23339e6574f603385c27c0817c845103b4fb114b6`);
+`verifyMonetApk` audits that rebuild by default: 11,411 unique classes, all 16 patched
+premium states and 678 unchanged non-DEX/non-signature entries (including the manifest).
+`assets/dexopt/baseline.prof*` is allowed to differ, because Morphe Desktop rewrites the
+baseline profile for the new DEX files. The output is a validation fixture, **unsigned and
+not installable as-is**; `apksigner verify` is expected to report the missing signature
+manifest, and `morphe-data/patched-apps.json` points at it.
+
+No signing, installation or device testing was performed locally. Required device checks:
+clean cold start, premium customization, billing reconnect, license refresh and process
+restart. Do not confuse a successful rebuild with device-verified behavior.
+
+### Historical 1.1.0 verification
 
 Run from the repository (the PowerShell execution policy may require invoking
 the script through `powershell -NoProfile -ExecutionPolicy Bypass -File`):

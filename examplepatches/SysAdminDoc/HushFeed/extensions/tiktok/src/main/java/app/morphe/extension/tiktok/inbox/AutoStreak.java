@@ -12,6 +12,10 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.TextUtils;
@@ -56,6 +60,10 @@ import app.morphe.extension.tiktok.settings.Settings;
  */
 public final class AutoStreak {
     static final String ACTION_SEND = "app.morphe.extension.tiktok.inbox.AUTO_STREAK";
+    /** Android's word that a working connection is back, for a send that waited for one (#626). */
+    static final String ACTION_ONLINE = "app.morphe.extension.tiktok.inbox.AUTO_STREAK_ONLINE";
+    /** The day the wait for a connection was for. */
+    static final String EXTRA_DAY = "day";
     /** Between the first failed try and the next. Each wait after that is twice as long. */
     static final long RETRY_MILLIS = 15 * 60_000L;
     /** The longest wait between two tries. */
@@ -82,12 +90,15 @@ public final class AutoStreak {
      */
     static final long LAUNCH_SETTLE_MILLIS = 30_000L;
     private static final int REQUEST_CODE = 0x5154;
+    private static final int ONLINE_REQUEST_CODE = 0x5155;
 
     // SENT is read only from the old journal, which used it for a queued dispatch.
     enum Result { NONE, SENT, DISPATCHING, DISPATCHED, UNCONFIRMED, PARTIAL,
         NO_RECIPIENT, SIGNED_OUT, NOT_FOUND, OTHER_ACCOUNT, NOT_READY, FAILED }
 
     private static final AtomicBoolean sending = new AtomicBoolean();
+    /** Send it now's wait for a connection in this process, or null. */
+    private static ConnectivityManager.NetworkCallback tapWait;
 
     /** So a test can fix the clock the day and the alarm are worked out from. */
     static volatile Long nowForTests;
@@ -529,7 +540,19 @@ public final class AutoStreak {
         }
     }
 
-    /** From {@link AutoStreakReceiver}: an alarm, a reboot, an update or a clock change. */
+    /** From the quick reply, as it hands the message to TikTok's older sender, which never answers. */
+    public static void quickReplyHandedOver(Object receiver) {
+        try {
+            StreakMessenger.quickReplyHandedOver(receiver);
+        } catch (RuntimeException | LinkageError unreadable) {
+            Logger.printException(() -> "Auto streak: the older sender's hand-off unreadable", unreadable);
+        }
+    }
+
+    /**
+     * From {@link AutoStreakReceiver}: an alarm, a reboot, an update, a clock change or a working
+     * connection coming back.
+     */
     static void onReceive(Context context, Intent intent, BroadcastReceiver.PendingResult pending) {
         final Context app = context.getApplicationContext();
         onSendThread(() -> {
@@ -539,17 +562,42 @@ public final class AutoStreak {
                     reconcile(app);
                     return;
                 }
-                if (isDue(state(), now(), times())) {
-                    run(app, ALARM_BUDGET_MILLIS, true);
-                } else {
+                if (ACTION_ONLINE.equals(intent.getAction())
+                        && !day(now()).equals(intent.getStringExtra(EXTRA_DAY))) {
+                    // Back online on another day, which has an alarm of its own.
+                    stopWaitingForConnection(app);
                     reconcile(app);
+                    return;
                 }
+                alarmRun(app);
             } catch (Exception ex) {
                 Logger.printException(() -> "Auto streak: alarm failed", ex);
             } finally {
                 if (pending != null) pending.finish();
             }
         });
+    }
+
+    /**
+     * An alarm's send, or a wait for a working connection when the phone has none (#626). TikTok
+     * takes a message offline and sends it whenever the phone is back, hours late, so the wait
+     * sends it then instead. A wait costs none of the day's tries, and the alarm still comes back
+     * for another look in case Android's word never comes.
+     */
+    static void alarmRun(Context context) {
+        if (!isDue(state(), now(), times())) {
+            stopWaitingForConnection(context);
+            reconcile(context);
+            return;
+        }
+        if (!online(context)) {
+            Logger.printInfo(() -> "Auto streak: no working connection, waiting for one");
+            waitForConnection(context);
+            reconcile(context);
+            return;
+        }
+        stopWaitingForConnection(context);
+        run(context, ALARM_BUDGET_MILLIS, true);
     }
 
     /**
@@ -605,7 +653,10 @@ public final class AutoStreak {
         }
     }
 
-    /** Callback for {@link #sendNow}, on the main thread. */
+    /**
+     * Callback for {@link #sendNow}, on the main thread. A tap while offline hears twice: that it
+     * waits, then how the send went once the phone is back online.
+     */
     public interface Done {
         void sent(String toast);
     }
@@ -617,18 +668,140 @@ public final class AutoStreak {
             done.sent(L10n.t(app, "A message is already on its way"));
             return;
         }
+        if (!online(app)) {
+            // Handed to TikTok now, it would sit in the chat until the phone is back (#626).
+            sending.set(false);
+            sendWhenOnline(app, done);
+            done.sent(L10n.t(app, "You're offline. It'll send once you're online."));
+            return;
+        }
         onSendThread(() -> {
-            Result result;
-            try {
-                result = attempt(app, OPEN_BUDGET_MILLIS, false, true);
-                if (result != Result.NONE) finish(result);
-                reconcile(app);
-            } finally {
-                sending.set(false);
-            }
-            final String toast = attemptLine(app, result);
+            final String toast = tapSend(app);
             Utils.runOnMainThread(() -> done.sent(toast));
         });
+    }
+
+    /** Send it now's try, once {@link #sending} is held, and what its toast says. */
+    private static String tapSend(Context app) {
+        Result result;
+        try {
+            result = attempt(app, OPEN_BUDGET_MILLIS, false, true);
+            if (result != Result.NONE) finish(result);
+            reconcile(app);
+        } finally {
+            sending.set(false);
+        }
+        return attemptLine(app, result);
+    }
+
+    /**
+     * Sends Send it now's message once a working connection is up, the same day only, and hands
+     * {@code done} how it went. A tap goes ahead of the day's time, which the receiver's wake for
+     * the alarm waits for, and comes from someone in TikTok, so this process waits.
+     */
+    private static synchronized void sendWhenOnline(Context app, Done done) {
+        ConnectivityManager networks = networks(app);
+        if (networks == null || tapWait != null) return;
+        final String day = day(now());
+        ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(Network network) {
+                if (!stopTapWait(app, this)) return;
+                if (!day.equals(day(now())) || !sending.compareAndSet(false, true)) return;
+                onSendThread(() -> {
+                    final String toast = tapSend(app);
+                    Utils.runOnMainThread(() -> done.sent(toast));
+                });
+            }
+        };
+        try {
+            networks.registerNetworkCallback(workingConnection(), callback);
+            tapWait = callback;
+        } catch (RuntimeException refused) {
+            Logger.printInfo(() -> "Auto streak: can't wait for a connection: " + refused);
+        }
+    }
+
+    /** Ends {@code callback}'s wait, and whether it was still the one waiting. */
+    private static synchronized boolean stopTapWait(Context app, ConnectivityManager.NetworkCallback callback) {
+        if (tapWait != callback) return false;
+        tapWait = null;
+        try {
+            ConnectivityManager networks = networks(app);
+            if (networks != null) networks.unregisterNetworkCallback(callback);
+        } catch (RuntimeException gone) {
+            Logger.printInfo(() -> "Auto streak: the connection wait was already gone: " + gone);
+        }
+        return true;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // The connection.
+
+    /**
+     * Whether the phone has a connection Android checked reaches the internet. A phone that won't
+     * say counts as online, which is how it was before this was asked.
+     */
+    static boolean online(Context context) {
+        try {
+            ConnectivityManager networks = networks(context);
+            if (networks == null) return true;
+            Network network = networks.getActiveNetwork();
+            NetworkCapabilities caps = network == null ? null : networks.getNetworkCapabilities(network);
+            return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED);
+        } catch (RuntimeException unreadable) {
+            Logger.printInfo(() -> "Auto streak: can't read the connection: " + unreadable);
+            return true;
+        }
+    }
+
+    private static ConnectivityManager networks(Context context) {
+        return (ConnectivityManager) context.getSystemService(Context.CONNECTIVITY_SERVICE);
+    }
+
+    /** A connection Android checked reaches the internet, a VPN's included. */
+    private static NetworkRequest workingConnection() {
+        return new NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .build();
+    }
+
+    /**
+     * Has Android wake the receiver with {@link #ACTION_ONLINE} once a working connection is up.
+     * It comes through even when Android has stopped TikTok since, which a callback in this
+     * process would not. Asking again replaces the last request.
+     */
+    private static void waitForConnection(Context context) {
+        ConnectivityManager networks = networks(context);
+        if (networks == null) return;
+        try {
+            networks.registerNetworkCallback(workingConnection(),
+                    onlineIntent(context, day(now()), PendingIntent.FLAG_UPDATE_CURRENT));
+        } catch (RuntimeException refused) {
+            Logger.printInfo(() -> "Auto streak: can't wait for a connection: " + refused);
+        }
+    }
+
+    private static void stopWaitingForConnection(Context context) {
+        PendingIntent waiting = onlineIntent(context, "", PendingIntent.FLAG_NO_CREATE);
+        if (waiting == null) return;
+        try {
+            ConnectivityManager networks = networks(context);
+            if (networks != null) networks.unregisterNetworkCallback(waiting);
+        } catch (RuntimeException gone) {
+            Logger.printInfo(() -> "Auto streak: the connection wait was already gone: " + gone);
+        }
+        waiting.cancel();
+    }
+
+    private static PendingIntent onlineIntent(Context context, String day, int flags) {
+        Intent intent = new Intent(ACTION_ONLINE).setClass(context, AutoStreakReceiver.class)
+                .putExtra(EXTRA_DAY, day);
+        return PendingIntent.getBroadcast(context, ONLINE_REQUEST_CODE, intent,
+                flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
     // ---------------------------------------------------------------------------------------
@@ -647,6 +820,7 @@ public final class AutoStreak {
     static void reconcile(Context context) {
         boolean on = Settings.AUTO_STREAK.get();
         setReceiverEnabled(context, on);
+        if (!on) stopWaitingForConnection(context);
         AlarmManager alarms = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         if (alarms == null) return;
         if (!on) {
@@ -1184,6 +1358,9 @@ public final class AutoStreak {
                         + ", dispatch reserved today=" + day(now).equals(record.dispatchDay)) + own);
             }
             lines.add("Delivery: DISPATCHED once TikTok's send says it went, UNCONFIRMED when it never answered");
+            if (StreakMessenger.olderSenderSeen) {
+                lines.add("Quick reply: TikTok's older sender, which never answers, so a clean hand-off counts as sent");
+            }
             // The chats stay out: a missed try is its time, why and which of the day's tries.
             JSONArray kept = missed();
             lines.add("Missed tries kept: " + kept.length());
@@ -1229,18 +1406,21 @@ public final class AutoStreak {
         if (dispatches[0] == 0) return null;
         // TikTok took every one of these without an error. Only a hand-off that threw or never
         // wrote its result stays unconfirmed. A clean one used to read as a failure too (#92).
+        // The word for chats counts all of them, so one streak chat reads "1/1 chat".
+        int sent = dispatches[0];
+        int chats = dispatches[1];
         if (dispatches[2] == 0) {
-            return dispatches[0] == dispatches[1]
-                    ? L10n.f(context, "Sent to %1$d/%2$d chats. They won't get another message today.",
-                    dispatches[0], dispatches[1])
-                    : L10n.f(context, "Sent to %1$d/%2$d chats. The rest still need a message.",
-                    dispatches[0], dispatches[1]);
+            return sent == chats
+                    ? L10n.quantity(context, chats, "Sent to %1$d/%2$d chat. It won't get another message today.",
+                    "Sent to %1$d/%2$d chats. They won't get another message today.", sent, chats)
+                    : L10n.quantity(context, chats, "Sent to %1$d/%2$d chat. It still needs a message.",
+                    "Sent to %1$d/%2$d chats. The rest still need a message.", sent, chats);
         }
-        return dispatches[0] == dispatches[1]
-                ? L10n.f(context, "Delivery unconfirmed: %1$d/%2$d chats. Those chats won't be retried today.",
-                dispatches[0], dispatches[1])
-                : L10n.f(context, "Delivery unconfirmed: %1$d/%2$d chats. Remaining chats still need a message.",
-                dispatches[0], dispatches[1]);
+        return sent == chats
+                ? L10n.quantity(context, chats, "Delivery unconfirmed: %1$d/%2$d chat. That chat won't be retried today.",
+                "Delivery unconfirmed: %1$d/%2$d chats. Those chats won't be retried today.", sent, chats)
+                : L10n.quantity(context, chats, "Delivery unconfirmed: %1$d/%2$d chat. It still needs a message.",
+                "Delivery unconfirmed: %1$d/%2$d chats. Remaining chats still need a message.", sent, chats);
     }
 
     /** The line under the switch: what happened last and what happens next. */

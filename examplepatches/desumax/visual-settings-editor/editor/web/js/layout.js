@@ -175,7 +175,7 @@ const LENS_CAP = 12; // (per screen in reading order, wherever they are scrolled
 const lensOK = (() => { try { return CSS.supports("backdrop-filter", "url(#x)") || CSS.supports("-webkit-backdrop-filter", "url(#x)"); } catch { return false; } })();
 // maps by size and recipe, oldest first; at most LENS_KEEP, so resizing or many dialog sizes can't grow the
 // page without end (a map an element still wears is never dropped)
-const lensMaps = new Map(), LENS_KEEP = 24; let lensN = 0, lensR = new WeakMap(); // corner radius per element, read once
+const lensMaps = new Map(), lensRead = new Set(), LENS_KEEP = 24; let lensN = 0, lensR = new WeakMap(); // corner radius per element, read once
 const lensCv = document.createElement("canvas"); // one canvas, reused for every map
 function lensSd(px, py, hw, hh, r) { const qx = Math.abs(px) - hw + r, qy = Math.abs(py) - hh + r; return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - r; }
 // the page's one hidden <svg> holding the glass's filters (made on first use)
@@ -218,9 +218,10 @@ function lensFilter(w, h, r, L) {
   let defs = lensDefs();
   defs.firstChild.insertAdjacentHTML("beforeend", `<filter id="${id}" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB">${body}</filter>`);
   lensMaps.set(key, id); lensDealt.add(id);
+  const img = new Image(), read = () => { lensRead.add(id); liquidSoon(); }; img.src = document.getElementById(id).firstChild.getAttribute("href"); img.decode().then(read, read);
   if (lensMaps.size > LENS_KEEP) {
     const worn = new Set(lensOn.values().map(e => (/#(lens\d+)/.exec(e.style.backdropFilter || e.style.getPropertyValue("--lens7")) || [])[1]));
-    for (const [k, v] of lensMaps) { if (lensMaps.size <= LENS_KEEP) break; if (v === id || worn.has(v) || lensDealt.has(v)) continue; lensMaps.delete(k); document.getElementById(v)?.remove(); }
+    for (const [k, v] of lensMaps) { if (lensMaps.size <= LENS_KEEP) break; if (v === id || worn.has(v) || lensDealt.has(v)) continue; lensMaps.delete(k); lensRead.delete(v); document.getElementById(v)?.remove(); }
   }
   return id;
 }
@@ -389,12 +390,19 @@ function liquidSync(t, menuToo) {
       if (e.checkVisibility && !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true, opacityProperty: true, visibilityProperty: true })) return; // a closed menu or dialog
       n++;
       const m = R.of ? e.querySelector(R.of) : e; if (!m) return;
+      // a dialog gliding with the keyboard wears one lens all the way, large enough for both ends (a map for each size it
+      // passes flashed on the phone)
+      const at = e._glide && e._at?.h; if (at && lensOn.has(e) && e._lensH >= at) { keep.add(e); return; }
       let r = lensR.get(m); if (r === undefined) { r = parseFloat(getComputedStyle(m).borderTopLeftRadius) || 0; lensR.set(m, r); }
-      want.push([e, m.offsetWidth || b.width, m.offsetHeight || b.height, r, LENS[R.L + (tier === 2 && LENS[R.L + "Full"] ? "Full" : "")], R.prop]);
+      want.push([e, m.offsetWidth || b.width, at || m.offsetHeight || b.height, r, LENS[R.L + (tier === 2 && LENS[R.L + "Full"] ? "Full" : "")], R.prop]);
     });
   }
   const next = new Set(keep); lensDealt.clear();
-  want.forEach(([e, w, h, r, L, prop]) => { const v = `url(#${lensFilter(w, h, r, L)})`; if (prop) { if (e.style.getPropertyValue(prop) !== v) e.style.setProperty(prop, v); } else if (e.style.backdropFilter !== v) { glassStyled.add(e); e.style.backdropFilter = v; e.style.webkitBackdropFilter = v; } next.add(e); });
+  want.forEach(([e, w, h, r, L, prop]) => {
+    // (its map is a picture the browser reads in the background: until then the part keeps the lens it has, since a lens
+    // without its map draws nothing for a frame or two)
+    const id = lensFilter(w, h, r, L), v = `url(#${id})`; if (!lensRead.has(id) && lensOn.has(e)) { next.add(e); return; }
+    e._lensH = h; if (prop) { if (e.style.getPropertyValue(prop) !== v) e.style.setProperty(prop, v); } else if (e.style.backdropFilter !== v) { glassStyled.add(e); e.style.backdropFilter = v; e.style.webkitBackdropFilter = v; } next.add(e); });
   lensOn.difference(next).forEach(e => lensClear(e)); lensOn = next;
 }
 // Never while a screen grows out of its card (card opens hitch, most of all App on its Snackbar tab):
@@ -560,7 +568,7 @@ let pageRule = null;
 function pageRules() {
   if (!pageRule) {
     const s = document.head.appendChild(document.createElement("style"));
-    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick {} .stick, .swc, .tut {}"; pageRule = [...s.sheet.cssRules];
+    s.textContent = ".phone, .status, .appbar, .picker, .editor, .scroller, .stick, .pinned, .pinned > .row {} .stick, .swc, .tut {}"; pageRule = [...s.sheet.cssRules];
   }
   return pageRule;
 }
@@ -654,9 +662,9 @@ window.addEventListener("resize", () => { if (window.innerWidth > 860) applyDevi
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { theme, setTheme, UI_DESIGNS, applyTheme, glassTier, glassForced, GLASS_TIER_NAMES, uiOff, uiNo, uiPick,
-  glassLowEnd, layoutPos, lensMap, lensInstance, LENS_MOTION, LENS_WHEEL, GLASS_LOOK_PROPS, glassStyled, glassOwns,
-  glassPlain, motionLensOK, liquidSync, liquidSoon, glassSample, ytDark, applyAppColors, applyLayout, DEVICES, device_,
-  uiScale, setDevice_, applyDevice };
+  glassLowEnd, layoutPos, lensOK, lensDefs, lensMap, lensInstance, LENS_MOTION, LENS_WHEEL, GLASS_LOOK_PROPS,
+  glassStyled, glassOwns, glassPlain, motionLensOK, liquidSync, liquidSoon, glassSample, ytDark, applyAppColors,
+  applyLayout, DEVICES, device_, uiScale, setDevice_, applyDevice };
 expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESIGNS, applyTheme: () => applyTheme,
   glassTier: () => glassTier, glassCap: () => glassCap, glassForced: () => glassForced,
   GLASS_CAP_KEY: () => GLASS_CAP_KEY, GLASS_WIN_KEY: () => GLASS_WIN_KEY, GLASS_UP_KEY: () => GLASS_UP_KEY,
@@ -667,22 +675,23 @@ expose({ theme: () => theme, setTheme: () => setTheme, UI_DESIGNS: () => UI_DESI
   GLASS_SLOW_MSG: () => GLASS_SLOW_MSG, glassLowEnd: () => glassLowEnd, glassSlowWarn: () => glassSlowWarn,
   layoutPos: () => layoutPos, artW: () => artW, artH: () => artH, artKb: () => artKb,
   glassArtPlace: () => glassArtPlace, GLASS_K: () => GLASS_K, LENS: () => LENS, LENS_ROLES: () => LENS_ROLES,
-  LENS_CAP: () => LENS_CAP, lensOK: () => lensOK, lensMaps: () => lensMaps, LENS_KEEP: () => LENS_KEEP,
-  lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd, lensDefs: () => lensDefs,
-  lensDisp: () => lensDisp, lensOnly: () => lensOnly, lensDealt: () => lensDealt, lensFilter: () => lensFilter,
-  LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap, lensSplit: () => lensSplit,
-  lensInstN: () => lensInstN, lensInstance: () => lensInstance, LENS_MOTION: () => LENS_MOTION,
-  LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS, GLASS_NODES: () => GLASS_NODES,
-  GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY, glassStyled: () => glassStyled,
-  glassLookProp: () => glassLookProp, glassNode: () => glassNode, glassStyleMap: () => glassStyleMap,
-  glassOwns: () => glassOwns, glassPlain: () => glassPlain, motionLensOK: () => motionLensOK, lensOn: () => lensOn,
-  lensRaf: () => lensRaf, lensWaiting: () => lensWaiting, lensClear: () => lensClear, liquidSync: () => liquidSync,
-  liquidSoon: () => liquidSoon, GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF,
-  GLASS_SLOW_MS: () => GLASS_SLOW_MS, GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF,
-  GLASS_FLAG_WIN: () => GLASS_FLAG_WIN, GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS,
-  glassWatch: () => glassWatch, glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone,
-  glassSample: () => glassSample, glassJudge: () => glassJudge, setGlassForce: () => setGlassForce,
-  YT_THEME_KEY: () => YT_THEME_KEY, ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
+  LENS_CAP: () => LENS_CAP, lensOK: () => lensOK, lensMaps: () => lensMaps, lensRead: () => lensRead,
+  LENS_KEEP: () => LENS_KEEP, lensN: () => lensN, lensR: () => lensR, lensCv: () => lensCv, lensSd: () => lensSd,
+  lensDefs: () => lensDefs, lensDisp: () => lensDisp, lensOnly: () => lensOnly, lensDealt: () => lensDealt,
+  lensFilter: () => lensFilter, LENS_DPR: () => LENS_DPR, lensMapCache: () => lensMapCache, lensMap: () => lensMap,
+  lensSplit: () => lensSplit, lensInstN: () => lensInstN, lensInstance: () => lensInstance,
+  LENS_MOTION: () => LENS_MOTION, LENS_WHEEL: () => LENS_WHEEL, GLASS_LOOK_PROPS: () => GLASS_LOOK_PROPS,
+  GLASS_NODES: () => GLASS_NODES, GLASS_CLASSES: () => GLASS_CLASSES, GLASS_ANY: () => GLASS_ANY,
+  glassStyled: () => glassStyled, glassLookProp: () => glassLookProp, glassNode: () => glassNode,
+  glassStyleMap: () => glassStyleMap, glassOwns: () => glassOwns, glassPlain: () => glassPlain,
+  motionLensOK: () => motionLensOK, lensOn: () => lensOn, lensRaf: () => lensRaf, lensWaiting: () => lensWaiting,
+  lensClear: () => lensClear, liquidSync: () => liquidSync, liquidSoon: () => liquidSoon,
+  GLASS_WINDOWS: () => GLASS_WINDOWS, GLASS_SLOW_OF: () => GLASS_SLOW_OF, GLASS_SLOW_MS: () => GLASS_SLOW_MS,
+  GLASS_CRAWL: () => GLASS_CRAWL, GLASS_FAST_OF: () => GLASS_FAST_OF, GLASS_FLAG_WIN: () => GLASS_FLAG_WIN,
+  GLASS_FLAG_OF: () => GLASS_FLAG_OF, GLASS_SMOOTH_MS: () => GLASS_SMOOTH_MS, glassWatch: () => glassWatch,
+  glassVisit: () => glassVisit, glassBusyPhone: () => glassBusyPhone, glassSample: () => glassSample,
+  glassJudge: () => glassJudge, setGlassForce: () => setGlassForce, YT_THEME_KEY: () => YT_THEME_KEY,
+  ytThemePick: () => ytThemePick, ytDark: () => ytDark, setYtTheme: () => setYtTheme,
   ytThemeChanged: () => ytThemeChanged, renderAgain: () => renderAgain, appBg: () => appBg, lift: () => lift,
   sink: () => sink, mixHex: () => mixHex, GLASS_LITE_SINK: () => GLASS_LITE_SINK, APP_VARS: () => APP_VARS,
   youAccent: () => youAccent, pageRule: () => pageRule, pageRules: () => pageRules,

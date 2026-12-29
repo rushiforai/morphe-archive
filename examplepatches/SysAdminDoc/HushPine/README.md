@@ -1,11 +1,11 @@
 ![HushPine. PineDrama, on your terms.](assets/readme-hero.png)
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.6.0-4E9F7C" alt="Version"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.7.0-4E9F7C" alt="Version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android-3DDC84" alt="Platform Android">
   <a href="https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/"><img alt="PineDrama 48.3.4" src="https://img.shields.io/badge/PineDrama-48.3.4-2F6B4F"></a>
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.12.0%2B-8A2BE2" alt="For Morphe Manager 2.12.0 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.13.0%2B-8A2BE2" alt="For Morphe Manager 2.13.0 or newer">
 </p>
 
 <p>
@@ -20,9 +20,9 @@ HushPine is a set of [Morphe](https://morphe.software) patches for PineDrama, Ti
 
 Most switches start off, so a freshly patched PineDrama looks and works the way it ships until you turn something on. Changes are listed in the [changelog](CHANGELOG.md). This repo split off from [Hushfeed](https://github.com/SysAdminDoc/hushfeed), which now covers TikTok only.
 
-HushPine v0.6.0 contains 112 patches for PineDrama 48.2.3. New in this one: Support for PineDrama 48.2.3, feed gestures, `Clean full screen` and a second tap before a like or follow. It needs Morphe Manager 2.11.0 or newer.
+HushPine v0.7.0 contains 147 patches for PineDrama 48.3.4. New in this one: Support for PineDrama 48.3.4 and 35 new patches, with `App lock`, `Block popups`, `Screen time` and `UI scale` among them, plus picking episodes to save from an episode list. It needs Morphe Manager 2.13.0 or newer.
 
-The main branch contains 145 patches for PineDrama 48.3.4: v0.6.0's 112 and 33 new ones that aren't in a release yet.
+The main branch contains 147 patches, the same set as v0.7.0.
 
 **[Add HushPine to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushPine)**
 
@@ -31,10 +31,10 @@ The main branch contains 145 patches for PineDrama 48.3.4: v0.6.0's 112 and 33 n
 
 ## Install
 
-1. Get PineDrama 48.3.4 from [APKMirror](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-3-4-release/), the file marked **BUNDLE** (an `.apkm`). v0.6.0 itself patches [48.2.3](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-2-3-release/). Google Play only offers the newest build, which may not be the one HushPine supports. Manager merges the bundle into a single APK for you.
-2. Use Morphe Manager 2.12.0 or newer. HushPine is built against patcher 2.9.1 now, which Manager 2.12.0 was the first to ship, so older Managers won't load the next release (v0.6.0 still loads on 2.11.0). morphe-desktop 2.8.0 or newer works from a computer if you give it 2 GB of memory (`java -Xmx2g -jar morphe-desktop-2.8.0-all.jar patch ...`).
+1. Get PineDrama 48.3.4 from [APKMirror](https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-48-3-4-release/), the file marked **BUNDLE** (an `.apkm`). That's the build the latest release patches. Google Play only offers the newest build, which may not be the one HushPine supports. Manager merges the bundle into a single APK for you.
+2. Use Morphe Manager 2.13.0 or newer. HushPine is built against patcher 2.9.2 now, which Manager 2.13.0 was the first to ship, so older Managers won't load the next release (v0.6.0 still loads on 2.11.0). morphe-desktop 2.9.0 or newer works from a computer if you give it 2 GB of memory (`java -Xmx2g -jar morphe-desktop-2.9.0-all.jar patch ...`).
 3. Add HushPine as a source. On the phone, open [Add HushPine to Morphe Manager](https://morphe.software/add-source?github=SysAdminDoc%2FHushPine). If **Open in Morphe** leaves you in the browser, open Manager, tap **Sources**, tap **+** and paste `https://github.com/SysAdminDoc/HushPine`. You can also download the `.mpp` file from the [latest release](https://github.com/SysAdminDoc/HushPine/releases/latest) and load it as a local bundle.
-4. Pick the patches. Simple mode selects 99 of the 112. The other 13 need Expert mode in Manager's settings, and they're marked in [Patches](#patches). Manager shows all 112 HushPine patches in categories you can expand or collapse. Leave **Use embedded VM** on under **Settings > Patcher**, since it lets the patcher use whatever memory the phone can spare.
+4. Pick the patches. Simple mode selects 130 of the 147. The other 17 need Expert mode in Manager's settings, and they're marked in [Patches](#patches). Manager shows all 147 HushPine patches in categories you can expand or collapse. Leave **Use embedded VM** on under **Settings > Patcher**, since it lets the patcher use whatever memory the phone can spare.
 5. Uninstall store PineDrama, then install the patched app and log in. Android won't put one over the other because they're signed with different keys.
 
 Want stickers in comments, or `Keep unsent messages`? PineDrama keeps both in a part that only Google Play delivers, so with the APKMirror bundle the comment box only has emojis. Install PineDrama from Play, log in and leave it open until the comment box offers stickers. Then pick **Use installed app** in Manager in place of the bundle from step 1. Check the version first, since Play may already be past the one HushPine supports.
@@ -49,18 +49,18 @@ There are Hush patch sources for other apps too: [Hushfacebook](https://github.c
   <img src="assets/settings-preview.png" width="320" alt="HushPine settings home page on PineDrama 48.3.3">
 </p>
 
-The HushPine page sits at the top of PineDrama's **Settings and privacy**. Pressing and holding any tab at the top of the feed opens it too. Categories sit on cards in five groups, and each one opens as its own page with chips along the top to hop between pages. Search finds a setting by its name. Switches apply without patching again. A few finish after PineDrama restarts, and a green **Tap to apply changes** button shows up when one needs it. Switches TikTok can see carry a red ! and a line saying so, and the few that might get your account banned say that too. Changes made while patching stay in the app. **Backup and restore** on the same page saves your settings to a file.
+The HushPine page sits at the top of PineDrama's **Settings and privacy**. Pressing and holding any tab at the top of the feed opens it too. Categories sit on cards in five groups, and each one opens as its own page with tabs along the top to hop between pages. The search button at the top right finds a setting by its name, and a switch's `?` shows what it does. Switches apply without patching again. A few finish after PineDrama restarts, and a green **Tap to apply changes** button shows up when one needs it. Switches TikTok can see carry a red ! and a line saying so, and the few that might get your account banned say that too. **See them** on the account card at the top lists them all. Changes made while patching stay in the app. **Backup and restore** on the same page saves your settings to a file.
 
 The page comes in English, German, Spanish, Italian, Indonesian, Brazilian Portuguese, Russian, Turkish, Azerbaijani and Simplified Chinese, and it follows the language PineDrama runs in. Simplified Chinese is a first pass, so corrections are welcome.
 
 ## Patches
 
-There are 145 patches.
+There are 147 patches.
 
 | Patch | What it does |
 |---|---|
 | `Accent color` | Swaps PineDrama's red buttons, red text, unread badges and search suggestions for a preset, a custom color, or your Android 12+ wallpaper theme, with optional custom colors for the like heart and save bookmark. Built in while patching, so only patching again without it puts PineDrama's red back. Expert mode only. |
-| `Advanced downloads` | Adds more ways to save: pick the video quality, save full-size photos, the sound on its own or a photo post as one video, hold a profile picture or story to save it, save a story or a video's cover from the share sheet, and pick videos on a profile grid to save in one run. Starts off. Turn it on in HushPine settings > Downloads. |
+| `Advanced downloads` | Adds more ways to save: pick the video quality, save full-size photos, the sound on its own or a photo post as one video, hold a profile picture or story to save it, save a story or a video's cover from the share sheet, and pick videos on a profile grid or episodes in a drama's episode list to save in one run. Starts off. Turn it on in HushPine settings > Downloads. |
 | `Allow Duet and Stitch` | Shows the Duet and Stitch buttons on videos whose creator turned them off, so you can still make one, and Add to Story in the share sheet when the creator turned off content reuse. PineDrama may still refuse some videos or the upload. Starts off. Turn it on in HushPine settings > Share sheet. |
 | `Allow photo comments` | Lets PineDrama's comment box ask PineDrama's server about photo comments, like PineDrama does. PineDrama's server still decides whether your account can post one. Starts off. Turn it on in HushPine settings > Comments. |
 | `Allow screenshots and Circle to Search` | Lets screenshots, screen recordings and Circle to Search work on PineDrama screens that would otherwise come out black. Starts off. Turn it on in HushPine settings > App, then restart PineDrama. |
@@ -107,6 +107,7 @@ There are 145 patches.
 | `Feed text sizes` | Lets you make video descriptions, creator names and post dates bigger or smaller, so they're easier to read. Starts off. Pick the sizes in HushPine settings > Feed screen. |
 | `Fit the video to the screen` | Shows the whole video instead of cutting off its sides on folding phones, squarer screens and split screen, and fits photo slideshows whole on squarer screens. A second switch does the opposite and fills the screen. Starts off. Turn it on in HushPine settings > Playback. |
 | `Fix Google login` | Makes Sign in with Google work in the patched app, where it would otherwise fail. Works as soon as you patch it in, with no switch. |
+| `Fix notifications on OPPO, OnePlus and realme` | On OPPO, OnePlus and realme phones PineDrama can send its notifications through OPPO's push service, which only delivers to PineDrama as PineDrama signed it, not to a patched copy. This has PineDrama use Google's push service on those phones, like it does on other phones. Other phones don't change. Works as soon as you patch it in, with no switch. |
 | `Fix search tab names` | Shows the real name on search result tabs when PineDrama is sent a placeholder like ${drama_tab_name} instead. Works as soon as you patch it in, with no switch. |
 | `Foldable split comment view` | On a folding phone or tablet, shows comments beside the video instead of over it when the screen is wide enough. Starts off. Turn it on in HushPine settings > App. |
 | `Follow diagnostics` | Tells you when PineDrama turned down a follow or a like, and why, since the app shows it as if it worked. With diagnostic logging on, the details go in the report too. Works as soon as you patch it in, with no switch. |
@@ -146,7 +147,7 @@ There are 145 patches.
 | `Load all saved stickers` | Loads every sticker you saved when you open the sticker panel. PineDrama otherwise shows only the first 100 and never loads the rest. Needs a PineDrama from Google Play, since the APKMirror bundle comes without the sticker panel. Works as soon as you patch it in, with no switch. |
 | `Location access governor` | Gives PineDrama no location when it asks, so it can't see where you are from your phone's location services. Starts off. Turn it on in HushPine settings > Privacy. |
 | `Long-press controls` | Lets a long press on a video like it, open the comments, copy the link, save the sound or the frame on screen, or set a sleep timer, and can jump back or forward from the edges of the video. Starts off. Pick an action in HushPine settings > Feed screen. |
-| `Look like the store app` | Makes the patched app answer PineDrama's checks as if it came from the Play Store, which can help when follows or likes undo themselves or reward coins won't collect. PineDrama has other checks, so it may not be enough. On once picked. Turn it off in HushPine settings > App. Expert mode only. |
+| `Look like the store app` | Makes the patched app answer PineDrama's checks as if it came from the Play Store, which can help when follows or likes undo themselves or reward coins won't collect. PineDrama has other checks, so it may not be enough. On once picked, and it keeps working while HushPine is paused. Its switch is **Pass PineDrama's install checks** in HushPine settings > App. Expert mode only. |
 | `Mute feed videos` | Mutes feed videos without changing your phone's volume, so music from another app keeps playing. You can also add a mute button on videos. Starts off. Turn it on in HushPine settings > Playback. |
 | `Network proxy` | Sends PineDrama's feed, search and comments through a proxy server you set up. Videos and LIVEs still load directly, and so do HushPine's own saves and short-link lookups. Other apps aren't affected. Starts off. Turn it on in HushPine settings > Region, then restart PineDrama. |
 | `Network request report` | Counts the requests PineDrama sends to its servers and adds the totals to the diagnostic report. It changes nothing in PineDrama, but it has no switch and most people don't need it. Expert mode only. |
@@ -202,6 +203,7 @@ There are 145 patches.
 | `Trust user certificates` | Lets PineDrama trust security certificates you install yourself, so a tool like mitmproxy can show what the app sends. The risk: anyone who gets a certificate onto your phone can read PineDrama's traffic too. Use it only on a test phone. Expert mode only. |
 | `Turn off haptics` | Stops the little vibrations PineDrama makes when you tap or hold things. Your keyboard and your phone's own vibrations stay. Starts off. Turn it on in HushPine settings > App. |
 | `Turn off screen transitions` | Opens and closes PineDrama's screens without the sliding animation, so moving around feels quicker. Swipes still follow your finger. Starts off. Turn it on in HushPine settings > App. |
+| `UI scale` | Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. Starts at 100%, which changes nothing. Pick a size in HushPine settings > App, then restart PineDrama. |
 | `Use non-personalized search` | Shows search results that aren't tailored to your account. Starts off. Turn it on in HushPine settings > App. |
 | `Use system font` | Shows PineDrama's text in your phone's own font or in a .ttf or .otf font file you import, instead of PineDrama's, and can use your phone's emoji too. Starts off. Turn it on in HushPine settings > App, then restart PineDrama. |
 
@@ -241,6 +243,8 @@ A few patches change PineDrama with no switch in front of them, and Pause can't 
 - Block P2P video relay, Remove unused language packs and Remove voice tools, which take files out of the app.
 - In Downloads, the folder and file name you picked still apply, as do the fallback to a clean video address and the save button on stickers.
 
+Look like the store app keeps answering as the Play Store build while paused, because an official PineDrama from Google Play carries the store's certificate and installer too. To find out whether it's behind a problem, leave Pause off and turn its row **Pass PineDrama's install checks** off in HushPine settings > App, then restart PineDrama. The diagnostic export's hook status says what it answered in that run.
+
 ### PineDrama closes right after it opens
 
 If PineDrama crashes within a minute of starting three times in a row, HushPine pauses itself on the next start, and the top of HushPine settings offers **Turn HushPine back on**. PineDrama may clear most of what it has saved after those crashes, so you might see its setup screens again, but your HushPine settings survive.
@@ -274,7 +278,7 @@ The [latest release](https://github.com/SysAdminDoc/HushPine/releases/latest) sh
 
 ## Building from source
 
-You need JDK 21 or newer, an Android SDK set in `local.properties`, and `GITHUB_ACTOR` plus a `GITHUB_TOKEN` with `read:packages` for the Morphe dependencies on GitHub Packages. On Windows, run the runtime tests on JDK 25, since JDK 21 there couldn't replace a file through `File.renameTo`.
+You need JDK 21 or newer and an Android SDK set in `local.properties`. No GitHub token is needed, since the Morphe plugin and patcher come from the Gradle Plugin Portal and Maven Central. On Windows, run the runtime tests on JDK 25, since JDK 21 there couldn't replace a file through `File.renameTo`.
 
 ```bash
 pwsh -File scripts/gen-patch-defaults.ps1
@@ -292,7 +296,7 @@ Where things live:
 
 - `patches/`: the Kotlin patches and their fingerprints.
 - `extensions/pinedrama/`: the Java code that runs inside PineDrama, with its Robolectric tests.
-- `scripts/`: patching and checking scripts. `release/release.ps1` runs a release from one command and picks up from the step that stopped.
+- `scripts/`: patching and checking scripts, among them the whole-app walk every release has to pass before it goes out.
 - `tools/`: release text and What's new generation, plus the test-only probe a device check drives.
 - `audit/`: the patch audit. `catalog.json` says how to prove each patch works on a phone, and `results/` keeps what each PineDrama version showed.
 - `patches-list.json` is the generated patch catalog. `patches-bundle.json` is the Morphe source index and only changes at release time.
@@ -316,14 +320,15 @@ HushPine stands on a lot of other people's work, and the licence asks that this 
 
 - [SysAdminDoc/hushfeed](https://github.com/SysAdminDoc/hushfeed) at commit `f3ab1fc96`, which held these patches until the split. Its changelog has their history.
 - [icysymmetra/tiktok-patches-for-morphe](https://github.com/icysymmetra/tiktok-patches-for-morphe), the Metra patches Hushfeed was forked from. Most of the original patch set, the settings framework and the Feature Gate Lab come from there.
-- [kveld9/kveld-morphe-patches](https://github.com/kveld9/kveld-morphe-patches/tree/fcb1768620b8f98a6dd31e801074589ce9a63356) for the optional optimizer patches, adapted from v1.23.1 at commit `fcb1768620b8f98a6dd31e801074589ce9a63356`.
+- [kveld9/kveld-morphe-patches](https://codeberg.org/kveld9/kveld-morphe-patches/src/tag/v1.23.1) for the optional optimizer patches, adapted from v1.23.1 at commit `fcb1768620b8f98a6dd31e801074589ce9a63356`. That commit was on GitHub, and the project has since moved to Codeberg.
 - [ReVanced](https://gitlab.com/revanced/revanced-patches), whose TikTok patches the whole lineage continues, and [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced), which upstream was built from.
 - [hxreborn/hxreborn-tiktok-patches](https://github.com/hxreborn/hxreborn-tiktok-patches) for the inbox injectors and several feed card filters.
 - [BlueDragon4251/tiktok-patches-for-morphe](https://github.com/BlueDragon4251/tiktok-patches-for-morphe) for the gate recorder and the download quality ideas.
-- [eduardo3677-ai/tiktok-patches-for-morphe](https://github.com/eduardo3677-ai/tiktok-patches-for-morphe) for Ghost mode.
+- eduardo3677-ai's tiktok-patches-for-morphe for Ghost mode. The repository is gone from GitHub.
 - [na-x-ril/onlynazril-patches](https://github.com/na-x-ril/onlynazril-patches) for Show commenter handle and region, the imported font in Use system font, and Profile background.
 - [@lyyako](https://github.com/lyyako) for the sanitize sharing links hook, the seekbar patch, the anti-recording patch, `Open external links directly` and `Always show publish date`.
 - [@oscski](https://github.com/oscski) for `Disable the long press repost`.
+- [@inxomnyaa](https://github.com/inxomnyaa) for `UI scale`, which came to HushPine through Hushfeed.
 - The [Morphe](https://github.com/MorpheApp) team for the patcher, the manager and the patches template.
 
 Files that came from another project keep their original notices, and files written here say so in their header. The notices are also in the app, under HushPine settings > About HushPine > Licenses, because Morphe asks that they reach whoever uses the software as well as whoever reads the source.

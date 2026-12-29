@@ -31,8 +31,7 @@ Google's Material Symbols icons, under the Apache License 2.0 (https://www.apach
 BYD Multi Patcher
 =================
 
-The instrument cluster relay (extensions/extension/.../cluster/ClusterRelay.java) and the left-hand player
-layout (extensions/extension/.../layout/PlayerLocation.java) are ported from BYD Multi Patcher
+The left-hand player layout (extensions/extension/.../layout/PlayerLocation.java) is ported from BYD Multi Patcher
 (https://github.com/AR-D-R/BYD-Multi-Patcher), which is under the MIT License:
 
 MIT License

@@ -7,10 +7,15 @@
 // A sheet draws above every screen, also the settings' screens. Like Crack's dialog layers, the host
 // mounted last draws the proposal.
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
-import type { BlurEvent, FocusEvent } from 'react-native';
 import type { App } from '../app.ts';
 import type { Proposal } from '../lore/refine.ts';
-import { crack, findBottomSheet, findDesignSystem, useInsets } from '../../../lib/crack.ts';
+import {
+  crack,
+  findBottomSheet,
+  findDesignSystem,
+  useInsets,
+  useSheetFocus,
+} from '../../../lib/crack.ts';
 import type { BottomSheet } from '../../../lib/crack.ts';
 import {
   h,
@@ -57,22 +62,12 @@ function ProposalForm(props: {
 }) {
   const { Button, TextField, Typo, View } = crack();
   const [text, setText] = useState(props.proposal.text);
-  // A text box tells the sheet it has focus, so the sheet moves up with the keyboard. Crack's own
-  // sheets use BottomSheetTextField, which does this itself; the TextField drawn here does not.
-  const { animatedKeyboardState } = props.sheet.useBottomSheetInternal();
+  const focusProps = useSheetFocus(props.sheet);
   const textInputProps = {
     accessibilityLabel: '수정된 응답',
     scrollEnabled: true,
     style: { maxHeight: MAX_TEXT_HEIGHT },
-    onFocus(event: FocusEvent) {
-      const target = event.nativeEvent.target;
-      animatedKeyboardState.set((state) => ({ ...state, target }));
-    },
-    onBlur(event: BlurEvent) {
-      if (animatedKeyboardState.get().target === event.nativeEvent.target) {
-        animatedKeyboardState.set((state) => ({ ...state, target: undefined }));
-      }
-    },
+    ...focusProps,
   };
   return (
     <View>

@@ -1,7 +1,7 @@
 "use strict";
 // The Shorts player.
 import "./feed.js"; // runs first: the files keep their old order (tools/esm/convert.js)
-import { I, ART, av, state, V, shown, mine, C } from "../core.js";
+import { I, ART, av, V, shown, mine, C } from "../core.js";
 import { PARTS } from "../parts.js";
 import { SCENES } from "./shared.js";
 import { glassNavOn } from "./nav.js";
@@ -18,12 +18,12 @@ SCENES.shorts = () => {
   const barRoom = () => shown("morphe_hide_shorts_navigation_bar") ? navRoom() : 0, room = barRoom(); // (the glass bar stays glass over a Short: YouTubeGlassNavigationBar.isOverDarkPlayer)
   const noWords = !!V("morphe_hide_shorts_action_button_labels");
   const lab = label => noWords && !/\d/.test(label) ? "" : `<span style="font-size:10px;font-weight:500;line-height:12px">${label}</span>`;
-  // with Morphe's two buttons on top the column holds eight buttons: they get a little smaller and the stage grows
-  // a little, so the column stays below the Short's top bar (a phone's Shorts player is taller than this stage)
+  // with Morphe's two buttons on top the column holds eight buttons: they get a little smaller and the stage is
+  // a little taller, so the column stays below the Short's top bar (a phone's Shorts player is taller than this stage)
   const extra = ["morphe_shorts_clear_screen_button", "morphe_shorts_download_action_button", "morphe_shorts_view_count"];
-  const many = extra.some(k => shown(k)), bs = many ? 32 : 36;
-  // (the stage's height follows your settings, also while it shows Original: the list below it must not move)
-  const tall = [0, 44, 44, 88][extra.filter(k => state[k]).length];
+  const many = extra.some(k => shown(k)), bs = many ? 32 : 36, dense = extra.filter(k => shown(k)).length > 1; // (two or three: the column as a whole a little smaller, so the third, also as a faint ghost, has its room)
+  // (always that much, room for all three: the preview grew and shrank as each was switched; Max, Dec 28)
+  const tall = 44;
   const rb = (k, icon, label) => C(k, `<div style="display:grid;justify-items:center;gap:1px"><div class="pbtn" style="width:${bs}px;height:${bs}px;background:rgba(255,255,255,.12)">${icon}</div>${lab(label)}</div>`);
   // ShortsActionButtonsPatch: Clear Screen (YouTube 21.20+) then Download, added above the topmost action button (like)
   // and styled like the action buttons; Clear Screen turns on the menu's clear screen, Download starts a download
@@ -37,7 +37,7 @@ SCENES.shorts = () => {
       ${added}${rb(PARTS.short.like, I("like"), "12K")}
       ${rb(PARTS.short.comment, I("comment"), "341")}${rb(PARTS.short.share, I("share"), "Share")}${rb(PARTS.short.save, I("save"), "Save")}${rb(PARTS.short.remix, I("remix"), "Remix")}
       ${C(PARTS.short.sound, `<div style="width:30px;height:30px;border-radius:8px;border:2px solid #fff;background:${ART[3]}"></div>`)}
-    `, { style: `position:absolute;right:6px;bottom:${room ? room + 12 : 14}px;display:grid;gap:${noWords ? 3 : many ? 3 : 6}px;justify-items:center` })}
+    `, { style: `position:absolute;right:6px;bottom:${room ? room + 12 : 14}px;display:grid;gap:${noWords ? 3 : many ? 3 : 6}px;justify-items:center${dense ? ";scale:.88;transform-origin:100% 100%" : ""}` })}
     <div style="position:absolute;left:10px;right:70px;bottom:${room ? room + 8 : 12}px;display:grid;gap:6px">
       <div style="display:flex;flex-wrap:wrap;gap:6px">
         ${C("hide_shorts_tagged_products", `<span class="chip" style="height:26px;font-size:11.5px;background:rgba(0,0,0,.5)">${I("shop")} 2 products</span>`)}

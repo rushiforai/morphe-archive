@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.os.Looper;
 
+import app.hushtelegram.extension.shared.SettingsContextRule;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.DiagnosticCategory;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
@@ -51,6 +52,7 @@ public class ClearLogBufferPreferenceTest {
         LogBufferManager.restoreFailedMessage =
                 "Couldn't put back the diagnostic data. Try again.";
         ShadowToast.reset();
+        SettingsContextRule.forgetToasts();
     }
 
     @After public void tearDown() throws Exception {

@@ -1,0 +1,107 @@
+package app.voidhack.extension.applemusic.canvas;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.SharedPreferences;
+import java.util.ArrayList;
+import java.util.List;
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.Looper;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import java.util.function.Consumer;
+import org.json.JSONObject;
+
+/** Lấy access token từ chính trình phát web của Spotify, bằng phiên đăng nhập của người dùng. */
+final class SpotifyToken {
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static String token;
+    private static long expiresAt;
+    private static WebView web;
+    private static long loadingSince;
+    private static final List<Consumer<String>> waiting = new ArrayList<>();
+    private static android.content.Context app;
+
+    private static SharedPreferences saved() {
+        return app.getSharedPreferences("voidhack_canvas_token", android.content.Context.MODE_PRIVATE);
+    }
+
+    private static final String HOOK = "(function(){if(window.__cv)return;window.__cv=1;"
+        + "var f=window.fetch;window.fetch=function(i,n){var u=String(i&&i.url||i);"
+        + "return f.apply(this,arguments).then(function(r){if(u.indexOf('clienttoken')>=0)r.clone().json().then(function(j){"
+        + "CanvasBridge.onClientToken(j.granted_token.token)});if(u.indexOf('/api/token')>=0)"
+        + "r.clone().text().then(function(t){CanvasBridge.onToken(t)});return r;});};})()";
+
+    static void clear() {
+        token = null;
+        expiresAt = 0;
+        SpotifyCanvasClient.clientToken = null;
+        if (app != null) saved().edit().clear().apply();
+        loadingSince = 0;
+        waiting.clear();
+        if (web != null) web.destroy();
+        web = null;
+    }
+
+    /** Gọi trên main thread. interactive = true sẽ mở hộp thoại đăng nhập. */
+    static void get(Activity a, boolean interactive, Consumer<String> done) {
+        app = a.getApplicationContext();
+        // Dùng lại token đã lưu để khỏi phải mở trang Spotify mỗi lần khởi động app.
+        if (token == null) {
+            token = saved().getString("token", null);
+            expiresAt = saved().getLong("expires", 0);
+            SpotifyCanvasClient.clientToken = saved().getString("client", null);
+        }
+        if (!interactive && token != null && System.currentTimeMillis() < expiresAt - 60_000) {
+            done.accept(token);
+            return;
+        }
+        waiting.add(done);
+        if (!interactive && web != null && System.currentTimeMillis() - loadingSince < 20_000) return;
+        loadingSince = System.currentTimeMillis();
+        if (web != null) web.destroy();
+        web = new WebView(a);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
+        Dialog dialog = interactive ? new Dialog(a, android.R.style.Theme_DeviceDefault_NoActionBar) : null;
+        web.addJavascriptInterface(new Object() {
+            @JavascriptInterface public void onClientToken(String value) {
+                SpotifyCanvasClient.clientToken = value;
+                saved().edit().putString("client", value).apply();
+            }
+
+            @JavascriptInterface public void onToken(String body) {
+                try {
+                    JSONObject o = new JSONObject(body);
+                    boolean anonymous = o.optBoolean("isAnonymous", true);
+                    CanvasSettings.preferences(app).edit().putBoolean("logged_in", !anonymous).apply();
+                    if (anonymous) return;
+                    String t = o.getString("accessToken");
+                    long exp = o.getLong("accessTokenExpirationTimestampMs");
+                    MAIN.post(() -> {
+                        token = t;
+                        expiresAt = exp;
+                        saved().edit().putString("token", t).putLong("expires", exp).apply();
+                        loadingSince = 0;
+                        if (dialog != null) dialog.dismiss();
+                        List<Consumer<String>> ready = new ArrayList<>(waiting);
+                        waiting.clear();
+                        for (Consumer<String> next : ready) next.accept(t);
+                    });
+                } catch (Exception ignored) {}
+            }
+        }, "CanvasBridge");
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageStarted(WebView v, String url, Bitmap icon) {
+                if (url.startsWith("https://open.spotify.com")) v.evaluateJavascript(HOOK, null);
+            }
+        });
+        if (dialog != null) {
+            dialog.setContentView(web);
+            dialog.show();
+            web.loadUrl("https://accounts.spotify.com/login?continue=https%3A%2F%2Fopen.spotify.com%2F");
+        } else web.loadUrl("https://open.spotify.com/");
+    }
+}

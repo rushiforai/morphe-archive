@@ -10,11 +10,13 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * HushGram's DescriptionInfo on a category page's switch rows: the switch shows its name alone with a small round "?"
- * at the end of it, and a tap on the "?" opens the help sheet with what the switch does (and a picture of it, for a look
+ * HushGram's DescriptionInfo on a category page's switch rows: the switch shows its name alone with a plain "?" in a
+ * column by the switch (the name spans its line), and a tap on the "?" opens the help sheet with what the switch does (and a picture of it, for a look
  * setting). The rest of the row still flips the switch. The descriptions come back under the names with the main
  * page's view switch, during a search and while a screen reader explores by touch, and a row with a picture keeps its
  * "?" then, so the picture stays a tap away. A new row's dot stays, with the "?" after it.
@@ -34,12 +36,15 @@ final class DescriptionInfo {
         if (!behind && !pictured) {
             if (end instanceof Beside || end instanceof Mark) title.setCompoundDrawablesRelative(null, null, dot, null);
             title.setOnTouchListener(null);
+            span(title, false);
             return;
         }
+        // The name spans its line, so the "?" at its end stands in a column beside the switch, the same on every row.
+        span(title, true);
         if (end instanceof Mark || end instanceof Beside) return;
-        // As tall as the title's letters, so a larger font size grows it with them.
-        int size = Math.max(ui.dp(16), Math.round(title.getTextSize()));
-        Mark mark = new Mark(Mark.fill(ui), ui.heading, size);
+        // Nine tenths of the title's letters, so a larger font size grows it with them.
+        int size = Math.max(ui.dp(16), Math.round(title.getTextSize() * 0.9f));
+        Mark mark = new Mark(ui.hint, size);
         mark.setBounds(0, 0, size, size);
         if (dot != null) title.setCompoundDrawablesRelative(null, null, new Beside(dot, mark, ui.dp(6)), null);
         else {
@@ -51,6 +56,18 @@ final class DescriptionInfo {
             if (event.getActionMasked() == MotionEvent.ACTION_UP) open.run();
             return true;
         });
+    }
+
+    /** Lets [title] fill its line ([whole]) or take only its words' width, so a new row's dot stays right after them. */
+    private static void span(TextView title, boolean whole) {
+        if (!(title.getLayoutParams() instanceof LinearLayout.LayoutParams)) return;
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) title.getLayoutParams();
+        int width = whole ? 0 : ViewGroup.LayoutParams.WRAP_CONTENT;
+        float weight = whole ? 1 : 0;
+        if (params.width == width && params.weight == weight) return;
+        params.width = width;
+        params.weight = weight;
+        title.setLayoutParams(params);
     }
 
     /** Whether [title] shows a "?". */
@@ -126,40 +143,35 @@ final class DescriptionInfo {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** The round "?": the heading blue on a disc of that blue at a tenth over the card, 4.5:1 or more in every look. */
+    /**
+     * The plain "?" (HushGram's 2026-12-28 mark): the hint gray, medium weight, with no disc behind it. A disc on every
+     * row was one more thing to read. The hint gray is 5.74:1 on the dark cards.
+     */
     static final class Mark extends Drawable {
-        final int fill, color;
-        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG), letter = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final int color;
+        private final Paint letter = new Paint(Paint.ANTI_ALIAS_FLAG);
 
-        Mark(int fill, int color, int size) {
-            this.fill = fill;
+        Mark(int color, int size) {
             this.color = color;
-            disc.setColor(fill);
             letter.setColor(color);
             letter.setTextAlign(Paint.Align.CENTER);
-            letter.setTextSize(size * 0.66f);
-            letter.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            letter.setTextSize(size * 0.95f);
+            letter.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
-
-        // The "?" on it: light 4.68:1, dark 5.13:1.
-        static int fill(SettingsUi ui) { return PicturePair.Palette.blend(ui.heading, ui.card, 0.1f); }
 
         @Override public void draw(Canvas canvas) {
             Rect bounds = getBounds();
             float x = bounds.exactCenterX(), y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, Math.min(bounds.width(), bounds.height()) / 2f, disc);
             Paint.FontMetrics metrics = letter.getFontMetrics();
             canvas.drawText("?", x, y - (metrics.ascent + metrics.descent) / 2, letter);
         }
 
         @Override public void setAlpha(int alpha) {
-            disc.setAlpha(alpha);
             letter.setAlpha(alpha);
             invalidateSelf();
         }
 
         @Override public void setColorFilter(ColorFilter filter) {
-            disc.setColorFilter(filter);
             letter.setColorFilter(filter);
             invalidateSelf();
         }

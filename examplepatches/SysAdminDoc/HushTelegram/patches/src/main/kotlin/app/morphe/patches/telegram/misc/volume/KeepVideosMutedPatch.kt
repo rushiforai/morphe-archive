@@ -61,6 +61,7 @@ val keepVideosMutedPatch = bytecodePatch(
         val turn = resolveFullScreenTurn()
         val upright = resolveVideoUpright(turn)
         val sound = resolveVideoSound()
+        val mute = resolveVideoMuteButton(sound)
         val tracks = resolveVideoTracks()
         val seek = resolveVideoSeek()
         val files = resolveVideoFiles()
@@ -72,6 +73,7 @@ val keepVideosMutedPatch = bytecodePatch(
         turn.rehearse()
         upright.rehearse(this)
         sound.rehearse(this)
+        if (mute.missing == null) mute.rehearse(this)
         tracks.rehearse(this)
         seek.rehearse(this)
         writeStub(VOLUME_KEYS, "stockChatTakesKey", 1, """
@@ -98,7 +100,15 @@ val keepVideosMutedPatch = bytecodePatch(
             sound.apply(this)
             enableCapability("videoStartsSilent")
         } else {
-            patchLog.warning("Keep videos muted on volume keys: ${sound.missing}. The patch goes on without the switch that starts videos without sound.")
+            patchLog.warning("Keep videos muted on volume keys: ${sound.missing}. The patch goes on without the switch that starts " +
+                "videos without sound and the mute button for videos.")
+        }
+        // Before the track choice's call, which then goes in ahead of it at the same place.
+        if (mute.missing == null) {
+            mute.apply(this)
+            enableCapability("videoMuteButton")
+        } else if (sound.missing == null) {
+            patchLog.warning("Keep videos muted on volume keys: ${mute.missing}. The patch goes on without the mute button for videos.")
         }
         if (tracks.missing == null) {
             tracks.apply(this)

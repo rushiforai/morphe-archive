@@ -925,6 +925,7 @@ Make a sticker from a photo,Make a sticker from a photo
 Make sticker,Make sticker
 "Makes PineDrama see the country and carrier you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change.","Makes PineDrama see the country and carrier you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change."
 "Makes PineDrama see the country you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change.","Makes PineDrama see the country you pick as your SIM. Your IP address, account history and language don't change, and any one of them can make PineDrama keep your current region. Restart PineDrama to see the change."
+"Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change.","Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change."
 Making a video of the photos,Making a video of the photos
 Making your sticker,Making your sticker
 Manager,Manager
@@ -1241,7 +1242,7 @@ Put %1$s in %2$s first.,Put %1$s in %2$s first.
 Put back the settings saved before the last restore or reset.,Put back the settings saved before the last restore or reset.
 Put every setting back to its default straight away. Your current settings are kept for Undo.,Put every setting back to its default straight away. Your current settings are kept for Undo.
 Put the comment search away,Put the comment search away
-"Puts a circle on each video in a profile, Liked or Favorites grid. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.","Puts a circle on each video in a profile, Liked or Favorites grid. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel."
+"Puts a circle on each video in a profile, Liked or Favorites grid, and on each episode you can already watch in a drama's episode list. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.","Puts a circle on each video in a profile, Liked or Favorites grid, and on each episode you can already watch in a drama's episode list. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel."
 "Puts a search bar above these lists. It looks through the whole list, loading the rest as it goes, and tapping a result opens it.","Puts a search bar above these lists. It looks through the whole list, loading the rest as it goes, and tapping a result opens it."
 "Puts a ✓ by videos and photo posts you saved with HushPine, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.","Puts a ✓ by videos and photo posts you saved with HushPine, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on."
 "Puts your time zone after the time to the second, like EDT.","Puts your time zone after the time to the second, like EDT."
@@ -1428,6 +1429,7 @@ Search within comments,Search within comments
 Seconds per photo,Seconds per photo
 "Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty.","Seconds. Zero keeps every length. If everything the feed just sent would be filtered out, the video closest to your limit is kept so the feed isn't empty."
 "Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept.","Seconds. Zero keeps every length. Photo posts and videos without a known length stay. If everything the feed just sent would be filtered out, the video closest to your limit is kept."
+See them,See them
 Seek bar on sound previews,Seek bar on sound previews
 Seek bar on video stories,Seek bar on video stories
 Seek by,Seek by
@@ -1821,6 +1823,7 @@ This video is already saved,This video is already saved
 This video's sound has no title to look for,This video's sound has no title to look for
 Three at once,Three at once
 Thumbs down blocks the commenter,Thumbs down blocks the commenter
+"TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.","TikTok can see the switches with a red !, so leave those off if you'd rather play it safe."
 TikTok can see this.,TikTok can see this.
 TikTok can see this. Using it might get your account banned.,TikTok can see this. Using it might get your account banned.
 TikTok's help page for banned accounts,TikTok's help page for banned accounts
@@ -1877,6 +1880,7 @@ Type,Type
 "Type one language code here, like en.","Type one language code here, like en."
 Type some sample text to see whether these rules match it.,Type some sample text to see whether these rules match it.
 "Type the other app's ID, like com.dv.adm. The save button sends the video's link there instead of saving. Leave empty to save here.","Type the other app's ID, like com.dv.adm. The save button sends the video's link there instead of saving. Leave empty to save here."
+UI size,UI size
 Unavailable,Unavailable
 Unblock,Unblock
 Unblock this commenter,Unblock this commenter

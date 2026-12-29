@@ -18,5 +18,12 @@ export const migrations: Migration[] = [
     ],
     "folderMillis": 1798022854933,
     "hash": "81022fe872af059f3bb80346d55e08ab5d1694720b09d88ce9ab8e225fd78fff"
+  },
+  {
+    "sql": [
+      "ALTER TABLE `message` ADD `tried` text;"
+    ],
+    "folderMillis": 1798284002639,
+    "hash": "60c2c1c336b2825d63a934ffa5099c96b5c366ffe82c114a0872ab649b3b96b5"
   }
 ];

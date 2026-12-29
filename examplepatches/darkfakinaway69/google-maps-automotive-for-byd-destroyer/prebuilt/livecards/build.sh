@@ -1,7 +1,7 @@
 #!/bin/sh
 # Builds the Live cards drawn with Jetpack Compose (Material 3) into the patches' resources.
 # A build of its own, not an extension: an extension's classes are merged into Maps, where Compose would meet Maps' own
-# (renamed) androidx and has no resources. This one stays a package of its own: see docs/DETAILS.md,
+# (renamed) androidx and has no resources. This one stays a package of its own,
 # Live card: Car info.
 # Needs ANDROID_HOME with platform android-37, and JDK 17 or newer.
 set -e

@@ -507,3 +507,25 @@ internal object ActivityTabsContentFingerprint : Fingerprint(
         string("com.tidal.android.feature.activity.ui.ActivityScreen.<anonymous>.<anonymous> (ActivityScreen.kt:", StringComparisonType.STARTS_WITH),
     ),
 )
+
+// ---- MediaItemViewHolder (Favorite Tracks / Liked Songs & Downloaded Tracks rows) ----
+
+internal object MediaItemViewHolderBindForCoversFingerprint : Fingerprint(
+    parameters = listOf("Lcom/aspiro/wamp/model/MediaItem;"),
+    returnType = "V",
+    filters = listOf(
+        fieldAccess(
+            definingClass = "this",
+            opcode = Opcode.IPUT_OBJECT,
+            type = "Lcom/aspiro/wamp/model/MediaItem;",
+        ),
+        fieldAccess(type = "Lcom/tidal/android/resources/widget/PlaybackTitleTextView;"),
+        methodCall(
+            definingClass = "Lcom/aspiro/wamp/model/MediaItem;",
+            name = "getDisplayTitle",
+        ),
+    ),
+    custom = { _, classDef ->
+        classDef.fields.any { it.type == "Lcom/aspiro/wamp/model/Availability\$MediaItem;" }
+    },
+)

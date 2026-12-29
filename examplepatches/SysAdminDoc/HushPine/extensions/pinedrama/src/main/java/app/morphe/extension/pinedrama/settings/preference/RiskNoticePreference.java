@@ -30,25 +30,32 @@ import app.morphe.extension.pinedrama.settings.L10n;
 
 /**
  * The card at the top of the main page that says plainly where your PineDrama account stands: a red
- * "!", "About your PineDrama account" and a short why. Got it takes it off for good. It never shows on
- * a category's page.
+ * "!", "About your PineDrama account" and one sentence (HushGram's 2026-12-28 redesign cut the card
+ * to one). See them lists the switches with the red "!", and Got it takes the card off for good. The
+ * whole why stays under About. It never shows on a category's page.
  */
 @SuppressWarnings("deprecation")
 public final class RiskNoticePreference extends Preference {
     public static final String KEY = "hushpine_risk_notice";
     static final String TITLE = "About your PineDrama account";
     // Only what reports show: no HushPine user has reported a ban (issues, discussions and the
-    // community log, checked 2026-12-05), so it says that, not HushGram's ban wording. The few
-    // switches whose red line says they might get an account banned are named as such (the
-    // owner's call, 2026-12-08). The app and its company are named in words anyone can follow.
+    // community log, checked 2026-12-05 and again 2026-12-28), so neither the card nor the dialog
+    // makes HushGram's ban claim. The few switches whose red line says they might get an account
+    // banned keep saying so on their own rows (the owner's call, 2026-12-08).
+    static final String SENTENCE = "TikTok can see the switches with a red !, so leave those off if you'd "
+            + "rather play it safe.";
+    /** The whole why, in the dialog About opens again: the terms, the reports and the red ! switches. */
     static final String SUMMARY = "TikTok, the company behind PineDrama, doesn't allow changed versions of its "
             + "apps like this one. So far we haven't seen any reports of PineDrama accounts being banned for "
             + "using HushPine. Switches with a red ! change what the app tells TikTok, so TikTok can see when "
             + "they're on, and the ones that say so might get your account banned. Leave those off if "
             + "you'd rather play it safe.";
     static final String GOT_IT = "Got it";
+    static final String SEE_THEM = "See them";
     /** Tags the Got it button, for a test to find. */
     static final String BUTTON_TAG = "hushpine_risk_notice_got_it";
+    /** Tags the card's See them, for a test to find. */
+    static final String SEE_TAG = "hushpine_risk_notice_see_them";
     /** The About row that shows the notice again. */
     static final String AGAIN_KEY = "hushpine_risk_notice_again";
     static final String AGAIN_SUMMARY = "Read the warning from the top of these settings again";
@@ -57,6 +64,7 @@ public final class RiskNoticePreference extends Preference {
     private static final int END_PADDING_DP = ScreenColors.CARD_SIDE_DP + 4;
 
     private final Runnable dismiss;
+    private final Runnable see;
 
     /**
      * The last row of About HushPine: the notice again, for whoever tapped Got it without reading
@@ -76,7 +84,7 @@ public final class RiskNoticePreference extends Preference {
         return row;
     }
 
-    /** The card's words in a dialog, as HushGram's showRiskNotice puts them. */
+    /** The whole warning in a dialog, as HushGram's showRiskNotice puts it. */
     static void showAgain(Context context) {
         if (SettingsUi.dialogOpen(AGAIN_KEY, context)) return;
         AlertDialog dialog = new AlertDialog.Builder(context)
@@ -89,14 +97,19 @@ public final class RiskNoticePreference extends Preference {
         SettingsUi.styleStandardAlertDialog(dialog);
     }
 
-    public RiskNoticePreference(Context context, Runnable dismiss) {
+    /**
+     * The card. Got it runs [dismiss]; See them before it runs [see], which lists the switches
+     * TikTok can see. A null [see] has no button, for a build with none of those switches.
+     */
+    public RiskNoticePreference(Context context, Runnable dismiss, Runnable see) {
         super(context);
         this.dismiss = dismiss;
+        this.see = see;
         setKey(KEY);
         setPersistent(false);
         setSelectable(false);
         setTitle(L10n.t(context, TITLE));
-        setSummary(L10n.t(context, SUMMARY));
+        setSummary(L10n.t(context, SENTENCE));
         // Over the search (-900), under the header (-1000).
         setOrder(-950);
     }
@@ -139,27 +152,111 @@ public final class RiskNoticePreference extends Preference {
         summaryRoom.setMarginEnd(rest);
         card.addView(summary, summaryRoom);
 
-        // A text button at the card's end, as tall as a touch target, read out as a button.
-        Button gotIt = new Button(context);
-        gotIt.setTag(BUTTON_TAG);
-        gotIt.setAllCaps(false);
-        gotIt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        gotIt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        gotIt.setMinHeight(SettingsUi.dp(context, 48));
-        gotIt.setMinimumHeight(SettingsUi.dp(context, 48));
-        gotIt.setMinWidth(SettingsUi.dp(context, 64));
-        gotIt.setMinimumWidth(SettingsUi.dp(context, 64));
-        gotIt.setPadding(SettingsUi.dp(context, 12), 0, SettingsUi.dp(context, 12), 0);
-        gotIt.setStateListAnimator(null);
-        gotIt.setOnClickListener(view -> {
+        // See them and Got it share a line at the card's end, so the card stays short enough for
+        // the main page's first screen; a language too long for one line moves Got it down
+        // instead of cutting it.
+        ActionRow actions = new ActionRow(context);
+        if (see != null) actions.addView(textButton(context, SEE_TAG, see));
+        actions.addView(textButton(context, BUTTON_TAG, () -> {
             if (dismiss != null) dismiss.run();
-        });
-        LinearLayout.LayoutParams buttonRoom = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        buttonRoom.gravity = Gravity.END;
-        buttonRoom.topMargin = SettingsUi.dp(context, 2);
-        card.addView(gotIt, buttonRoom);
+        }));
+        LinearLayout.LayoutParams actionsRoom = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionsRoom.topMargin = SettingsUi.dp(context, 2);
+        card.addView(actions, actionsRoom);
         return card;
+    }
+
+    /**
+     * The card's buttons at its end, a line at a time: a button that doesn't fit after the ones
+     * before it starts the next line, and each line sits against the card's end, as HushGram's two
+     * notice buttons do. Mirrors for right-to-left languages. After Hushfeed's ActionRow.
+     */
+    static final class ActionRow extends ViewGroup {
+        ActionRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            boolean bounded = MeasureSpec.getMode(widthSpec) != MeasureSpec.UNSPECIFIED;
+            int room = MeasureSpec.getSize(widthSpec);
+            int childWidth = bounded
+                    ? MeasureSpec.makeMeasureSpec(room, MeasureSpec.AT_MOST)
+                    : MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            int childHeight = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+            int x = 0;
+            int lineHeight = 0;
+            int height = 0;
+            int widest = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                View child = getChildAt(i);
+                if (child.getVisibility() == GONE) continue;
+                child.measure(childWidth, childHeight);
+                int width = child.getMeasuredWidth();
+                if (x > 0 && bounded && x + width > room) {
+                    height += lineHeight;
+                    x = 0;
+                    lineHeight = 0;
+                }
+                x += width;
+                widest = Math.max(widest, x);
+                lineHeight = Math.max(lineHeight, child.getMeasuredHeight());
+            }
+            setMeasuredDimension(resolveSize(widest, widthSpec), resolveSize(height + lineHeight, heightSpec));
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            int room = right - left;
+            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            int first = 0;
+            int y = 0;
+            while (first < getChildCount()) {
+                // The buttons that fit on this line, then the line laid against the end.
+                int used = 0;
+                int lineHeight = 0;
+                int end = first;
+                while (end < getChildCount()) {
+                    View child = getChildAt(end);
+                    if (child.getVisibility() != GONE) {
+                        int width = child.getMeasuredWidth();
+                        if (used > 0 && used + width > room) break;
+                        used += width;
+                        lineHeight = Math.max(lineHeight, child.getMeasuredHeight());
+                    }
+                    end++;
+                }
+                int start = Math.max(0, room - used);
+                for (int i = first; i < end; i++) {
+                    View child = getChildAt(i);
+                    if (child.getVisibility() == GONE) continue;
+                    int width = child.getMeasuredWidth();
+                    int childLeft = rtl ? room - start - width : start;
+                    child.layout(childLeft, y, childLeft + width, y + child.getMeasuredHeight());
+                    start += width;
+                }
+                y += lineHeight;
+                first = end;
+            }
+        }
+    }
+
+    /** A text button on the card, as tall as a touch target, read out as a button. */
+    private static Button textButton(Context context, String tag, Runnable action) {
+        Button button = new Button(context);
+        button.setTag(tag);
+        button.setAllCaps(false);
+        button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        button.setMinHeight(SettingsUi.dp(context, 48));
+        button.setMinimumHeight(SettingsUi.dp(context, 48));
+        button.setMinWidth(SettingsUi.dp(context, 64));
+        button.setMinimumWidth(SettingsUi.dp(context, 64));
+        button.setPadding(SettingsUi.dp(context, 12), 0, SettingsUi.dp(context, 12), 0);
+        button.setStateListAnimator(null);
+        button.setOnClickListener(view -> action.run());
+        return button;
     }
 
     @Override
@@ -168,9 +265,9 @@ public final class RiskNoticePreference extends Preference {
         Context context = getContext();
         ScreenColors colors = ScreenColors.current();
         int side = SettingsUi.dp(context, ScreenColors.CARD_SIDE_DP);
+        // A card like the groups under it: the raised grey, no outline of its own.
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(colors.card);
-        surface.setStroke(SettingsUi.dp(context, 1), colors.outline);
         surface.setCornerRadius(SettingsUi.dp(context, ScreenColors.CARD_RADIUS_DP));
         view.setBackground(new InsetDrawable(surface, side, SettingsUi.dp(context, 4), side, SettingsUi.dp(context, 8)));
         int inside = SettingsUi.dp(context, SettingsHeader.SIDE_DP);
@@ -196,15 +293,20 @@ public final class RiskNoticePreference extends Preference {
             summary.setTextColor(colors.summary);
             summary.setVisibility(TextUtils.isEmpty(getSummary()) ? View.GONE : View.VISIBLE);
         }
-        Button gotIt = view.findViewWithTag(BUTTON_TAG);
-        if (gotIt != null) {
-            gotIt.setText(L10n.t(context, GOT_IT));
-            gotIt.setTextColor(colors.accent);
-            GradientDrawable press = new GradientDrawable();
-            press.setColor(0xFFFFFFFF);
-            press.setCornerRadius(SettingsUi.dp(context, 12));
-            gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.accent), null, press));
-        }
+        paint(view.findViewWithTag(SEE_TAG), L10n.t(context, SEE_THEM), colors);
+        paint(view.findViewWithTag(BUTTON_TAG), L10n.t(context, GOT_IT), colors);
+    }
+
+    /** A card button's words in the accent, pressed in a rounded ripple. */
+    private static void paint(View found, String text, ScreenColors colors) {
+        if (!(found instanceof Button)) return;
+        Button button = (Button) found;
+        button.setText(text);
+        button.setTextColor(colors.accent);
+        GradientDrawable press = new GradientDrawable();
+        press.setColor(0xFFFFFFFF);
+        press.setCornerRadius(SettingsUi.dp(button.getContext(), 12));
+        button.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.accent), null, press));
     }
 
     /**

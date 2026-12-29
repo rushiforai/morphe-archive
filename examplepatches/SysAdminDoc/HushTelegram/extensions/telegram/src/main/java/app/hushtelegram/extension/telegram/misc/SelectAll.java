@@ -10,6 +10,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -141,7 +142,7 @@ public final class SelectAll {
     private static void toast(String text) {
         Context context = Utils.getContext();
         if (context == null) return;
-        Utils.runOnMainThreadNowOrLater(() -> Toast.makeText(context, text, Toast.LENGTH_SHORT).show());
+        Utils.runOnMainThreadNowOrLater(() -> ToastText.show(context, text, Toast.LENGTH_SHORT));
     }
 
     // Filled in by the patch with this build's shared media screen.

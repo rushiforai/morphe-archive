@@ -100,6 +100,8 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
     static final String SUPPORTED_LINKS = "action_supported_links";
     /** The overview row naming omitted default patches. It stores nothing. */
     static final String MISSING_DEFAULTS = "action_missing_default_patches";
+    /** About your account under About, which opens the whole warning. It stores nothing. */
+    static final String ABOUT_ACCOUNT = "action_about_your_account";
     /** Threads' help page on a disabled or suspended profile and how to ask for a review. */
     static final String SUSPENDED_HELP_URL = "https://help.instagram.com/494292066734215";
     static final String SUSPENDED_HELP_ADDRESS = SUSPENDED_HELP_URL.substring(SUSPENDED_HELP_URL.indexOf("://") + 3);
@@ -852,6 +854,20 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
                 L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName()))
                 + "\n" + L10n.f("Build %1$s", L10n.isolate(Utils.getPatchesBuildIdentity()))), SettingsIcons.ABOUT));
 
+        // The whole warning the main page's card puts in one line, here for good, Got it or not.
+        Preference account = new Row(context);
+        account.setKey(ABOUT_ACCOUNT);
+        account.setTitle(L10n.t("About your account"));
+        account.setPersistent(false);
+        account.setOnPreferenceClickListener(p -> {
+            show(new AlertDialog.Builder(context)
+                    .setTitle(L10n.t("About your account"))
+                    .setMessage(SettingsDialog.riskText())
+                    .setPositiveButton(L10n.t("OK"), null));
+            return true;
+        });
+        about.addPreference(mark(account, SettingsIcons.ABOUT));
+
         Preference source = new Row(context);
         source.setTitle(L10n.t("Source code and issues"));
         source.setSummary(SOURCE_ADDRESS);
@@ -1581,9 +1597,11 @@ public final class HushThreadsPreferenceFragment extends AbstractPreferenceFragm
             ScreenColors.row(view, this);
             boolean behind = DescriptionInfo.behindInfo(this);
             if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
+            else DescriptionInfo.clear(view);
             // With the description behind the ?, a marked switch keeps only its red line in sight.
             MetaSees.paint(view, this, ScreenColors.DEFAULT, behind && isEnabled()
                     && !DescriptionInfo.descriptionsShown(view.getContext()));
+            ScreenColors.placeSwitch(view);
             view.setAccessibilityDelegate(behind ? new DescribedSemantics(this) : new RowSemantics(this, Switch.class));
         }
     }

@@ -45,7 +45,9 @@ public final class LicenseNotice {
             "reachable in the app itself, under Settings, About, Licenses.\n" +
             "\n" +
             "The settings screen's look, its cards, pages and help pictures, came from\n" +
-            "HushGram, a sister project under the same licence.\n" +
+            "HushGram, a sister project under the same licence. So did the diagnostic\n" +
+            "report's last five exits, with the trace Android keeps for a freeze or a\n" +
+            "native crash.\n" +
             "\n" +
             "  HushPine                https://github.com/SysAdminDoc/HushPine\n" +
             "  Hushfeed                https://github.com/SysAdminDoc/hushfeed\n" +

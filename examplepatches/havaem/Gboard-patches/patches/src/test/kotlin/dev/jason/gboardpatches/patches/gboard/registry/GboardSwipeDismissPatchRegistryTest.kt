@@ -12,7 +12,7 @@ class GboardSwipeDismissPatchRegistryTest {
         assertTrue(gboardSwipeDismissPatch.default)
         assertTrue(
             gboardSwipeDismissPatch.description.orEmpty().contains(
-                "從建議列或工具列向下滑動以關閉鍵盤。",
+                "Vuốt xuống từ thanh gợi ý hoặc thanh công cụ để đóng bàn phím.",
             ),
         )
         assertTrue(

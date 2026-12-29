@@ -1,3 +1,95 @@
+## [5.0.6](https://github.com/havaem/Gboard-patches/compare/v5.0.5...v5.0.6) (2026-12-29)
+
+### ✨ New Features
+
+* **Gboard / Custom Stickers:** add **Import from web page**. Paste a link, pick from the images on that page and turn them into a sticker pack. Only import images you have the right to use.
+* **Gboard / Custom Stickers:** **Import from web page** and **Import pack** can also add to an existing pack. Each pack has its own **Import from file** and **Import from web page**. Images the pack already has are skipped.
+* **Gboard / Custom Stickers:** move selected stickers to another pack or a new one. Edits, tags, added times and use counts are kept.
+* **Gboard / Custom Stickers:** sort the stickers in a pack by newest, oldest or most used, or keep your own order.
+* **Gboard / Custom Stickers:** a **+** tile in front of your packs, recent stickers and typing suggestions opens the sticker settings.
+* **Gboard / Simple Calculator:** understands more expressions and gives more precise answers. (upstream)
+  * Percentages and discounts in a row (`350×15%`, `100-10%-10%`), powers, square roots, `π`, implicit multiplication such as `3(2+5)`, thousands separators, scientific notation and full-width characters.
+  * Answers show up to 6 decimal places instead of 3.
+  * A **×** button closes the current suggestion. A new **Supported range and limits** page lists examples.
+
+### 💄 Improvements
+
+* **Gboard:** patch descriptions and option titles are now in English and Vietnamese instead of Chinese and English.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Simple Calculator:** tapping a long expression quickly now inserts the result. The result is no longer added after the expression when an app refuses to delete text or the text field changes. The calculator no longer reads password fields. (upstream)
+* **Gboard / Clipboard Enhancements:** new clips show in **Recent** again, and Gboard no longer crashes, when you have more than 100 pinned clips. **Max count** now applies only to unpinned clips, and automatic cleanup no longer deletes pinned ones. (upstream)
+* **Gboard:** fix patching errors (`Helper assembler already supplied exception metadata`) on Morphe Manager 2.14.0-dev.1. (upstream)
+* **Gboard / Package Rename:** the patch list now shows the correct default app name, **GboardHavaem**.
+
+### ✨ Tính năng mới
+
+* **Gboard / Custom Stickers:** thêm **Nhập từ trang web**. Dán liên kết, chọn ảnh trên trang đó và tạo thành gói sticker. Chỉ nhập ảnh bạn có quyền sử dụng.
+* **Gboard / Custom Stickers:** nhập từ trang web và nhập gói có thể thêm vào gói có sẵn. Mỗi gói cũng có mục nhập từ file và nhập từ trang web riêng. Ảnh đã có trong gói sẽ được bỏ qua.
+* **Gboard / Custom Stickers:** chuyển các sticker đã chọn sang gói khác hoặc gói mới. Chỉnh sửa, thẻ, thời gian thêm và số lần dùng được giữ nguyên.
+* **Gboard / Custom Stickers:** sắp xếp sticker trong gói theo mới nhất, cũ nhất hoặc dùng nhiều nhất, hoặc giữ thứ tự của bạn.
+* **Gboard / Custom Stickers:** ô **+** ở trước các gói, sticker gần đây và gợi ý khi gõ sẽ mở phần cài đặt sticker.
+* **Gboard / Simple Calculator:** hiểu nhiều biểu thức hơn và cho kết quả chính xác hơn. (upstream)
+  * Phần trăm và giảm giá liên tiếp (`350×15%`, `100-10%-10%`), lũy thừa, căn bậc hai, `π`, phép nhân ẩn như `3(2+5)`, dấu phân cách hàng nghìn, ký hiệu khoa học và ký tự toàn chiều rộng.
+  * Kết quả hiện tối đa 6 chữ số thập phân thay vì 3.
+  * Nút **×** đóng gợi ý hiện tại. Có trang mới liệt kê phạm vi hỗ trợ, giới hạn và ví dụ.
+
+### 💄 Cải tiến
+
+* **Gboard:** mô tả patch và tiêu đề tùy chọn giờ là tiếng Anh và tiếng Việt thay vì tiếng Trung và tiếng Anh.
+
+### 🐛 Sửa lỗi
+
+* **Gboard / Simple Calculator:** chạm nhanh vào biểu thức dài giờ sẽ chèn kết quả. Kết quả không còn bị thêm vào sau biểu thức khi app từ chối xóa văn bản hoặc ô nhập thay đổi. Máy tính không còn đọc ô mật khẩu. (upstream)
+* **Gboard / Clipboard Enhancements:** khi có hơn 100 mục đã ghim, mục mới lại hiện trong **Gần đây** và Gboard không còn bị crash. Giới hạn số mục chỉ áp dụng cho mục chưa ghim, và tự động dọn dẹp không còn xóa mục đã ghim. (upstream)
+* **Gboard:** sửa lỗi khi patch (`Helper assembler already supplied exception metadata`) trên Morphe Manager 2.14.0-dev.1. (upstream)
+* **Gboard / Package Rename:** danh sách patch giờ hiện đúng tên app mặc định là **GboardHavaem**.
+
+## [5.0.6-dev.4](https://github.com/havaem/Gboard-patches/compare/v5.0.6-dev.3...v5.0.6-dev.4) (2026-12-29)
+
+### 💄 Improvements
+
+* **Gboard:** patch descriptions and option titles are now in English and Vietnamese instead of Chinese and English.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Package Rename:** the patch list now shows the correct default app name, **GboardHavaem**.
+
+## [5.0.6-dev.3](https://github.com/havaem/Gboard-patches/compare/v5.0.6-dev.2...v5.0.6-dev.3) (2026-12-28)
+
+### ✨ New Features
+
+* **Gboard / Custom Stickers:** **Import from web page** and **Import pack** can now add to an existing pack, not only create a new one. Each pack also has its own **Import from file** and **Import from web page**. Images the pack already has are skipped.
+* **Gboard / Custom Stickers:** move selected stickers to another pack or a new one. Edits, tags, added times and use counts are kept.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Custom Stickers:** recent stickers and the quick insert panel now show moved and edited stickers correctly, and leave out deleted ones.
+
+## [5.0.6-dev.2](https://github.com/havaem/Gboard-patches/compare/v5.0.6-dev.1...v5.0.6-dev.2) (2026-12-28)
+
+### ✨ New Features
+
+* **Gboard / Custom Stickers:** add **Import from web page**. Paste a link, pick from the images on that page and turn them into a sticker pack. Only import images you have the right to use.
+* **Gboard / Custom Stickers:** sort the stickers in a pack by newest, oldest or most used, or keep your own order.
+* **Gboard / Custom Stickers:** a **+** tile in front of your packs, recent stickers and typing suggestions opens the sticker settings.
+
+## [5.0.6-dev.1](https://github.com/havaem/Gboard-patches/compare/v5.0.5...v5.0.6-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* **Gboard / Simple Calculator:** understands more expressions and gives more precise answers. (upstream)
+  * Percentages and discounts in a row (`350×15%`, `100-10%-10%`), powers, square roots, `π`, implicit multiplication such as `3(2+5)`, thousands separators, scientific notation and full-width characters.
+  * Answers show up to 6 decimal places instead of 3.
+  * A **×** button closes the current suggestion. A new **Supported range and limits** page lists examples.
+
+### 🐛 Bug Fixes
+
+* **Gboard / Simple Calculator:** tapping a long expression quickly now inserts the result. The result is no longer added after the expression when an app refuses to delete text or the text field changes. The calculator no longer reads password fields. (upstream)
+* **Gboard / Clipboard Enhancements:** new clips show in **Recent** again, and Gboard no longer crashes, when you have more than 100 pinned clips. **Max count** now applies only to unpinned clips, and automatic cleanup no longer deletes pinned ones. (upstream)
+* **Gboard:** fix patching errors (`Helper assembler already supplied exception metadata`) on Morphe Manager 2.14.0-dev.1. (upstream)
+
 ## [5.0.5](https://github.com/havaem/Gboard-patches/compare/v5.0.4...v5.0.5) (2026-12-27)
 
 ### ✨ New Features

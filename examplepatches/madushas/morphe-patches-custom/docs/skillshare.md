@@ -1,8 +1,8 @@
 # Skillshare patches
 
-**App:** Skillshare (`com.skillshare.Skillshare`) · **target 5.4.81**
-(versionCode 7706, minSdk 21, targetSdk 36) · single signed APK
-(signer `CN=fuze.cc`, SHA-256 `da279592…b83aaf4`).
+**App:** Skillshare (`com.skillshare.Skillshare`) · **targets 5.5.0**
+(versionCode 7711, minSdk 23, targetSdk 36) alongside 5.4.81 (7706, minSdk 21) · single signed
+APK (signer `CN=fuze.cc`, SHA-256 `da279592…b83aaf4`).
 
 Auth is **Auth0 OIDC** (WebAuthProvider + CredentialsManager) with a legacy cookie session;
 there is **no PairIP** and **no ad SDK**. Full static recon lives in
@@ -15,7 +15,7 @@ there is **no PairIP** and **no ad SDK**. Full static recon lives in
 |---|---|---|
 | **Unlock premium (client-side)** | ✅ | Forces `AppUser.isMember()` → true and `VideoMetadata.isLocked()` → false, so the paywall CTAs, premium badges and locked-lesson chrome are gone and every lesson row is playable/downloadable in the UI. |
 | **Remove ads** | ✅ | Force-disables any ad-SDK auto-init provider and strips the advertising-ID / ad-services permissions. The build ships no ad SDK, so this is the defensive pass. |
-| **Disable trackers** | ✅ | No-ops Sentry's init, Singular's init, the app-owned event sink and Crashlytics user/membership keys. Firebase push/install-ID are kept. **Firebase Crashlytics collection and legacy Google Analytics remain active; see the 2026-12-08 audit below.** |
+| **Disable trackers** | ✅ | No-ops Sentry's init when present, Singular's init, the app-owned event sink and Crashlytics user/membership keys. Skillshare 5.5.0 removed the Sentry SDK, so that anchor is optional and skipped there. Firebase push/install-ID are kept. **Firebase Crashlytics collection and legacy Google Analytics remain active; see the 2026-12-08 audit below.** |
 | **Disable Blueshift engagement SDK** | ⛔ | No-ops Blueshift's SDK init and app-open event. Off by default — Blueshift also drives rich push and the in-app inbox. |
 
 ## Entitlement model — what is client-side and what is not
@@ -50,7 +50,7 @@ with no subscription should still expect premium lessons to fail to play.
 
 | SDK | Size | Init anchor | Fate |
 |---|---|---|---|
-| **Sentry** | 934 classes | `SentryAndroid.b(Context, AndroidLogger, OptionsConfiguration)V` from `Skillshare.onCreate()` | no-op |
+| **Sentry** | 934 classes (5.4.81; removed in 5.5.0) | `SentryAndroid.b(Context, AndroidLogger, OptionsConfiguration)V` from `Skillshare.onCreate()` | no-op when present |
 | **Singular** | 168 classes | `Singular.init(Context, SingularConfig)Z`, keys `skillshare_518a9fdc` / `1e406bb6b13688b03362cdad39634dfa` | no-op (returns false) |
 | **Blueshift** | 228 classes | `Blueshift.initialize(Configuration)V` + `trackAppOpen(Z)V` | no-op, **off by default** (it serves rich push / in-app inbox; 13 manifest components) |
 | **Firebase** | messaging 114, installations 81 | `FirebaseInitProvider` (auto) | **kept** — push delivery + the Blueshift token resync depend on it |
@@ -184,6 +184,15 @@ block is the server's response, which `LocalVideoPresenter` swallows silently.
 Side effect of this probe: the two local download files listed above were deleted to force
 network playback. The "Download all" toggle is still on, so the course will re-download,
 but the download DB may report a stale "downloaded" state until it re-runs.
+
+## 5.5.0 target re-verification (2026-12-27)
+
+`SKILLSHARE_COMPATIBILITY` adds 5.5.0 (versionCode 7711, minSdk 23) with the unchanged
+Skillshare signer (`da279592…b83aaf4`). The entitlement predicates, Singular, app-owned event
+sink, Crashlytics user-key and moderation/Blueshift anchors are unchanged; 5.5.0 removes the
+Sentry SDK entirely, so `Disable trackers` now treats `sentryInit` as optional and skips only
+that anchor with a log line. Static apply of the 5.5.0 APK with the default patch set succeeds
+(`failedPatches: []`); no device verification is claimed for 5.5.0.
 
 ## Independent 5.4.81 audit (2026-12-08)
 

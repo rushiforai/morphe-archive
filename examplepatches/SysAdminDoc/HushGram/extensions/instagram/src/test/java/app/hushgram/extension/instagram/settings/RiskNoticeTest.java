@@ -51,10 +51,8 @@ import org.robolectric.annotation.Config;
 @Config(sdk = 30)
 @SuppressWarnings("deprecation")
 public class RiskNoticeTest {
-    private static final String SUMMARY = "Instagram doesn't allow changed versions of its app like this one, and it "
-            + "can suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the app "
-            + "tells Meta, the company behind Instagram, so Meta can see when they're on. Leave those off if you're "
-            + "worried. If your account really matters to you, try HushGram on a spare account first.";
+    /** One sentence under the title since the 2026-12-28 review; the whole warning is in the dialog About opens. */
+    private static final String SUMMARY = "Meta can see the switches with a red !, so leave those off if you're worried.";
 
     @Rule public final SettingsContextRule settingsContext = new SettingsContextRule();
 
@@ -181,7 +179,9 @@ public class RiskNoticeTest {
             assertNotNull("a tap shows the notice", shown);
             assertTrue(shown.isShowing());
             assertEquals("Your account could get banned", String.valueOf(shadowOf(shown).getTitle()));
-            assertEquals("the same words", SUMMARY, String.valueOf(shadowOf(shown).getMessage()));
+            assertEquals("the whole warning", HushgramPreferenceFragment.riskText(), String.valueOf(shadowOf(shown).getMessage()));
+            assertTrue("with the spare account tip the notice leaves out",
+                    String.valueOf(shadowOf(shown).getMessage()).contains("try HushGram on a spare account first"));
             assertTrue("reading it again turns nothing back on", Settings.RISK_NOTICE_DISMISSED.savedValue());
             assertNull(screen.findPreference(HushgramPreferenceFragment.RISK_NOTICE_KEY));
         }

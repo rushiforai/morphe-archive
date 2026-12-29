@@ -1,3 +1,9 @@
+## [1.65.0](https://github.com/legendsciber/morphe-patches/compare/v1.64.0...v1.65.0) (2026-12-28)
+
+### ✨ New Features
+
+* **zenpinball:** support Aliens vs. Pinball ([01029cb](https://github.com/legendsciber/morphe-patches/commit/01029cb39980f051dfbcf0d8399f3f721f1bbbb3))
+
 ## [1.64.0](https://github.com/legendsciber/morphe-patches/compare/v1.63.0...v1.64.0) (2026-12-26)
 
 ### ✨ New Features

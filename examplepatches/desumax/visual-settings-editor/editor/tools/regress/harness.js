@@ -23,7 +23,10 @@ async function open(page = "index.html", opts = {}) {
   const p = await ctx.newPage(); const errors = []; p.on("pageerror", e => { errors.push(e.message); h.pageErrors?.push(e.message); });
   await routeFonts(p);
   await p.addInitScript(() => { try { localStorage.setItem("morphe-visual-editor-v1-tutorial", "1"); } catch (e) { /* none */ } });
+  if (!opts.latest) await p.addInitScript(() => { window.MORPHE_EVERY_ROW = true; }); // (latest: only the newest Morphe's rows, as the page has them)
   await p.addInitScript(RT);
+  // state: the page's own saved state, there before its scripts (planted and reloaded, a slow machine's page saved over it)
+  if (opts.state) await p.addInitScript(s => { for (const k of ["", "-app"]) localStorage.setItem("morphe-visual-editor-v1" + k, s); }, JSON.stringify(opts.state));
   if (opts.init) await p.addInitScript(opts.init, opts.initArg);
   await p.goto(h.BASE + page); await sleep(page === "appview.html" ? 2500 : 1500);
   // (the unseen copy of rehearse.js holds the same cards and tabs as the page: a check counting them, or timing the page

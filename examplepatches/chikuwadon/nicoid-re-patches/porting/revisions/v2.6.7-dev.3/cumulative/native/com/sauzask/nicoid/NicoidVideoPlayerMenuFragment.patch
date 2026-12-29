@@ -1,0 +1,20 @@
+--- base.smali
++++ current.smali
+@@ -362,7 +362,7 @@
+ 
+     invoke-direct {v0, p0}, Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment$k;-><init>(Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment;)V
+ 
+-    invoke-virtual {p2, v0}, Landroid/widget/Button;->setOnClickListener(Landroid/view/View$OnClickListener;)V
++    invoke-static {p2, p0, v0}, Le/e/a/VideoLinks267;->shareButton(Landroid/view/View;Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment;Landroid/view/View$OnClickListener;)V
+ 
+     invoke-virtual {p1, p2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 
+@@ -410,7 +410,7 @@
+ 
+     invoke-direct {p3, p0}, Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment$c;-><init>(Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment;)V
+ 
+-    invoke-virtual {p2, p3}, Landroid/widget/Button;->setOnClickListener(Landroid/view/View$OnClickListener;)V
++    invoke-static {p2, p0, p3}, Le/e/a/VideoLinks267;->openButton(Landroid/view/View;Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment;Landroid/view/View$OnClickListener;)V
+ 
+     invoke-virtual {p1, p2}, Landroid/widget/LinearLayout;->addView(Landroid/view/View;)V
+ 

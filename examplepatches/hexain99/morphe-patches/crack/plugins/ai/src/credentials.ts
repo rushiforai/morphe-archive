@@ -226,15 +226,19 @@ export function firebaseApp(firebaseConfig: string): {
 }
 
 /**
- * The address an OpenAI-compatible server's endpoints are under, from the URL its credential names,
- * which may be that of one endpoint. Only OpenAI's own bare host gets the `/v1` it lacks: another
- * server may have its endpoints at the root.
+ * The address of an OpenAI-compatible server's endpoint, from the URL its credential names, which may
+ * be that of another endpoint and keeps its query, such as Azure's `api-version`. Only OpenAI's own
+ * bare hosts, the regional ones included, get the `/v1` they lack: another server may have its
+ * endpoints at the root.
  */
-export function openAIBase(baseUrl: string): string {
-  const base = baseUrl
+export function openAIEndpoint(baseUrl: string, endpoint: 'embeddings' | 'decisions'): string {
+  const [address] = baseUrl.split('?', 1);
+  const query = baseUrl.slice(address.length);
+  const base = address
     .replace(/\/+$/, '')
     .replace(/\/(chat\/completions|responses|messages|embeddings)$/i, '');
-  return /^https?:\/\/api\.openai\.com$/i.test(base) ? `${base}/v1` : base;
+  const version = /^https?:\/\/([^/]+\.)?api\.openai\.com$/i.test(base) ? '/v1' : '';
+  return `${base}${version}/${endpoint}${query}`;
 }
 
 /** Why a provider cannot be asked to write with a credential, for the user to read, or '' when it can. */

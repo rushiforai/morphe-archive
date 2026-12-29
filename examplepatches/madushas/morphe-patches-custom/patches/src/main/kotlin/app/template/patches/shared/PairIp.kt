@@ -29,22 +29,43 @@ fun BytecodePatchContext.gutPairIpVm(vararg extraNoOps: Pair<String, String>) {
         mutableClassDefBy(cls).methods.first { it.name == method }.returnEarly()
 }
 
-fun BytecodePatchContext.restorePairIpHolders(resourceDir: String) {
+fun BytecodePatchContext.restorePairIpHolders(
+    resourceDir: String,
+    failOnMissingHolder: Boolean = false,
+) {
     fun resource(name: String) =
         object {}.javaClass.getResourceAsStream("/$resourceDir/$name")?.bufferedReader()?.readText()
             ?: error("Missing: /$resourceDir/$name")
 
+    val expectedTypes = linkedSetOf<String>()
+    val bakedTypes = linkedSetOf<String>()
+
     fun bakeClinit(type: String, registerCount: Int, body: String) {
-        // Fail-soft: the TSVs are captured per-build from the VM at runtime, so after an
-        // app update the holder names no longer match. A missing holder means the bake
-        // is stale — skip it (the VM re-decrypts at runtime as in the unpatched app)
-        // instead of failing the whole patch: the version-neutral PairIP verdict sweep
-        // below still applies, which is the part the licence gate actually needs.
+        expectedTypes += type
         val holder = mutableClassDefByOrNull(type) ?: run {
+            if (failOnMissingHolder) {
+                throw PatchException(
+                    "PairIP holder $type not found for resource '$resourceDir' — stale TSV; " +
+                        "regenerate the capture for this build",
+                )
+            }
+            // Fail-soft for callers that have not opted in: the TSVs are captured
+            // per-build from the VM at runtime, so after an app update the holder names
+            // no longer match. A missing holder means the bake is stale — skip it (the
+            // VM re-decrypts at runtime as in the unpatched app) instead of failing the
+            // whole patch.
             patchLog("[restorePairIpHolders] holder $type not found in this build — skipping (stale TSV, regenerate from a VM capture)")
             return
         }
-        if (holder.methods.any { it.name == "<clinit>" }) return
+        if (holder.methods.any { it.name == "<clinit>" }) {
+            if (failOnMissingHolder) {
+                throw PatchException(
+                    "PairIP holder $type already has <clinit> — refusing to skip its " +
+                        "capture from resource '$resourceDir'",
+                )
+            }
+            return
+        }
         val clinit = ImmutableMethod(
             type, "<clinit>", emptyList(), "V",
             AccessFlags.STATIC.value or AccessFlags.CONSTRUCTOR.value,
@@ -52,6 +73,7 @@ fun BytecodePatchContext.restorePairIpHolders(resourceDir: String) {
         ).toMutable()
         holder.methods.add(clinit)
         clinit.addInstructions(0, body)
+        bakedTypes += type
     }
 
     var type: String? = null
@@ -74,6 +96,17 @@ fun BytecodePatchContext.restorePairIpHolders(resourceDir: String) {
     resource("depairip_methods.tsv").lineSequence().filter { it.isNotBlank() }.forEach { line ->
         val (t, rc, b64) = line.split('\t', limit = 3)
         bakeClinit(t, rc.toInt(), String(Base64.getDecoder().decode(b64)))
+    }
+
+    if (failOnMissingHolder) {
+        val missed = expectedTypes - bakedTypes
+        if (expectedTypes.isEmpty() || bakedTypes.isEmpty() || missed.isNotEmpty()) {
+            throw PatchException(
+                "PairIP holder capture '$resourceDir' did not apply to this build " +
+                    "(expected=${expectedTypes.size}, baked=${bakedTypes.size}, missing=$missed)",
+            )
+        }
+        patchLog("[restorePairIpHolders] baked ${bakedTypes.size} holders from $resourceDir")
     }
 }
 

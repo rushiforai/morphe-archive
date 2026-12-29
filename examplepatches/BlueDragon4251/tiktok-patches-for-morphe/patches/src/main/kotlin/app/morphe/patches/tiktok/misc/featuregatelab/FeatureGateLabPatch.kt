@@ -13,9 +13,13 @@ import app.morphe.patches.tiktok.misc.absettings.APP_AB_DESCRIPTOR
 import app.morphe.patches.tiktok.misc.absettings.APP_AB_INT_KEY_REGISTER
 import app.morphe.patches.tiktok.misc.absettings.APP_AB_INT_METHOD
 import app.morphe.patches.tiktok.misc.absettings.APP_AB_INT_PARAMETERS
-import app.morphe.patches.tiktok.misc.absettings.AppAbIntBoundaryFingerprint
+import app.morphe.patches.tiktok.misc.absettings.appAbOwners
+import app.morphe.patches.tiktok.misc.absettings.isRawAbGetter
+import app.morphe.patches.tiktok.misc.absettings.keyedReturnCall
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.cloneMutableAndPreserveParameters
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 
@@ -36,33 +40,31 @@ private data class TypedBoundary(
     val returnOpcode: Opcode,
     val runtimeMethod: String,
     val runtimeDescriptor: String,
-    val wide: Boolean = false,
-    val keyScratchRegister: String? = null,
 )
 
 private val boundaries = listOf(
     TypedBoundary(APP_AB_DESCRIPTOR, "LIZ", "Z", listOf("I", "Ljava/lang/String;", "Z", "Z"), "p2", Opcode.RETURN, "overrideBoolean", "(Ljava/lang/String;Z)Z"),
-    TypedBoundary(APP_AB_DESCRIPTOR, "LIZJ", "D", listOf("D", "I", "Ljava/lang/String;", "Z"), "p4", Opcode.RETURN_WIDE, "overrideDouble", "(Ljava/lang/String;D)D", true),
+    TypedBoundary(APP_AB_DESCRIPTOR, "LIZJ", "D", listOf("D", "I", "Ljava/lang/String;", "Z"), "p4", Opcode.RETURN_WIDE, "overrideDouble", "(Ljava/lang/String;D)D"),
     TypedBoundary(APP_AB_DESCRIPTOR, "LIZLLL", "F", listOf("I", "Ljava/lang/String;", "Z", "F"), "p2", Opcode.RETURN, "overrideFloat", "(Ljava/lang/String;F)F"),
     TypedBoundary(APP_AB_DESCRIPTOR, APP_AB_INT_METHOD, "I", APP_AB_INT_PARAMETERS, APP_AB_INT_KEY_REGISTER, Opcode.RETURN, "overrideInt", "(Ljava/lang/String;I)I"),
-    TypedBoundary(APP_AB_DESCRIPTOR, "LJII", "J", listOf("I", "J", "Ljava/lang/String;", "Z"), "p4", Opcode.RETURN_WIDE, "overrideLong", "(Ljava/lang/String;J)J", true),
-    TypedBoundary(APP_AB_DESCRIPTOR, "LJIIIIZZ", "Ljava/lang/String;", listOf("I", "Ljava/lang/String;", "Ljava/lang/String;", "Z"), "p2", Opcode.RETURN_OBJECT, "overrideString", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;", keyScratchRegister = "v0"),
+    TypedBoundary(APP_AB_DESCRIPTOR, "LJII", "J", listOf("I", "J", "Ljava/lang/String;", "Z"), "p4", Opcode.RETURN_WIDE, "overrideLong", "(Ljava/lang/String;J)J"),
+    TypedBoundary(APP_AB_DESCRIPTOR, "LJIIIIZZ", "Ljava/lang/String;", listOf("I", "Ljava/lang/String;", "Ljava/lang/String;", "Z"), "p2", Opcode.RETURN_OBJECT, "overrideString", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"),
     TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LIZ", "Z", listOf("Ljava/lang/String;", "Z"), "p0", Opcode.RETURN, "overrideBoolean", "(Ljava/lang/String;Z)Z"),
-    TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LIZIZ", "D", listOf("Ljava/lang/String;", "D"), "p0", Opcode.RETURN_WIDE, "overrideDouble", "(Ljava/lang/String;D)D", true),
+    TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LIZIZ", "D", listOf("Ljava/lang/String;", "D"), "p0", Opcode.RETURN_WIDE, "overrideDouble", "(Ljava/lang/String;D)D"),
     TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LIZJ", "F", listOf("Ljava/lang/String;", "F"), "p0", Opcode.RETURN, "overrideFloat", "(Ljava/lang/String;F)F"),
     TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LJ", "I", listOf("Ljava/lang/String;", "I"), "p0", Opcode.RETURN, "overrideInt", "(Ljava/lang/String;I)I"),
-    TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LJFF", "J", listOf("Ljava/lang/String;", "J"), "p0", Opcode.RETURN_WIDE, "overrideLong", "(Ljava/lang/String;J)J", true),
+    TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LJFF", "J", listOf("Ljava/lang/String;", "J"), "p0", Opcode.RETURN_WIDE, "overrideLong", "(Ljava/lang/String;J)J"),
     TypedBoundary(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR, "LJI", "Ljava/lang/String;", listOf("Ljava/lang/String;", "Ljava/lang/String;"), "p0", Opcode.RETURN_OBJECT, "overrideString", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"),
     TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getBooleanValue", "Z", listOf("Ljava/lang/String;", "Z"), "p1", Opcode.RETURN, "overrideLiveBoolean", "(Ljava/lang/String;Z)Z"),
-    TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getDoubleValue", "D", listOf("Ljava/lang/String;", "D"), "p1", Opcode.RETURN_WIDE, "overrideLiveDouble", "(Ljava/lang/String;D)D", true),
+    TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getDoubleValue", "D", listOf("Ljava/lang/String;", "D"), "p1", Opcode.RETURN_WIDE, "overrideLiveDouble", "(Ljava/lang/String;D)D"),
     TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getFloatValue", "F", listOf("Ljava/lang/String;", "F"), "p1", Opcode.RETURN, "overrideLiveFloat", "(Ljava/lang/String;F)F"),
     TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getIntValue", "I", listOf("Ljava/lang/String;", "I"), "p1", Opcode.RETURN, "overrideLiveInt", "(Ljava/lang/String;I)I"),
-    TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getLongValue", "J", listOf("Ljava/lang/String;", "J"), "p1", Opcode.RETURN_WIDE, "overrideLiveLong", "(Ljava/lang/String;J)J", true),
+    TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getLongValue", "J", listOf("Ljava/lang/String;", "J"), "p1", Opcode.RETURN_WIDE, "overrideLiveLong", "(Ljava/lang/String;J)J"),
     TypedBoundary(LIVE_SETTINGS_DESCRIPTOR, "getStringValue", "Ljava/lang/String;", listOf("Ljava/lang/String;", "Ljava/lang/String;"), "p1", Opcode.RETURN_OBJECT, "overrideLiveString", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"),
     TypedBoundary(VE_CONFIG_DESCRIPTOR, "getValue", "Ljava/lang/Boolean;", listOf("Ljava/lang/String;", "Z"), "p1", Opcode.RETURN_OBJECT, "overrideVeBoolean", "(Ljava/lang/String;Ljava/lang/Boolean;)Ljava/lang/Boolean;"),
     TypedBoundary(VE_CONFIG_DESCRIPTOR, "getValue", "F", listOf("Ljava/lang/String;", "F"), "p1", Opcode.RETURN, "overrideVeFloat", "(Ljava/lang/String;F)F"),
     TypedBoundary(VE_CONFIG_DESCRIPTOR, "getValue", "I", listOf("Ljava/lang/String;", "I"), "p1", Opcode.RETURN, "overrideVeInt", "(Ljava/lang/String;I)I"),
-    TypedBoundary(VE_CONFIG_DESCRIPTOR, "getValue", "J", listOf("Ljava/lang/String;", "J"), "p1", Opcode.RETURN_WIDE, "overrideVeLong", "(Ljava/lang/String;J)J", true),
+    TypedBoundary(VE_CONFIG_DESCRIPTOR, "getValue", "J", listOf("Ljava/lang/String;", "J"), "p1", Opcode.RETURN_WIDE, "overrideVeLong", "(Ljava/lang/String;J)J"),
     TypedBoundary(VE_CONFIG_DESCRIPTOR, "getValue", "Ljava/lang/String;", listOf("Ljava/lang/String;", "Ljava/lang/String;"), "p1", Opcode.RETURN_OBJECT, "overrideVeString", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"),
 )
 
@@ -76,37 +78,34 @@ val featureGateLabPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.tiktok4643())
 
     execute {
-        // TikTok renames the App-AB implementation and its methods between
-        // releases. Reuse the structural AppAbIntBoundary fingerprint that is
-        // already validated by the non-personalized-search/seekbar patches to
-        // resolve the current App-AB class, then match its typed getter family
-        // by return/parameter signature instead of 46.2.3 obfuscated names.
-        val appAbDescriptor = AppAbIntBoundaryFingerprint.method.definingClass
-
-        boundaries.forEach { boundary ->
-            val isAppAbBoundary = boundary.targetDescriptor == APP_AB_DESCRIPTOR
-            val targetDescriptor = if (isAppAbBoundary) appAbDescriptor else boundary.targetDescriptor
-            val target = mutableClassDefBy(targetDescriptor)
-            val method = target.methods.singleOrNull {
-                (isAppAbBoundary || it.name == boundary.methodName) &&
-                    it.returnType == boundary.returnType &&
-                    it.parameterTypes == boundary.parameters
-            } ?: throw PatchException(
-                "Feature Gate Lab boundary not found: $targetDescriptor->${boundary.methodName}${boundary.parameters}",
-            )
-            method.patchBoundary(boundary)
+        val readers = appAbOwners()
+        for (boundary in boundaries) {
+            val isAppAb = boundary.targetDescriptor == APP_AB_DESCRIPTOR
+            val isManager = boundary.targetDescriptor == ABMOCK_SETTINGS_MANAGER_DESCRIPTOR
+            val owners = if (isAppAb) readers else listOf(boundary.targetDescriptor)
+            for (owner in owners) {
+                val candidates = mutableClassDefBy(owner).methods.filter {
+                    (isAppAb || isManager || it.name == boundary.methodName) &&
+                        AccessFlags.STATIC.isSet(it.accessFlags) == isManager &&
+                        it.returnType == boundary.returnType &&
+                        it.parameterTypes == boundary.parameters && it.implementation != null
+                }
+                val method = candidates.singleOrNull() ?: throw PatchException(
+                    "Feature Gate Lab: expected one $owner->${boundary.methodName}${boundary.parameters}, " +
+                        "found ${candidates.size}",
+                )
+                method.patchBoundary(boundary)
+            }
         }
 
-        val rawAbmock = mutableClassDefBy(appAbDescriptor)
-        val rawGetter = rawAbmock.methods.singleOrNull {
-            it.returnType == "Ljava/lang/Object;" &&
-                it.parameterTypes == listOf("Ljava/lang/String;", "Z")
-        } ?: throw PatchException("Feature Gate Lab raw App AB boundary not found")
-        rawGetter.patchRawAbBoundary()
+        // 48.4.2 exposes two raw getters on the primary reader, with the same key and flag.
+        val rawGetters = mutableClassDefBy(readers.first()).methods.filter { it.isRawAbGetter() }
+        if (rawGetters.isEmpty()) throw PatchException("Feature Gate Lab raw App AB boundary not found")
+        rawGetters.forEach { it.patchRawAbBoundary() }
 
         val settingsManager = mutableClassDefBy(ABMOCK_SETTINGS_MANAGER_DESCRIPTOR)
         val objectGetterWithoutDefault = settingsManager.methods.singleOrNull {
-            it.name == "LJII" &&
+            AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.returnType == "Ljava/lang/Object;" &&
                 it.parameterTypes == listOf("Ljava/lang/String;", "Ljava/lang/Class;")
         } ?: throw PatchException("Feature Gate Lab SettingsManager object boundary without default not found")
@@ -118,7 +117,7 @@ val featureGateLabPatch = bytecodePatch(
             )
 
         val objectGetterWithDefault = settingsManager.methods.singleOrNull {
-            it.name == "LJIIIIZZ" &&
+            !AccessFlags.STATIC.isSet(it.accessFlags) &&
                 it.returnType == "Ljava/lang/Object;" &&
                 it.parameterTypes == listOf(
                     "Ljava/lang/String;",
@@ -168,14 +167,10 @@ val featureGateLabPatch = bytecodePatch(
         playerGetter.patchPlayerSettingBoundary()
 
         val activityCenter = mutableClassDefBy(ACTIVITY_CENTER_DESCRIPTOR)
+        // This hook only consumes the return value. The Uri parameter added after
+        // 46.7.3 does not participate in the bridge.
         val getSchema = activityCenter.methods.singleOrNull {
-            it.name == "getSchema" &&
-                it.returnType == "Ljava/lang/String;" &&
-                it.parameterTypes == listOf(
-                    "Ljava/lang/String;",
-                    "Ljava/lang/String;",
-                    "Ljava/lang/String;",
-                )
+            it.name == "getSchema" && it.returnType == "Ljava/lang/String;" && it.implementation != null
         } ?: throw PatchException("Feature Gate Lab Activity Center schema boundary not found")
         getSchema.patchActivityCenterSchema()
 
@@ -310,10 +305,10 @@ private fun MutableMethod.patchActivityCenterSchema() {
         }
         .asReversed()
         .forEach { (index, register) ->
-            addInstructions(
+            addInstructionsAtControlFlowLabel(
                 index,
                 """
-                    invoke-static {v$register}, $RUNTIME_DESCRIPTOR->transformActivityCenterSchema(Ljava/lang/String;)Ljava/lang/String;
+                    invoke-static/range {v$register .. v$register}, $RUNTIME_DESCRIPTOR->transformActivityCenterSchema(Ljava/lang/String;)Ljava/lang/String;
                     move-result-object v$register
                 """,
             )
@@ -331,26 +326,16 @@ private fun MutableMethod.patchBoundary(boundary: TypedBoundary) {
         }
         .asReversed()
         .forEach { (index, register) ->
-            val resultRegisters = if (boundary.wide) "v$register, v${register + 1}" else "v$register"
-            val keyRegister = boundary.keyScratchRegister ?: boundary.keyParameter
-            val prepareKey = boundary.keyScratchRegister?.let {
-                if (it == "v$register") {
-                    throw PatchException("Feature Gate Lab key scratch overlaps result register: $this")
-                }
-                "move-object/from16 $it, ${boundary.keyParameter}\n"
-            }.orEmpty()
+            val call = keyedReturnCall(
+                boundary.keyParameter,
+                register,
+                "$RUNTIME_DESCRIPTOR->${boundary.runtimeMethod}${boundary.runtimeDescriptor}",
+            )
             val moveResult = when (boundary.returnOpcode) {
                 Opcode.RETURN_WIDE -> "move-result-wide v$register"
                 Opcode.RETURN_OBJECT -> "move-result-object v$register"
                 else -> "move-result v$register"
             }
-            addInstructions(
-                index,
-                """
-                    $prepareKey
-                    invoke-static {$keyRegister, $resultRegisters}, $RUNTIME_DESCRIPTOR->${boundary.runtimeMethod}${boundary.runtimeDescriptor}
-                    $moveResult
-                """,
-            )
+            addInstructionsAtControlFlowLabel(index, "$call\n$moveResult")
         }
 }

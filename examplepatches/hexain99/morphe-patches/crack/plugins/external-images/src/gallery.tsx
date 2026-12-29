@@ -842,7 +842,12 @@ export function ViewerScreen(props: {
   // image loads, so seeking through the pager alone would flicker.
   const [sought, setSought] = useState(false);
   const spoilers = useSpoilers(props);
-  const group = galleryOf(props.store, props.room)?.groups[props.group];
+  // Made once per setup, so that the strip's thumbnails keep their images while it seeks.
+  const gallery = useMemo(
+    () => galleryOf(props.store, props.room),
+    [props.store.known(props.room)],
+  );
+  const group = gallery?.groups[props.group];
   const isPresent = usePresent();
   const all = group?.images ?? [];
   const images = all.filter(isPresent);

@@ -511,9 +511,35 @@ public final class ExpressivePlayerBridge {
         }
     }
 
+    public static void onPlayQueueSuggestionBound(RecyclerView.ViewHolder vh) {
+        try {
+            View itemView = vh != null ? vh.itemView : null;
+            if (itemView != null) {
+                ExpressivePlayQueueController.onPlayQueueSuggestionBound(itemView);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void onPlayQueueSwipeCallbackInit(Object callback) {
         try {
             ExpressivePlayQueueController.onPlayQueueSwipeCallbackInit(callback);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void onPlayQueueChildDraw(
+            android.graphics.Canvas canvas,
+            RecyclerView rv,
+            RecyclerView.ViewHolder vh,
+            float dX,
+            float dY,
+            int actionState,
+            boolean isCurrentlyActive
+    ) {
+        try {
+            ExpressivePlayQueueController.onPlayQueueChildDraw(
+                    canvas, rv, vh, dX, dY, actionState, isCurrentlyActive);
         } catch (Throwable ignored) {
         }
     }

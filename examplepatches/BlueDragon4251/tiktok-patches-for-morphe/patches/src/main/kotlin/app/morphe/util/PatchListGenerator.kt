@@ -73,10 +73,9 @@ internal fun main(args: Array<String>) {
 /**
  * Emits `version`, root-level `appNames` (package â†’ label), and `patches` with
  * `compatiblePackages`, **`compatibility`** (full `Compatibility` metadata for Manager UI),
- * and options. Requires morphe-patcher 1.3.x and `compatibleWith(Compatibility(...))` in patches.
+ * and options. Reads the Morphe 2.x compatibility metadata once for both formats.
  */
-@Suppress("DEPRECATION")
-private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
+private fun generatePatchList(version: String, patches: Set<Patch>) {
     val listJson = File("../patches-list.json")
 
     val appNames = patches
@@ -93,9 +92,9 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
         JsonPatch(
             it.name!!,
             it.description,
-            it.use,
+            it.default,
             it.dependencies.map { dependency -> dependency.javaClass.simpleName },
-            it.compatiblePackages?.associate { (packageName, versions) -> packageName to versions },
+            it.compatibility?.mapNotNull { target -> target.legacyPackage() }?.toMap(),
             it.compatibility.orEmpty().map { c -> c.toJsonCompatibility() },
             it.options.values.map { option ->
                 JsonPatch.Option(
@@ -127,12 +126,19 @@ private fun generatePatchList(version: String, patches: Set<Patch<*>>) {
     )
 }
 
+// The legacy catalog can only recommend stable releases, unless all targets are experimental.
+private fun Compatibility.legacyPackage(): Pair<String, Set<String>?>? {
+    val pkg = packageName ?: return null
+    val versions = targets.filterNot { it.isExperimental }.ifEmpty { targets }.map { it.version }
+    return pkg to if (versions.isEmpty() || null in versions) null else versions.filterNotNull().toSet()
+}
+
 private fun Compatibility.toJsonCompatibility() = JsonCompatibility(
     name = name ?: "",
     packageName = packageName ?: "",
     description = description?.takeUnless { it.isBlank() },
     appIconColor = appIconColor,
-    targets = targets?.map { t -> t.toJsonAppTarget() },
+    targets = targets.map { t -> t.toJsonAppTarget() },
 )
 
 private fun AppTarget.toJsonAppTarget() = JsonAppTarget(
@@ -175,4 +181,3 @@ private class JsonPatch(
         val values: Map<String, Any?>?,
     )
 }
-

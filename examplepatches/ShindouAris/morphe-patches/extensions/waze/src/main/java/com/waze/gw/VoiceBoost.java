@@ -40,13 +40,23 @@ public final class VoiceBoost {
         originalAttributes = null;
         attributesChanged = false;
         try {
-            Class<?> exo = Class.forName(EXO);
-            session = (Integer) exo.getMethod("getAudioSessionId").invoke(exoPlayer);
-            originalAttributes = exo.getMethod("getAudioAttributes").invoke(exoPlayer);
+            onPlayerThread(exoPlayer, () -> {
+                synchronized (VoiceBoost.class) {
+                    if (player != exoPlayer) return;
+                    try {
+                        Class<?> exo = Class.forName(EXO);
+                        session = (Integer) exo.getMethod("getAudioSessionId").invoke(exoPlayer);
+                        originalAttributes = exo.getMethod("getAudioAttributes").invoke(exoPlayer);
+                    } catch (ReflectiveOperationException e) {
+                        Log.w(TAG, "cannot read the prompt player", e);
+                    }
+                    applyGain();
+                    applyStream();
+                }
+            });
         } catch (Throwable t) {
-            Log.w(TAG, "cannot read the prompt player", t);
+            Log.w(TAG, "cannot schedule prompt player setup", t);
         }
-        refresh();
     }
 
     /** Media3 can assign the audio session after the player is built or change it when audio output is recreated. */

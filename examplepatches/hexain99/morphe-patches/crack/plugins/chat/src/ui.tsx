@@ -31,7 +31,11 @@ const RowIcon = masterIcon(layers);
 const UNREADABLE =
   '이 설정을 읽지 못했습니다. 읽을 수 있을 때까지 메시지에 아무것도 붙이지 않습니다. 화면을 다시 열면 다시 읽습니다.';
 const NONE = '메시지에 내용을 붙이는 플러그인이 없습니다.';
-const POSITIONS = { before: '메시지 앞에 붙임', after: '메시지 뒤에 붙임' };
+const POSITIONS = {
+  before: '메시지 앞에 붙임',
+  after: '메시지 뒤에 붙임',
+  reply: '직전 답변 뒤에 붙임',
+};
 
 export interface SettingsUiDeps {
   coordinator: Pick<Coordinator, 'contributors' | 'defaultOn' | 'onChange'>;

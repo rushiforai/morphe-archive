@@ -111,7 +111,7 @@ module.exports = [{
           HTMLCanvasElement.prototype.toDataURL = function (...a) { if (!this.getContext("2d")?.getContextAttributes().willReadFrequently) chip.add(`${this.width}x${this.height}`); return D.apply(this, a); };
           setPref(k, false); renderAll(); setPicker(false); quickSection(SECTIONS.map(s => s.id).find(s => MEMBERS[s].live.includes(k) || MEMBERS[s].misc.includes(k)));
         }, key); await p.waitForTimeout(1200);
-        const at = () => p.evaluate(k => { const r = document.querySelector(`#list .row[data-row="${k}"]`); $("scroller").scrollTop += r.getBoundingClientRect().top - 400; const b = r.querySelector(":scope > .side > :is(.lt7, .sw)").getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, key);
+        const at = () => p.evaluate(k => { const r = document.querySelector(`#list .row[data-row="${k}"]`); $("scroller").scrollTop += r.getBoundingClientRect().top - Math.max(400, document.querySelector("#stick").getBoundingClientRect().bottom + 12); const b = r.querySelector(":scope > .side > :is(.lt7, .sw)").getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2]; }, key);
         await at(); await p.waitForTimeout(500); const xy = await at();
         await p.evaluate(() => { window.doors = { seen: 0, unseen: 0 }; const t0 = performance.now(), f = () => { const g = [...document.querySelectorAll("#list .lk7.go")].map(e => e.closest(".row").getBoundingClientRect()), out = g.filter(b => b.bottom < -80 || b.top > innerHeight + 80).length;
           doors.unseen = Math.max(doors.unseen, out); doors.seen = Math.max(doors.seen, g.length - out); if (performance.now() - t0 < 1800) requestAnimationFrame(f); }; f(); });

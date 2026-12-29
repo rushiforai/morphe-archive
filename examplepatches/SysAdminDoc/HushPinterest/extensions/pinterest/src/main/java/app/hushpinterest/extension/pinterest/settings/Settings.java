@@ -300,6 +300,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting MESSAGES_TAB =
             new BooleanSetting("hushpinterest_messages_tab", FALSE);
+    /**
+     * The names under the bottom bar's icons go, and the bar goes back to its icon-only height
+     * (#67). Hide navigation buttons' patch, its own switch. Pinterest settles the bar once per
+     * start, so it needs a restart. Off to start.
+     */
+    public static final BooleanSetting HIDE_BAR_NAMES =
+            new BooleanSetting("hushpinterest_hide_bar_names", FALSE, true);
     public static final BooleanSetting HIDE_ASSISTANT =
             new BooleanSetting("hushpinterest_hide_assistant", FALSE);
     /**

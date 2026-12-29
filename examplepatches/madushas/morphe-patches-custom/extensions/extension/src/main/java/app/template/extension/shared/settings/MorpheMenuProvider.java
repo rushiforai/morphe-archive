@@ -8,8 +8,9 @@ import android.net.Uri;
 
 /**
  * Startup content provider injected by the generic per-app "Morphe settings"
- * patches. It publishes the launcher long-press shortcut and installs the
- * lifecycle controller that attaches the Morphe "M" FAB to settings screens.
+ * patches. It publishes the launcher long-press shortcut and installs the lifecycle
+ * controller that attaches the Morphe "M" FAB only on host native settings activities
+ * or explicit route-gated settings surfaces, never on main/home screens.
  */
 public final class MorpheMenuProvider extends ContentProvider {
 

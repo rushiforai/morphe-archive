@@ -12,8 +12,8 @@ import tempfile
 import zipfile
 
 BASE = '99002f12e624a9003d5379faf25a22adb9d04aa1'
-VERSION = '2.8.0'
-DATE = (2026, 12, 28, 0, 0, 0)
+VERSION = '2.8.1'
+DATE = (2026, 12, 29, 0, 0, 0)
 PINS = {
     'morphe-patches-gradle-plugin': 'bd6d385debf7d0f5870987483a9467dfdb5e176d',
     'morphe-patches-library': 'b963fba952c289152c7a20825f2a991b73423960',

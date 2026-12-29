@@ -45,7 +45,7 @@ public final class NativeCameraUi {
 
     /** The title of a card, and the icon and button beside it with what is between. */
     private static final int TITLE_SP = 24, BESIDE_TITLE_DP = 152;
-    private static final float SMALLEST_TITLE = 0.75f, TWO_LINE_TITLE = 0.85f;
+    private static final float SMALLEST_TITLE = 0.75f, TWO_LINE_TITLE = 0.85f, TWO_LINES = 1.8f;
 
     /** These three only while holding the first. */
     private static final CameraAhead ahead = new CameraAhead();
@@ -84,7 +84,7 @@ public final class NativeCameraUi {
             int now;
             synchronized (ahead) { now = shown().limit; }
             // The car's is to ask as well when its sign goes into the capsule or comes back.
-            if (CameraAheadView.signsInCar()) now += 1000;
+            if (roadInCar < 0 && CameraAheadView.signsInCar(now)) now += 1000;
             Object source = NativeCameraEvents.declared(listener, "a").get(listener);
             Integer before = asked.put(source, now);
             // Maps tells the speedometer only when the road's limit changes. Where it has none, telling that again
@@ -239,10 +239,10 @@ public final class NativeCameraUi {
             boolean miles = unit instanceof Enum && ((Enum<?>) unit).name().equals("MILES");
             if (phone) road = miles ? -1 : maps;
             else roadInCar = miles ? -1 : maps;
-            if (phone || maps >= 0 || miles || CameraAheadView.signsInCar()) return maps;
-            synchronized (ahead) {
-                return shown().limit;
-            }
+            if (phone || maps >= 0 || miles) return maps;
+            int ours;
+            synchronized (ahead) { ours = shown().limit; }
+            return CameraAheadView.signsInCar(ours) ? maps : ours;
         } catch (Throwable t) {
             return maps;
         }
@@ -994,7 +994,7 @@ public final class NativeCameraUi {
     }
 
     /** A title as large as Maps has it, or if that takes two lines, somewhat smaller. */
-    private static CharSequence fitted(String title) {
+    static CharSequence fitted(String title) {
         DisplayMetrics screen = Resources.getSystem().getDisplayMetrics();
         TextPaint paint = new TextPaint();
         paint.setTypeface(Typeface.DEFAULT_BOLD);
@@ -1004,7 +1004,7 @@ public final class NativeCameraUi {
         float size = room / paint.measureText(title);
         if (size >= 1) return title;
         SpannableString smaller = new SpannableString(title);
-        smaller.setSpan(new RelativeSizeSpan(size < SMALLEST_TITLE ? TWO_LINE_TITLE : size), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        smaller.setSpan(new RelativeSizeSpan(size < SMALLEST_TITLE ? Math.min(TWO_LINE_TITLE, size * TWO_LINES) : size), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return smaller;
     }
 

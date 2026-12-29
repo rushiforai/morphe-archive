@@ -30,7 +30,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.18.0, 5 patches. Supported Busuu versions: 32.53.0(1835651).
+Version 1.19.0, 5 patches. Supported Busuu versions: 32.53.0(1835651).
 
 <details>
 <summary><b>Ads</b> (1)</summary>

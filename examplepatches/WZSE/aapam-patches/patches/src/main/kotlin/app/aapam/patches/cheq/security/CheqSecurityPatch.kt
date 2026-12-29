@@ -13,7 +13,7 @@ import app.aapam.patches.cheq.shared.RootBeerAppQueryFingerprint
 import app.aapam.patches.cheq.shared.RootBeerBinaryCheckFingerprint
 import app.aapam.patches.cheq.shared.RootBeerNativeFingerprint
 import app.aapam.patches.cheq.shared.RootBeerScannerFingerprint
-import app.aapam.patches.util.returnEarly
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.listApkEntries
@@ -22,7 +22,15 @@ import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.resourceFile
 import app.morphe.patcher.patch.stringOption
+import app.morphe.patcher.util.p0Register
+import app.morphe.patcher.util.returnBoxedBooleanEarly
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 import javax.crypto.Cipher
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
@@ -89,12 +97,22 @@ val cheqSecurityPatch = patch(
 
         // Load decrypted asset DEX payloads before MainApplication.onCreate() initializes Hilt
         mutableClassDefByOrNull("Lcom/cheq/retail/application/MainApplication;")?.let { mainApp ->
-            mainApp.methods.firstOrNull { it.name == "onCreate" }?.addInstructions(
-                0,
-                """
-                    invoke-static/range { p0 .. p0 }, Lapp/aapam/extension/cheq/CheqDexLoader;->load(Landroid/content/Context;)V
-                """,
-            )
+            mainApp.methods.firstOrNull { it.name == "onCreate" }?.let { method ->
+                method.addInstruction(
+                    0,
+                    BuilderInstruction3rc(
+                        Opcode.INVOKE_STATIC_RANGE,
+                        method.p0Register,
+                        1,
+                        ImmutableMethodReference(
+                            "Lapp/aapam/extension/cheq/CheqDexLoader;",
+                            "load",
+                            listOf("Landroid/content/Context;"),
+                            "V",
+                        ),
+                    ),
+                )
+            }
         }
 
         // 1. Neutralize App-Shield RASP wrapper (keep only setCurrentContext intact)
@@ -113,13 +131,7 @@ val cheqSecurityPatch = patch(
                         method.returnEarly()
                     }
                     method.returnType == "Ljava/lang/Boolean;" -> {
-                        method.addInstructions(
-                            0,
-                            """
-                                sget-object v0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;
-                                return-object v0
-                            """,
-                        )
+                        method.returnBoxedBooleanEarly(false)
                     }
                 }
             }
@@ -166,10 +178,24 @@ val cheqSecurityPatch = patch(
         DevOptionsSheetFingerprint.methodOrNull?.let { method ->
             method.addInstructions(
                 0,
-                """
-                    invoke-virtual { p0 }, ${method.definingClass}->dismissAllowingStateLoss()V
-                    return-void
-                """,
+                listOf(
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_VIRTUAL,
+                        1,
+                        method.p0Register,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            method.definingClass,
+                            "dismissAllowingStateLoss",
+                            emptyList(),
+                            "V",
+                        ),
+                    ),
+                    BuilderInstruction10x(Opcode.RETURN_VOID),
+                ),
             )
         }
     }

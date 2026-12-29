@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Telegram Channel (@swiftkey_reborn)
+    url: https://t.me/swiftkey_reborn
+    about: News, releases, prebuilt APK announcements, and community tips
+  - name: Prebuilt APKs (Yandex Disk)
+    url: https://yadi.sk/d/JdJRbO2WQrChTQ
+    about: Always up-to-date arm64 standard, clone, and beta APK builds

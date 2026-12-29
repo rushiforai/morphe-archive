@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.GraphicsMode;
 import static org.junit.Assert.*;
 
-/** HushGram's green restart button under the list, the search field and Undo, all on the 18 dp line. */
+/** HushGram's green restart button under the list, the search field and Undo, all on the 16 dp line. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36, qualifiers = "w411dp-h914dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,7 +42,7 @@ public class SettingsRestartBarTest {
 
     @After public void forgetHeldAnswer() { Settings.metaAiTab = null; }
 
-    @Test public void theBarSitsUnderTheListOnBothPagesOnTheEighteenDpLine() {
+    @Test public void theBarSitsUnderTheListOnBothPagesOnTheSixteenDpLine() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             View bar = root.findViewWithTag("restart_row");
@@ -59,8 +59,8 @@ public class SettingsRestartBarTest {
                 assertSame(page + ": under the list, not a row in it", list.getParent(), parent);
                 assertEquals(page + ": last on the screen", parent.getChildCount() - 1, parent.indexOfChild(bar));
                 assertTrue(page + ": below the page", top(bar) >= top(list) + list.getHeight() + 8);
-                assertEquals(page, 18, left(bar));
-                assertEquals(page, WIDTH - 18, left(bar) + bar.getWidth());
+                assertEquals(page, SettingsUi.CARD_SIDE, left(bar));
+                assertEquals(page, WIDTH - SettingsUi.CARD_SIDE, left(bar) + bar.getWidth());
                 assertTrue(page + ": at least 56 dp", bar.getHeight() >= 56);
                 assertTrue(page + ": 8 dp clear of the window's bottom", top(bar) + bar.getHeight() <= HEIGHT - 8);
             }
@@ -141,11 +141,15 @@ public class SettingsRestartBarTest {
         }
     }
 
-    @Test public void theSearchIsHushGramsTwelveDpFieldOnTheLine() {
+    @Test public void theSearchButtonOpensHushGramsTwelveDpFieldOnTheLine() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = lay(screen.get().getWindow().getDecorView());
             EditText search = root.findViewWithTag("find_control");
-            assertEquals(18, left(search));
+            assertFalse("Folded behind the bar's button", search.isShown());
+            root.findViewWithTag("search_button").performClick();
+            lay(root);
+            assertTrue(search.isShown());
+            assertEquals(SettingsUi.CARD_SIDE, left(search));
             assertTrue(search.getHeight() >= 48);
             Drawable states = ((RippleDrawable) search.getBackground()).getDrawable(0);
             assertEquals(12f, ((GradientDrawable) states.getCurrent()).getCornerRadius(), 0f);
@@ -160,8 +164,8 @@ public class SettingsRestartBarTest {
             screen.get().offerUndo("x", () -> { });
             View undo = lay(screen.get().getWindow().getDecorView()).findViewWithTag("undo");
             assertTrue(undo.isShown());
-            assertEquals(18, left(undo));
-            assertEquals(WIDTH - 18, left(undo) + undo.getWidth());
+            assertEquals(SettingsUi.CARD_SIDE, left(undo));
+            assertEquals(WIDTH - SettingsUi.CARD_SIDE, left(undo) + undo.getWidth());
         }
     }
 

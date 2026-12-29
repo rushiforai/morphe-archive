@@ -8,7 +8,7 @@ import app.morphe.patcher.patch.FormFactor
 object Constants {
     val COMPATIBILITY_HOTSTAR_TV = Compatibility(
         packageName = "in.startv.hotstar",
-        name = "JioHotstar Android TV",
+        name = "JioHotstar",
         description = "JioHotstar (Android TV)",
         apkFileType = ApkFileType.APKM_REQUIRED,
         formFactor = FormFactor.TV,

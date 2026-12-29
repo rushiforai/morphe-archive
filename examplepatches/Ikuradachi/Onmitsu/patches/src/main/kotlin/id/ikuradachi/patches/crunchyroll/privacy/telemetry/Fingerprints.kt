@@ -360,3 +360,100 @@ object MuxStats100msTimerFingerprint : Fingerprint(
     ),
 )
 
+/**
+ * Matches ActionTracker.getInstance(Application) (obfuscated as d11/c$a.a(Application)),
+ * which registers Crashlytics navigation and global tap-breadcrumb ActivityLifecycleCallbacks.
+ */
+object ActionTrackerInitFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Landroid/app/Application;"),
+    returnType = "L",
+    filters = listOf(
+        opcode(Opcode.MONITOR_ENTER),
+        methodCall(definingClass = "Landroid/app/Application;", name = "registerActivityLifecycleCallbacks"),
+        methodCall(
+            definingClass = "Landroid/app/Application;",
+            name = "registerActivityLifecycleCallbacks",
+            location = InstructionLocation.MatchAfterImmediately(),
+        ),
+    ),
+)
+
+/**
+ * Matches CrashlyticsCore.log(String), which enqueues breadcrumb logs onto CrashlyticsWorkers.common.
+ */
+object CrashlyticsLogFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsCore;",
+    name = "log",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/**
+ * Matches CrashlyticsCore.logException(Throwable, Map), which enqueues non-fatal exceptions.
+ */
+object CrashlyticsLogExceptionFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsCore;",
+    name = "logException",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Ljava/lang/Throwable;", "Ljava/util/Map;"),
+    returnType = "V",
+)
+
+/**
+ * Matches CrashlyticsCore.setCustomKey(String, String), which enqueues metadata writes.
+ */
+object CrashlyticsSetCustomKeyFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsCore;",
+    name = "setCustomKey",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/**
+ * Matches CrashlyticsCore.setCustomKeys(Map), which enqueues batched metadata writes.
+ */
+object CrashlyticsSetCustomKeysFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsCore;",
+    name = "setCustomKeys",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Ljava/util/Map;"),
+    returnType = "V",
+)
+
+/**
+ * Matches CrashlyticsCore.setUserId(String), which enqueues user ID metadata writes.
+ */
+object CrashlyticsSetUserIdFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/crashlytics/internal/common/CrashlyticsCore;",
+    name = "setUserId",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = listOf("Ljava/lang/String;"),
+    returnType = "V",
+)
+
+/**
+ * Matches Braze DustManager (obfuscated as bo/app/y6) via its config subscription log message.
+ */
+object BrazeDustManagerClassFingerprint : Fingerprint(
+    filters = listOf(
+        string("Received dust config. Starting/resuming a new subscription"),
+    ),
+)
+
+/**
+ * Matches Braze DustManager.a(Z)V (bo/app/y6.a(Z)V), which starts/resumes the persistent DUST SSE stream.
+ */
+object BrazeDustManagerStartFingerprint : Fingerprint(
+    classFingerprint = BrazeDustManagerClassFingerprint,
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Z"),
+    returnType = "V",
+    filters = listOf(
+        fieldAccess(name = "MITE_KEY"),
+        fieldAccess(name = "DUST_HOST"),
+    ),
+)
+

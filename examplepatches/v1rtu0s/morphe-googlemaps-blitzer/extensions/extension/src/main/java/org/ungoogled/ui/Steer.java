@@ -132,6 +132,7 @@ public final class Steer {
     static volatile boolean routeClosedSinceSession = false;
     static volatile long navSessionStartElapsed = 0L;
     static volatile long lastLiveDrivingSignalElapsed = 0L;
+    static volatile long lastPreNavDrivingSignalElapsed = 0L;
     static volatile boolean navNonDrivingHint = false;
 
     // Parsed once from travelModeSpec() (populated by MobileSpeedCamerasPatch from Steer's rewritten bytecode).
@@ -433,6 +434,7 @@ public final class Steer {
             if (isDriveMode(mode)) {
                 onLiveSpeedometer();
             } else if (isNonDrivingMode(mode)) {
+                lastPreNavDrivingSignalElapsed = 0L;
                 long start = navSessionStartElapsed;
                 if (start == 0L || lastLiveDrivingSignalElapsed < start - 500L) {
                     if (!navNonDrivingHint) {
@@ -441,6 +443,8 @@ public final class Steer {
                     }
                 }
             }
+        } else if (isNonDrivingMode(mode)) {
+            lastPreNavDrivingSignalElapsed = 0L;
         }
     }
 
@@ -473,6 +477,7 @@ public final class Steer {
                 routeClosedSinceSession = true;
                 if (!nav) {
                     navNonDrivingHint = false;
+                    lastPreNavDrivingSignalElapsed = 0L;
                     SavedOnMap.clearRouteDrawn();
                     SavedOnMap.refreshNow();
                     SavedOnMap.schedulePostTransitionVerify();
@@ -517,6 +522,7 @@ public final class Steer {
             return;
         }
         navNonDrivingHint = false;
+        lastPreNavDrivingSignalElapsed = 0L;
         directionsMode = -1;
         directionsModeElapsed = 0L;
         SavedOnMap.refreshNow();
@@ -528,8 +534,13 @@ public final class Steer {
 
     /** Positive or negative driving style signal from bjei.b (MinMode / driving map style). */
     static void onLiveDrivingStyle(boolean driving) {
-        if (!(MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) return;
         long nowEl = android.os.SystemClock.elapsedRealtime();
+        if (!(MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) {
+            if (driving) {
+                lastPreNavDrivingSignalElapsed = nowEl;
+            }
+            return;
+        }
         if (driving) {
             lastLiveDrivingSignalElapsed = nowEl;
             if (navNonDrivingHint) {
@@ -537,6 +548,9 @@ public final class Steer {
                 notifyTransitStateChanged();
             }
         } else {
+            if (!routeClosedSinceSession && isDriveMode(directionsMode)) {
+                return;
+            }
             long start = navSessionStartElapsed;
             if (start == 0L || lastLiveDrivingSignalElapsed < start - 500L) {
                 if (!navNonDrivingHint) {
@@ -549,8 +563,12 @@ public final class Steer {
 
     /** Positive driving-only speedometer / speed-limit / driving-mode heartbeat during active navigation. */
     static void onLiveSpeedometer() {
-        if (!(MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) return;
-        lastLiveDrivingSignalElapsed = android.os.SystemClock.elapsedRealtime();
+        long nowEl = android.os.SystemClock.elapsedRealtime();
+        if (!(MobileSpeedCameras.isNavigating() || SpeedCameras.navigatingNow())) {
+            lastPreNavDrivingSignalElapsed = nowEl;
+            return;
+        }
+        lastLiveDrivingSignalElapsed = nowEl;
         if (navNonDrivingHint) {
             navNonDrivingHint = false;
             notifyTransitStateChanged();
@@ -674,7 +692,7 @@ public final class Steer {
             navSessionStartElapsed = nowEl;
             int liveMode = !routeClosedSinceSession ? readSessionMode(session.get()) : -1;
             if (!isKnownSingleMode(liveMode) && !routeClosedSinceSession
-                    && directionsMode >= 0 && (nowEl - directionsModeElapsed) < 15_000L) {
+                    && directionsMode >= 0 && (nowEl - directionsModeElapsed) < 30 * 60_000L) {
                 liveMode = directionsMode;
             }
             if (isKnownSingleMode(liveMode)) {
@@ -687,6 +705,10 @@ public final class Steer {
                     navNonDrivingHint = isNonDrivingMode(liveMode) && (lastLiveDrivingSignalElapsed < nowEl - 500L);
                 }
             } else {
+                long preNavDrive = lastPreNavDrivingSignalElapsed;
+                if (preNavDrive > 0L && (nowEl - preNavDrive) <= 5_000L) {
+                    lastLiveDrivingSignalElapsed = nowEl;
+                }
                 navNonDrivingHint = false;
             }
             if (navNonDrivingHint) {
@@ -697,6 +719,7 @@ public final class Steer {
             navNonDrivingHint = false;
             navSessionStartElapsed = 0L;
             lastLiveDrivingSignalElapsed = 0L;
+            lastPreNavDrivingSignalElapsed = 0L;
             directionsMode = -1;
             directionsModeElapsed = 0L;
             routeClosedSinceSession = true;

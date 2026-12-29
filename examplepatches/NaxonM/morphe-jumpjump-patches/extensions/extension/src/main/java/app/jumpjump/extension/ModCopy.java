@@ -1,10 +1,28 @@
 package app.jumpjump.extension;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Build;
+import android.util.Base64;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 
 final class ModCopy {
+    static final String FLUTTER_PREFS = "FlutterSharedPreferences";
+    static final String KEY_LANGUAGE_CODE = "flutter.localLanguageCode";
+    static final String ENCODED_EN = "dpk=";
+    private static final String ENCODED_ZH_HANS = "aZ+MSxpyMQ==";
+    private static final String ENCODED_ZH_HANT = "aZ+MSxpyNg==";
+    private static final int LANG_KS0 = 0x13;
+    private static final int LANG_KS1 = 0xF7;
+    private static final Set<String> SUPPORTED_TWO_LETTER = new HashSet<>(Arrays.asList(
+            "en", "es", "ar", "hi", "fr", "pt", "ru", "bn", "de", "ja", "ko", "id",
+            "nl", "it", "tr", "vi", "fa", "ur", "th", "ms", "uk", "el", "ro", "pl",
+            "my", "hu", "sv", "cs", "da", "nb", "no", "hr", "fi", "tk"
+    ));
+
     final String lang;
     final boolean rtl;
     final Locale locale;
@@ -46,6 +64,15 @@ final class ModCopy {
             case "notes": return pick("What’s new", "تازه‌ها", "ما الجديد", "Что нового", "Yenilikler", "更新内容");
             case "all": return pick("Full changelog", "تاریخچهٔ تغییرات", "سجل التغييرات", "История изменений", "Tüm değişiklikler", "完整更新日志");
             case "telegram": return pick("Telegram channel", "کانال تلگرام", "قناة تيليجرام", "Канал в Telegram", "Telegram kanalı", "Telegram 频道");
+            case "telegram_short": return pick("Telegram", "تلگرام", "تيليجرام", "Telegram", "Telegram", "Telegram");
+            case "telegram_cta_sub": return pick(
+                    "More mods, patched APKs & quick updates",
+                    "مودهای بیشتر، فایل‌های APK آماده و آپدیت‌ها",
+                    "مزيد من التعديلات وملفات APK والتحديثات",
+                    "Другие моды, готовые APK и обновления",
+                    "Daha fazla mod, hazır APK ve güncellemeler",
+                    "更多模组、预制 APK 与更新通知"
+            );
             case "repo": return pick("GitHub repository", "مخزن گیت‌هاب", "مستودع GitHub", "Репозиторий GitHub", "GitHub deposu", "GitHub 仓库");
             case "installed": return pick("Installed patches", "پچ‌های نصب‌شده", "التعديلات المثبتة", "Установленные патчи", "Yüklü yamalar", "已安装的补丁");
             case "auto": return pick("Show notes after updates", "نمایش تغییرات پس از به‌روزرسانی", "عرض التغييرات بعد التحديث", "Показывать после обновлений", "Güncelleme sonrası göster", "更新后显示说明");
@@ -80,41 +107,130 @@ final class ModCopy {
             case "info": return pick("Mod info and updates", "اطلاعات و به‌روزرسانی مود", "معلومات التعديل وتحديثاته", "Сведения и обновления", "Mod bilgisi ve güncellemeler", "模组信息和更新");
             case "package": return pick("Custom package name", "نام بستهٔ سفارشی", "اسم حزمة مخصص", "Своё имя пакета", "Özel paket adı", "自定义包名");
             case "icon": return pick("Custom launcher icon", "نماد سفارشی", "أيقونة مخصصة", "Свой значок", "Özel simge", "自定义图标");
+            case "perf": return pick("Low-RAM & performance tuning", "بهینه‌سازی رم و عملکرد", "تحسين الذاكرة والأداء", "Оптимизация памяти и скорости", "Düşük RAM ve performans ayarı", "低内存与性能优化");
             default: return id;
         }
     }
 
+    static String encodeDefaultDeviceLanguage(Context ctx) {
+        Locale loc = null;
+        try {
+            if (ctx != null && Build.VERSION.SDK_INT >= 33) {
+                loc = Api33LocaleHelper.getAppLocale(ctx);
+            }
+        } catch (Throwable ignored) {
+        }
+        if (loc == null) {
+            try {
+                if (ctx != null) {
+                    loc = ctx.getResources().getConfiguration().getLocales().get(0);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        if (loc == null) {
+            loc = Locale.getDefault();
+        }
+        if (loc == null || loc.getLanguage() == null || loc.getLanguage().trim().isEmpty()) {
+            return ENCODED_EN;
+        }
+        String code = normalizeLang(loc.getLanguage());
+        if ("zh".equals(code)) {
+            String country = loc.getCountry() == null ? "" : loc.getCountry().toUpperCase(Locale.US);
+            String script = loc.getScript() == null ? "" : loc.getScript();
+            if ("Hant".equalsIgnoreCase(script) || "TW".equals(country) || "HK".equals(country) || "MO".equals(country)) {
+                return ENCODED_ZH_HANT;
+            }
+            return ENCODED_ZH_HANS;
+        }
+        if ("nb".equals(code) || "nn".equals(code)) {
+            code = "no";
+        }
+        if (code.length() != 2 || !SUPPORTED_TWO_LETTER.contains(code)) {
+            return ENCODED_EN;
+        }
+        byte[] encoded = new byte[]{
+                (byte) ((code.charAt(0) & 0xFF) ^ LANG_KS0),
+                (byte) ((code.charAt(1) & 0xFF) ^ LANG_KS1),
+        };
+        return Base64.encodeToString(encoded, Base64.NO_WRAP);
+    }
+
+    private static String decodeAppLang(Context ctx) {
+        if (ctx == null) {
+            return null;
+        }
+        try {
+            SharedPreferences prefs = ctx.getSharedPreferences(FLUTTER_PREFS, Context.MODE_PRIVATE);
+            String raw = prefs.getString(KEY_LANGUAGE_CODE, null);
+            if (raw == null || raw.trim().isEmpty()) {
+                return null;
+            }
+            byte[] data = Base64.decode(raw.trim(), Base64.DEFAULT);
+            if (data.length < 2) {
+                return null;
+            }
+            int c0 = (data[0] & 0xFF) ^ LANG_KS0;
+            int c1 = (data[1] & 0xFF) ^ LANG_KS1;
+            if (c0 < 'a' || c0 > 'z' || c1 < 'a' || c1 > 'z') {
+                return null;
+            }
+            return normalizeLang("" + (char) c0 + (char) c1);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String normalizeLang(String raw) {
+        if (raw == null) {
+            return "en";
+        }
+        String code = raw.trim().toLowerCase(Locale.US);
+        if ("in".equals(code)) return "id";
+        if ("iw".equals(code)) return "he";
+        if ("ji".equals(code)) return "yi";
+        return code;
+    }
+
     private static String currentLang(Context ctx) {
+        String appChoice = decodeAppLang(ctx);
+        if (appChoice != null) {
+            return appChoice;
+        }
         try {
             if (ctx != null && Build.VERSION.SDK_INT >= 33) {
                 String appLang = Api33LocaleHelper.getAppLanguage(ctx);
                 if (appLang != null) {
-                    return appLang;
+                    return normalizeLang(appLang);
                 }
             }
             if (ctx != null) {
                 Locale loc = ctx.getResources().getConfiguration().getLocales().get(0);
                 if (loc != null && loc.getLanguage() != null) {
-                    return loc.getLanguage().toLowerCase(Locale.US);
+                    return normalizeLang(loc.getLanguage());
                 }
             }
         } catch (Throwable ignored) {
         }
-        String lang = Locale.getDefault().getLanguage();
-        return lang == null ? "en" : lang.toLowerCase(Locale.US);
+        return normalizeLang(Locale.getDefault().getLanguage());
     }
 
     private static final class Api33LocaleHelper {
         private Api33LocaleHelper() {
         }
 
-        static String getAppLanguage(Context ctx) {
+        static Locale getAppLocale(Context ctx) {
             android.app.LocaleManager lm = ctx.getSystemService(android.app.LocaleManager.class);
             if (lm != null && !lm.getApplicationLocales().isEmpty()) {
-                Locale loc = lm.getApplicationLocales().get(0);
-                if (loc != null && loc.getLanguage() != null) {
-                    return loc.getLanguage().toLowerCase(Locale.US);
-                }
+                return lm.getApplicationLocales().get(0);
+            }
+            return null;
+        }
+
+        static String getAppLanguage(Context ctx) {
+            Locale loc = getAppLocale(ctx);
+            if (loc != null && loc.getLanguage() != null) {
+                return loc.getLanguage().toLowerCase(Locale.US);
             }
             return null;
         }

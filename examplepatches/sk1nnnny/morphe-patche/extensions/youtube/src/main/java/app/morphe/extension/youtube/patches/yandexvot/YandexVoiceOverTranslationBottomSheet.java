@@ -14,8 +14,6 @@
 package app.morphe.extension.youtube.patches.yandexvot;
 
 import static app.morphe.extension.shared.StringRef.str;
-import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.fadeInDuration;
-import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.getDialogBackgroundColor;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -68,12 +66,12 @@ public class YandexVoiceOverTranslationBottomSheet {
                 existing.dismiss();
             }
 
-            final int bgColor = getDialogBackgroundColor();
+            final int bgColor = ThemeUtils.getDialogBackgroundColor();
             final int fgColor = ThemeUtils.getAppForegroundColor();
 
             // Create main layout.
-            SheetBottomDialog.DraggableLinearLayout mainLayout =
-                    SheetBottomDialog.createMainLayout(context, bgColor);
+            LinearLayout mainLayout =
+                    SheetBottomDialog.createMainLayout(context);
 
             // --- Title ---
             TextView titleText = new TextView(context);
@@ -141,7 +139,7 @@ public class YandexVoiceOverTranslationBottomSheet {
 
             // Create dialog.
             SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(
-                    context, mainLayout, fadeInDuration);
+                    context, mainLayout);
             currentDialog = new WeakReference<>(dialog);
 
             // Dismiss when entering PiP mode (uses java.util.function.Consumer for Morphe Event<T>).
@@ -481,7 +479,7 @@ public class YandexVoiceOverTranslationBottomSheet {
      * without depending on upstream CustomPlaybackSpeedPatch internals.
      */
     private static int getAdjustedBackgroundColor(boolean isSelected) {
-        final int baseColor = getDialogBackgroundColor();
+        final int baseColor = ThemeUtils.getDialogBackgroundColor();
         final int alpha = Color.alpha(baseColor);
         final int r = Color.red(baseColor);
         final int g = Color.green(baseColor);

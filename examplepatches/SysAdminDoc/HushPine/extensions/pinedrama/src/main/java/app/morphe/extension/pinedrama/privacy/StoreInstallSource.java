@@ -66,6 +66,7 @@ public final class StoreInstallSource {
 
     private static boolean answered(@Nullable InstallSourceInfo info) {
         if (info == null || !OWN.containsKey(info)) return false;
+        StoreIdentity.answered(StoreIdentity.INSTALL_SOURCE_READ);
         if (!logged) {
             logged = true;
             Logger.printInfo(() -> "Store identity: answered an install source read as a store install");

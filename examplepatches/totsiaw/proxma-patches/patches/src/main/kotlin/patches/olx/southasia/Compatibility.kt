@@ -21,17 +21,40 @@ import app.morphe.patcher.patch.Compatibility
  * targetSdkVersion:'35'
  * application: label='OLX India'
  * ```
+ *
+ * 20.12.005 (totsiaw/proxma-patches#83) is a Play split bundle, base + config.arm64_v8a +
+ * config.mdpi + config.tvdpi:
+ *
+ * ```
+ * $ aapt2 dump badging base.apk
+ * package: name='com.olx.southasia' versionCode='20012005' versionName='20.12.005'
+ * sdkVersion:'29'
+ * targetSdkVersion:'36'
+ * $ aapt2 dump xmltree --file AndroidManifest.xml base.apk
+ * A: android:requiredSplitTypes="base__abi,base__density"
+ * ```
+ *
+ * The base declares `requiredSplitTypes` and `com.android.vending.splits.required`, so a patched
+ * base APK installed on its own fails with INSTALL_FAILED_MISSING_SPLIT. `APKM` tells Morphe
+ * Manager to fetch the bundle and merge the splits before patching (the inDrive fix, issue 73).
+ * `APKM` rather than `APKM_REQUIRED`: 20.07.001 shipped as a single universal APK, and a
+ * pre-merged APK must stay accepted.
  */
 internal val COMPATIBILITY_OLX_SOUTHASIA = Compatibility(
     name = "OLX India",
     packageName = "com.olx.southasia",
-    apkFileType = ApkFileType.APK_REQUIRED,
+    apkFileType = ApkFileType.APKM,
     // OLX brand teal, justified from this build rather than copied off the .pk entry:
     // color/adpv_unselected_tab_text_color = #cc002f34, color/abundance_bar_color = #33002f34.
     appIconColor = 0x002F34,
     // emptySet() = accept any signing key, so Manager lists an installed OLX India as patchable.
     signatures = emptySet(),
     targets = listOf(
+        AppTarget(
+            // base.apk `sdkVersion: '29'`.
+            version = "20.12.005",
+            minSdk = 29,
+        ),
         AppTarget(
             // minSdk is this APK's own `sdkVersion: '23'` — not the 32 of the .pk build.
             version = "20.07.001",

@@ -16,8 +16,9 @@ import java.util.Locale;
  * so the mix decks, at the true level, stepped the volume up when a mix took over.
  *
  * The decks follow what this side really does: where the player has no boost (before Android 9, an
- * effect that could not be made, or an equalizer app that took the session's effect from us), the
- * mix turns that song's deck down by the same amount (Engine.build), so a takeover doesn't step.
+ * effect that could not be made, a preset's equalizer that must be alone, or an equalizer app that took the session's effect from us), the
+ * mix turns that song's deck down by the same amount (Engine.deckTrim), so a takeover doesn't step
+ * (only when that changes during a mix, or just before one, does the level step by the boost).
  */
 final class PlayerBoost {
     private static final String TAG = "AyhamDirect";
@@ -40,7 +41,7 @@ final class PlayerBoost {
 
     /** Whether a player with no audio session yet will most likely get its boost (for a mix's incoming deck). */
     static boolean expected() {
-        return Build.VERSION.SDK_INT >= 28 && !failed;
+        return Build.VERSION.SDK_INT >= 28 && !failed && !app.ayham.extension.music.features.EqPresets.equalizerAlone();
     }
 
     /** A boost on one session: heard while the session's effect is ours to set. */
@@ -63,6 +64,10 @@ final class PlayerBoost {
         if (!wanted(db)) return null;
         if (Build.VERSION.SDK_INT < 28) {
             Log.w(TAG, String.format(Locale.US, "%s: no gain effect before Android 9: it plays %.2f dB under YouTube, the mix decks too", id, db));
+            return null;
+        }
+        if (app.ayham.extension.music.features.EqPresets.equalizerAlone()) {
+            Log.i(TAG, String.format(Locale.US, "%s: no boost next to the equalizer on this Android: it plays %.2f dB under YouTube, the mix decks too", id, db));
             return null;
         }
         android.media.audiofx.DynamicsProcessing dp = null;

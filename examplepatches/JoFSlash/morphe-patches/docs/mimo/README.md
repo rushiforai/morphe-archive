@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.18.0, 3 patches. Supported Mimo versions: 9.42.
+Version 1.19.0, 3 patches. Supported Mimo versions: 9.42.
 
 <details>
 <summary><b>Interface</b> (1)</summary>

@@ -923,4 +923,61 @@ final class ExpressivePlayQueueIcons {
             return PixelFormat.TRANSLUCENT;
         }
     }
+
+    /**
+     * Crisp Material 3 rounded trash / delete icon drawn directly onto a swipe-reveal canvas.
+     * {@code lidOpenProgress} in [0, 1] gently lifts and tilts the lid when crossing the delete
+     * threshold for tactile visual feedback.
+     */
+    static void drawTrashDeleteIcon(
+            Canvas canvas,
+            float cx,
+            float cy,
+            float sizePx,
+            int color,
+            float lidOpenProgress
+    ) {
+        if (canvas == null || sizePx <= 1f) {
+            return;
+        }
+        float u = sizePx / 24f;
+        Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+        stroke.setColor(color);
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeWidth(Math.max(1.8f, 2.15f * u));
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
+
+        // Tapered rounded bin body
+        Path body = new Path();
+        body.moveTo(cx - 5.6f * u, cy - 2.6f * u);
+        body.lineTo(cx - 4.7f * u, cy + 6.9f * u);
+        body.quadTo(cx - 4.5f * u, cy + 8.6f * u, cx - 2.7f * u, cy + 8.6f * u);
+        body.lineTo(cx + 2.7f * u, cy + 8.6f * u);
+        body.quadTo(cx + 4.5f * u, cy + 8.6f * u, cx + 4.7f * u, cy + 6.9f * u);
+        body.lineTo(cx + 5.6f * u, cy - 2.6f * u);
+        canvas.drawPath(body, stroke);
+
+        // Two clean vertical slats inside the bin
+        canvas.drawLine(cx - 2.0f * u, cy + 0.2f * u, cx - 1.7f * u, cy + 5.6f * u, stroke);
+        canvas.drawLine(cx + 2.0f * u, cy + 0.2f * u, cx + 1.7f * u, cy + 5.6f * u, stroke);
+
+        // Lid + top handle (subtly lifts & tilts open past the threshold)
+        float open = Math.max(0f, Math.min(1f, lidOpenProgress));
+        canvas.save();
+        float pivotX = cx - 6.8f * u;
+        float pivotY = cy - 5.1f * u;
+        canvas.translate(0f, -1.6f * u * open);
+        canvas.rotate(-16f * open, pivotX, pivotY);
+        canvas.drawLine(cx - 7.4f * u, cy - 5.1f * u, cx + 7.4f * u, cy - 5.1f * u, stroke);
+        Path handle = new Path();
+        handle.moveTo(cx - 2.8f * u, cy - 5.1f * u);
+        handle.lineTo(cx - 2.8f * u, cy - 7.2f * u);
+        handle.quadTo(cx - 2.8f * u, cy - 8.3f * u, cx - 1.5f * u, cy - 8.3f * u);
+        handle.lineTo(cx + 1.5f * u, cy - 8.3f * u);
+        handle.quadTo(cx + 2.8f * u, cy - 8.3f * u, cx + 2.8f * u, cy - 7.2f * u);
+        handle.lineTo(cx + 2.8f * u, cy - 5.1f * u);
+        canvas.drawPath(handle, stroke);
+        canvas.restore();
+    }
 }

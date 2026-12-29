@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.4.3",
+  "version": "1.5.0",
   "patches": [
     {
       "name": "AMOLED dark theme",
@@ -103,15 +103,15 @@
     },
     {
       "name": "Allow standalone install (split-less APK)",
-      "description": "Removes Pdb's base-APK split requirement (requiredSplitTypes=base__abi,base__density) so the single patched APK installs. Required when patching the App Bundle's base APK.",
+      "description": "Removes Pdb's base-APK split requirement (requiredSplitTypes=base__abi,base__density) so the single patched APK installs. Required when patching the APKS/base APK outside Play.",
       "default": true,
-      "category": null,
+      "category": "Compatibility",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -119,36 +119,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -192,6 +168,14 @@
       "options": []
     },
     {
+      "name": "Block Play Store updates",
+      "description": "Detaches the app from Play Store updates by setting the manifest versionCode to Int.MAX_VALUE (2147483647). Rewrites in-app PackageInfo.versionCode field reads and getLongVersionCode() calls to return the original version code (preserving versionCodeMajor in the upper 32 bits of long reads) so in-app version checks keep working. Incompatible with later downgrades or stock updates and with root-mount setups; off by default because it changes install/update behaviour.",
+      "default": false,
+      "category": "Quality of life",
+      "compatiblePackages": null,
+      "options": []
+    },
+    {
       "name": "Bypass PairIP",
       "description": "Disables Glassdoor's PairIP integrity/licence verification (full VM + native check), restores the real Application class, removes the licence activity, and restores the runtime strings the VM would have provided.",
       "default": true,
@@ -208,6 +192,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "13.18.1",
+              "versionCodes": {
+                "ARM64_V8A": 125682,
+                "ARMEABI_V7A": 125682,
+                "X86_64": 125682,
+                "X86": 125682
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "13.16.0",
               "versionCodes": {
@@ -448,6 +444,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -539,15 +544,15 @@
     },
     {
       "name": "Bypass PairIP license check",
-      "description": "Disables Pdb's PairIP / Play licence verification so the app runs after Morphe re-signs it. Restores the real Application class (pdb.app.App).",
+      "description": "Disables Pdb's license-check-only PairIP wrapper: restores the real Application class (pdb.app.App), removes LicenseActivity and CHECK_LICENSE, and neutralises LicenseClient's local/binder checks. This is an app-launch compatibility change, not a purchase or entitlement unlock.",
       "default": true,
-      "category": null,
+      "category": "Security",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -555,36 +560,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -761,64 +742,6 @@
               },
               "isExperimental": false,
               "minSdk": 33,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Chat button on profiles",
-      "description": "Adds a 'Chat' entry to the profile screen's ⋯ menu: opens your conversation with that user when one exists, otherwise their profile (channels are server-created — no fake channel making).",
-      "default": false,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pdb.app",
-          "name": "Pdb",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.135.1",
-              "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
-              },
-              "isExperimental": false,
-              "minSdk": 29,
               "description": null
             }
           ]
@@ -1520,6 +1443,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
               "version": "4.1.0",
               "versionCodes": {
                 "ARM64_V8A": 170
@@ -1609,6 +1541,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "13.18.1",
+              "versionCodes": {
+                "ARM64_V8A": 125682,
+                "ARMEABI_V7A": 125682,
+                "X86_64": 125682,
+                "X86": 125682
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
               "version": "13.16.0",
               "versionCodes": {
                 "ARM64_V8A": 125340,
@@ -1654,6 +1598,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.51.0",
+              "versionCodes": {
+                "ARM64_V8A": 295879,
+                "ARMEABI_V7A": 295879,
+                "X86_64": 295879,
+                "X86": 295879
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "1.49.0",
               "versionCodes": {
@@ -1768,6 +1724,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 7711,
+                "ARMEABI_V7A": 7711,
+                "X86_64": 7711,
+                "X86": 7711
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "5.4.81",
               "versionCodes": {
@@ -2106,6 +2074,15 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
             {
               "version": "4.1.0",
               "versionCodes": {
@@ -2448,6 +2425,74 @@
       "options": []
     },
     {
+      "name": "Disable first-party analytics",
+      "description": "Stops Pdb's own metrics uploads to metrics.personality-database.com (/metrics/ab and /metrics/user_events/batch/v2) by short-circuiting the two suspend call sites. Account, chat, Soul, push and premium calls are untouched; server-side A/B assignment may differ.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "pdb.app",
+          "name": "Pdb",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.145.0",
+              "versionCodes": {
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Disable local install & signature gate",
+      "description": "Neutralises Pdb's client-side install-source/signing-certificate probes that flag re-signed builds as tampered (Invalid Device/BannedAlert). The server's /api/v2/integrity Play Integrity attestation still runs; no server response is spoofed.",
+      "default": true,
+      "category": "Security",
+      "compatiblePackages": [
+        {
+          "packageName": "pdb.app",
+          "name": "Pdb",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.145.0",
+              "versionCodes": {
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable prompts",
       "description": "Skips the first-run consent sheet, the Play install-referrer read and the rating sheet. The referrer/rating values are also no longer attached to the edge manifest request.",
       "default": true,
@@ -2495,6 +2540,15 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
             {
               "version": "4.1.0",
               "versionCodes": {
@@ -2700,6 +2754,40 @@
       "options": []
     },
     {
+      "name": "Disable third-party trackers",
+      "description": "Disables Google Analytics measurement and Yandex AppMetrica components, turns off Firebase Analytics/Performance/Crashlytics/In-App Messaging collection via official opt-out flags, and removes AD_ID/AdServices/install-referrer permissions. Firebase Messaging and Pdb's own account/chat endpoints stay intact.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "pdb.app",
+          "name": "Pdb",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.145.0",
+              "versionCodes": {
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Disable tracker components",
       "description": "Disables the AppsFlyer install-referrer receiver/provider and any Google measurement component, turns Crashlytics and Firebase/Google-Analytics collection off, and removes the install-referrer permission. FCM push is kept.",
       "default": true,
@@ -2716,6 +2804,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "13.18.1",
+              "versionCodes": {
+                "ARM64_V8A": 125682,
+                "ARMEABI_V7A": 125682,
+                "X86_64": 125682,
+                "X86": 125682
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "13.16.0",
               "versionCodes": {
@@ -3104,6 +3204,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.51.0",
+              "versionCodes": {
+                "ARM64_V8A": 295879,
+                "ARMEABI_V7A": 295879,
+                "X86_64": 295879,
+                "X86": 295879
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
               "version": "1.49.0",
               "versionCodes": {
                 "ARM64_V8A": 264064,
@@ -3163,6 +3275,15 @@
               "version": "3.2.5",
               "versionCodes": {
                 "ARM64_V8A": 397
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -3442,64 +3563,6 @@
     },
     {
       "name": "Disable trackers",
-      "description": "Disables Google Analytics measurement and Yandex AppMetrica telemetry, and turns off Crashlytics/Analytics data collection via their official opt-out flags.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pdb.app",
-          "name": "Pdb",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.135.1",
-              "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Disable trackers",
       "description": "Returns an already-completed future from Primes' Clearcut snapshot transmitter, drops the Apps Framework ClientLoggingBackend Clearcut log call, and disables LifeboatReceiver, preventing those metrics uploads and the separate primes_lifeboat process; switchable from Morphe settings at runtime. AiCore, accounts and model-delivery services are preserved.",
       "default": true,
       "category": null,
@@ -3627,6 +3690,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
               "version": "4.1.0",
               "versionCodes": {
                 "ARM64_V8A": 170
@@ -3642,7 +3714,7 @@
     },
     {
       "name": "Disable trackers",
-      "description": "No-ops the crash-reporting (Sentry), attribution (Singular), the app-owned analytics event sink and the Crashlytics user-identity custom keys, so no crash report, install-attribution or usage event is sent and no username or membership flag is attached to crash reports. Firebase push and install-ID are left intact.",
+      "description": "No-ops the crash-reporting (Sentry on builds that ship it), attribution (Singular), the app-owned analytics event sink and the Crashlytics user-identity custom keys, so no crash report, install-attribution or usage event is sent and no username or membership flag is attached to crash reports. Firebase push and install-ID are left intact.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -3657,6 +3729,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 7711,
+                "ARMEABI_V7A": 7711,
+                "X86_64": 7711,
+                "X86": 7711
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "5.4.81",
               "versionCodes": {
@@ -3994,6 +4078,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -4033,7 +4126,7 @@
     },
     {
       "name": "Enable on non-Pixel devices",
-      "description": "Marks the PIXEL_2024_EXPERIENCE manifest requirement optional and makes the single hfp.c() launch evaluator true on non-Pixel devices. The separate Pixel 2026 / midyear launcher-icon logic and all Phenotype flags are preserved. AiCore and model delivery still depend on device and server support.",
+      "description": "Marks the PIXEL_2024_EXPERIENCE manifest requirement optional and makes the single hfp.c() launch evaluator true on non-Pixel devices. The separate Pixel 2026 / midyear launcher-icon logic and all Phenotype flags are preserved. Pixel Studio 2.3 is Google's sunset build: the app intentionally replaces its image feed with the Open Gemini page, and the feed RPC rejects non-attested devices, so this enables launch and screenshot editing without restoring removed content or server access.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -4611,15 +4704,15 @@
     },
     {
       "name": "Fix app icon",
-      "description": "Gives the default launcher icon a real foreground. The base APK ships an adaptive icon with a null foreground (the visible icon normally comes from a theme alias enabled at runtime).",
+      "description": "Restores a visible launcher icon: points the base APK's adaptive ic_logo/ic_logo_round foreground at Pdb's own brand logo bitmap (the stock base ships a null foreground; theme aliases would normally supply the icon).",
       "default": true,
-      "category": null,
+      "category": "Customisation",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -4627,36 +4720,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -4685,6 +4754,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "13.18.1",
+              "versionCodes": {
+                "ARM64_V8A": 125682,
+                "ARMEABI_V7A": 125682,
+                "X86_64": 125682,
+                "X86": 125682
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
               "version": "13.16.0",
               "versionCodes": {
                 "ARM64_V8A": 125340,
@@ -4706,64 +4787,6 @@
               },
               "isExperimental": false,
               "minSdk": 32,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Floating power button",
-      "description": "Adds a draggable quick-actions bubble to the main screen (profile IDs / receipts / pause toggles, copy your profile id, open Pdb Extras). Toggle: Pdb Extras → Quick → 'Show floating power button'.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pdb.app",
-          "name": "Pdb",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.135.1",
-              "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
-              },
-              "isExperimental": false,
-              "minSdk": 29,
               "description": null
             }
           ]
@@ -5014,6 +5037,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -5094,7 +5126,41 @@
     },
     {
       "name": "Google Sign-In support",
-      "description": "Enables native GmsCore account compatibility, original-certificate metadata, package visibility and account permissions for Pixel Studio after re-signing, and accepts the installed MicroG services in the bundled Google Play services availability/signature checks. Google and Pixel Studio server-side account and device checks still apply.",
+      "description": "Enables native MicroG/GmsCore Google Sign-In compatibility for Pdb after re-signing: original-certificate identity metadata, package visibility, account permissions and the bundled Play Services availability check. Requires an installed MicroG/gmsCore fork with a signed-in Google account; Google and Pdb server-side account checks still apply.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "pdb.app",
+          "name": "Pdb",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.145.0",
+              "versionCodes": {
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google Sign-In support",
+      "description": "Enables native GmsCore account compatibility, original-certificate metadata, package visibility and account permissions for Pixel Studio after re-signing, and accepts the installed MicroG services in the bundled Google Play services availability/signature checks. The GoogleAuth (AANG) fallback reads MicroG's account provider so the re-signed app can see the signed-in account. Google and Pixel Studio server-side account, device and feed checks still apply.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -5140,6 +5206,15 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
             {
               "version": "4.1.0",
               "versionCodes": {
@@ -5622,15 +5697,15 @@
     },
     {
       "name": "Mock Pro (client-side)",
-      "description": "Forces the app's client-side pro flag (isProUser → true) and the local ProStatus model: premium-badge UI, client-gated perks (unlimited rewinds, hide online, extra IRL slots) and pro-only screens open. Honestly: features the SERVER re-validates (premium Soul filters, coins, boosts, some AI limits) still refuse — that is a backend check no client patch can lift.",
+      "description": "Forces Pdb's client-side pro predicate (isProUser -> true) and the local ProStatus getters to true, and writes the app's mockIsProUser backdoor preference at startup. CLIENT-SIDE ONLY: premium-badge UI and client-gated perks change, but server-validated features (premium Soul filters, coins/boosts, type unlocks, some AI limits) still check the real subscription and can refuse. No real subscription is granted.",
       "default": true,
-      "category": null,
+      "category": "Utility",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -5638,36 +5713,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -5792,7 +5843,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds the native-themed Morphe settings screen opened from the launcher long-press shortcut and a bottom-right Morphe 'M' FAB, with Telegram updates, pause, backup/restore and diagnostics.",
+      "description": "Adds the native-themed Morphe settings screen opened from the launcher long-press shortcut, with Telegram updates, pause, backup/restore and diagnostics.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -5826,7 +5877,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -5866,7 +5917,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -5947,7 +5998,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -5962,6 +6013,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "13.18.1",
+              "versionCodes": {
+                "ARM64_V8A": 125682,
+                "ARMEABI_V7A": 125682,
+                "X86_64": 125682,
+                "X86": 125682
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
             {
               "version": "13.16.0",
               "versionCodes": {
@@ -6042,7 +6105,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a Morphe settings menu with recovery, backup/restore and the Telegram updates link, opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6073,7 +6136,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6131,7 +6194,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6146,6 +6209,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.51.0",
+              "versionCodes": {
+                "ARM64_V8A": 295879,
+                "ARMEABI_V7A": 295879,
+                "X86_64": 295879,
+                "X86": 295879
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "1.49.0",
               "versionCodes": {
@@ -6210,6 +6285,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -6250,7 +6334,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6409,7 +6493,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6485,6 +6569,40 @@
     },
     {
       "name": "Morphe settings",
+      "description": "Adds a native 'Morphe settings' row at the top of Pdb's Settings screen and a launcher long-press shortcut. The settings screen provides runtime switches, hidden app options, limit tools, Soul history, pause, backup/restore, diagnostics and About/Telegram. No floating button is added to Pdb's main/home screen.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "pdb.app",
+          "name": "Pdb",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#6C5CE7",
+          "signatures": [
+            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.145.0",
+              "versionCodes": {
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Morphe settings",
       "description": "Adds a long-press launcher shortcut opening Morphe Settings and patch information. No home-screen icon is added. Static compatibility changes remain built in; Google and Pixel Studio server-side checks still apply.",
       "default": true,
       "category": null,
@@ -6516,7 +6634,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6606,7 +6724,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6668,6 +6786,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
               "version": "4.1.0",
               "versionCodes": {
                 "ARM64_V8A": 170
@@ -6683,7 +6810,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6698,6 +6825,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 7711,
+                "ARMEABI_V7A": 7711,
+                "X86_64": 7711,
+                "X86": 7711
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "5.4.81",
               "versionCodes": {
@@ -6717,7 +6856,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds the native-themed Morphe settings screen opened from the launcher long-press shortcut and a bottom-right Morphe 'M' FAB, with Telegram updates, pause, backup/restore and diagnostics.",
+      "description": "Adds the native-themed Morphe settings screen opened from the launcher long-press shortcut, with Telegram updates, pause, backup/restore and diagnostics.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6782,7 +6921,7 @@
     },
     {
       "name": "Morphe settings",
-      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+      "description": "Adds a native-themed Morphe settings menu opened from the launcher icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
       "default": true,
       "category": "Settings",
       "compatiblePackages": [
@@ -6899,6 +7038,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -6966,6 +7114,56 @@
               },
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Multi-account switching",
+      "description": "Saves encrypted local snapshots of signed-in DeepSeek accounts in Morphe settings so another account can be added by signing in, and saved accounts can be switched without logging out of each. Add/switch restarts the app. Saved sessions use AndroidKeyStore AES-GCM; chats and local data are left untouched and removing a saved account does not delete the server account.",
+      "default": true,
+      "category": "Accounts",
+      "compatiblePackages": [
+        {
+          "packageName": "com.deepseek.chat",
+          "name": "DeepSeek",
+          "description": null,
+          "apkFileType": "APKS",
+          "appIconColor": "#3D5AFE",
+          "signatures": [
+            "c6893c5368f7b5122fecdafc6c4ecf49e0b3dc4e42bd166cdb646907788c7ffa",
+            "1eecc46fdc2173437d70140f163aaa97941d41b04d91da3eb689aec4f339abeb"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.10.0",
+              "versionCodes": {
+                "ARM64_V8A": 302
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
+              "version": "2.10.4",
+              "versionCodes": {
+                "ARM64_V8A": 310
+              },
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
+              "version": "2.11.1",
+              "versionCodes": {
+                "ARM64_V8A": 314
+              },
+              "isExperimental": false,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -7076,15 +7274,15 @@
     },
     {
       "name": "No profile-visitor limit",
-      "description": "Lifts Pdb's client-side cap of 3 profile-visitor views per hour (the 'slow down' sheet). Toggle: Pdb Extras → Limits → 'No profile-visitor limit'. The bytecode ships always-on and is inert until the switch is on.",
+      "description": "Lifts Pdb's client-side cap of 3 profile-visitor views/card clicks per hour ('slow down' sheet). Switchable in Morphe settings (default off); client-side only — server-side premium Soul filters and paid budgets stay server-enforced.",
       "default": true,
-      "category": null,
+      "category": "Quality of life",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -7092,36 +7290,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -7278,122 +7452,6 @@
       "options": []
     },
     {
-      "name": "Pdb Extras feature menu",
-      "description": "Adds a single Pdb Extras entry to the top of Pdb's Settings screen.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pdb.app",
-          "name": "Pdb",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.135.1",
-              "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Pdb Extras — resources",
-      "description": "Adds the Pdb Extras entry to the Settings screen and registers the extension components.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "pdb.app",
-          "name": "Pdb",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#6C5CE7",
-          "signatures": [
-            "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
-          ],
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "2.135.1",
-              "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
-              },
-              "isExperimental": false,
-              "minSdk": 29,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Preview Power Plan offers",
       "description": "Requests the Power Plan catalogue in Quick Add-on for browsing. Does not unlock eligibility, activation, or redemption. Experimental; 18.7.x only.",
       "default": false,
@@ -7508,15 +7566,15 @@
     },
     {
       "name": "Relocate runtime MMKV copy",
-      "description": "Copies the bundled MMKV library to a fresh file name so a stale copy from another ABI can never be loaded (fixes emulator crashes; no effect on a clean device).",
+      "description": "Copies the bundled MMKV library to a fresh file name so a stale copy from another ABI can never be loaded (fixes an UnsatisfiedLinkError on emulator/device switches; no effect on a clean install).",
       "default": false,
-      "category": null,
+      "category": "Compatibility",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -7524,36 +7582,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -7746,6 +7780,18 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "13.18.1",
+              "versionCodes": {
+                "ARM64_V8A": 125682,
+                "ARMEABI_V7A": 125682,
+                "X86_64": 125682,
+                "X86": 125682
+              },
+              "isExperimental": false,
+              "minSdk": 32,
+              "description": null
+            },
+            {
               "version": "13.16.0",
               "versionCodes": {
                 "ARM64_V8A": 125340,
@@ -7849,6 +7895,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.51.0",
+              "versionCodes": {
+                "ARM64_V8A": 295879,
+                "ARMEABI_V7A": 295879,
+                "X86_64": 295879,
+                "X86": 295879
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "1.49.0",
               "versionCodes": {
@@ -8007,15 +8065,15 @@
     },
     {
       "name": "Remove ads",
-      "description": "Disables Pdb's ad SDKs (GMS, AppLovin, Vungle, Yandex, Pangle) and turns off in-app ad initialisation.",
+      "description": "Disables Pdb's ad SDK auto-initialisation providers and services (Google Mobile Ads, AppLovin, Vungle, Yandex, Unity Ads) and sets Pdb's own isADLibDisabled preference at startup. Does not alter account, push or billing.",
       "default": true,
-      "category": null,
+      "category": "Ads",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -8023,36 +8081,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -8126,6 +8160,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 7711,
+                "ARMEABI_V7A": 7711,
+                "X86_64": 7711,
+                "X86": 7711
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "5.4.81",
               "versionCodes": {
@@ -8900,6 +8946,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -9073,15 +9128,15 @@
     },
     {
       "name": "Show profile IDs on names",
-      "description": "Appends the numeric profile id (#1234567) after every profile name — Soul cards, chat headers, lists. Toggle: Pdb Extras → 'Show profile IDs on names'. The bytecode ships always-on and is inert until the switch is enabled, so the toggle works without rebuilding.",
+      "description": "Appends the numeric profile id (#1234567) after profile names in Soul cards, chat headers and lists, with compact verification/mod/pro badges. Switchable in Morphe settings (default on); UI decoration only.",
       "default": true,
-      "category": null,
+      "category": "Quality of life",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -9089,36 +9144,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -9162,15 +9193,15 @@
     },
     {
       "name": "Soul history",
-      "description": "Records every Soul profile you see or like into a local, on-device history (Pdb Extras / power button → 'Soul history'), so swipes survive the server's short feed window.",
+      "description": "Records Soul profiles you see or like in a local on-device history, viewable from Morphe settings, so they survive the server's short feed window. Local only; the app's real vote request still runs and server-side limits are unchanged.",
       "default": true,
-      "category": null,
+      "category": "Quality of life",
       "compatiblePackages": [
         {
           "packageName": "pdb.app",
           "name": "Pdb",
           "description": null,
-          "apkFileType": "APK",
+          "apkFileType": "APKS",
           "appIconColor": "#6C5CE7",
           "signatures": [
             "1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df"
@@ -9178,36 +9209,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "2.135.1",
+              "version": "2.145.0",
               "versionCodes": {
-                "ARM64_V8A": 2709,
-                "ARMEABI_V7A": 2709,
-                "X86_64": 2709,
-                "X86": 2709
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.143.0",
-              "versionCodes": {
-                "ARM64_V8A": 2785,
-                "ARMEABI_V7A": 2785,
-                "X86_64": 2785,
-                "X86": 2785
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "2.144.0",
-              "versionCodes": {
-                "ARM64_V8A": 2793,
-                "ARMEABI_V7A": 2793,
-                "X86_64": 2793,
-                "X86": 2793
+                "ARM64_V8A": 2800,
+                "ARMEABI_V7A": 2800,
+                "X86_64": 2800,
+                "X86": 2800
               },
               "isExperimental": false,
               "minSdk": 29,
@@ -9431,6 +9438,15 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -9526,6 +9542,15 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
             {
               "version": "4.1.0",
               "versionCodes": {
@@ -9671,7 +9696,7 @@
     },
     {
       "name": "Suppress premium promotions",
-      "description": "Clears promotion_cache and returns Unit from the promotional-assets coroutine (jx/c.a) before the PromotionalAssetService/ListPromotionalAssets request. Stops remotely supplied promotional cards and banners without changing chat, history or account settings.",
+      "description": "Clears promotion_cache and returns Unit from the promotional-assets coroutine before the PromotionalAssetService/ListPromotionalAssets request. Stops remotely supplied promotional cards and banners without changing chat, history or account settings.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -9700,6 +9725,15 @@
               "version": "3.2.5",
               "versionCodes": {
                 "ARM64_V8A": 397
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -9824,6 +9858,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "4.2.1",
+              "versionCodes": {
+                "ARM64_V8A": 172
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
               "version": "4.1.0",
               "versionCodes": {
                 "ARM64_V8A": 170
@@ -9868,6 +9911,15 @@
               "version": "3.2.5",
               "versionCodes": {
                 "ARM64_V8A": 397
+              },
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "3.2.6",
+              "versionCodes": {
+                "ARM64_V8A": 398
               },
               "isExperimental": false,
               "minSdk": 26,
@@ -10211,6 +10263,18 @@
           ],
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "5.5.0",
+              "versionCodes": {
+                "ARM64_V8A": 7711,
+                "ARMEABI_V7A": 7711,
+                "X86_64": 7711,
+                "X86": 7711
+              },
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
+            },
             {
               "version": "5.4.81",
               "versionCodes": {

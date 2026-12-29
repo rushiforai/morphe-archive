@@ -27,6 +27,14 @@ val stageBaseClasses = tasks.register<Sync>("stageBaseClasses") {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
 
+val compileLithoStubs by tasks.registering(JavaCompile::class) {
+    source = fileTree("litho-stub")
+    classpath = files(androidComponents.sdkComponents.bootClasspath)
+    destinationDirectory.set(layout.buildDirectory.dir("litho-stub-classes"))
+    sourceCompatibility = JavaVersion.VERSION_17.toString()
+    targetCompatibility = JavaVersion.VERSION_17.toString()
+}
+
 dependencies {
     testImplementation(libs.junit)
 
@@ -40,10 +48,11 @@ dependencies {
 
 // AGP's variant-aware compileClasspath drops raw file deps; inject staged classes into compile tasks directly.
 val baseClassesFiles = files(baseClassesStaging).builtBy(stageBaseClasses)
+val lithoStubClassesFiles = files(compileLithoStubs.map { it.destinationDirectory }).builtBy(compileLithoStubs)
 afterEvaluate {
     tasks.matching { it.name.startsWith("compile") && it.name.endsWith("JavaWithJavac") }.configureEach {
         val jc = this as JavaCompile
-        jc.classpath = (jc.classpath ?: files()) + baseClassesFiles
+        jc.classpath = (jc.classpath ?: files()) + baseClassesFiles + lithoStubClassesFiles
     }
 }
 

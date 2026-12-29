@@ -162,12 +162,13 @@ if (INAPP) {
     // 2. A rename after this catalogue was made: one catalogue row without a row in Morphe, and one row
     //    of Morphe the catalogue doesn't know, with the same title and the same kind of control. The
     //    screen decides between rows that share a title ("Hide Subscribe button" exists four times);
-    //    anything not one-to-one is left alone and shows as a plain new row.
+    //    anything not one-to-one is left alone and shows as a plain new row. A title of one word ("Height", new
+    //    with the Shorts seekbar's screen) says too little on its own: only on the same screen.
     const norm = s => cleanText(String(s || "")).toLowerCase();
-    for (const sig of [x => [norm(x.title), norm(x.screenTitle), norm(x.subScreenTitle), KIND[x.type]].join("\n"), x => [norm(x.title), KIND[x.type]].join("\n")]) {
+    for (const sig of [x => [norm(x.title), norm(x.screenTitle), norm(x.subScreenTitle), KIND[x.type]].join("\n"), x => /\s/.test(norm(x.title)) && [norm(x.title), KIND[x.type]].join("\n")]) {
       const a = {}, b = {};
-      for (const p of lost()) if (p.title) (a[sig(p)] = a[sig(p)] || []).push(p.key);
-      for (const k of fresh()) if (meta[k].title) (b[sig(meta[k])] = b[sig(meta[k])] || []).push(k);
+      for (const p of lost()) if (p.title && sig(p)) (a[sig(p)] = a[sig(p)] || []).push(p.key);
+      for (const k of fresh()) if (meta[k].title && sig(meta[k])) (b[sig(meta[k])] = b[sig(meta[k])] || []).push(k);
       for (const s in b) if (b[s].length === 1 && a[s] && a[s].length === 1) bridge(a[s][0], b[s][0]);
     }
   }
@@ -209,8 +210,10 @@ if (INAPP) {
     const exists = k => k in meta || (sbScreen && sbKeys.has(k) && k in values) || (k.endsWith("_$section") && Object.keys(meta).some(m => m.startsWith(k.slice(0, -8))));
     markPartPatches(cat, exists);
     const catalogueRows = cat.preferences;
-    // (a setting out of a row's pop-up, "via", that dresses a part this build lacks the patch for has nothing to act on)
-    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(p.via && (p.availabilityParents || []).some(k => !exists(k))));
+    // (a setting out of a row's pop-up, "via", or a part of Liquid glass, that dresses a part this build lacks the patch for has nothing to act on)
+    // (a switch only a newer Morphe has, under one this build has, "Player buttons" of Glass player controls, does not count)
+    const lacks = k => !exists(k) && !catalogueRows.some(p => p.key === k && p.parents.some(x => x.mode === "all" && exists(x.key)));
+    cat.preferences = catalogueRows.filter(p => exists(p.key) && !(dresses(p) && [...p.parents.filter(x => x.mode === "all").map(x => x.key), ...(p.availabilityParents || [])].some(lacks)));
     // the SponsorBlock scene draws only the categories this build has
     for (let i = SB_CATS.length - 1; i >= 0; i--) if (!exists("morphe_sb_" + SB_CATS[i][0])) SB_CATS.splice(i, 1);
     applyLive(cat, catalogueRows);
@@ -234,9 +237,13 @@ if (INAPP) {
   // is tapped like an action row and opens Morphe's own editor for it. Numbers stay numbers.
   // (a value of code or JSON is never "words" here, whatever its key says: Morphe's own editor opens it)
   const codeLike = v => /^\s*[[{]/.test(v) || String(v).split("\n").some(t => t.length > 80 || /[{}<>;=\\`]|":/.test(t)) || String(v).split("\n").length > 60;
+  // (a short pick list is toggles in its own card, list-controls.js pickRows: Launcher actions)
+  const togglesHere = p => !!p.pick && !p.pick.single && p.type === "string" && p.pick.choices.length <= 8;
+  const dresses = p => !!p.via || p.patch === "Liquid glass";
+  // (a choice drawn by a row of its own that sends no choices, like the voice of Voice over translation, opens in Morphe too)
   // (Navigation and Toolbar buttons order have the editor's own dialog of drag handles: list-dialogs.js orderDialog;
   // Morphe's white one opened on the phone)
-  const opensInMorphe = (k, m, def) => !!m.custom && m.type === "string" && !(Array.isArray(m.entries) && m.entries.length) && !/_buttons_order$/.test(k)
+  const opensInMorphe = (k, m, def) => !!m.custom && m.type === "enum" && !(m.entries || []).length || !!m.custom && m.type === "string" && !(Array.isArray(m.entries) && m.entries.length) && !/_buttons_order$/.test(k)
     && (codeLike(String(m.default ?? def ?? "")) && !/_channel_whitelist$/.test(k) || !(String(m.default ?? def ?? "").includes("\n") || /strings|phrases|speeds|whitelist|filter|color/.test(k)));
   // The App view's stand-in plays Morphe's part in availability as the phone does (Left swipe gesture
   // flashed and restarted its animation on the phone only, "adjust how well it simulates so you can detect issues"):
@@ -283,13 +290,13 @@ if (INAPP) {
     const since = cat.newSince ||= {};
     since.keys ||= [];
     since.values ||= {};
-    const known = new Set([...cat.preferences, ...catalogueRows.filter(p => p.via)].map(p => p.key));
+    const known = new Set([...cat.preferences, ...catalogueRows.filter(dresses)].map(p => p.key));
     const TYPE_WIDGET = { action: "Preference", boolean: "SwitchPreference", enum: "ListPreference", string: "TextPreference", integer: "TextPreference", long: "TextPreference", float: "TextPreference" };
     const liveType = m => m.type === "action" ? null : m.type;
     const FAMILY = { boolean: "switch", enum: "text", string: "text", integer: "number", long: "number", float: "number" };
     for (const p of cat.preferences) {
       const m = meta[p.key]; if (!m) continue;
-      delete p.when; // Morphe shows this row in this build, whatever YouTube version the catalogue rule names
+      delete p.removedIn; delete p.when; // Morphe shows this row in this build, whatever YouTube version the catalogue rule names
       // Morphe changed the setting's type (a switch became a list, say): its type and widget win,
       // so the control and the value format match what Morphe saves.
       // Within one family (integer / long / float, string / enum) only the value format follows, so
@@ -334,7 +341,7 @@ if (INAPP) {
         p.availability = p.availability ? `!(false && (${p.availability})) && ${live}` : live;
       }
       // (valueType: what Import / Export still reads and writes it as, list-dialogs.js ieKeys)
-      if (opensInMorphe(p.key, m, p.default)) { p.valueType = m.type; p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
+      if (!togglesHere(p) && opensInMorphe(p.key, m, p.default)) { p.valueType = m.type; p.type = null; p.widget = "Preference"; delete p.entries; ext.liveActions.add(p.key); }
     }
     // Settings this build has that the catalogue doesn't know: rows of their own, so nothing is hidden. They count as
     // new (the New tab lists them, and their page shows them under "New settings", Max, Dec 10), on the page of the
@@ -344,9 +351,12 @@ if (INAPP) {
       if (known.has(k) || !m || !TYPE_WIDGET[m.type] || /^morphe_visual_editor_/.test(k)) continue;
       locate ||= liveLocations(catalogueRows, meta);
       const entries = Array.isArray(m.entries) && m.entries.length ? m.entries.map(([label, value]) => ({ label, value })) : undefined;
-      cat.preferences.push({ key: k, title: m.title || "", summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
+      // On a sub-screen the catalogue doesn't know either, its name would be lost ("Height" and "Side space", which took
+      // the place of Shorts seekbar: Dec 28, Max did not find them): it leads the title.
+      const at = locate(m), sub = !at.subScreen && cleanText(m.subScreenTitle || ""), t = m.title || "";
+      cat.preferences.push({ key: k, title: sub && t && !t.toLowerCase().includes(sub.toLowerCase()) ? `${sub}: ${t}` : t, summary: m.summary ?? null, summaryOn: m.summaryOn ?? null, summaryOff: m.summaryOff ?? null, dialog: m.confirm || null,
         widget: entries ? "ListPreference" : TYPE_WIDGET[opensInMorphe(k, m) ? "action" : m.type], type: m.type === "action" || opensInMorphe(k, m) ? null : m.type, valueType: m.type === "action" ? undefined : m.type, default: m.default, rebootApp: !!m.rebootApp, parents: [], customAvailability: [],
-        ...locate(m), screenTitle: m.screenTitle || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
+        ...at, screenTitle: m.screenTitle || null, subScreenTitle: m.subScreenTitle || null, entries, live: true, fresh: true });
       if (!since.keys.includes(k)) since.keys.push(k);
       if (opensInMorphe(k, m)) ext.liveActions.add(k);
       // availability as Morphe has it, read through the same rule the known rows use

@@ -24,7 +24,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: MorpheApp/morphe-patches
-          ref: dev
+          ref: main
           path: morphe-patches
 
       - name: Checkout morphe-patcher
@@ -33,12 +33,6 @@ jobs:
           repository: MorpheApp/morphe-patcher
           path: morphe-patcher
 
-      - name: Checkout morphe-patches-library
-        uses: actions/checkout@v7
-        with:
-          repository: MorpheApp/morphe-patches-library
-          ref: dev
-          path: morphe-patches-library
 
       - name: Setup Java
         uses: actions/setup-java@v6

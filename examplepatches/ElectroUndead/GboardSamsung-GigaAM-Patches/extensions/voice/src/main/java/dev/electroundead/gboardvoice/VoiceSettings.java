@@ -11,6 +11,7 @@ public final class VoiceSettings {
     public static final String PREFS_NAME = "gboard_voice_prefs";
 
     public static final String PROVIDER_GIGAAM_DEV = "gigaam_dev";
+    public static final String PROVIDER_TINYASR = "tinyasr";
     public static final String PROVIDER_ELEVENLABS = "elevenlabs";
     public static final String PROVIDER_DEEPGRAM = "deepgram";
     public static final String PROVIDER_GROQ = "groq";
@@ -18,13 +19,24 @@ public final class VoiceSettings {
 
     public static final String VARIANT_DEFAULT = "default";
     public static final String VARIANT_10K = "10k";
+    public static final String VARIANT_MULTI_V2_Q4 = "multi_v2_q4";
+    public static final String VARIANT_MULTI_V2_Q8 = "multi_v2_q8";
+    public static final String TINYASR_PACK_DEFAULT = "en-ru-uk";
+    public static final String GIGAAM_MULTI_LANG_AUTO = "auto";
 
     public static final String DICTATION_MODE_MODAL = "modal";
     public static final String DICTATION_MODE_STREAM = "stream";
 
+    public static final String INSERT_TARGET_EDITOR = "editor";
+    public static final String INSERT_TARGET_MODAL = "modal";
+
     public static final String KEY_PROVIDER = "provider";
     public static final String KEY_MODEL_VARIANT = "model_variant";
+    public static final String KEY_GIGAAM_MULTI_LANGUAGE = "gigaam_multi_language";
+    public static final String KEY_TINYASR_PACK = "tinyasr_pack";
+    public static final String KEY_TINYASR_LANGUAGE = "tinyasr_language";
     public static final String KEY_DICTATION_MODE = "dictation_mode";
+    public static final String KEY_INSERT_TARGET = "dictation_insert_target";
     public static final String KEY_SHARED_FOLDER = "use_shared_folder";
     public static final String KEY_LANGUAGE = "language";
     public static final String KEY_THREADS = "threads";
@@ -37,6 +49,10 @@ public final class VoiceSettings {
     public static final String KEY_COPY_TO_CLIPBOARD = "copy_dictation_to_clipboard";
     public static final String KEY_SHOW_HISTORY_BUTTON = "show_history_quick_button";
     public static final String KEY_DICTATION_HISTORY = "dictation_history_json";
+    public static final String KEY_IOS_EMOJI_ENABLED = "ios_emoji_enabled";
+    public static final String KEY_IOS_SOUNDS_ENABLED = "ios_sounds_enabled";
+    public static final String KEY_IOS_SOUNDS_VOLUME = "ios_sounds_volume";
+    public static final String KEY_MIC_SENSITIVITY = "mic_sensitivity";
     private static final int MAX_HISTORY_ENTRIES = 100;
 
     public static final class HistoryEntry {
@@ -56,7 +72,8 @@ public final class VoiceSettings {
     }
 
     public static String getProvider(Context ctx) {
-        return prefs(ctx).getString(KEY_PROVIDER, PROVIDER_GIGAAM_DEV);
+        String configured = prefs(ctx).getString(KEY_PROVIDER, PROVIDER_GIGAAM_DEV);
+        return VoiceFeatures.resolveEffectiveProvider(ctx, configured);
     }
 
     public static void setProvider(Context ctx, String provider) {
@@ -71,6 +88,37 @@ public final class VoiceSettings {
         prefs(ctx).edit().putString(KEY_MODEL_VARIANT, variant).apply();
     }
 
+    public static boolean isMultilingualVariant(String variant) {
+        return VARIANT_MULTI_V2_Q4.equals(variant) || VARIANT_MULTI_V2_Q8.equals(variant);
+    }
+
+    public static String getGigaAmMultiLanguage(Context ctx) {
+        return prefs(ctx).getString(KEY_GIGAAM_MULTI_LANGUAGE, GIGAAM_MULTI_LANG_AUTO);
+    }
+
+    public static void setGigaAmMultiLanguage(Context ctx, String lang) {
+        String normalized = (lang == null || lang.trim().isEmpty()) ? GIGAAM_MULTI_LANG_AUTO : lang.trim();
+        prefs(ctx).edit().putString(KEY_GIGAAM_MULTI_LANGUAGE, normalized).apply();
+    }
+
+    public static String getTinyAsrPack(Context ctx) {
+        return prefs(ctx).getString(KEY_TINYASR_PACK, TINYASR_PACK_DEFAULT);
+    }
+
+    public static void setTinyAsrPack(Context ctx, String pack) {
+        String normalized = (pack == null || pack.trim().isEmpty()) ? TINYASR_PACK_DEFAULT : pack.trim();
+        prefs(ctx).edit().putString(KEY_TINYASR_PACK, normalized).apply();
+    }
+
+    public static String getTinyAsrLanguage(Context ctx) {
+        return prefs(ctx).getString(KEY_TINYASR_LANGUAGE, "ru");
+    }
+
+    public static void setTinyAsrLanguage(Context ctx, String lang) {
+        String normalized = (lang == null || lang.trim().isEmpty()) ? "ru" : lang.trim();
+        prefs(ctx).edit().putString(KEY_TINYASR_LANGUAGE, normalized).apply();
+    }
+
     public static String getDictationMode(Context ctx) {
         String mode = prefs(ctx).getString(KEY_DICTATION_MODE, DICTATION_MODE_MODAL);
         return DICTATION_MODE_STREAM.equals(mode) ? DICTATION_MODE_STREAM : DICTATION_MODE_MODAL;
@@ -83,6 +131,20 @@ public final class VoiceSettings {
 
     public static boolean isStreamMode(Context ctx) {
         return DICTATION_MODE_STREAM.equals(getDictationMode(ctx));
+    }
+
+    public static String getInsertTarget(Context ctx) {
+        String target = prefs(ctx).getString(KEY_INSERT_TARGET, INSERT_TARGET_EDITOR);
+        return INSERT_TARGET_MODAL.equals(target) ? INSERT_TARGET_MODAL : INSERT_TARGET_EDITOR;
+    }
+
+    public static void setInsertTarget(Context ctx, String target) {
+        String normalized = INSERT_TARGET_MODAL.equals(target) ? INSERT_TARGET_MODAL : INSERT_TARGET_EDITOR;
+        prefs(ctx).edit().putString(KEY_INSERT_TARGET, normalized).apply();
+    }
+
+    public static boolean isDirectEditorInsert(Context ctx) {
+        return INSERT_TARGET_EDITOR.equals(getInsertTarget(ctx));
     }
 
     public static boolean isUseSharedFolder(Context ctx) {
@@ -224,7 +286,47 @@ public final class VoiceSettings {
         prefs(ctx).edit().remove(KEY_DICTATION_HISTORY).apply();
     }
 
+    public static boolean isIosEmojiEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_IOS_EMOJI_ENABLED, true);
+    }
+
+    public static void setIosEmojiEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_IOS_EMOJI_ENABLED, enabled).apply();
+    }
+
+    public static boolean isIosSoundsEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_IOS_SOUNDS_ENABLED, true);
+    }
+
+    public static void setIosSoundsEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_IOS_SOUNDS_ENABLED, enabled).apply();
+    }
+
+    public static int getIosSoundsVolume(Context ctx) {
+        return Math.max(0, Math.min(100, prefs(ctx).getInt(KEY_IOS_SOUNDS_VOLUME, 50)));
+    }
+
+    public static String getMicSensitivity(Context ctx) {
+        String v = prefs(ctx).getString(KEY_MIC_SENSITIVITY, StreamSpeechGate.SENSITIVITY_AUTO);
+        if (StreamSpeechGate.SENSITIVITY_HIGH.equals(v) || StreamSpeechGate.SENSITIVITY_LOW.equals(v)) {
+            return v;
+        }
+        return StreamSpeechGate.SENSITIVITY_AUTO;
+    }
+
+    public static void setMicSensitivity(Context ctx, String sensitivity) {
+        String clean = StreamSpeechGate.SENSITIVITY_HIGH.equals(sensitivity)
+                || StreamSpeechGate.SENSITIVITY_LOW.equals(sensitivity)
+                ? sensitivity
+                : StreamSpeechGate.SENSITIVITY_AUTO;
+        prefs(ctx).edit().putString(KEY_MIC_SENSITIVITY, clean).apply();
+    }
+
+    public static void setIosSoundsVolume(Context ctx, int volumePct) {
+        prefs(ctx).edit().putInt(KEY_IOS_SOUNDS_VOLUME, Math.max(0, Math.min(100, volumePct))).apply();
+    }
+
     public static boolean isInterceptEnabled(Context ctx) {
-        return !PROVIDER_STOCK.equals(getProvider(ctx));
+        return VoiceFeatures.hasVoiceCore(ctx) && !PROVIDER_STOCK.equals(getProvider(ctx));
     }
 }

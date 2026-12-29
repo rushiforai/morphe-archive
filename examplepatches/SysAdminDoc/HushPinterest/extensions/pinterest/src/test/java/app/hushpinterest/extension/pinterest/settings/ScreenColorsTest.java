@@ -100,13 +100,29 @@ public class ScreenColorsTest {
         return Math.max(a, b) / Math.min(a, b);
     }
 
+    /** [color] at [alpha] of 255 laid over the opaque [under]. */
+    static int over(int color, int alpha, int under) {
+        int out = 0xFF000000;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int top = (color >> shift) & 0xFF;
+            int bottom = (under >> shift) & 0xFF;
+            out |= Math.round((top * alpha + bottom * (255 - alpha)) / 255f) << shift;
+        }
+        return out;
+    }
+
     /** Every pair on the screen and in its dialogs, by where it's drawn. */
     static Map<String, int[]> pairs(ScreenColors c) {
         Map<String, int[]> text = new LinkedHashMap<>();
         text.put("row title on its card", new int[]{c.title, c.card});
         text.put("title of a row a tap acts on, on its card", new int[]{c.heading, c.card});
         text.put("row summary on its card", new int[]{c.summary, c.card});
-        text.put("section title on the page", new int[]{c.heading, c.background});
+        text.put("search hint in its card", new int[]{c.hint, c.card});
+        text.put("field hint on the dialog", new int[]{c.hint, c.dialog});
+        text.put("section title on the page", new int[]{c.summary, c.background});
+        // A greyed-out row's line says what to turn on first, so it still reads at 75%.
+        text.put("a resting row's line on its card", new int[]{over(c.summary, 0xBF, c.card), c.card});
+        text.put("a resting row's title on its card", new int[]{over(c.title, 0x99, c.card), c.card});
         text.put("title bar and back arrow on the page", new int[]{c.title, c.background});
         text.put("dialog title on the dialog", new int[]{c.title, c.dialog});
         text.put("dialog message on the dialog", new int[]{c.summary, c.dialog});
@@ -157,13 +173,14 @@ public class ScreenColorsTest {
     @Test
     public void theBlackPagesRatios() {
         ScreenColors page = ScreenColors.DEFAULT;
-        assertEquals(19.25, contrast(page.title, page.background), 0.01);
-        assertEquals(10.04, contrast(page.summary, page.background), 0.01);
+        assertEquals(19.29, contrast(page.title, page.background), 0.01);
+        assertEquals(8.16, contrast(page.summary, page.background), 0.01);
         assertEquals(8.92, contrast(page.heading, page.background), 0.01);
         assertEquals(4.73, contrast(page.onAccent, page.actionFill), 0.01);
         assertEquals(3.35, contrast(page.offThumb(), page.switchOff), 0.01);
         assertEquals(3.44, contrast(page.onAccent, page.switchOn), 0.01);
-        assertEquals(5.76, contrast(page.danger, page.card), 0.01);
+        assertEquals(5.90, contrast(page.danger, page.card), 0.01);
+        assertEquals(5.74, contrast(page.hint, page.card), 0.01);
     }
 
     /**
@@ -379,14 +396,15 @@ public class ScreenColorsTest {
                 int drawn = title.getCurrentTextColor();
                 int enabledColor = drawn | 0xFF000000;
                 assertTrue("\"" + title.getText() + "\" is " + Integer.toHexString(drawn),
-                        enabledColor == colors.title || enabledColor == colors.heading);
+                        enabledColor == colors.title || enabledColor == colors.heading || enabledColor == colors.summary);
+                // A resting row's title at 60%, so it still outranks the line under it at 75%.
                 assertEquals(title.getText().toString(),
-                        title.isEnabled() || !title.getTextColors().isStateful() ? 255 : 0x61, Color.alpha(drawn));
+                        title.isEnabled() || !title.getTextColors().isStateful() ? 255 : 0x99, Color.alpha(drawn));
                 assertTrue(contrast(enabledColor, colors.background) >= TEXT);
                 titles++;
                 TextView summary = row.findViewById(android.R.id.summary);
                 if (summary != null && summary.getVisibility() == View.VISIBLE) {
-                    int expected = summary.isEnabled() ? colors.summary : (colors.summary & 0x00FFFFFF) | 0x61000000;
+                    int expected = summary.isEnabled() ? colors.summary : (colors.summary & 0x00FFFFFF) | 0xBF000000;
                     assertEquals(expected, summary.getCurrentTextColor());
                 }
                 View widget = row.findViewById(android.R.id.switch_widget);
@@ -448,9 +466,10 @@ public class ScreenColorsTest {
         android.content.Context context = RuntimeEnvironment.getApplication();
         android.preference.Preference preference = new android.preference.Preference(context);
         float density = context.getResources().getDisplayMetrics().density;
-        int side = Math.round(18 * density);
+        // 16 dp in from the screen's sides, with 12 dp outer corners (the 2026-12-28 redesign).
+        int side = Math.round(16 * density);
         int gap = Math.round(6 * density);
-        float round = Math.round(14 * density);
+        float round = Math.round(12 * density);
         for (boolean first : new boolean[]{false, true}) {
             for (boolean last : new boolean[]{false, true}) {
                 View row = new View(context);
@@ -646,7 +665,7 @@ public class ScreenColorsTest {
      * end padding on the icon itself and leaves out the -4dp start margin preference_material gives
      * the icon's frame, which it nests in a line of its own. On an S25 the padding squeezed the
      * glyph to a third of its box and the text started 11px right of its neighbors'. Painted, both
-     * shapes draw a full 24dp glyph 14dp before the text and start their text at the same place.
+     * shapes draw a full main page glyph its gap before the text and start their text at the same place.
      */
     @Test
     public void samsungsLargeTextSwitchRowKeepsItsIconAndTextEdge() {
@@ -706,8 +725,8 @@ public class ScreenColorsTest {
             String which = samsungLarge ? "the large-text row" : "the standard row";
             assertEquals(which + "'s icon padding", 0, icon.getPaddingStart());
             assertEquals(which + "'s icon padding", 0, icon.getPaddingEnd());
-            assertEquals(which + "'s glyph box", 24 * dp, icon.getWidth());
-            assertEquals(which + "'s glyph box", 24 * dp, icon.getHeight());
+            assertEquals(which + "'s glyph box", ScreenColors.GLYPH_DP * dp, icon.getWidth());
+            assertEquals(which + "'s glyph box", ScreenColors.GLYPH_DP * dp, icon.getHeight());
             assertNull(which + " draws its line icon with no badge behind it", icon.getBackground());
             assertTrue(which + " moves its icon past the edge of the line that clips it", frame.getLeft() >= 0);
             int iconTop = 0;
@@ -720,7 +739,7 @@ public class ScreenColorsTest {
             for (View at = title; at != row; at = (View) at.getParent()) x += at.getLeft();
             int iconLeft = 0;
             for (View at = icon; at != row; at = (View) at.getParent()) iconLeft += at.getLeft();
-            assertEquals(which + "'s gap after the icon", 14 * dp, x - iconLeft - icon.getWidth());
+            assertEquals(which + "'s gap after the icon", ScreenColors.GLYPH_GAP_DP * dp, x - iconLeft - icon.getWidth());
             textStart[shape] = x;
         }
         assertEquals("the large-text row's text starts somewhere else", textStart[0], textStart[1]);

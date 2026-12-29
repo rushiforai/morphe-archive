@@ -13,11 +13,27 @@ private val QUICK_SETTINGS = Compatibility(
     packageName = "it.simonesestito.ntiles",
     apkFileType = ApkFileType.APK,
     appIconColor = 0x2196F3,
-    targets = listOf(AppTarget(version = "12.0.3-17888438")),
+    targets = listOf(AppTarget(version = "12.2.1-21623222")),
 )
 
-/** Pairip entry after Application attaches the base context. */
-private object InitializeLicenseCheckFingerprint : Fingerprint(
+/**
+ * LicenseClient.checkLicense(Context).
+ * Called from Application.attachBaseContext — main PairIP entry.
+ * Fixed log string for stable match.
+ */
+private object NTilesCheckLicenseFingerprint : Fingerprint(
+    definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "checkLicense",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;"),
+    strings = listOf("Cannot check license with null context."),
+)
+
+/**
+ * LicenseClient.initializeLicenseCheck() — public entry after attach.
+ */
+private object NTilesInitializeLicenseCheckFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
     name = "initializeLicenseCheck",
     accessFlags = listOf(AccessFlags.PUBLIC),
@@ -25,38 +41,25 @@ private object InitializeLicenseCheckFingerprint : Fingerprint(
     parameters = listOf(),
 )
 
-/** Private connect path; fixed log string for a stable match. */
-private object ConnectToLicensingServiceFingerprint : Fingerprint(
+/**
+ * private bindToLicensingService(Z).
+ * Log string present in this build (main path).
+ */
+private object NTilesBindToLicensingServiceFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
+    name = "bindToLicensingService",
     accessFlags = listOf(AccessFlags.PRIVATE),
     returnType = "V",
-    parameters = listOf(),
-    strings = listOf("Connecting to the licensing service..."),
-)
-
-private object VerifyIntegrityFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/SignatureCheck;",
-    name = "verifyIntegrity",
-    returnType = "V",
-    parameters = listOf("Landroid/content/Context;"),
-    strings = listOf("Apk signature is invalid."),
-)
-
-private object StartupLauncherFingerprint : Fingerprint(
-    definingClass = "Lcom/pairip/StartupLauncher;",
-    name = "launch",
-    isStatic = true,
-    returnType = "V",
-    parameters = listOf(),
+    parameters = listOf("Z"),
+    strings = listOf("Connecting to the main licensing service..."),
 )
 
 internal val disablePairipPatch = bytecodePatch {
     compatibleWith(QUICK_SETTINGS)
 
     execute {
-        InitializeLicenseCheckFingerprint.method.returnEarly()
-        ConnectToLicensingServiceFingerprint.method.returnEarly()
-        runCatching { VerifyIntegrityFingerprint.method.returnEarly() }
-        runCatching { StartupLauncherFingerprint.method.returnEarly() }
+        NTilesCheckLicenseFingerprint.method.returnEarly()
+        runCatching { NTilesInitializeLicenseCheckFingerprint.method.returnEarly() }
+        runCatching { NTilesBindToLicensingServiceFingerprint.method.returnEarly() }
     }
 }

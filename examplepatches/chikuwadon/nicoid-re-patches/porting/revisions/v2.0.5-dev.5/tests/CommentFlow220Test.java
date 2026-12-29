@@ -13,7 +13,7 @@ public final class CommentFlow220Test {
  static boolean near(float a,float b){return Math.abs(a-b)<.0001f;}
  public static void main(String[] args){
   check(near(CommentFlow220.start(10f,10.1f),10f),"punctual");
-  check(near(CommentFlow220.start(10f,10.25f),10.25f),"late from edge");
+  check(near(CommentFlow220.start(10f,10.25f),Boolean.getBoolean("nicoid.test.current")?10f:10.25f),"late frame/source clock");
   check(near(CommentFlow220.height("a\nb",10f),21.5f),"multiline height");
   State s=new State(); Entry n=new Entry(-1,"new");
   int first=CommentFlow220.fallback(s,n,1f,400,5);

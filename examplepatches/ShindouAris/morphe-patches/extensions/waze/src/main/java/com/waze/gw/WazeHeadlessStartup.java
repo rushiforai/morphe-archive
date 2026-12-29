@@ -6,7 +6,7 @@ import android.util.Log;
 import java.lang.reflect.Proxy;
 
 /**
- * Headless initializer and owned shutdown bridge for Waze 5.27.90.900.
+ * Headless initializer and owned shutdown bridge for Waze 5.30.5.0.
  * Uses Waze's own coroutine entrypoint ({@code com.waze.ls.d}) so the native engine
  * and {@code WazeAppService} start without launching {@code MainActivity}.
  */
@@ -56,7 +56,7 @@ final class WazeHeadlessStartup {
                             throw new UnsupportedOperationException(method.getName());
                     }
                 });
-        Class.forName("com.waze.ls").getMethod("d", continuation).invoke(app, completion);
+        Class.forName("com.waze.ll").getMethod("e", continuation).invoke(app, completion);
     }
 
     static void shutdownOwned(final long ownership, final Runnable onReady) throws ReflectiveOperationException {

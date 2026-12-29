@@ -29,38 +29,78 @@ val kimiGoogleSignInPatch = patch(
     }
 }
 
+/** 3.2.3/3.2.5: Lh6/n; with Lh6/q; request and Lh6/j; callback;
+ *  3.2.6: Lh6/m; with Lh6/p; request and Lh6/i; callback. */
+internal fun matchesKimiFrameworkCredentialGet(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean {
+    if (methodName != "onGetCredential" || returnType != "V") return false
+    val old = listOf(
+        "Landroid/content/Context;", "Lh6/q;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lh6/j;",
+    )
+    val new = listOf(
+        "Landroid/content/Context;", "Lh6/p;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lh6/i;",
+    )
+    return (classType == "Lh6/n;" && parameters == old) ||
+        (classType == "Lh6/m;" && parameters == new)
+}
+
 internal val kimiFrameworkCredentialGet = Fingerprint(
-    definingClass = "Lh6/n;",
-    name = "onGetCredential",
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Lh6/q;",
-        "Landroid/os/CancellationSignal;",
-        "Ljava/util/concurrent/Executor;",
-        "Lh6/j;",
-    ),
+    custom = { method, classDef ->
+        matchesKimiFrameworkCredentialGet(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
+internal fun matchesKimiPlayServicesCredentialGet(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean {
+    if (classType != "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;" ||
+        methodName != "onGetCredential" || returnType != "V"
+    ) return false
+    val old = listOf(
+        "Landroid/content/Context;", "Lh6/q;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lh6/j;",
+    )
+    val new = listOf(
+        "Landroid/content/Context;", "Lh6/p;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lh6/i;",
+    )
+    return parameters == old || parameters == new
+}
+
 internal val kimiPlayServicesCredentialGet = Fingerprint(
-    definingClass = "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;",
-    name = "onGetCredential",
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Lh6/q;",
-        "Landroid/os/CancellationSignal;",
-        "Ljava/util/concurrent/Executor;",
-        "Lh6/j;",
-    ),
+    custom = { method, classDef ->
+        matchesKimiPlayServicesCredentialGet(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
 internal fun MutableMethod.instrumentKimiNativeSignIn() {
     addInstructions(
         0,
         """
-        invoke-static/range {p1 .. p5}, Lapp/template/extension/phaseai/kimi/KimiHooks;->startNativeSignIn(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)V
+        invoke-static/range {p1 .. p5}, Lapp/template/extension/phaseai/kimi/KimiHooks;->handleGoogleSignIn(Landroid/content/Context;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Z
+        move-result v0
+        if-eqz v0, :kimi_stock_credential
         return-void
+        :kimi_stock_credential
         """.trimIndent(),
     )
 }

@@ -165,6 +165,7 @@ private fun gboardPublicResourcePatch(
         default = default,
     ) {
         if (admitted.isNotEmpty()) {
+            category("GboardSamsung")
             block()
             GboardContributionWiring.wireAdmitted(featureId, admitted, this)
         }
@@ -1104,8 +1105,14 @@ object GboardPublishedPatchCatalog {
         gboardSignatureBypassPatch,
     ).filterTo(linkedSetOf()) { patch -> patch.name != null }
 
-    fun publishedInventory(version: String): String {
-        val publishedPatches = morpheRegistrations.sortedBy { patch -> patch.name }.map { patch ->
+    fun publishedInventory(
+        version: String,
+        patches: Collection<Patch<*>> = morpheRegistrations,
+    ): String {
+        val publishedPatches = patches
+            .filter { patch -> patch.name != null }
+            .sortedBy { patch -> patch.name }
+            .map { patch ->
             PublishedPatch(
                 name = patch.name!!,
                 description = patch.description,

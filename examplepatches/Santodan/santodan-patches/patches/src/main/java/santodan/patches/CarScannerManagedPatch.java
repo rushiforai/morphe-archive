@@ -22,7 +22,7 @@ public final class CarScannerManagedPatch {
         return PatchKt.rawResourcePatch(experimental ? "Car Scanner - Premium status (Experimental)" : "Car Scanner - Premium status",
             experimental
                 ? "No version restriction. Reuses the reviewed exact methods for known builds and, for unknown builds, locates the targets structurally (metadata identity, AOT method-address table) and fails safe if any cannot be found. Future builds may still need an update. Select only one Car Scanner premium patch."
-                : "Enables premium status in Car Scanner 2.1.50, 2.2.21, 2.2.42 and 2.2.52 (arm64; 2.2.42 also x86_64); preserves settings, profiles and ECU initialization. Select only one Car Scanner premium patch.",
+                : "Enables premium status in Car Scanner 2.1.50, 2.2.21, 2.2.42, 2.2.52 and 2.2.64 (arm64; 2.2.42 also x86_64); preserves settings, profiles and ECU initialization. Select only one Car Scanner premium patch.",
             false, builder -> {
                 builder.compatibleWith(experimental
                     ? new app.morphe.patcher.patch.Compatibility(CarScannerCompatibility.PACKAGE,
@@ -32,7 +32,7 @@ public final class CarScannerManagedPatch {
                     : CarScannerCompatibility.create());
                 builder.execute(context -> {
                     if (!CarScannerCompatibility.PACKAGE.equals(context.getPackageMetadata().getPackageName())
-                        || !experimental && !java.util.Set.of("2.1.50", "2.2.21", "2.2.42", "2.2.52")
+                        || !experimental && !java.util.Set.of("2.1.50", "2.2.21", "2.2.42", "2.2.52", "2.2.64")
                             .contains(context.getPackageMetadata().getVersionName()))
                         throw new IllegalStateException("Expected a supported Car Scanner original");
                     try {
@@ -51,7 +51,7 @@ public final class CarScannerManagedPatch {
                             Files.write(decoder, rewrittenDecoder);
                             return Unit.INSTANCE;
                         }
-                        // arm64 assembly-store layout (2.2.21, 2.2.42, 2.2.52 and, for the
+                        // arm64 assembly-store layout (2.2.21, 2.2.42, 2.2.52, 2.2.64 and, for the
                         // experimental alternative, unknown future builds). 2.1.50 uses a
                         // different blob entry and is handled below.
                         if (context.get(CarScanner242Arm64.ENTRY, true).isFile()) {
@@ -73,6 +73,12 @@ public final class CarScannerManagedPatch {
                                 var rewritten = CarScanner252.patch(storeBytes, aotBytes, guardBytes);
                                 writeArm64(store, aot, guard, decoder, rewritten.store(), rewritten.aot(),
                                     rewritten.guard(), CarScanner252.patchDecoder(decoderBytes));
+                                return Unit.INSTANCE;
+                            }
+                            if (CarScanner264.matchesStore(storeBytes)) {
+                                var rewritten = CarScanner264.patch(storeBytes, aotBytes, guardBytes);
+                                writeArm64(store, aot, guard, decoder, rewritten.store(), rewritten.aot(),
+                                    rewritten.guard(), CarScanner264.patchDecoder(decoderBytes));
                                 return Unit.INSTANCE;
                             }
                             if (CarScanner221.matchesStore(storeBytes)) {

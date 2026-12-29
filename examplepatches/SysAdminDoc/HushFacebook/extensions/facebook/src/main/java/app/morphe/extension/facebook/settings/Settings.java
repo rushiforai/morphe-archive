@@ -2510,6 +2510,15 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_reactor_block_button", FALSE);
 
     /**
+     * In the list of people who reacted to a post, holding a person's picture shows it big, and a
+     * tap or Back closes it; the list asks for its pictures at a bigger size while it's on
+     * ({@link app.morphe.extension.facebook.download.ReactorPictures}, #796). Off by default. A
+     * change shows on lists opened after it.
+     */
+    public static final BooleanSetting HOLD_REACTOR_PICTURE =
+            new BooleanSetting("hushfacebook_hold_reactor_picture", FALSE);
+
+    /**
      * A post's three-dot menu gets a Block row with the name of the one person who posted it,
      * which opens Facebook's own block sheet for that person, as the comment Block button does
      * ({@link app.morphe.extension.facebook.comments.PostBlock}, #714). Pages, posts by more than
@@ -4562,6 +4571,16 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_glass_tab_bar", FALSE);
 
     /**
+     * Run Reels behind the tab bar (#793): with {@link #TRANSLUCENT_BARS} or {@link #ROUNDED_TAB_BAR}
+     * on and the tabs at the bottom, a reel's row runs under the tab bar, and a reel Facebook fits
+     * inside it is set on the row's bottom edge, so it runs on behind the bar and Facebook's black band
+     * goes above it ({@link app.morphe.extension.facebook.reels.ReelFill#behindTabBar}). Off by
+     * default. Asked each time a player view is sized, so a change shows on the next reel.
+     */
+    public static final BooleanSetting REELS_BEHIND_TAB_BAR =
+            new BooleanSetting("hushfacebook_reels_behind_tab_bar", FALSE);
+
+    /**
      * Slide along the tab bar (#744): a finger that goes down on a tab and slides sideways opens each
      * tab it gets to, and the one under it when it lets go stays open
      * ({@link app.morphe.extension.facebook.navigation.TabSlide}). Read on every touch; the screen in
@@ -4941,6 +4960,26 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushfacebook_keep_post_reaction_count", FALSE, Setting.parent(HIDE_POST_REACTIONS));
 
     /**
+     * The reactions left out of the stacked faces under posts, at the top of a post's comments and on
+     * comments, as a comma-separated list of codes (like, love, care, haha, wow, sad, angry): the other
+     * faces close up, the counts stay Facebook's and a tap still opens the list of reactions
+     * ({@link app.morphe.extension.facebook.feed.ReactionsLeftOut}, #721). Empty by default, so every
+     * reaction shows. {@link #HIDE_POST_REACTIONS} wins. A change shows on the posts drawn after it.
+     */
+    public static final StringSetting PREVIEW_LEFT_OUT_REACTIONS =
+            new StringSetting("hushfacebook_preview_left_out_reactions", "");
+
+    /**
+     * How big the faces of every reaction preview are, under posts, at the top of a post's comments
+     * and on comments, in percent of Facebook's size, digits only, blank for Facebook's
+     * ({@link app.morphe.extension.facebook.feed.ReactionFaceSize}, #721). Not a switch. Read as each
+     * preview is made, but Home keeps the posts it already made (the S22, pass 8: comments took 150
+     * at once, Home only after a cold start), so a change asks for a restart.
+     */
+    public static final StringSetting REACTION_FACE_SIZE =
+            new StringSetting("hushfacebook_reaction_face_size", "", true);
+
+    /**
      * The stacked reaction faces in the corner of a comment bubble are left undrawn, and a tap on them
      * still opens the list of reactions
      * ({@link app.morphe.extension.facebook.feed.PostPrompts#hideReactionPreview(boolean)}, #158). Off by
@@ -5087,6 +5126,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting SEEN_POSTS_IN_REELS =
             new BooleanSetting("hushfacebook_seen_posts_in_reels", FALSE, Setting.parent(HIDE_SEEN_POSTS));
+
+    /**
+     * With {@link #SEEN_POSTS_IN_REELS} on, a reel that stays on screen about a second counts as
+     * watched too, so one you swiped past after a look goes on the same list (#783). Off by default.
+     */
+    public static final BooleanSetting SEEN_POSTS_SWIPED_REELS =
+            new BooleanSetting("hushfacebook_seen_posts_swiped_reels", FALSE, Setting.parent(SEEN_POSTS_IN_REELS));
 
     /**
      * How long a seen post stays hidden while {@link #HIDE_SEEN_POSTS} is on. It isn't a switch.

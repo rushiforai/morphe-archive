@@ -2,6 +2,23 @@ package app.notknownn.patches.oktransport
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.methodCall
+import app.morphe.patcher.patch.PatchException
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+
+/**
+ * Resolves one locator to exactly one method, or null if nothing matched. More than one match
+ * means the locator is too loose for this build: refuse instead of patching an arbitrary first hit.
+ */
+internal fun Fingerprint.matchSingleOrNull(label: String): MutableMethod? {
+    val matches = matchAllOrNull() ?: return null
+    if (matches.size != 1) {
+        val found = matches.joinToString { "${it.originalClassDef.type}->${it.originalMethod.name}" }
+        throw PatchException(
+            "The OK Transport Madrid locator \"$label\" matched ${matches.size} methods ($found)."
+        )
+    }
+    return matches.single().method
+}
 
 // ============================================================
 // PATCH 1 - Disable ads
@@ -97,6 +114,107 @@ object AppOpenShowFingerprint : Fingerprint(
 )
 
 // ============================================================
+// 1.53 anchors (version-locked to OK Transport 1.53, vc 53)
+// ============================================================
+
+// LP4/u;->invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;
+// smali/P4/u.smali:96 (.locals 5, 53 instr). 1.53 split the 1.51 master switch: LP4/u is the
+// orchestration (launches LP4/t, sets MainActivity.D=true at :195, calls y() at :199 and the
+// LP4/b.k loaders loop at :288) while LP4/t is the actual SDK init body. Patching LP4/u skips
+// both and keeps the 1.51 Lo4/p semantics. Normal completion returns LR3/i->a (kotlin.Unit).
+object MobileAdsInitV153Fingerprint : Fingerprint(
+    definingClass = "LP4/u;",
+    name = "invokeSuspend",
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+)
+
+// Fallback: only LP4/u.invokeSuspend(Object)Object builds LP4/t(...). P4\t.create also calls
+// LP4/t.<init> but its proto is (LV3/d;Ljava/lang/Object;)LV3/d;, so it cannot match this shape.
+object MobileAdsInitV153FallbackFingerprint : Fingerprint(
+    returnType = "Ljava/lang/Object;",
+    parameters = listOf("Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "LP4/t;",
+            name = "<init>",
+        ),
+    ),
+)
+
+// LE3/c;->k(LP4/c;)V - interstitial loader (smali/E3/c.smali:1934, .locals 16, 34 instr).
+// Contains the interstitial unit literal at lines 2006/2065.
+object InterstitialLoadV153Fingerprint : Fingerprint(
+    definingClass = "LE3/c;",
+    name = "k",
+    returnType = "V",
+    parameters = listOf("LP4/c;"),
+)
+
+object InterstitialLoadV153FallbackFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("LP4/c;"),
+    strings = listOf("ca-app-pub-4759034046917334/1436727254"),
+)
+
+// LE3/c;->h(LP4/f;)Z - interstitial show gate (smali/E3/c.smali:1593, .locals 5, 43 instr).
+// LA4/m.h(LP4/f;)Z has the identical shape, so the primary locator disambiguates structurally:
+// only E3/c.h constructs Lads_mobile_sdk/tq1 (line 1701) and LP4/M (line 1722).
+object InterstitialShowV153Fingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("LP4/f;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lads_mobile_sdk/tq1;",
+            name = "<init>",
+        ),
+    ),
+)
+
+// Class-pinned last resort for the same interstitial gate (unique on 1.53).
+object InterstitialShowV153FallbackFingerprint : Fingerprint(
+    definingClass = "LE3/c;",
+    name = "h",
+    returnType = "Z",
+    parameters = listOf("LP4/f;"),
+)
+
+// LA4/m;->k(LP4/c;)V - app-open loader (smali/A4/m.smali:4576, .locals 16, 32 instr).
+// Contains the app-open unit literal at lines 4648/4699.
+object AppOpenLoadV153Fingerprint : Fingerprint(
+    definingClass = "LA4/m;",
+    name = "k",
+    returnType = "V",
+    parameters = listOf("LP4/c;"),
+)
+
+object AppOpenLoadV153FallbackFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("LP4/c;"),
+    strings = listOf("ca-app-pub-4759034046917334/5369309967"),
+)
+
+// LA4/m;->h(LP4/f;)Z - app-open show gate (smali/A4/m.smali:3962, .locals 5, 43 instr).
+// Only A4/m.h constructs Lads_mobile_sdk/cl (line 4070) and LP4/L (line 4091).
+object AppOpenShowV153Fingerprint : Fingerprint(
+    returnType = "Z",
+    parameters = listOf("LP4/f;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lads_mobile_sdk/cl;",
+            name = "<init>",
+        ),
+    ),
+)
+
+object AppOpenShowV153FallbackFingerprint : Fingerprint(
+    definingClass = "LA4/m;",
+    name = "h",
+    returnType = "Z",
+    parameters = listOf("LP4/f;"),
+)
+
+// ============================================================
 // PATCH 2 - Disable ad consent (UMP)
 // ============================================================
 
@@ -119,6 +237,25 @@ object UmpPrivacyOptionsFingerprint : Fingerprint(
     definingClass = "Lcom/google/android/gms/internal/consent_sdk/b1;",
     name = "b",
     returnType = "LD2/c;",
+    parameters = emptyList(),
+)
+
+// com.google.android.gms.internal.consent_sdk.a1;->a()Z / b()LK2/c;
+// smali/com/google/android/gms/internal/consent_sdk/a1.1.smali:110 (.locals 4, 23 instr) and
+// :203 (.locals 3, 14 instr). UMP is still 4.0.0 but R8 reshuffled the UMP class names:
+// 1.51 consent_sdk.b1 is now an unrelated proto class. LK2/c enum: a=UNKNOWN, b=NOT_REQUIRED,
+// c=REQUIRED (smali/K2/c.smali:25/45/65).
+object UmpCanRequestAdsV153Fingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/gms/internal/consent_sdk/a1;",
+    name = "a",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+object UmpPrivacyOptionsV153Fingerprint : Fingerprint(
+    definingClass = "Lcom/google/android/gms/internal/consent_sdk/a1;",
+    name = "b",
+    returnType = "LK2/c;",
     parameters = emptyList(),
 )
 
@@ -152,15 +289,39 @@ object ReferrerCallbackFingerprint : Fingerprint(
     strings = listOf("onGetPlayStoreReferrerJSONSuccess"),
 )
 
+// LI3/b;->b(Ljava/lang/Object;)LX4/p; - DataTransport CCT POST choke point
+// smali/I3/b.smali:667 (.locals 21, 219 instr). The response class renamed Ld1/c -> LX4/p
+// (smali/X4/p.smali: fields a:I, b:J, c:Object; ctor (ILjava/net/URL;J)V at line 34).
+object CctPostV153Fingerprint : Fingerprint(
+    definingClass = "LI3/b;",
+    name = "b",
+    returnType = "LX4/p;",
+    parameters = listOf("Ljava/lang/Object;"),
+)
+
+// "LX4/p;" is returned by exactly one method in 1.53 (I3/b.b), same uniqueness as 1.51's Ld1/c.
+object CctPostV153FallbackFingerprint : Fingerprint(
+    returnType = "LX4/p;",
+)
+
+// LP4/J;->access$getPlayStoreReferrerJSON$lambda$0$executeWebviewAction(LP4/J;String;String)V
+// smali/P4/J.smali:124 (.locals 1, 4 instr). Same body/unique string as 1.51's Lo4/C lambda.
+object ReferrerCallbackV153Fingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf("LP4/J;", "Ljava/lang/String;", "Ljava/lang/String;"),
+    strings = listOf("onGetPlayStoreReferrerJSONSuccess"),
+)
+
 // ============================================================
 // PATCH 4 - KnownnPatches backup
 // ============================================================
 
 // Loktransit/MainActivity;->onCreate(Landroid/os/Bundle;)V
-// smali/oktransit/MainActivity.smali:1391 (.locals 10). At :2594 the app calls
-// WebView.addJavascriptInterface with the unique literal "otmAndroidBridge"; the WebView is in
-// v0 at that point (the same register loaded from MainActivity.z at :2573). The instruction match
-// is that call, so the backup patch injects at index + 1 (before the restoreState/loadUrl branch).
+// smali/oktransit/MainActivity.smali:1391 (1.51) / :1548 (1.53), .locals 10. The app calls
+// WebView.addJavascriptInterface with the unique literal "otmAndroidBridge" (1.51 :2594;
+// 1.53 :2746, `invoke-virtual {v0, v1, v2}` where v1 is LP4/J and v2 is the bridge name); the
+// WebView is in v0 at that point (loaded from MainActivity.z). The instruction match is that
+// call, so the backup patch injects at index + 1 (before the restoreState/loadUrl branch).
 object AddJavascriptInterfaceFingerprint : Fingerprint(
     definingClass = "Loktransit/MainActivity;",
     name = "onCreate",
@@ -176,8 +337,9 @@ object AddJavascriptInterfaceFingerprint : Fingerprint(
 )
 
 // Loktransit/MainActivity;->onActivityResult(IILandroid/content/Intent;)V
-// smali/oktransit/MainActivity.smali:1286 (.locals 0). The hook only needs p0..p3; the app's own
-// Q-map lookup and invoke-super still run after the injected static call.
+// smali/oktransit/MainActivity.smali:1286 (1.51) / :1444 (1.53), .locals 0. The hook only needs
+// p0..p3; the app's own body (1.51 Q-map lookup; 1.53 R:LD/c map + Le4/l callback, super first)
+// still runs after the injected static call.
 object OnActivityResultFingerprint : Fingerprint(
     definingClass = "Loktransit/MainActivity;",
     name = "onActivityResult",

@@ -1,8 +1,8 @@
 // The rows the settings screens draw for the features that use the connections and for the
 // session's usage, with summary.ts's wording.
 import { crack } from '../../lib/crack.ts';
-import { ItemRow, LinkRow, Note, Section } from '../../lib/kit.tsx';
-import { Fragment, h, native } from '../../lib/react.ts';
+import { DialogScroll, ItemRow, LinkRow, Note, Section } from '../../lib/kit.tsx';
+import { Fragment, h } from '../../lib/react.ts';
 import type { AiResolution } from './connections.ts';
 import type { FeatureUse, RegisteredFeature } from './features.ts';
 import {
@@ -24,16 +24,18 @@ import type { UsageRow } from './usage.ts';
 function FeatureRow(props: { use: FeatureUse }) {
   const { feature, resolution } = props.use;
   const open = feature.settings?.open;
+  const tone = resolution.ok ? undefined : 'error';
   if (open) {
-    return <LinkRow label={featureName(feature)} desc={featureDetails(props.use)} onPress={open} />;
+    return (
+      <LinkRow
+        label={featureName(feature)}
+        desc={featureDetails(props.use)}
+        tone={tone}
+        onPress={open}
+      />
+    );
   }
-  return (
-    <ItemRow
-      label={featureName(feature)}
-      desc={featureDetails(props.use)}
-      tone={resolution.ok ? undefined : 'error'}
-    />
-  );
+  return <ItemRow label={featureName(feature)} desc={featureDetails(props.use)} tone={tone} />;
 }
 
 const NO_FEATURES = '이 연결을 쓰는 등록된 기능 없음.';
@@ -112,27 +114,24 @@ function Outcome(props: { outcome: RemovalOutcome }) {
   );
 }
 
-const REMOVAL_CONTENT_HEIGHT = 420;
-
 /** Asks before a connection is removed, naming the features that stop and those that move to another connection. */
 export async function confirmRemoval(
   name: string,
   affected: ReadonlyArray<{ feature: RegisteredFeature; after: AiResolution }>,
 ): Promise<boolean> {
   const { View, showDialog } = crack();
-  const { ScrollView } = native();
   const outcomes = removalOutcomes(affected);
   const answer = await showDialog({
     title: removalTitle(name),
     size: 'medium',
     children: outcomes.length ? (
-      <ScrollView style={{ maxHeight: REMOVAL_CONTENT_HEIGHT }}>
+      <DialogScroll>
         <View gap={20}>
           {outcomes.map((outcome) => (
             <Outcome key={outcome.title} outcome={outcome} />
           ))}
         </View>
-      </ScrollView>
+      </DialogScroll>
     ) : undefined,
     description: outcomes.length ? REMOVAL_UNCHECKED : REMOVAL_UNUSED,
     descriptionAlign: 'left',

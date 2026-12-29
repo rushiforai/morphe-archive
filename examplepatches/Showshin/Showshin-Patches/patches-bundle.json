@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-28T00:50:00",
-  "description": "Showshin's Patches 1.23.1 — Hotfix Account Switcher crash when holding Home avatar (NoSuchFieldError on obfuscated kotlin.Unit.INSTANCE) & fix broken README status badges (33 patches for Chess.com 4.10.40+).",
-  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.23.1/patches-1.23.1.mpp",
+  "created_at": "2026-12-29T00:45:00",
+  "description": "Showshin's Patches 1.23.2 — Fix Account switcher losing Chess.com themes (board, pieces, background, sound) on account switch; Board colors now defaults to OFF so Chess.com themes work out of the box (33 patches for Chess.com 4.10.40+).",
+  "download_url": "https://github.com/Showshin/Showshin-Patches/releases/download/v1.23.2/patches-1.23.2.mpp",
   "signature_download_url": "",
-  "version": "1.23.1"
+  "version": "1.23.2"
 }

@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.14.1",
+  "version": "1.15.0",
   "patches": [
     {
       "name": "AMOLED black (Splitwise)",
@@ -3766,6 +3766,43 @@
             },
             {
               "version": "8.4.0.1038368332",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Gemini thinking levels (Normal & Task)",
+      "description": "Unlocks Minimal, Low, Medium, High, and XHigh thinking levels in both Normal (Chat) and Task modes.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.googlequicksearchbox",
+          "name": "Gemini",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#4285F4",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "17.83.19.ve.arm64",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

@@ -10,6 +10,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.util.addFreeRegisters
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -105,8 +106,8 @@ private object TraceFlowComplete : Fingerprint(
 
 // The main keyboard view (the one that delegates pointers to other key views).
 private object TraceMainKeyboardSetter : Fingerprint(
-    name = "setOnboardingCoachmarkDisplayer",
     returnType = "V",
+    custom = { method, _ -> method.name.startsWith("setOnboardingCoachmarkDisplayer") },
 )
 
 // The candidate update callable (runs on Fluency's thread).
@@ -405,9 +406,12 @@ val twoThumbSwipePatch = bytecodePatch(
                 method.returnType == "Z" && method.parameterTypes.size == 2 &&
                 method.parameterTypes[1].toString() == MOTION_EVENT
         } ?: throw PatchException("Could not find the main keyboard view's pointer dispatch method")
-        dispatchMethod.apply {
-            val registers = implementation!!.registerCount
-            if (registers - 3 < 1) throw PatchException("No local register in $this")
+        val patchedDispatch = if (dispatchMethod.implementation!!.registerCount - 3 < 1) {
+            dispatchMethod.addFreeRegisters(1).first
+        } else {
+            dispatchMethod
+        }
+        patchedDispatch.apply {
             // p0 .. p2 = this, breadcrumb, MotionEvent; v0 is a free local at entry.
             addInstructionsWithLabels(
                 0,

@@ -131,3 +131,8 @@ local.properties
 
 classes/
 *.png
+
+# Local Walmart app downloads used for patch development
+apks/
+*.xapk
+*.apkm

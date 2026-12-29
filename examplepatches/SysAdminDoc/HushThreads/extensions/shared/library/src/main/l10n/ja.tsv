@@ -129,7 +129,6 @@ Check now	今すぐ確認
 Asks GitHub for the newest release right now, even with the switch above off.	上のスイッチがオフでも、今すぐGitHubで最新リリースを確認します。
 Checking GitHub now.	GitHubを確認しています。
 HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$sが公開されています。Morphe Managerで更新してください。
-Version %1$s for Threads %2$s	バージョン%1$s、Threads %2$s向け
 You have the newest HushThreads release.	HushThreadsは最新のリリースです。
 The newest HushThreads release is %1$s.	最新のHushThreadsリリースは%1$sです。
 Couldn't reach GitHub. Try again later.	GitHubに接続できませんでした。あとでお試しください。
@@ -535,3 +534,9 @@ Post links you copy or share open on %1$s instead of Threads.	コピーまたは
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Threadsの投稿を表示できるウェブサイトを入力すると、コピーまたは共有する投稿リンクがそこで開くようになります。そのウェブサイトには、そこを通して開かれたすべての投稿が見えます。元のリンクに戻すには、リンクにthreads.comを入れ直してください。Threadsのチャット、Instagram、WhatsAppのステータスのリンクはThreadsのままです。空欄にすると、どこでもThreadsのアドレスのままになります。
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	ウェブサイトのアドレスではありません。
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	先に%sをオンにしてください。
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	赤い ! が付いたスイッチはMetaにわかるので、気になる場合はオフのままにしてください。
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	表示する

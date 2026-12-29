@@ -602,12 +602,14 @@
         <item>@string/morphe_ryd_feed_likes_entry_count</item>
         <item>@string/morphe_ryd_feed_likes_entry_percentage</item>
         <item>@string/morphe_ryd_feed_likes_entry_both</item>
+        <item>@string/morphe_ryd_feed_likes_entry_like_dislike</item>
     </string-array>
     <string-array name="morphe_ryd_feed_likes_entry_values">
         <item>OFF</item>
         <item>COUNT</item>
         <item>PERCENTAGE</item>
         <item>BOTH</item>
+        <item>LIKE_DISLIKE</item>
     </string-array>
     <string-array name="morphe_ryd_feed_counts_position_entries">
         <item>@string/morphe_ryd_feed_counts_position_entry_1</item>
@@ -1210,6 +1212,18 @@
         <item>google</item>
         <item>openrouter</item>
         <item>mymemory</item>
+    </string-array>
+    <string-array name="morphe_vot_yandex_server_entries">
+        <item>@string/morphe_vot_yandex_server_direct</item>
+        <item>@string/morphe_vot_yandex_server_vtrans</item>
+        <item>@string/morphe_vot_yandex_server_toil_dump</item>
+        <item>@string/morphe_vot_openrouter_model_custom</item>
+    </string-array>
+    <string-array name="morphe_vot_yandex_server_entry_values">
+        <item>DIRECT</item>
+        <item>VTRANS</item>
+        <item>TOIL_DUMP</item>
+        <item>CUSTOM</item>
     </string-array>
 
     <!-- layout.player.icons.playerIconStylePatch -->

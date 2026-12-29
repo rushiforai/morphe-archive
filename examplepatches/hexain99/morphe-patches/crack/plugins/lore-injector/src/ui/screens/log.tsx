@@ -167,6 +167,7 @@ const FEATURE_LABELS: Partial<Record<string, string>> = {
   embed: '검색 준비',
   merge: '로어 병합',
   apiTest: 'API 테스트',
+  importEmbed: '변환 후 검색 준비',
   serverRestoreEmbed: '복원 후 검색 준비',
   unknown: '기타',
 };

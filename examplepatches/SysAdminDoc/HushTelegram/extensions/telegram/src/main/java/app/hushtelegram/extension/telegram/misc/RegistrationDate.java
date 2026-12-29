@@ -19,6 +19,7 @@ import java.util.Date;
 import java.util.Locale;
 
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -176,7 +177,7 @@ public final class RegistrationDate {
                 if (clipboard == null) return;
                 clipboard.setPrimaryClip(ClipData.newPlainText(text, text));
                 LocalIds.nativeDismiss(menu);
-                Toast.makeText(clicked.getContext(), L10n.t(clicked.getContext(), "Registration date copied"), Toast.LENGTH_SHORT).show();
+                ToastText.show(clicked.getContext(), L10n.t(clicked.getContext(), "Registration date copied"), Toast.LENGTH_SHORT);
             } catch (Throwable failure) {
                 HookStatus.threw(FamilyNames.SHOW_LOCAL_IDS, "registration date copy", failure);
             }

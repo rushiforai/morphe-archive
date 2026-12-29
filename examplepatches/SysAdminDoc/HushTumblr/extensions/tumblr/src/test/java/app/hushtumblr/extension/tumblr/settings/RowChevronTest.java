@@ -83,7 +83,7 @@ public class RowChevronTest {
             "Jump to a section", "Always show reblogs from these blogs", "Words to hide", "Allowed words",
             "Manage muted posts", "Tab order", "Start tab", "Collapsed post length", "Size", "Save folder", "Your tag sets",
             "Your name for Y/N", "Choose a font file", "Supported links", "Export settings", "Import settings", "Auto-export settings",
-            "Export diagnostic report", "Source code and issues", "Licenses", "Release notes", "Update instructions",
+            "Export diagnostic report", "About your Tumblr account", "Source code and issues", "Licenses", "Release notes", "Update instructions",
             "Setup and backup guide"));
 
     /** Built by the first show(), after a test has set the text size it wants. */

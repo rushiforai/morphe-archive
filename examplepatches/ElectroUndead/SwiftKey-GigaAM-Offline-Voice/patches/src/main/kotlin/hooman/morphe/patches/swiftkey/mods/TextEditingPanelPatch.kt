@@ -17,11 +17,12 @@ val textEditingPanelPatch = bytecodePatch(
 ) {
     compatibleWith(swiftKeyCompatibility)
 
-    dependsOn(gigaAmVoiceInputPatch)
+    dependsOn(gigaAmVoiceInputPatch, modsToolbarPatch)
 
     extendWith("extensions/swiftkey.mpe")
 
     execute {
+        registerToolbarItem("addTextActions")
         val overlayClass = mutableClassDefBy(TEXT_EDIT_OVERLAY_CLASS)
         val isPatchEnabled = overlayClass.methods.singleOrNull { it.name == "isPatchEnabled" }
             ?: throw PatchException("Could not find TextEditOverlay.isPatchEnabled()")

@@ -132,6 +132,24 @@ public final class AddonDirect {
         }
     }
 
+    /** Every open player of ours, the next song's too. */
+    private static List<Shadow> open() {
+        List<Shadow> all = list();
+        Shadow next = armed;
+        if (next != null && !all.contains(next)) all.add(next);
+        return all;
+    }
+
+    /** An equalizer that must be alone comes on (EqPresets): our players' boosts go first. Main thread. */
+    public static void dropBoosts() {
+        for (Shadow s : open()) s.releaseBoost();
+    }
+
+    /** No such equalizer any more: the boosts it kept off come back. Main thread. */
+    public static void restoreBoosts() {
+        for (Shadow s : open()) if (!s.done && s.session > 0 && s.booster == null) s.boost(s.session);
+    }
+
     /** How much of the host's sound the addon carries (0..1): YT's player is turned down by it. */
     static float share(Object host) {
         Shadow s = get(host);

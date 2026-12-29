@@ -130,7 +130,6 @@ Check now	Controlla ora
 Asks GitHub for the newest release right now, even with the switch above off.	Chiede subito a GitHub la versione più recente, anche con l'interruttore qui sopra disattivato.
 Checking GitHub now.	Controllo su GitHub in corso.
 HushThreads %1$s is out. Update it in Morphe Manager.	È uscito HushThreads %1$s. Aggiornalo in Morphe Manager.
-Version %1$s for Threads %2$s	Versione %1$s per Threads %2$s
 You have the newest HushThreads release.	Hai la versione più recente di HushThreads.
 The newest HushThreads release is %1$s.	La versione più recente di HushThreads è la %1$s.
 Couldn't reach GitHub. Try again later.	Impossibile raggiungere GitHub. Riprova più tardi.
@@ -557,3 +556,9 @@ Post links you copy or share open on %1$s instead of Threads.	I link dei post ch
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Scrivi un sito web che può mostrare i post di Threads e i link dei post che copi o condividi si apriranno lì. Quel sito web vede ogni post aperto passando da lì. Rimetti threads.com in un link per avere l'originale. I link nelle chat di Threads, su Instagram e nel tuo stato WhatsApp restano su Threads. Lascia vuoto per mantenere ovunque l'indirizzo di Threads.
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	Non è l'indirizzo di un sito web.
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	Attiva prima %s.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta può vedere gli interruttori con un ! rosso, quindi lasciali disattivati se sei preoccupato.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Mostrali

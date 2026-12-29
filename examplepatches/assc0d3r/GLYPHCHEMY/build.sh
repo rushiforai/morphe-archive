@@ -109,6 +109,7 @@ EXTENSION_COVERAGE_MODULES=(
     "extension/extensions/extension/src/main/java:gboard-patches.rve"
     "extension/extensions/rambler-enhancements/src/main/java:rambler-enhancements.rve"
     "extension/extensions/gintype/src/main/java:gintype.rve"
+    "extension/extensions/panta-mozkey/src/main/java:panta-mozkey.rve"
 )
 for mapping in "${EXTENSION_COVERAGE_MODULES[@]}"; do
     "${JAVA}" "${SCRIPT_DIR}/tools/bindings/ExtensionDexCoverage.java" \

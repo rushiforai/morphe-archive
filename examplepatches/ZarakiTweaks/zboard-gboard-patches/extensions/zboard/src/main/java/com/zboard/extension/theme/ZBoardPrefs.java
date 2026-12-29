@@ -334,49 +334,66 @@ public final class ZBoardPrefs {
         public static Config from(SharedPreferences sp, int version) {
             int resolvedPopupMode;
             if (sp.contains(KEY_POPUP_MODE)) {
-                int raw = sp.getInt(KEY_POPUP_MODE, POPUP_GLASS);
+                int raw = safeInt(sp, KEY_POPUP_MODE, POPUP_GLASS);
                 resolvedPopupMode = raw == POPUP_STOCK ? POPUP_STOCK : POPUP_GLASS;
             } else {
-                resolvedPopupMode = sp.getBoolean(KEY_GLASS_POPUPS, true) ? POPUP_GLASS : POPUP_STOCK;
+                resolvedPopupMode = safeBool(sp, KEY_GLASS_POPUPS, true) ? POPUP_GLASS : POPUP_STOCK;
             }
             return new Config(
                     version,
-                    sp.getBoolean(KEY_ENABLED, true),
-                    clamp(sp.getInt(KEY_VISUAL_TIER, TIER_FULL), TIER_FULL, TIER_SOLID),
-                    clamp(sp.getInt(KEY_THEME_MODE, THEME_AUTO), THEME_AUTO, THEME_LIGHT),
-                    clamp(sp.getInt(KEY_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120),
-                    clampAutoOrRange(sp.getInt(KEY_PANEL_OPACITY, DEFAULT_PANEL_OPACITY_AUTO), 10, 100),
-                    clampAutoOrRange(sp.getInt(KEY_KEY_OPACITY, DEFAULT_KEY_OPACITY_AUTO), 5, 100),
-                    clamp(sp.getInt(KEY_PANEL_CORNER_DP, DEFAULT_PANEL_CORNER_DP), 0, 36),
-                    clamp(sp.getInt(KEY_KEY_CORNER_DP, DEFAULT_KEY_CORNER_DP), 4, 18),
-                    sp.getBoolean(KEY_CONTOUR_ENABLED, true),
-                    clamp(sp.getInt(KEY_CONTOUR_INTENSITY, DEFAULT_CONTOUR_INTENSITY), 0, 100),
-                    sp.getBoolean(KEY_PANEL_TOP_GLOW, true),
-                    sp.getBoolean(KEY_KEY_CONTOUR, true),
-                    clamp(sp.getInt(KEY_ENTER_ACCENT_MODE, ACCENT_MONET), ACCENT_MONET, ACCENT_MATCH_KEYS),
-                    sp.getInt(KEY_ENTER_CUSTOM_COLOR, DEFAULT_CUSTOM_ENTER_COLOR) | 0xFF000000,
-                    sp.getBoolean(KEY_ENTER_MONET_BOOST, true),
-                    sp.getBoolean(KEY_SPRING_PRESS, true),
-                    clamp(sp.getInt(KEY_SPRING_STRENGTH, SPRING_NORMAL), SPRING_SUBTLE, SPRING_BOUNCY),
-                    sp.getBoolean(KEY_SPOTLIGHT, true),
-                    sp.getBoolean(KEY_NEIGHBOR_GLOW, true),
+                    safeBool(sp, KEY_ENABLED, true),
+                    clamp(safeInt(sp, KEY_VISUAL_TIER, TIER_FULL), TIER_FULL, TIER_SOLID),
+                    clamp(safeInt(sp, KEY_THEME_MODE, THEME_AUTO), THEME_AUTO, THEME_LIGHT),
+                    clamp(safeInt(sp, KEY_BLUR_RADIUS, DEFAULT_BLUR_RADIUS), 0, 120),
+                    clampAutoOrRange(safeInt(sp, KEY_PANEL_OPACITY, DEFAULT_PANEL_OPACITY_AUTO), 10, 100),
+                    clampAutoOrRange(safeInt(sp, KEY_KEY_OPACITY, DEFAULT_KEY_OPACITY_AUTO), 5, 100),
+                    clamp(safeInt(sp, KEY_PANEL_CORNER_DP, DEFAULT_PANEL_CORNER_DP), 0, 36),
+                    clamp(safeInt(sp, KEY_KEY_CORNER_DP, DEFAULT_KEY_CORNER_DP), 4, 18),
+                    safeBool(sp, KEY_CONTOUR_ENABLED, true),
+                    clamp(safeInt(sp, KEY_CONTOUR_INTENSITY, DEFAULT_CONTOUR_INTENSITY), 0, 100),
+                    safeBool(sp, KEY_PANEL_TOP_GLOW, true),
+                    safeBool(sp, KEY_KEY_CONTOUR, true),
+                    clamp(safeInt(sp, KEY_ENTER_ACCENT_MODE, ACCENT_MONET), ACCENT_MONET, ACCENT_MATCH_KEYS),
+                    safeInt(sp, KEY_ENTER_CUSTOM_COLOR, DEFAULT_CUSTOM_ENTER_COLOR) | 0xFF000000,
+                    safeBool(sp, KEY_ENTER_MONET_BOOST, true),
+                    safeBool(sp, KEY_SPRING_PRESS, true),
+                    clamp(safeInt(sp, KEY_SPRING_STRENGTH, SPRING_NORMAL), SPRING_SUBTLE, SPRING_BOUNCY),
+                    safeBool(sp, KEY_SPOTLIGHT, true),
+                    safeBool(sp, KEY_NEIGHBOR_GLOW, true),
                     resolvedPopupMode,
-                    sp.getBoolean(KEY_SEAMLESS_NAV, true),
-                    sp.getBoolean(KEY_OPLUS_HAPTICS, false),
-                    sp.getBoolean(KEY_RESPECT_POWER_MODE, true),
-                    sp.getBoolean(KEY_HIDE_SUB_LABELS, true),
-                    sp.getBoolean(KEY_OPPO_ICONS, true),
-                    sp.getBoolean(KEY_SPACEBAR_WAVEFORM, true),
-                    sp.getBoolean(KEY_OPPO_FONT, true),
-                    sp.getBoolean(KEY_RIGHT_ALIGN_TOOLBAR, true),
-                    clamp(sp.getInt(KEY_SIDE_PADDING_DP, DEFAULT_SIDE_PADDING_DP), 0, 24),
-                    clamp(sp.getInt(KEY_FONT_SCALE_PCT, DEFAULT_FONT_SCALE_PCT), 80, 130),
-                    sp.getBoolean(KEY_WRITING_TOOLS_GRADIENT, true),
-                    sp.getString(KEY_WALLPAPER_PATH, ""),
-                    clamp(sp.getInt(KEY_WALLPAPER_BLUR, DEFAULT_WALLPAPER_BLUR), 0, 25),
-                    clamp(sp.getInt(KEY_WALLPAPER_OPACITY, DEFAULT_WALLPAPER_OPACITY), 0, 100),
-                    clamp(sp.getInt(KEY_WALLPAPER_DIM, DEFAULT_WALLPAPER_DIM), 0, 80)
+                    safeBool(sp, KEY_SEAMLESS_NAV, true),
+                    safeBool(sp, KEY_OPLUS_HAPTICS, false),
+                    safeBool(sp, KEY_RESPECT_POWER_MODE, true),
+                    safeBool(sp, KEY_HIDE_SUB_LABELS, true),
+                    safeBool(sp, KEY_OPPO_ICONS, true),
+                    safeBool(sp, KEY_SPACEBAR_WAVEFORM, true),
+                    safeBool(sp, KEY_OPPO_FONT, true),
+                    safeBool(sp, KEY_RIGHT_ALIGN_TOOLBAR, true),
+                    clamp(safeInt(sp, KEY_SIDE_PADDING_DP, DEFAULT_SIDE_PADDING_DP), 0, 24),
+                    clamp(safeInt(sp, KEY_FONT_SCALE_PCT, DEFAULT_FONT_SCALE_PCT), 80, 130),
+                    safeBool(sp, KEY_WRITING_TOOLS_GRADIENT, true),
+                    safeString(sp, KEY_WALLPAPER_PATH, ""),
+                    clamp(safeInt(sp, KEY_WALLPAPER_BLUR, DEFAULT_WALLPAPER_BLUR), 0, 25),
+                    clamp(safeInt(sp, KEY_WALLPAPER_OPACITY, DEFAULT_WALLPAPER_OPACITY), 0, 100),
+                    clamp(safeInt(sp, KEY_WALLPAPER_DIM, DEFAULT_WALLPAPER_DIM), 0, 80)
             );
+        }
+
+        private static boolean safeBool(SharedPreferences sp, String key, boolean fallback) {
+            try { return sp.getBoolean(key, fallback); } catch (Throwable ignored) { return fallback; }
+        }
+
+        private static int safeInt(SharedPreferences sp, String key, int fallback) {
+            try { return sp.getInt(key, fallback); } catch (Throwable ignored) { return fallback; }
+        }
+
+        private static String safeString(SharedPreferences sp, String key, String fallback) {
+            try {
+                String v = sp.getString(key, fallback);
+                return v != null ? v : fallback;
+            } catch (Throwable ignored) {
+                return fallback;
+            }
         }
 
         public boolean hasCustomWallpaper() {

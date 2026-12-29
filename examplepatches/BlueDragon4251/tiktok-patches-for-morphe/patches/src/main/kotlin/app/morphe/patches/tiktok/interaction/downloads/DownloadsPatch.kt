@@ -1,4 +1,6 @@
 /*
+ * Sticker coroutine injection adapted from:
+ * https://github.com/icysymmetra/tiktok-patches-for-morphe
  * Forked from:
  * https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/tiktok/interaction/downloads/DownloadsPatch.kt
  */
@@ -16,6 +18,7 @@ import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.getFreeRegisterProvider
 import app.morphe.util.getReference
+import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -99,15 +102,20 @@ val downloadsPatch = bytecodePatch(
         }
 
         StickerPreviewBinderFingerprint.method.apply {
-            val returnIndex = findInstructionIndicesReversedOrThrow { opcode == Opcode.RETURN_VOID }.first()
-            addInstructions(
-                returnIndex,
-                "invoke-static/range {p0 .. p1}, $STICKER_EXTENSION_CLASS_DESCRIPTOR->attachSaveImageButton(Landroid/view/View;Ljava/lang/Object;)V",
-            )
+            // The preview may jump directly to its shared return after rebinding.
+            findInstructionIndicesReversedOrThrow { opcode == Opcode.RETURN_VOID }.forEach { index ->
+                addInstructionsAtControlFlowLabel(
+                    index,
+                    "invoke-static/range {p0 .. p1}, $STICKER_EXTENSION_CLASS_DESCRIPTOR->attachSaveImageButton(Landroid/view/View;Ljava/lang/Object;)V",
+                )
+            }
         }
 
         val stickerPreviewBinderMethod = StickerPreviewBinderFingerprint.method
-        StickerPreviewSourceFingerprint.method.apply {
+        val inlinePreview = InlineStickerPreviewFingerprint.methodOrNull
+        val source = inlinePreview?.stickerPreviewSource()
+        val previewMethod = inlinePreview ?: StickerPreviewSourceFingerprint.method
+        previewMethod.apply {
             val bindCallIndices = implementation!!.instructions.withIndex()
                 .filter { (_, instruction) ->
                     instruction.getReference<MethodReference>()?.let { reference ->
@@ -140,11 +148,21 @@ val downloadsPatch = bytecodePatch(
                 if (previewTempRegister > 15 || sourceTempRegister > 15) {
                     throw app.morphe.patcher.patch.PatchException("Downloads: could not allocate low registers for sticker source association.")
                 }
+                val loadSource = if (source == null) {
+                    "move-object/from16 v$sourceTempRegister, p2"
+                } else {
+                    """
+                        move-object/from16 v$sourceTempRegister, p0
+                        iget-object v$sourceTempRegister, v$sourceTempRegister, ${source.struct}
+                        invoke-static {v$sourceTempRegister}, ${source.convert}
+                        move-result-object v$sourceTempRegister
+                    """.trimIndent()
+                }
                 addInstructions(
                     bindCallIndex,
                     """
                         move-object/from16 v$previewTempRegister, v$previewRegister
-                        move-object/from16 v$sourceTempRegister, p2
+                        $loadSource
                         invoke-static {v$previewTempRegister, v$sourceTempRegister}, $STICKER_EXTENSION_CLASS_DESCRIPTOR->registerStickerSource(Ljava/lang/Object;Ljava/lang/Object;)V
                     """,
                 )

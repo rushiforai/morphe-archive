@@ -11,8 +11,8 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 
 /**
- * The colored tiles the main page's rows wear, the white glyph on each, and the larger one at the
- * top of a category's page, as HushGram's settings have them (HushGram's CategoryTiles.java). Each
+ * The colored tiles the main page's rows wear and the white glyph on each, as HushGram's settings
+ * have them (HushGram's CategoryTiles.java). Each
  * category takes the color of what it's about.
  */
 final class CategoryTiles {
@@ -20,10 +20,6 @@ final class CategoryTiles {
     static final int TILE_DP = 30;
     static final int GLYPH_INSET_DP = 6;
     static final int RADIUS_DP = 8;
-    /** The tile at the start of a category's page, the size of the main page's logo. */
-    static final int HERO_TILE_DP = SettingsHeader.LOGO_DP;
-    static final int HERO_INSET_DP = 10;
-    static final int HERO_RADIUS_DP = 12;
 
     static final int INDIGO = 0xFF6C6AE8;
     static final int PURPLE = 0xFFB661E1;
@@ -40,7 +36,7 @@ final class CategoryTiles {
 
     /** The color of the category drawn with [icon]: privacy and layout indigo, feed cyan, and so on. */
     static int forCategory(String icon) {
-        if (SettingsIcons.TELEMETRY.equals(icon)) return INDIGO;
+        if (SettingsIcons.SHIELD.equals(icon) || SettingsIcons.TELEMETRY.equals(icon)) return INDIGO;
         if (SettingsIcons.FEED.equals(icon) || SettingsIcons.COMMENTS.equals(icon)) return CYAN;
         if (SettingsIcons.SEARCH.equals(icon) || SettingsIcons.MARKETPLACE.equals(icon)
                 || SettingsIcons.LINKS.equals(icon) || SettingsIcons.TOOLS.equals(icon)) return TEAL;

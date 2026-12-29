@@ -4,7 +4,7 @@ import "./playback-ghost.js"; // runs first: the files keep their old order (too
 import { expose } from "../env.js";
 import { esc, ART, AV, CAT, PREF, V } from "../core.js";
 import { PARTS } from "../parts.js";
-import { liquidTint } from "../scenes/nav.js";
+import { liquidTint, bendAs } from "../scenes/nav.js";
 import { SCN_HOLD, scen, part7, device, scStretch, situation, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { vfxEffects } from "./version.js";
@@ -364,13 +364,13 @@ function glassMenu7(box, glass, over = {}, kinds = ["menu"], liq = false) {
   const dm = glass ? Math.max(0, Math.min(80, val("glass_menus_dim", 20))) / 100 : .5;
   const fill = liq ? `linear-gradient(rgba(255,255,255,.12), transparent 30%) rgba(21,25,34,${Math.max(.16, Math.min(.72, liquidTint() + .1))})` : glass ? `rgba(29,29,29,${o / 100})` : "#212121";
   const lens = `blur(${(3.3 * GLASS_DP).toFixed(2)}px) saturate(1.24)`;
-  const glassCss = liq ? `backdrop-filter:${lens};-webkit-backdrop-filter:${lens};box-shadow:inset 0 0 0 .5px rgba(255,255,255,.32),inset 0 .8px .4px rgba(255,255,255,.45);` : glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
+  const glassCss = k => liq ? `backdrop-filter:${lens};-webkit-backdrop-filter:${lens};box-shadow:inset 0 0 0 .5px rgba(255,255,255,.32),inset 0 .8px .4px rgba(255,255,255,.45);${bendAs(k.sheet ? "sheet" : "menu", 0, 0, 3.3)}` : glass ? `backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);-webkit-backdrop-filter:blur(${(bl * GLASS_DP).toFixed(2)}px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.19);` : "";
   const draw = (kind, first) => {
     const k = GLASS_KINDS[kind](), anim = scLive && first ? "" : `animation:${k.sheet ? "sheetup" : "ghostin"} .25s var(--ease)`;
     const menu = k.sheet
-      ? `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">
+      ? `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:0;right:0;bottom:0;z-index:5;border-radius:6px 6px 0 0;padding:4px 6px 6px;display:grid;font-size:6.5px;background:${fill};${glassCss(k)}${anim}">
       <i style="width:14px;height:2px;border-radius:1px;background:#777;justify-self:center;margin-bottom:3px"></i>${k.rows}</div>`
-      : `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss}${anim}">${k.rows}</div>`;
+      : `<div class="gsh7${glass ? " new7" : ""}" data-part="" data-kind="${kind}" style="position:absolute;left:10px;right:4px;top:30px;z-index:5;border-radius:5px;padding:4px 7px;display:grid;font-size:6.5px;background:${fill};${glassCss(k)}${anim}">${k.rows}</div>`;
     // (a popup menu dims nothing behind it, with or without the glass)
     return k.page + (k.sheet ? `<div class="gdim7" style="position:absolute;inset:0;background:rgba(0,0,0,${dm});z-index:4"></div>` : "") + menu;
   };

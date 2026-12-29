@@ -69,6 +69,13 @@ class BackgroundService : Service() {
                 return START_NOT_STICKY
             }
             running = this
+            // When the process dies, Android removes only the service's own notification, not the other tasks'.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val manager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+                for (left in manager.activeNotifications) {
+                    if (left.id != NOTIFICATION_ID && left.notification.channelId == CHANNEL) manager.cancel(left.id)
+                }
+            }
             val power = getSystemService(POWER_SERVICE) as PowerManager
             wakeLock = power.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "CrackInject:background").apply {
                 setReferenceCounted(false)
@@ -246,9 +253,10 @@ class BackgroundService : Service() {
         private var headlessTask = 0
 
         fun hold(id: String, title: String): Boolean = synchronized(lock) {
-            tasks[id] = Task(title)
+            val replaced = tasks.put(id, Task(title))
             syncHeadlessTask()
             running?.let {
+                if (replaced != null && replaced.posted) it.cancel(replaced)
                 it.show()
                 return true
             }

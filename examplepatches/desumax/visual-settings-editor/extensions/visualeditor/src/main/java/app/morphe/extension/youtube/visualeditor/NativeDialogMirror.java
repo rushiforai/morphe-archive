@@ -650,7 +650,7 @@ final class NativeDialogMirror {
             }
             CharSequence text = ((TextView) v).getText();
             if (text != null && !text.toString().trim().isEmpty()) {
-                d.texts.add(text.toString());
+                d.texts.add(FolderNames.readable(text.toString()));
                 d.textInScroll.add(inScroll);
             }
         } else if (v instanceof ImageView) {

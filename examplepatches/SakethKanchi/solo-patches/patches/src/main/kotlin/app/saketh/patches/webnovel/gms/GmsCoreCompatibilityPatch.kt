@@ -86,24 +86,13 @@ val gmsCoreCompatibilityPatch = patch(
     name = "WebNovel GmsCore compatibility",
     description = "Adapts WebNovel's Google SDK availability check and sign-in protocol for GmsCore. " +
         "Explains a missing GmsCore provider and failed Google sign-in instead of failing silently. " +
-        "Includes the required signature and GmsCore patches. Requires installed app.revanced.android.gms.",
+        "Includes the required signature and GmsCore patches. Install the selected MicroG provider.",
     default = false,
 ) {
     compatibleWith(COMPATIBILITY_WEBNOVEL)
     dependsOn(spoofSignatureVerificationPatch, gmsCorePatch)
 
     execute {
-        GoogleSignInStartFingerprint.method.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static { p1 }, $SIGN_IN_HOOKS->providerReady(Landroid/app/Activity;)Z
-                move-result v0
-                if-nez v0, :start
-                return v0
-            """,
-            ExternalLabel("start", GoogleSignInStartFingerprint.method.implementation!!.instructions[0]),
-        )
-
         GoogleSignInResultFingerprint.let {
             val check = it.instructionMatches.single().index
             val status = it.method.getInstruction<FiveRegisterInstruction>(check).registerD
@@ -129,16 +118,31 @@ val gmsCoreCompatibilityPatch = patch(
     }
 
     finalize {
-        GoogleSignInIntentFingerprint.method.apply {
-            val index = implementation!!.instructions.indexOfFirst {
-                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string ==
-                    "app.revanced.android.gms.auth.GOOGLE_SIGN_IN"
-            }
-            check(index >= 0) { "Apply GmsCore support (MicroG) with vendor app.revanced.android.gms first." }
-            val register = getInstruction<OneRegisterInstruction>(index).registerA
-            // Native SignInHubActivity expects Google's original inbound protocol action.
-            replaceInstruction(index, "const-string v$register, \"com.google.android.gms.auth.GOOGLE_SIGN_IN\"")
+        val actionSuffix = ".auth.GOOGLE_SIGN_IN"
+        val originalAction = "com.google.android.gms$actionSuffix"
+        val intentMethod = GoogleSignInIntentFingerprint.method
+        val actions = intentMethod.implementation!!.instructions.withIndex().mapNotNull { (index, instruction) ->
+            val action = ((instruction as? ReferenceInstruction)?.reference as? StringReference)?.string
+            action?.takeIf { it != originalAction && it.endsWith(actionSuffix) }?.let { index to it }
         }
+        check(actions.size == 1) { "Expected one rewritten GmsCore sign-in action, found ${actions.size}." }
+        val (index, providerAction) = actions.single()
+        val provider = providerAction.removeSuffix(actionSuffix)
+        val register = intentMethod.getInstruction<OneRegisterInstruction>(index).registerA
+        // Native SignInHubActivity expects Google's original inbound protocol action.
+        intentMethod.replaceInstruction(index, "const-string v$register, \"$originalAction\"")
+
+        GoogleSignInStartFingerprint.method.addInstructionsWithLabels(
+            0,
+            """
+                const-string v0, "$provider"
+                invoke-static { p1, v0 }, $SIGN_IN_HOOKS->providerReady(Landroid/app/Activity;Ljava/lang/String;)Z
+                move-result v0
+                if-nez v0, :start
+                return v0
+            """,
+            ExternalLabel("start", GoogleSignInStartFingerprint.method.implementation!!.instructions[0]),
+        )
 
         // This SDK lacks the universal patch's string anchors and rejects the intended GmsCore provider.
         // Authentication and the backend authorization-code exchange still run normally.
@@ -149,12 +153,12 @@ val gmsCoreCompatibilityPatch = patch(
         // outbound intent stays Google's, then route it at the virtual Activity boundary below.
         val hub = mutableClassDefBy("Lcom/google/android/gms/auth/api/signin/internal/SignInHubActivity;")
         val restored = mapOf(
-            "app.revanced.android.gms.auth.GOOGLE_SIGN_IN" to "com.google.android.gms.auth.GOOGLE_SIGN_IN",
-            "app.revanced.android.gms" to "com.google.android.gms",
+            providerAction to originalAction,
+            provider to "com.google.android.gms",
         )
         val outbound = hub.methods.filter { method ->
             method.implementation?.instructions.orEmpty().any {
-                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "app.revanced.android.gms.auth.GOOGLE_SIGN_IN"
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == providerAction
             }
         }
         check(outbound.size == 1) { "Expected one sign-in intent builder in SignInHubActivity, found ${outbound.size}" }
@@ -194,9 +198,9 @@ val gmsCoreCompatibilityPatch = patch(
                 invoke-virtual { v1, v0 }, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :forward
-                const-string v0, "app.revanced.android.gms.auth.GOOGLE_SIGN_IN"
+                const-string v0, "$providerAction"
                 invoke-virtual { p1, v0 }, Landroid/content/Intent;->setAction(Ljava/lang/String;)Landroid/content/Intent;
-                const-string v0, "app.revanced.android.gms"
+                const-string v0, "$provider"
                 invoke-virtual { p1, v0 }, Landroid/content/Intent;->setPackage(Ljava/lang/String;)Landroid/content/Intent;
                 :forward
                 invoke-super { p0, p1, p2, p3 }, $superclass->startActivityForResult(Landroid/content/Intent;ILandroid/os/Bundle;)V

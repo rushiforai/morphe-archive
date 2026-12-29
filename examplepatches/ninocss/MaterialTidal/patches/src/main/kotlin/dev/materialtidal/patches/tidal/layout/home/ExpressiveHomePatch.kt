@@ -564,10 +564,11 @@ private fun replaceHomeBridgeMethod(
 
 @Suppress("unused")
 val expressiveHomePatch = patch(
-    name = "M3 homepage",
-    description = "Redesigns the Homepage with selectable Expressive (PixelPlayer) and Clean M3 (Rhythm/Metrolist) presets, ambient top glow, greeting & tonal app bar pills, morphing Vibe chips, Hero Mix & Monet list cards, expressive Artist shapes, pull-to-refresh, and banner decluttering.",
+    name = "M3 home screen",
+    description = "Redesigns the Home screen with Expressive and Clean M3 styles, ambient glow, and banner hiding.",
     default = true,
 ) {
+    category("Layout")
     dependsOn(materialYouThemePatch)
 
     compatibleWith(COMPATIBILITY_TIDAL)
@@ -579,7 +580,7 @@ val expressiveHomePatch = patch(
         default = "expressive",
         values = HOME_STYLE_PRESET_CHOICES,
         title = "Homepage style preset",
-        description = "Expressive (PixelPlayer-inspired: greeting, Monet glow, organic artist pebbles, squircle Quick-Play) or Clean M3 (Rhythm/Metrolist-inspired: sleek cards, circle+ring artists, subtle wash). Also customizable live in Settings → MaterialTidal.",
+        description = "Expressive (PixelPlayer-style) or Clean M3 (Rhythm/Metrolist-style) home layout.",
         required = true,
     )
 
@@ -588,7 +589,7 @@ val expressiveHomePatch = patch(
         default = "auto",
         values = HOME_HEADER_STYLE_CHOICES,
         title = "Header & action bar style",
-        description = "Controls time-of-day greeting and circular tonal action pills in the Homepage top bar (also adjustable in Settings → MaterialTidal).",
+        description = "Time-of-day greeting and circular tonal action buttons in the home header.",
         required = true,
     )
 
@@ -597,7 +598,7 @@ val expressiveHomePatch = patch(
         default = "auto",
         values = HOME_AMBIENT_GLOW_CHOICES,
         title = "Ambient top glow",
-        description = "Adds a soft vertical Monet wash behind the Homepage header (automatically disabled in AMOLED pure black mode; also adjustable in Settings → MaterialTidal).",
+        description = "Soft Monet glow behind the home header (disabled in AMOLED pure black).",
         required = true,
     )
 
@@ -606,7 +607,7 @@ val expressiveHomePatch = patch(
         default = "auto",
         values = HOME_ARTIST_SHAPE_CHOICES,
         title = "Artist artwork shape",
-        description = "Shape and Monet ring styling for circular Artist cards (also adjustable in Settings → MaterialTidal).",
+        description = "Shape and Monet ring styling for artist cards.",
         required = true,
     )
 
@@ -615,7 +616,7 @@ val expressiveHomePatch = patch(
         default = "expressive",
         values = HOME_RADIUS_CHOICES,
         title = "Cover & shortcut corner shape",
-        description = "Corner radius style for album/playlist carousel artwork and quick-access shortcut cards (can also be changed in Settings → MaterialTidal; restart recommended).",
+        description = "Corner radius for album, playlist, and shortcut artwork (restart recommended).",
         required = true,
     )
 
@@ -623,7 +624,7 @@ val expressiveHomePatch = patch(
         key = "enableHomePullToRefresh",
         default = true,
         title = "Homepage pull-to-refresh",
-        description = "Enables pull-to-refresh at the top of the Homepage feed (also toggleable in Settings → MaterialTidal).",
+        description = "Enables pull-to-refresh on the Home feed.",
         required = true,
     )
 
@@ -631,7 +632,7 @@ val expressiveHomePatch = patch(
         key = "hideHomeHeadlinersBanner",
         default = true,
         title = "Hide Headliners upload banner",
-        description = "Hides the top creator upload promotional banner on the Homepage (also adjustable live in Settings → MaterialTidal).",
+        description = "Hides the top creator upload promotional banner.",
         required = true,
     )
 
@@ -639,7 +640,7 @@ val expressiveHomePatch = patch(
         key = "hideHomePromoModules",
         default = true,
         title = "Hide promo modules",
-        description = "Hides promotional banners shown between Homepage music carousels (also adjustable live in Settings → MaterialTidal).",
+        description = "Hides promotional banners between Home carousels.",
         required = true,
     )
 
@@ -647,7 +648,7 @@ val expressiveHomePatch = patch(
         key = "hideHomeMerchModules",
         default = true,
         title = "Hide merch store modules",
-        description = "Hides merchandise shopping carousels from the Homepage (also adjustable live in Settings → MaterialTidal).",
+        description = "Hides merchandise carousels from Home.",
         required = true,
     )
 

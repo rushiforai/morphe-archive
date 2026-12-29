@@ -20,6 +20,7 @@ const ext = {
   liveWhy: null, // what Morphe says holds each locked row: { row: { setting: the value it needs, or null } } (list-needs.js liveNeeds)
   catRules: null, simRules: null, simSeed: null, simAnswer: null, snapCat: null, // availability rules (app view: simulated)
   morpheAction: null, // runs one of Morphe's action rows in the app (list-dialogs.js)
+  everyRow: !!window.MORPHE_EVERY_ROW, // the checks look at the rows only older Morphes have, too (stories/members.js)
   drawBehind: null, // draws the screen behind the menu once the page is shown (boot.js)
 };
 // Window access to each file's top-level names. As classic scripts, the files' names were globals that

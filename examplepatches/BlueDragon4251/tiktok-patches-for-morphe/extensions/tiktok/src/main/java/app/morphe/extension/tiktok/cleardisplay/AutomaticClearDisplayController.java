@@ -17,7 +17,7 @@ import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.tiktok.settings.Settings;
 
 /**
- * Owns Automatic Clear Display for TikTok 46.7.3.
+ * Owns Automatic Clear Display for TikTok.
  *
  * Runtime requests are deliberately kept out of TikTok's verifier-sensitive bytecode. The patch
  * passes only the discovered clear-event class name as a String from exact native lifecycle hooks;
@@ -31,7 +31,7 @@ public final class AutomaticClearDisplayController {
 
     // Exact 46.7.3 discoveries. They are Strings on purpose: no verifier/link-time dependency is
     // introduced into the patched TikTok method.
-    private static final String EVENT_TYPE_CLASS = "X.0tlj";
+    private static volatile String eventTypeClass = "X.0tlj";
     private static final String EVENT_TYPE_PINCH_ZOOM = "PINCH_ZOOM";
     private static final String EVENT_DISPATCHER_CLASS = "X.06sX";
 
@@ -73,6 +73,14 @@ public final class AutomaticClearDisplayController {
      * Primary 46.7.3 per-item trigger. Called at the final return of the exact
      * ClearModePanelComponent method containing the native "resetClearMode" path.
      */
+    public static void onPanelReset(String eventClassName, String typeClassName) {
+        if (!typeClassName.equals(eventTypeClass)) {
+            eventTypeClass = typeClassName;
+            pinchZoomType = null;
+        }
+        onPanelReset(eventClassName);
+    }
+
     public static void onPanelReset(String eventClassName) {
         // If this callback exists in the APK, the optional patch is definitely installed. This also
         // makes runtime activation independent of opening BlueIT settings or a particular feed body.
@@ -242,6 +250,12 @@ public final class AutomaticClearDisplayController {
     /** Use TikTok's own LX/06sX.LIZ(IEvent) dispatcher first; instance post() is only a fallback. */
     private static boolean dispatchEvent(String eventClassName, Object event) {
         try {
+            // The new implementation has its own synthetic post() delegate. Calling
+            // that method also avoids resolving a recycled class from a prior release.
+            if ("X.0Af0".equals(eventClassName)) {
+                eventPostMethod(eventClassName, event.getClass()).invoke(event);
+                return true;
+            }
             Method cached = EVENT_DISPATCH_METHODS.get(eventClassName);
             if (cached == null) {
                 Class<?> dispatcher = loadClass(EVENT_DISPATCHER_CLASS);
@@ -276,12 +290,12 @@ public final class AutomaticClearDisplayController {
         }
     }
 
-    /** Resolve LX/0tlj.PINCH_ZOOM.getType() without linking the obfuscated enum into bytecode. */
+    /** Resolve the current PINCH_ZOOM.getType() without linking the obfuscated enum into bytecode. */
     private static int getPinchZoomType() throws Exception {
         Integer cached = pinchZoomType;
         if (cached != null) return cached;
 
-        Class<?> typeClass = loadClass(EVENT_TYPE_CLASS);
+        Class<?> typeClass = loadClass(eventTypeClass);
         Object enumValue = null;
 
         try {
@@ -308,11 +322,11 @@ public final class AutomaticClearDisplayController {
         }
 
         if (enumValue == null) {
-            throw new NoSuchFieldException(EVENT_TYPE_CLASS + ".PINCH_ZOOM");
+            throw new NoSuchFieldException(eventTypeClass + ".PINCH_ZOOM");
         }
 
         Method getType = findNoArgMethod(enumValue.getClass(), "getType");
-        if (getType == null) throw new NoSuchMethodException(EVENT_TYPE_CLASS + ".getType()");
+        if (getType == null) throw new NoSuchMethodException(eventTypeClass + ".getType()");
         getType.setAccessible(true);
         Object value = getType.invoke(enumValue);
         if (!(value instanceof Number)) {

@@ -6,7 +6,7 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { isRecord } from '../../lib/util.ts';
 import { isError, logged, missingConnection, post, refused, retrying, unreadable } from './call.ts';
-import { openAIBase } from './credentials.ts';
+import { openAIEndpoint } from './credentials.ts';
 import type { Credential, CredentialOf } from './credentials.ts';
 import type { AiFeatureRef } from './features.ts';
 import type { Usage } from './generate.ts';
@@ -128,7 +128,7 @@ function openAIWire(
   { model, dimensions }: EmbedOptions,
 ): Wire {
   return {
-    url: `${openAIBase(baseUrl)}/embeddings`,
+    url: openAIEndpoint(baseUrl, 'embeddings'),
     headers: {
       'Content-Type': 'application/json',
       ...(key ? { Authorization: `Bearer ${key}` } : null),
@@ -254,7 +254,7 @@ export function createEmbed(
       try {
         answer = JSON.parse(response.text);
       } catch {
-        return unreadable();
+        return unreadable(response.status);
       }
       const fields = isRecord(answer) ? answer : {};
       const reported = wire.tokens(fields);
@@ -272,7 +272,7 @@ export function createEmbed(
           ? placed
           : vectorsOf(placed, texts.length, wire.sized ? opts.dimensions : undefined);
       return typeof vectors === 'string'
-        ? { code: 'invalid-response', message: vectors, retryable: false }
+        ? { code: 'invalid-response', message: vectors, status: response.status, retryable: false }
         : { value: { vectors } };
     };
 

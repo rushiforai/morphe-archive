@@ -1,11 +1,14 @@
 name: Piko upstream sync
 on:
   schedule:
-    - cron: "17 6 * * 1"
+    # 毎日 06:17 UTC（日本時間 15:17）
+    - cron: "17 6 * * *"
   workflow_dispatch:
 permissions:
   contents: write
   pull-requests: write
+  issues: write
+  actions: write
 concurrency:
   group: piko-upstream-sync
   cancel-in-progress: false
@@ -25,9 +28,14 @@ jobs:
           python-version: "3.x"
       - name: Test synchronization logic
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
+      - name: Check whether upstream ships Japanese
+        id: japanese
+        run: python3 scripts/check_upstream_japanese.py
       - name: Mirror stable Piko main
+        if: steps.japanese.outputs.stop != 'true'
         run: python3 scripts/sync_piko_upstream.py
       - name: Create review pull request
+        if: steps.japanese.outputs.stop != 'true'
         uses: peter-evans/create-pull-request@v6
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -43,6 +51,34 @@ jobs:
             - 変更する日本語テキストは NewX 設定画面の文字列リソースのみです（他のモジュールは上流の日本語リソースをそのまま収録します）。
             - 対応版数は上流の宣言値として記録し、実機適用の確認とは区別します。
 
-            設定文言・ビルド・バンドル検証を確認してからマージしてください。
+            同期スクリプトの検証（ソース差分・プレースホルダー・テスト）が通ったため、このPRは自動でマージされます。
+            リリースは手動のままです。
           labels: |
             upstream-sync
+      - name: Auto-merge verified sync pull request
+        if: steps.japanese.outputs.stop != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          PR=$(gh pr list -R "$GITHUB_REPOSITORY" --head automation/sync-piko-stable-main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$PR" ]; then
+            gh pr ready "$PR" -R "$GITHUB_REPOSITORY"
+            gh pr merge "$PR" -R "$GITHUB_REPOSITORY" --squash --delete-branch
+          fi
+      - name: Stop daily sync once upstream ships Japanese
+        if: steps.japanese.outputs.stop == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DETECTED_COUNT: ${{ steps.japanese.outputs.count }}
+        run: |
+          set -euo pipefail
+          gh workflow disable upstream-sync.yml -R "$GITHUB_REPOSITORY"
+          BODY="上流 crimera/piko の patches-list.json に日本語のパッチ名・説明が入りました（検出 ${DETECTED_COUNT} 件）。
+
+          ayufa-patches-jp の毎日同期を停止しました。バンドルの運用を終えるか、範囲を縮小するか確認してください。
+
+          確認: https://github.com/crimera/piko/blob/main/patches-list.json"
+          gh issue create -R "$GITHUB_REPOSITORY" \
+            --title "上流Pikoに日本語が追加されました（毎日同期を停止しました）" \
+            --body "$BODY"

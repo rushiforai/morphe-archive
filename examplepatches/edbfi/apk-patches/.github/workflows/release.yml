@@ -126,6 +126,7 @@ jobs:
     # After CI, so the key never signs a commit that failed it.
     needs: [verify, ci, morphe-build]
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 5
     permissions: { contents: read }
     outputs:
@@ -266,6 +267,7 @@ jobs:
   publish:
     needs: [verify, ci, morphe-assemble, attest]
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 40
     permissions: { contents: write, actions: read }
     outputs:
@@ -309,28 +311,23 @@ jobs:
           printf '%s  %s\n' "$MPP_SHA256" "$mpp" | sha256sum -c --quiet -
           gh attestation verify "$mpp" --repo "$GH_REPO" --bundle "$mpp_sigstore"
           # The keys and the VirusTotal script come from the released commit, which verify found on main.
-          for file in keys/release-signing.asc keys/morphe-signing.pub scripts/release-virustotal.sh; do
+          for file in keys/release-mldsa87.pub.pem keys/morphe-signing.pub scripts/release-virustotal.sh; do
             gh api -H 'Accept: application/vnd.github.raw' \
               "repos/$GH_REPO/contents/$file?ref=$GITHUB_SHA" > "$RUNNER_TEMP/$(basename "$file")"
           done
           { echo "MPP=$mpp"; echo "MPP_SIGSTORE=$mpp_sigstore"; } >> "$GITHUB_ENV"
-      - name: Sign the Morphe bundle with GPG
+      - name: Sign the Morphe bundle with the release key
         env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-          GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: |
           set -euo pipefail
-          export GNUPGHOME="$RUNNER_TEMP/gnupg"
-          mkdir -m 700 "$GNUPGHOME"
-          gpg --batch --import <<<"$GPG_PRIVATE_KEY"
-          gpg --batch --pinentry-mode loopback --passphrase-fd 0 --local-user "$GPG_FINGERPRINT!" \
-            --armor --detach-sign --output "$MPP.asc" "$MPP" <<<"$GPG_PASSPHRASE"
-          # Verify with only the published public key in the keyring.
-          export GNUPGHOME="$RUNNER_TEMP/gnupg-public"
-          mkdir -m 700 "$GNUPGHOME"
-          gpg --batch --import "$RUNNER_TEMP/release-signing.asc"
-          gpg --batch --verify "$MPP.asc" "$MPP"
+          # The signed context names the repository, tag and file, because other repositories share this key.
+          context="context-string:$GH_REPO/$TAG/$(basename "$MPP")"
+          openssl pkeyutl -sign -rawin -pkeyopt "$context" -inkey <(printf '%s\n' "$RELEASE_SIGNING_KEY") \
+            -in "$MPP" -out "$MPP.mldsa87.sig"
+          unset RELEASE_SIGNING_KEY
+          openssl pkeyutl -verify -rawin -pkeyopt "$context" -pubin -inkey "$RUNNER_TEMP/release-mldsa87.pub.pem" \
+            -in "$MPP" -sigfile "$MPP.mldsa87.sig"
       - name: Submit to VirusTotal
         env:
           VT_API_KEY: ${{ secrets.VT_API_KEY }}
@@ -343,7 +340,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release upload "$TAG" "$MPP" "$MPP.asc" "$MPP_SIGSTORE" --clobber
+          gh release upload "$TAG" "$MPP" "$MPP.mldsa87.sig" "$MPP_SIGSTORE" --clobber
           gh release view "$TAG" --json body > "$RUNNER_TEMP/release.json"
           bash "$RUNNER_TEMP/release-virustotal.sh" notes "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/virustotal.md" "$RUNNER_TEMP/notes.md"
           gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
@@ -399,7 +396,7 @@ jobs:
           # known_hosts from GitHub's published host keys; never trust on first use.
           curl -fsS --proto '=https' https://api.github.com/meta | jq -r '.ssh_keys[] | "github.com " + .' > "$ssh_dir/known_hosts"
           if [[ ! -s "$ssh_dir/known_hosts" ]] ||
-            grep -Ev '^github\.com (ssh-ed25519|ecdsa-sha2-nistp256|ssh-rsa) [A-Za-z0-9+/=]+$' "$ssh_dir/known_hosts"
+            grep -Ev '^github\.com [a-z0-9@.-]+ [A-Za-z0-9+/=]+$' "$ssh_dir/known_hosts"
           then
             echo "::error::Unexpected GitHub SSH host keys"
             exit 1
@@ -484,6 +481,7 @@ jobs:
   reseam-release:
     needs: [verify, ci, reseam-build]
     runs-on: ubuntu-latest
+    environment: release
     timeout-minutes: 10
     permissions: { contents: write, actions: read }
     env:
@@ -505,6 +503,8 @@ jobs:
               echo '::error::Add the authorized Reseam publisher public key at keys/reseam-signing.pub before a Reseam release.'
               exit 1
             }
+          gh api -H 'Accept: application/vnd.github.raw' \
+            "repos/$GH_REPO/contents/keys/release-mldsa87.pub.pem?ref=$GITHUB_SHA" > "$RUNNER_TEMP/release-mldsa87.pub.pem"
           bash "$RUNNER_TEMP/reseam-release.sh" download "$RUNNER_TEMP/reseam"
           dir="$RUNNER_TEMP/unsigned"
           mkdir "$dir"
@@ -529,6 +529,19 @@ jobs:
           bash "$RUNNER_TEMP/reseam-release.sh" index "$RUNNER_TEMP/reseam" \
             "$RUNNER_TEMP/signed/edbfi-patches.reseam" "$TAG" "https://github.com/$GH_REPO" \
             "$RUNNER_TEMP/notes.md" "$RUNNER_TEMP/site" "$RUNNER_TEMP/reseam-signing.pub"
+      - name: Sign the Reseam bundle with the release key
+        env:
+          BUNDLE: ${{ runner.temp }}/site/${{ github.event.release.tag_name }}/edbfi-patches.reseam
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          set -euo pipefail
+          # The signed context names the repository, tag and file, because other repositories share this key.
+          context="context-string:$GH_REPO/$TAG/$(basename "$BUNDLE")"
+          openssl pkeyutl -sign -rawin -pkeyopt "$context" -inkey <(printf '%s\n' "$RELEASE_SIGNING_KEY") \
+            -in "$BUNDLE" -out "$BUNDLE.mldsa87.sig"
+          unset RELEASE_SIGNING_KEY
+          openssl pkeyutl -verify -rawin -pkeyopt "$context" -pubin -inkey "$RUNNER_TEMP/release-mldsa87.pub.pem" \
+            -in "$BUNDLE" -sigfile "$BUNDLE.mldsa87.sig"
       - name: Attach the Reseam bundle and Manager index
         env:
           GH_TOKEN: ${{ github.token }}
@@ -536,7 +549,8 @@ jobs:
           set -euo pipefail
           tagged="$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq .sha)"
           [[ "$tagged" == "$GITHUB_SHA" ]]
-          gh release upload "$TAG" "$RUNNER_TEMP/site/$TAG/edbfi-patches.reseam" --clobber
+          gh release upload "$TAG" "$RUNNER_TEMP/site/$TAG/edbfi-patches.reseam" \
+            "$RUNNER_TEMP/site/$TAG/edbfi-patches.reseam.mldsa87.sig" --clobber
           gh release upload "$TAG" "$RUNNER_TEMP/site/patches.json" --clobber
           url="https://github.com/$GH_REPO/releases/latest/download/patches.json"
           share="$(jq -rn --arg url "$url" '$url | @uri')"

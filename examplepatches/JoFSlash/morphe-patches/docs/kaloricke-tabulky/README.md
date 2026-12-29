@@ -70,7 +70,7 @@ patches don't change what your subscription gives you.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.18.0, 12 patches. Supported Kalorické Tabulky versions: 3.14.73, 3.14.72, 3.14.71.
+Version 1.19.0, 12 patches. Supported Kalorické Tabulky versions: 3.14.73, 3.14.72, 3.14.71.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

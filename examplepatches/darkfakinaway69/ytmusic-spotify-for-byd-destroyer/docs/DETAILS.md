@@ -1,8 +1,8 @@
 # How the patches work
 
-For Spotify **9.2.14.22** (`com.spotify.music`, APKMirror's APKM); Assistant autoplay and Live card: Now playing
-support also for YouTube Music **9.35.54**. Everything is chosen in Morphe Manager when
-patching; to change something, patch Spotify again with the same package name (it installs over the old one, and you
+For Spotify **9.2.14.22** (`com.spotify.music`, APKMirror's APKM) and YouTube Music **9.35.54**. Package name, Sign-in on
+head units and Player location are for Spotify only. Everything is chosen in Morphe Manager when
+patching; to change something, patch the app again with the same package name (it installs over the old one, and you
 stay signed in).
 
 ## Package name
@@ -47,14 +47,13 @@ and sends BYD's `BYDAutoInstrumentDevice` these signals with `set(ids, value)`, 
   player stops while playing, the title is cleared.
 - The signals' numbers differ between cars, so they are read by name from the car's own `BYDAutoFeatureIds$Instrument`.
   A signal the car doesn't have is not sent.
-- BYD's `sendMusicName()`, `sendMusicSource()` and the others, used until 1.4.0, do nothing in firmware
+- BYD's `sendMusicName()`, `sendMusicSource()` and the others, used by the first versions, do nothing in firmware
   13.1.32.2608010.1: they first ask `MediaStateDelegate.isFocusOwner()`, which always answers false there, and still
   return 0. A returned 0 is therefore no proof that something was shown.
 - With no source set, or with 26, the BYD Destroyer 05 showed nothing; 1, 7, 11 and 18 worked.
 - Each player lets in only the apps on its list, so the patch also lets the app itself in (Spotify as Waze, because it
   gives itself no player). The BYD instrument permissions are added to the manifest.
-- On a head unit without BYD's instrument API, nothing happens. Logcat tag `SpotifyBydCluster`. (The player part is
-  ported from BYD Multi Patcher; see NOTICE.)
+- On a head unit without BYD's instrument API, nothing happens. Logcat tag `SpotifyBydCluster`.
 
 ## Music widgets
 
@@ -74,7 +73,8 @@ font to the app; `MusicWidgets` draws them in the music app's own process.
   via the shared `SpotifyLyrics` hook (idempotent if **Live card: Now playing support** is also selected). Without
   lyrics, the lyrics widgets show the song and the buttons only.
 - **Quick picks:** on YouTube Music, the covers of its own home page, read when the app loads it and kept for later.
-  On Spotify, playable items browsed from `SpotifyMediaBrowserService`'s root and top categories. Covers are
+  On Spotify, playable items browsed from `SpotifyMediaBrowserService`'s root and top categories each time the widgets
+  connect; they are kept for later too, with their media IDs. Covers are
   downloaded from the addresses the app gives and kept in the app's cache.
 - **Colours:** BYD Destroyer Launcher shares its colours for the widgets on its own home screen. In another launcher
   the widgets use their own light and dark colours.
@@ -123,12 +123,10 @@ for the song playing and puts the lines and the line being sung into the extras 
 **YouTube Music.** Its player allowlist (`AllowlistManager.isAllowlistedForMediaBrowser`) also accepts the patched Maps
 (`YouTubeMusicSupport.allowCaller`): Google's Maps is on it by Google's signature, which a patched Maps no longer has.
 Once Maps connects, the lyrics Morphe's Third-party lyrics found and the line being sung go into YouTube Music's media
-session's extras, under the same keys, about five times a second while a song plays.
+session's extras, under the same keys, each time the line changes (checked once a second otherwise).
 
 Each patch finds which app it is patching by Spotify's player (`OnGetRootFingerprint`). Both were in
 google-maps-automotive-for-byd-destroyer until its 1.2.8.
-
-All the Spotify settings are chosen in Morphe Manager when patching; to change one, patch Spotify again.
 
 ## Code layout (developer)
 

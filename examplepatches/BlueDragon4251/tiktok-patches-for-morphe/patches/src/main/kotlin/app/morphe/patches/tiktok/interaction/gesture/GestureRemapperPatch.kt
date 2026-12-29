@@ -3,6 +3,7 @@ package app.morphe.patches.tiktok.interaction.gesture
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patches.shared.compat.AppCompatibilities
@@ -14,11 +15,6 @@ import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 
 private const val GESTURE_REMAPPER =
     "Lapp/morphe/extension/tiktok/interaction/gesture/GestureRemapper;"
-
-// TikTok 46.7.3 portrait feed gesture listener and its delegates.
-private const val PORTRAIT_GESTURE_LISTENER = "LX/0BBw;"
-private const val DOUBLE_CLICK_HANDLER = "LX/04YX;"
-private const val PLAYBACK_ACTION_HANDLER = "LX/0BBz;"
 
 @Suppress("unused")
 val gestureRemapperPatch = bytecodePatch(
@@ -35,12 +31,21 @@ val gestureRemapperPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.tiktok4643())
 
     execute {
+        val targets = resolveGestureTargets()
+        val single = PortraitSingleTapFingerprint.method
+        val double = PortraitDoubleTapFingerprint.method
+        val longPress = PortraitLongPressFingerprint.method
+        for ((callback, neededLocals) in listOf(single to 2, double to 1, longPress to 1)) {
+            if (callback.definingClass != targets.owner ||
+                (callback.implementation?.registerCount ?: 0) < neededLocals + 2
+            ) throw PatchException("Gesture remapper: incompatible callback ${callback.definingClass}->${callback.name}")
+        }
         SettingsStatusLoadFingerprint.method.addInstruction(
             0,
             "invoke-static {}, Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableGestureRemapper()V",
         )
 
-        PortraitSingleTapFingerprint.method.apply {
+        single.apply {
             val original = getInstruction(0)
             addInstructionsWithLabels(
                 0,
@@ -62,9 +67,10 @@ val gestureRemapperPatch = bytecodePatch(
                     return v0
 
                     :blueit_single_play_pause
-                    iget-object v1, p0, $PORTRAIT_GESTURE_LISTENER->LLILZIL:$PLAYBACK_ACTION_HANDLER
-                    const/4 v0, 0x3
-                    invoke-interface {v1, v0}, $PLAYBACK_ACTION_HANDLER->LIZ(I)V
+                    move-object/from16 v1, p0
+                    iget-object v1, v1, ${targets.playbackField}
+                    const v0, ${targets.playbackAction}
+                    invoke-interface {v1, v0}, ${targets.playbackCall}
 
                     :blueit_single_consume
                     const/4 v0, 0x1
@@ -74,12 +80,16 @@ val gestureRemapperPatch = bytecodePatch(
             )
         }
 
-        PortraitDoubleTapFingerprint.method.apply {
+        double.apply {
             val original = getInstruction(0)
+            // 48.4.2 gives this method a single local, making v1 the receiver. Keep it
+            // intact for the default path. Large methods have room for a low event copy.
+            val event = if (implementation!!.registerCount > 16) "v1" else "p1"
+            val prepareEvent = if (event == "v1") "move-object/from16 v1, p1" else ""
             addInstructionsWithLabels(
                 0,
                 """
-                    invoke-static {p1}, $GESTURE_REMAPPER->doubleTapAction(Landroid/view/MotionEvent;)I
+                    invoke-static/range {p1 .. p1}, $GESTURE_REMAPPER->doubleTapAction(Landroid/view/MotionEvent;)I
                     move-result v0
                     if-eqz v0, :blueit_double_default
 
@@ -95,8 +105,10 @@ val gestureRemapperPatch = bytecodePatch(
                     add-int/lit8 v0, v0, -0x1
                     if-eqz v0, :blueit_double_clear_display
 
-                    iget-object v0, p0, $PORTRAIT_GESTURE_LISTENER->LL:$DOUBLE_CLICK_HANDLER
-                    invoke-static {v0, p1}, $GESTURE_REMAPPER->handleConfiguredSeek(Ljava/lang/Object;Landroid/view/MotionEvent;)Z
+                    move-object/from16 v0, p0
+                    iget-object v0, v0, ${targets.doubleTapField}
+                    $prepareEvent
+                    invoke-static {v0, $event}, $GESTURE_REMAPPER->handleConfiguredSeek(Ljava/lang/Object;Landroid/view/MotionEvent;)Z
                     move-result v0
                     if-eqz v0, :blueit_double_default
                     const/4 v0, 0x1
@@ -110,15 +122,18 @@ val gestureRemapperPatch = bytecodePatch(
                     return v0
 
                     :blueit_double_play_pause
-                    iget-object v0, p0, $PORTRAIT_GESTURE_LISTENER->LLILZIL:$PLAYBACK_ACTION_HANDLER
-                    const/4 p1, 0x3
-                    invoke-interface {v0, p1}, $PLAYBACK_ACTION_HANDLER->LIZ(I)V
+                    move-object/from16 v0, p0
+                    iget-object v0, v0, ${targets.playbackField}
+                    const $event, ${targets.playbackAction}
+                    invoke-interface {v0, $event}, ${targets.playbackCall}
                     const/4 v0, 0x1
                     return v0
 
                     :blueit_double_like
-                    iget-object v0, p0, $PORTRAIT_GESTURE_LISTENER->LL:$DOUBLE_CLICK_HANDLER
-                    invoke-interface {v0, p1}, $DOUBLE_CLICK_HANDLER->handleDoubleClick(Landroid/view/MotionEvent;)V
+                    move-object/from16 v0, p0
+                    iget-object v0, v0, ${targets.doubleTapField}
+                    $prepareEvent
+                    invoke-interface {v0, $event}, ${targets.doubleTapCall}
 
                     :blueit_double_consume
                     const/4 v0, 0x1
@@ -128,7 +143,7 @@ val gestureRemapperPatch = bytecodePatch(
             )
         }
 
-        PortraitLongPressFingerprint.method.apply {
+        longPress.apply {
             val original = getInstruction(0)
             addInstructionsWithLabels(
                 0,

@@ -13,10 +13,11 @@ import app.template.patches.shared.Constants.KIMI_COMPATIBILITY
  * fragment, settings Activity or string route to anchor on. The verified seams:
  *
  * - **Add:** the hub constructs one row-click handler per row
- *   (`Lp50/u1;.<init>(Lka/b0;I)V`, the int is the row index). On the settings hub
- *   the indices are 0..9; the drawer that renders on the home screen uses
- *   10, 11, 25, 28 — so a row index in 0..9 is an exclusive "the settings screen
- *   is composed" signal (verified on device).
+ *   (`Lt50/b;.<init>(Lka/c0;I)V` on 3.2.6; `Lp50/u1;.<init>(Lka/b0;I)V` on older
+ *   builds; the int is the row index). On the settings hub the indices are 0..9;
+ *   the drawer that renders on the home screen uses 10, 11, 25, 28 — so a row
+ *   index in 0..9 is an exclusive "the settings screen is composed" signal
+ *   (verified on device).
  * - **Remove:** every destination transition through Kimi's navigator
  *   (`Lka/o;.a/c/f`, all taking the destination) hides the entry, so leaving the
  *   settings screen — by back or by tapping a row — removes it.

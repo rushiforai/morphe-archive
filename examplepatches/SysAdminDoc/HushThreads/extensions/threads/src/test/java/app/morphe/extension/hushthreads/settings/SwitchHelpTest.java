@@ -23,7 +23,6 @@ import android.preference.PreferenceGroup;
 import android.preference.TwoStatePreference;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
-import android.text.style.ImageSpan;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -59,7 +58,8 @@ import org.robolectric.shadows.ShadowLooper;
 @SuppressWarnings("deprecation")
 public class SwitchHelpTest {
     @Rule public final SettingsContextRule settings = new SettingsContextRule();
-    private static final String LINE = "Meta can see this.";
+    /** The red line, led by the red ! drawn over its "!". */
+    private static final String LINE = "! Meta can see this.";
     private ActivityController<Activity> controller;
     private SettingsDialog dialog;
     private HushThreadsPreferenceFragment page;
@@ -81,8 +81,8 @@ public class SwitchHelpTest {
     }
 
     /**
-     * The eight switches that change what Threads tells Meta end with a red "Meta can see this."
-     * and wear the red ! for their icon. No other switch says it.
+     * The eight switches that change what Threads tells Meta end with one red line, "Meta can see
+     * this." led by a red ! drawn inline, and no icon at their start. No other switch says it.
      */
     @Test public void theSwitchesMetaCanSeeEndWithTheRedLine() {
         assertEquals(8, MetaSees.KEYS.size());
@@ -107,9 +107,16 @@ public class SwitchHelpTest {
             assertEquals(row.getKey(), 1, red.length);
             assertEquals(row.getKey(), ScreenColors.DEFAULT.danger, red[0].getForegroundColor());
             assertEquals("only the line is red on " + row.getKey(), words.length() - LINE.length(), spans.getSpanStart(red[0]));
+            int bangAt = words.length() - LINE.length();
+            MetaSees.BangSpan[] bang = spans.getSpans(bangAt, bangAt + 1, MetaSees.BangSpan.class);
+            assertEquals(row.getKey() + " has no red ! in its line", 1, bang.length);
+            assertEquals(ScreenColors.DEFAULT.danger, bang[0].color);
+            assertEquals(bangAt, spans.getSpanStart(bang[0]));
             ImageView icon = view.findViewById(android.R.id.icon);
-            assertTrue(row.getKey() + " has no red !", icon.getDrawable() instanceof MetaSees.Bang);
-            assertEquals(ScreenColors.DEFAULT.danger, ((MetaSees.Bang) icon.getDrawable()).color);
+            assertFalse(row.getKey() + " still wears a ! for its icon",
+                    icon != null && icon.getDrawable() instanceof MetaSees.Bang);
+            View iconFrame = icon == null ? null : (View) icon.getParent();
+            assertTrue(row.getKey() + " leads with an icon", iconFrame == null || iconFrame.getVisibility() == View.GONE);
         }
         assertEquals("a switch Meta can see is missing from the full build", 8, marked);
     }
@@ -128,11 +135,8 @@ public class SwitchHelpTest {
         assertEquals("the description shows under the name", View.GONE,
                 view.findViewById(android.R.id.summary).getVisibility());
         assertEquals("the ? is read out with the name", "Hide ads", String.valueOf(title.getContentDescription()));
-        Spanned shown = (Spanned) title.getText();
-        ImageSpan[] marks = shown.getSpans(0, shown.length(), ImageSpan.class);
-        assertEquals(1, marks.length);
-        assertTrue(marks[0].getDrawable() instanceof DescriptionInfo.Mark);
-        assertEquals("the ? isn't at the end of the name", shown.length(), shown.getSpanEnd(marks[0]));
+        assertEquals("the name carries more than its words", "Hide ads", title.getText().toString());
+        assertNotNull("the ? isn't at the end of the name", DescriptionInfo.mark(title));
 
         AccessibilityNodeInfo info = view.createAccessibilityNodeInfo();
         assertEquals(Switch.class.getName(), String.valueOf(info.getClassName()));

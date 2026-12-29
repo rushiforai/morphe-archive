@@ -7,13 +7,22 @@
 
 package app.zaxor.patches.netflix.playback
 
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.instructions
+import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.zaxor.patches.netflix.settings.netflixSettingsMenuPatch
 import app.zaxor.patches.netflix.shared.NetflixConstants.CATEGORY_PLAYBACK
 import app.zaxor.patches.netflix.shared.NetflixConstants.COMPATIBILITY_NETFLIX
 import app.zaxor.patches.netflix.shared.NetflixConstants.EXTENSION_FILE
+import app.zaxor.patches.netflix.shared.NetflixConstants.RUNTIME_CLASS
 import app.zaxor.patches.netflix.shared.NetflixFeatureId
 import app.zaxor.patches.netflix.shared.markNetflixFeatureApplied
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 
 @Suppress("unused")
 val playerGesturesSuitePatch = patch(
@@ -27,6 +36,57 @@ val playerGesturesSuitePatch = patch(
     extendWith(EXTENSION_FILE)
 
     execute {
+        val playerCls = mutableClassDefByOrNull("Lcom/netflix/mediaclient/ui/player/PlayerActivity;")
+        if (playerCls != null) {
+            val motionEvent = "Landroid/view/MotionEvent;"
+            val existing = playerCls.methods.firstOrNull {
+                it.name == "dispatchTouchEvent" &&
+                    it.returnType == "Z" &&
+                    it.parameterTypes.map { p -> p.toString() } == listOf(motionEvent)
+            }
+            if (existing != null && (existing.implementation?.registerCount ?: 0) >= 3) {
+                existing.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {p0, p1}, $RUNTIME_CLASS->onPlayerTouchEvent(Landroid/app/Activity;$motionEvent)Z
+                        move-result v0
+                        if-eqz v0, :kazexor_stock_touch
+                        const/4 v0, 0x1
+                        return v0
+                        :kazexor_stock_touch
+                        nop
+                    """.trimIndent(),
+                )
+            } else if (existing == null) {
+                val superCls = playerCls.superclass ?: "Landroid/app/Activity;"
+                val method = ImmutableMethod(
+                    playerCls.type,
+                    "dispatchTouchEvent",
+                    listOf(ImmutableMethodParameter(motionEvent, null, null)),
+                    "Z",
+                    AccessFlags.PUBLIC.value,
+                    null,
+                    null,
+                    MutableMethodImplementation(3),
+                ).toMutable()
+                method.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static {p0, p1}, $RUNTIME_CLASS->onPlayerTouchEvent(Landroid/app/Activity;$motionEvent)Z
+                        move-result v0
+                        if-eqz v0, :kazexor_super_touch
+                        const/4 v0, 0x1
+                        return v0
+                        :kazexor_super_touch
+                        invoke-super {p0, p1}, $superCls->dispatchTouchEvent($motionEvent)Z
+                        move-result v0
+                        return v0
+                    """.trimIndent(),
+                )
+                playerCls.methods.add(method)
+            }
+        }
+
         markNetflixFeatureApplied(NetflixFeatureId.PLAYER_SWIPE_GESTURES)
         markNetflixFeatureApplied(NetflixFeatureId.HORIZONTAL_SWIPE_SEEK)
         applyCustomSeekStep(15)

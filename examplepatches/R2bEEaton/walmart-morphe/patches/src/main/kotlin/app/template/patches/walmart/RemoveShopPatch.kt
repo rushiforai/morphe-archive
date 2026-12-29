@@ -8,20 +8,22 @@ import com.android.tools.smali.dexlib2.AccessFlags
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/extension/WalmartRemoveShop;"
 
+// The bottom nav provider (integration/navigation/d.j() in 26.49.1, b.i() in 26.38) is the only
+// implementation of glass.platform.bottom.nav.a that returns the tab -> destination map.
 object BottomNavMapFingerprint : Fingerprint(
-    definingClass = "Lcom/walmart/glass/integration/navigation/b;",
-    name = "i",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "Ljava/util/Map;",
     parameters = emptyList(),
+    custom = { _, classDef -> classDef.interfaces.contains("Lglass/platform/bottom/nav/a;") },
 )
 
+// RootActivity's static (Bundle, String) helper that picks the startup tab (S in 26.49.1, G in
+// 26.38). It returns the obfuscated tab enum (navigation/api/j, was i).
 object RootActivityDefaultTabFingerprint : Fingerprint(
     definingClass = "Lcom/walmart/glass/integration/root/RootActivity;",
-    name = "G",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
-    returnType = "Lglass/platform/navigation/api/i;",
     parameters = listOf("Landroid/os/Bundle;", "Ljava/lang/String;"),
+    custom = { method, _ -> method.returnType.startsWith("Lglass/platform/navigation/api/") },
 )
 
 object RootActivityOnStartFingerprint : Fingerprint(
@@ -54,12 +56,14 @@ val removeShopPatch = bytecodePatch(
 
         // 2. Default startup tab to My Items (TAB_2)
         val defaultTabMethod = RootActivityDefaultTabFingerprint.method
+        val tabEnum = defaultTabMethod.returnType
         defaultTabMethod.addInstructions(
             0,
             """
-                invoke-static {}, $EXTENSION_CLASS->getTab2()Ljava/lang/Object;
+                const-class v0, $tabEnum
+                invoke-static {v0}, $EXTENSION_CLASS->getTab2(Ljava/lang/Class;)Ljava/lang/Object;
                 move-result-object v0
-                check-cast v0, Lglass/platform/navigation/api/i;
+                check-cast v0, $tabEnum
                 return-object v0
             """.trimIndent()
         )

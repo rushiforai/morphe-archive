@@ -1,7 +1,8 @@
 package ajstrick81.morphe.patches.primevideo.misc.security
 
-import app.morphe.patcher.patch.resourcePatch
 import ajstrick81.morphe.patches.primevideo.shared.Constants
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Disable Auto Updates
@@ -28,7 +29,7 @@ import ajstrick81.morphe.patches.primevideo.shared.Constants
 // ─────────────────────────────────────────────────────────────────────────────
 
 @Suppress("unused")
-val disableAutoUpdatesPatch = resourcePatch(
+val disableAutoUpdatesPatch = patch(
     name = "Disable auto-updates",
     description = "Prevents Google Play Store from automatically replacing the patched APK with the official unpatched version.",
 ) {

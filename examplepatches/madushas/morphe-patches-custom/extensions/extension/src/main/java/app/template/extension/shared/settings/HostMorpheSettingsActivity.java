@@ -6,7 +6,7 @@ import android.widget.LinearLayout;
  * Native-themed Morphe settings surface for apps that do not need app-specific
  * runtime controls yet. The palette comes from the host app's own theme and the
  * shared activity draws a matching app bar. Real app-specific toggles can be
- * added later without changing the entry points (launcher shortcut / FAB).
+ * added later without changing the entry points (launcher shortcut / settings-screen FAB).
  */
 public final class HostMorpheSettingsActivity extends MorpheSettingsActivity {
 

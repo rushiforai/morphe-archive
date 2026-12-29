@@ -118,7 +118,6 @@ public final class CapitalIPatch {
 
         String input = getInput(prediction);
         String result = typedLowercaseI(input) ? lowercaseFirst(text) : text;
-        if (ModSettings.debug()) Log.d(TAG, "CapitalI prediction input=\"" + input + "\" original=\"" + text + "\" result=\"" + result + "\"");
         return result;
     }
 
@@ -143,7 +142,6 @@ public final class CapitalIPatch {
 
             String input = getInput(prediction);
             boolean fix = typedLowercaseI(input);
-            if (ModSettings.debug()) Log.d(TAG, "CapitalI term input=\"" + input + "\" original=\"" + text + "\" fixed=" + fix);
             if (!fix) return;
 
             terms[0] = termConstructor.newInstance(getEncodingsMethod.invoke(term), lowercaseFirst(text));

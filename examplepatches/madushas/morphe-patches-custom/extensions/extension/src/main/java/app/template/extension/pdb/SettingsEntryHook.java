@@ -1,56 +1,48 @@
 package app.template.extension.pdb;
 
-import app.template.extension.BuildConfig;
-
 import android.content.Context;
 import android.content.Intent;
 import android.view.View;
 import android.widget.TextView;
 
+import app.template.extension.shared.settings.MorpheShortcut;
+
 /**
- * Wires the "Pdb Extras" section injected into the top of Pdb's Settings screen.
+ * Wires the native "Morphe settings" row injected at the top of Pdb's own
+ * Settings screen (`res/layout/fragment_app_setting.xml`). The patch calls
+ * {@link #wire(View)} from the settings fragment's `onViewCreated(View, Bundle)`,
+ * matched by method signature (the fragment class is obfuscated).
  *
- * <p>The section is a label + card with two native {@code ActionCell} rows in
- * {@code res/layout/fragment_app_setting.xml}:
- * <ul>
- *   <li>{@code morphe_extras_entry} — opens the full-screen {@link PdbExtrasActivity}.</li>
- *   (removed: {@code morphe_dev_entry} — the native dev screen, not useful
- *       ({@code pdb.app.tweak.TweaksActivity}, normally behind a 4-tap gesture).</li>
- * </ul>
- *
- * <p>The patch calls {@link #wire} from the settings fragment's
- * {@code onViewCreated(View, Bundle)} (matched by signature, so obfuscated method and
- * class names do not matter). Everything is guarded: a missing row or id is a no-op.
+ * The entry is the only in-app entry point; the launcher long-press shortcut is
+ * published by PdbInitProvider. No FAB is added on Pdb's main/home screen.
  */
 public final class SettingsEntryHook {
+    public static final String ENTRY_ID = "morphe_settings_entry";
+    public static final String LABEL = "Morphe settings";
 
-    public static final String ENTRY_ID = "morphe_extras_entry";
-    
     private SettingsEntryHook() {}
 
-    /** Called from the settings fragment's {@code onViewCreated(View, Bundle)}. */
     public static void wire(View root) {
         try {
             if (root == null) return;
             Context ctx = root.getContext();
             if (ctx == null) return;
-
-            wireExtras(root, ctx);
+            try {
+                MorpheShortcut.ensure(ctx, PdbSettingsActivity.class);
+            } catch (Throwable ignored) {
+            }
+            View entry = find(root, ctx, ENTRY_ID);
+            if (entry == null) return;
+            setRowText(entry, LABEL);
+            entry.setContentDescription(LABEL);
+            entry.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    open(v, PdbSettingsActivity.class.getName());
+                }
+            });
         } catch (Throwable ignored) {
         }
-    }
-
-    private static void wireExtras(View root, Context ctx) {
-        View entry = find(root, ctx, ENTRY_ID);
-        if (entry == null) return;
-        setRowText(entry, "Pdb Extras \u2014 settings & unlocks  \u00b7  v"
-            + BuildConfig.EXTRAS_VERSION);
-        entry.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                open(v, PdbExtrasActivity.class.getName());
-            }
-        });
     }
 
     private static void setRowText(View row, CharSequence text) {

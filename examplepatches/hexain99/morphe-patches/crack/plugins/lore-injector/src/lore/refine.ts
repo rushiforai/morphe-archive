@@ -518,7 +518,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
     let handedOver = false;
     const reply = target.content;
     const job: Job = { chat: ref, reply: target };
-    const model = featureModel(config, 'refinerModel', 'gemini-3-flash-preview');
+    const model = featureModel(config, 'refinerModel');
     let elapsedMs = 0;
     const log = (item: Omit<RefLogItem, '_id' | 'time' | 'original' | 'elapsedMs'>) => {
       state.addRefLog(chatKey, {
@@ -570,7 +570,7 @@ export function createRefiner(deps: RefinerDeps): Refiner {
         if (givenUp()) {
           return CANCELLED;
         }
-        if (decision && decision.probability * 100 < config.refinerDecisionThreshold) {
+        if (decision && decision.probability < config.refinerDecisionThreshold / 100) {
           elapsedMs = now() - started;
           log({
             result: 'PASS',

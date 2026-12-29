@@ -584,6 +584,145 @@ public abstract class PhaseAiSettingsActivity extends Activity {
         addRow(row);
     }
 
+    /** Non-clickable title/value row used for status lines such as the current account. */
+    protected void infoRow(String title, String value) {
+        LinearLayout row = newRow();
+        row.setClickable(false);
+        row.setBackground(null);
+        TextView label = new TextView(this);
+        label.setText(title);
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        label.setTextColor(primaryTextColor());
+        row.addView(label, new LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView detail = new TextView(this);
+        detail.setText(value == null ? "" : value);
+        detail.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        detail.setTextColor(secondaryTextColor());
+        detail.setGravity(Gravity.END);
+        detail.setMaxLines(2);
+        detail.setEllipsize(TextUtils.TruncateAt.END);
+        row.addView(detail);
+        addRow(row);
+    }
+
+    /**
+     * Shared Accounts section: encrypted local session snapshots, separate from server
+     * accounts and chats. Add/switch stages an action and restarts the app; remove only
+     * deletes the local saved snapshot.
+     */
+    protected void accountsControls(app.template.extension.phaseai.accounts.AccountSwitcher switcher,
+                                    boolean installed, String appName) {
+        if (!installed) return;
+        section("Accounts");
+        toggle(PhaseAiSettings.ACCOUNT_SWITCHING, "Multi-account switching",
+                "Keep encrypted local snapshots of each signed-in " + appName +
+                        " account and switch without signing out of each. Takes effect on restart.",
+                true, true);
+        if (switcher == null) {
+            note("Saved accounts are unavailable on this build.");
+            return;
+        }
+        try {
+            app.template.extension.phaseai.accounts.AccountSession current = switcher.current();
+            java.util.List<app.template.extension.phaseai.accounts.AccountStore.StoredEntry> others =
+                    switcher.others();
+            infoRow("Current account", current == null ? "Not signed in" : displayLabel(current.label(), "Account"));
+            note("Snapshots are encrypted on device and store only sign-in state. Chats and other " +
+                    "local app data are left untouched; removing a saved account does not delete " +
+                    "the server account or its chats.");
+            if (current == null) {
+                note("Sign in to " + appName + " first, then return here to save this account and add another.");
+            }
+            button("Add another account", () -> confirmAddAccount(switcher, appName));
+            int index = 1;
+            for (app.template.extension.phaseai.accounts.AccountStore.StoredEntry entry : others) {
+                final String id = entry.id();
+                final String label = displayLabel(entry.label(), "Account " + (index + 1));
+                button("Switch to " + label, () -> confirmSwitchAccount(switcher, id, label));
+                button("Remove " + label, () -> confirmRemoveAccount(switcher, id, label));
+                index++;
+            }
+        } catch (Throwable failure) {
+            note("Could not read saved accounts right now.");
+        }
+    }
+
+    private String displayLabel(String label, String fallback) {
+        String cleaned = app.template.extension.phaseai.accounts.AccountSession.cleanLabel(label);
+        return cleaned.isEmpty() ? fallback : cleaned;
+    }
+
+    private boolean accountsSwitchingEnabled() {
+        if (PhaseAiSettings.effectiveBoolean(PhaseAiSettings.ACCOUNT_SWITCHING, true)) return true;
+        toast("Turn on Multi-account switching (and disable pause) first");
+        return false;
+    }
+
+    private void confirmAddAccount(app.template.extension.phaseai.accounts.AccountSwitcher switcher,
+                                   String appName) {
+        if (!accountsSwitchingEnabled()) return;
+        if (switcher.current() == null) {
+            toast("Sign in to " + appName + " first");
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Add another account")
+                .setMessage("The current sign-in is saved encrypted on this device. " + appName +
+                        " will restart and open at sign-in so you can add another account. " +
+                        "Your chats and local data are not deleted.")
+                .setPositiveButton("Save and restart", (dialog, which) -> {
+                    if (switcher.prepareAdd()) {
+                        if (!app.template.extension.phaseai.accounts.AccountRestart.restart(this)) {
+                            toast("Could not restart " + appName);
+                        }
+                    } else {
+                        toast("Could not save the current account");
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmSwitchAccount(app.template.extension.phaseai.accounts.AccountSwitcher switcher,
+                                      String accountId, String label) {
+        if (!accountsSwitchingEnabled()) return;
+        new AlertDialog.Builder(this)
+                .setTitle("Switch account")
+                .setMessage("Switch to " + label + "? The current sign-in is saved encrypted first, " +
+                        "then the app restarts to apply the selected account.")
+                .setPositiveButton("Switch and restart", (dialog, which) -> {
+                    if (switcher.prepareSwitch(accountId)) {
+                        if (!app.template.extension.phaseai.accounts.AccountRestart.restart(this)) {
+                            toast("Could not restart the app");
+                        }
+                    } else {
+                        toast("Could not restore that saved account");
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void confirmRemoveAccount(app.template.extension.phaseai.accounts.AccountSwitcher switcher,
+                                      String accountId, String label) {
+        new AlertDialog.Builder(this)
+                .setTitle("Remove saved account")
+                .setMessage("Remove the saved sign-in snapshot for " + label + "? This does not " +
+                        "delete the account, chats, or other local data, and you can add it again " +
+                        "by signing in. The server session is not revoked.")
+                .setPositiveButton("Remove", (dialog, which) -> {
+                    if (switcher.remove(accountId)) {
+                        toast("Saved account removed");
+                        recreate();
+                    } else {
+                        toast("Could not remove that saved account");
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     /** Shared storage maintenance: opt-in deletion of old cached images on app start. */
     protected void storageControls() {
         section("Storage");

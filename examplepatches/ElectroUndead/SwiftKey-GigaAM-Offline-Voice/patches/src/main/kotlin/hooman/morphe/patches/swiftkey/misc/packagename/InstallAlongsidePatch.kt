@@ -29,7 +29,7 @@ private val packageNameOption = stringOption(
 
 private val appNameOption = stringOption(
     key = "appName",
-    default = "SwiftKey (mod)",
+    default = "SwiftKey Reborn (clone)",
     title = "App name",
     description = "Name shown in the launcher and the keyboard picker.",
     required = true,

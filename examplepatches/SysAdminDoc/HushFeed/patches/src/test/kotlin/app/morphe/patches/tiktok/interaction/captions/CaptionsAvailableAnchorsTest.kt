@@ -15,9 +15,11 @@ import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.builder.BuilderOffsetInstruction
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethodImplementation
@@ -72,6 +74,62 @@ class CaptionsAvailableAnchorsTest {
             checkControlsGuard(version, question)
         }
     }
+
+    /**
+     * #786: the caption layer that hides a video's own captions as foreign, one per declared build.
+     * Its translated-or-not question is TikTok's (it checks for OVERRIDE_TO_TRANSLATED), and the
+     * hook hands the question's Boolean and its answer to the extension right after the answer.
+     */
+    @Test
+    fun `each build's caption layer asks TikTok's translated question and the hook fits after it`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val classes = HashMap<String, ClassDef>()
+            for (entry in container.dexEntryNames) {
+                for (classDef in container.getEntry(entry)!!.dexFile.classes) classes[classDef.type] = classDef
+            }
+            val layers = classes.values.flatMap { classDef ->
+                classDef.methods.filter { CaptionDisplayStateFingerprint.takes(it, classDef) }
+            }
+            assertEquals("$version: caption layers ${layers.map { "${it.definingClass}->${it.name}" }}", 1, layers.size)
+            val native = layers.single()
+            val before = native.implementation!!.instructions.toList()
+            val answer = native.translatedAnswer()
+            val question = before[answer - 1].getReference<MethodReference>()!!
+            val asked = classes.getValue(question.definingClass).methods.single {
+                it.name == question.name &&
+                    it.parameterTypes.map { type -> type.toString() } == question.parameterTypes.map { type -> type.toString() }
+            }
+            val fields = asked.implementation!!.instructions.mapNotNull { it.getReference<FieldReference>()?.name }
+            assertTrue("$version: ${question.definingClass}->${question.name} checks for a forced translation",
+                "OVERRIDE_TO_TRANSLATED" in fields)
+
+            val patched = MutableMethod(native)
+            patched.keepForeignOriginal(PATCH)
+            val after = patched.implementation!!.instructions.toList()
+            assertEquals("$version: two instructions added", before.size + 2, after.size)
+            val call = after[answer + 1]
+            assertEquals(Opcode.INVOKE_STATIC, call.opcode)
+            val target = call.getReference<MethodReference>()!!
+            assertEquals(CAPTIONS_AVAILABLE, target.definingClass)
+            assertEquals("foreignOriginal", target.name)
+            assertEquals(listOf("Ljava/lang/Object;", "I"), target.parameterTypes.map { it.toString() })
+            assertEquals("I", target.returnType)
+            val result = (before[answer] as OneRegisterInstruction).registerA
+            val boolean = (before[answer - 1] as FiveRegisterInstruction).registerD
+            assertEquals("$version: the question's Boolean goes in", boolean, (call as FiveRegisterInstruction).registerC)
+            assertEquals("$version: and its answer", result, call.registerD)
+            assertEquals(Opcode.MOVE_RESULT, after[answer + 2].opcode)
+            assertEquals("$version: the extension's answer replaces it", result, (after[answer + 2] as OneRegisterInstruction).registerA)
+            assertEquals("$version: TikTok's code around the hook", before.map { kind(it.opcode) },
+                (after.take(answer + 1) + after.drop(answer + 3)).map { kind(it.opcode) })
+            assertEquals(emptyList<BridgeTypeFlow.Problem>(), BridgeTypeFlow.check(patched))
+        }
+    }
+
+    /** A goto the insert pushed past its reach is widened, and is still the same goto. */
+    private fun kind(opcode: Opcode) = if (opcode == Opcode.GOTO_16 || opcode == Opcode.GOTO_32) Opcode.GOTO else opcode
 
     private fun checkRowHook(version: String, native: Method) {
         val before = native.implementation!!.instructions.toList()
@@ -130,22 +188,22 @@ class CaptionsAvailableAnchorsTest {
         assertEquals("the read's move-result", 4, read(EXPERIMENT_READ).experimentReadAnswer())
         assertEquals("no key loaded", -1, read(EXPERIMENT_READ, loadsKey = false).experimentReadAnswer())
         assertEquals("a read answered as a boolean", -1,
-            read(ImmutableMethodReference("LX/03AX;", "LJIIJJI", listOf("I", "I", "Ljava/lang/String;", "Z"), "Z")).experimentReadAnswer())
+            read(ImmutableMethodReference("LX/03b1;", "LJIIJJI", listOf("I", "I", "Ljava/lang/String;", "Z"), "Z")).experimentReadAnswer())
         assertEquals("a read with other parameters", -1,
-            read(ImmutableMethodReference("LX/03AX;", "LJIIJJI", listOf("I", "Ljava/lang/String;"), "I")).experimentReadAnswer())
+            read(ImmutableMethodReference("LX/03b1;", "LJIIJJI", listOf("I", "Ljava/lang/String;"), "I")).experimentReadAnswer())
     }
 
     @Test
     fun `the controls question reads the stored group and nothing else is taken`() {
-        val group = ImmutableFieldReference("LX/09J6;", "LIZIZ", "I")
+        val group = ImmutableFieldReference("LX/09EQ;", "LIZIZ", "I")
         assertTrue(question(group).asksCaptionControlsGroup(group))
-        assertFalse("another field", question(ImmutableFieldReference("LX/09J6;", "LJ", "I")).asksCaptionControlsGroup(group))
+        assertFalse("another field", question(ImmutableFieldReference("LX/09EQ;", "LJ", "I")).asksCaptionControlsGroup(group))
         assertFalse("takes a parameter", question(group, parameters = listOf("I")).asksCaptionControlsGroup(group))
         assertFalse("not static", question(group, static = false).asksCaptionControlsGroup(group))
     }
 
     private val EXPERIMENT_READ =
-        ImmutableMethodReference("LX/03AX;", "LJIIJJI", listOf("I", "I", "Ljava/lang/String;", "Z"), "I")
+        ImmutableMethodReference("LX/03b1;", "LJIIJJI", listOf("I", "I", "Ljava/lang/String;", "Z"), "I")
 
     /**
      * The row lambda cut down, as 47.4.3 has it: get the experiments, load the key into v3, read
@@ -155,11 +213,11 @@ class CaptionsAvailableAnchorsTest {
         val key = if (loadsKey) {
             ImmutableInstruction21c(Opcode.CONST_STRING, 3, ImmutableStringReference(CAPTIONS_ROW_KEY))
         } else {
-            ImmutableInstruction21c(Opcode.CONST_CLASS, 3, ImmutableTypeReference("LX/0IY1;"))
+            ImmutableInstruction21c(Opcode.CONST_CLASS, 3, ImmutableTypeReference("LX/0Ilf;"))
         }
         val instructions = listOf(
             ImmutableInstruction35c(Opcode.INVOKE_STATIC, 0, 0, 0, 0, 0, 0,
-                ImmutableMethodReference("LX/03AX;", "LJIIIZ", listOf(), "LX/03AX;")),
+                ImmutableMethodReference("LX/03b1;", "LJIIIZ", listOf(), "LX/03b1;")),
             ImmutableInstruction11x(Opcode.MOVE_RESULT_OBJECT, 4),
             key,
             ImmutableInstruction35c(Opcode.INVOKE_VIRTUAL, 5, 4, 1, 0, 3, 2, call),
@@ -182,7 +240,7 @@ class CaptionsAvailableAnchorsTest {
         parameters: List<String> = listOf(),
         static: Boolean = true,
     ): Method = ImmutableMethod(
-        "LX/09J6;", "LIZ", parameters.map { ImmutableMethodParameter(it, null, null) }, "Z",
+        "LX/09EQ;", "LIZ", parameters.map { ImmutableMethodParameter(it, null, null) }, "Z",
         AccessFlags.PUBLIC.value or (if (static) AccessFlags.STATIC.value else 0), null, null,
         ImmutableMethodImplementation(
             1 + parameters.size + (if (static) 0 else 1),

@@ -100,6 +100,43 @@ public class PopupSwitchesTest {
         assertEquals(Collections.emptyList(), PopupLabelCatalog.labels());
     }
 
+    /**
+     * The personalized ads choice on 48.3.4. PineDrama's compliance service shows it, but neither
+     * its label nor the trigger it's queued with says consent or compliance.
+     */
+    @Test public void theAdPersonalizationChoiceIsNeverListed() {
+        String[][] prompts = {
+                {"global_personalized_ad", "global_personalized_ad_ads_ad_gatekeeper_task"},
+                {"global_personalized_ad", null}, {null, "global_personalized_ad_ads_ad_gatekeeper_task"}};
+        for (String[] prompt : prompts) {
+            Settings.POPUP_LABEL_PICKS.save("global_personalized_ad, global_personalized_ad_ads_ad_gatekeeper_task");
+            assertFalse("dropped " + prompt[0] + " raised by " + prompt[1],
+                    PopupLabels.shouldDrop(new Task(prompt[0], prompt[1])));
+        }
+        assertEquals(Collections.emptyList(), PopupLabelCatalog.labels());
+    }
+
+    /**
+     * The sheet that has you link an account, on 48.3.4: labels 101 and 93, and the trigger unknown
+     * when none of the three screens PineDrama names raised it.
+     */
+    @Test public void theAccountLinkingSheetIsNeverListedAsUnknown() {
+        String[][] prompts = {{"101", "unknown"}, {"93", "unknown"}, {"101", "account_101_feed1pbind"},
+                {"101", "account_101_profile3p"}, {"93", "account_93_profile"}, {"93", "account_93_feed3pbind"}};
+        for (String[] prompt : prompts) {
+            Settings.POPUP_LABEL_PICKS.save("unknown, " + prompt[0] + ", " + prompt[1]);
+            assertFalse("dropped " + prompt[0] + " raised by " + prompt[1],
+                    PopupLabels.shouldDrop(new Task(prompt[0], prompt[1])));
+        }
+        assertEquals(Collections.emptyList(), PopupLabelCatalog.labels());
+    }
+
+    /** A list an older build saved loses what wouldn't be listed today, so it can't be ticked. */
+    @Test public void anOlderListLosesNamesThatSayNothing() {
+        Settings.POPUP_LABEL_CATALOG.save("91\n101\nunknown\nglobal_personalized_ad\nfriend_suggestions\n477");
+        assertEquals(Collections.singletonList("friend_suggestions"), PopupLabelCatalog.labels());
+    }
+
     /** A number names nothing: with no trigger beside it there's no telling what the popup asks. */
     @Test public void aLabelThatIsOnlyANumberIsNeverListed() {
         for (String trigger : new String[]{"", null}) {

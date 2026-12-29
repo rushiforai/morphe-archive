@@ -1,5 +1,31 @@
 # 變更紀錄 / Changelog
 
+## 2.0.1（2026-12-28）
+
+**修正**
+
+- 車機上沒有接近相機時，車速會在圓圈的正中間，不再偏上。
+- 接近相機又超速時，車機不再先閃出 Google 的速限牌。
+- 提示卡的速限不會斷在兩行。
+- 更正 4 處高雄的執法點，包含位置、方向或速限。
+- 補上官方公告裡原本漏掉的慢車道速限，共 22 點，提示卡會寫「速限 60／慢車道 40」。
+
+**新增**
+
+- 官方名單沒有、經確認的執法點，來源標示為「網友回報」。目前有 1 點。
+
+**Fixed**
+
+- With no camera near, the speed on the car screen stands in the middle of its circle, no longer too high.
+- Google's own speed limit sign no longer flashes up on the car screen when a camera comes up while you are over the limit.
+- Limits on the cards are no longer split between two lines.
+- Four enforcement points in Kaohsiung corrected: position, direction or speed limit.
+- Limits of the slow lane, which had been left out of the official notices' data, added at 22 points. The card then says "60 / slow lane 40".
+
+**Added**
+
+- Confirmed enforcement points that no official list has, with "Reported by users" as their source. There is 1 so far.
+
 ## 2.0.0（2026-12-27）
 
 **新增**

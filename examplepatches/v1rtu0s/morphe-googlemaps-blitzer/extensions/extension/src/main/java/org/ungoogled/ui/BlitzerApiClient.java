@@ -320,7 +320,14 @@ final class BlitzerApiClient {
         if (anySuccess || !collected.isEmpty()) {
             long nowElapsed = SystemClock.elapsedRealtime();
             long nowWall = System.currentTimeMillis();
-            cached = mergeAndDedupe(collected, cached, cleanBoxes, centerLat, centerLng);
+            List<MobileSpeedCameras.MobileCamera> prevCached = cached;
+            Set<String> prevIds = new HashSet<>(prevCached.size() + 8);
+            for (int i = 0; i < prevCached.size(); i++) {
+                prevIds.add(prevCached.get(i).id);
+            }
+            List<MobileSpeedCameras.MobileCamera> nextCached = mergeAndDedupe(
+                    collected, prevCached, cleanBoxes, centerLat, centerLng);
+            cached = nextCached;
             fetchedLat = centerLat;
             fetchedLng = centerLng;
             fetchedHalfLat = covHalfLat;
@@ -333,9 +340,23 @@ final class BlitzerApiClient {
             MobileSpeedCameras.lastScannedHalfLng = covHalfLng;
             recordFetchedRegion(centerLat, centerLng, covHalfLat, covHalfLng, nowElapsed, nowWall);
             MobileSpeedCameras.invalidateMemoizedLists();
-            saveWarmCache(centerLat, centerLng, covHalfLat, covHalfLng, nowWall, cached);
+            saveWarmCache(centerLat, centerLng, covHalfLat, covHalfLng, nowWall, nextCached);
             SavedOnMap.refreshNow();
             MobileSpeedCameras.refreshMapIfNeeded(false);
+            notifyAddedMapTraps(prevIds, nextCached);
+        }
+    }
+
+    private static void notifyAddedMapTraps(Set<String> prevIds, List<MobileSpeedCameras.MobileCamera> nextCached) {
+        Set<String> addedIds = new HashSet<>();
+        for (int i = 0; i < nextCached.size(); i++) {
+            MobileSpeedCameras.MobileCamera cam = nextCached.get(i);
+            if (!prevIds.contains(cam.id) && MobileSpeedCameras.passesCurrentMapFilter(cam)) {
+                addedIds.add(cam.id);
+            }
+        }
+        if (!addedIds.isEmpty()) {
+            MobileCameraOverlay.notifyNewlyFoundTraps(addedIds);
         }
     }
 
@@ -535,7 +556,13 @@ final class BlitzerApiClient {
         if (anyOk || !collected.isEmpty()) {
             long nowElapsed = SystemClock.elapsedRealtime();
             long nowWall = System.currentTimeMillis();
-            cached = mergeAndDedupe(collected, cached, cleanBoxes, centerLat, centerLng);
+            List<MobileSpeedCameras.MobileCamera> prevCached = cached;
+            Set<String> prevIds = new HashSet<>(prevCached.size() + 8);
+            for (int i = 0; i < prevCached.size(); i++) {
+                prevIds.add(prevCached.get(i).id);
+            }
+            List<MobileSpeedCameras.MobileCamera> nextCached = mergeAndDedupe(collected, prevCached, cleanBoxes, centerLat, centerLng);
+            cached = nextCached;
             fetchedLat = centerLat;
             fetchedLng = centerLng;
             fetchedHalfLat = regHalfLat;
@@ -545,8 +572,11 @@ final class BlitzerApiClient {
             recordFetchedRegion(centerLat, centerLng, regHalfLat, regHalfLng, nowElapsed, nowWall);
             MobileSpeedCameras.invalidateMemoizedLists();
             MobileSpeedCameras.updateLastDrawnFromLastLocation();
-            saveWarmCache(centerLat, centerLng, regHalfLat, regHalfLng, nowWall, cached);
+            saveWarmCache(centerLat, centerLng, regHalfLat, regHalfLng, nowWall, nextCached);
             MobileSpeedCameras.refreshMapIfNeeded(nav);
+            if (!nav) {
+                notifyAddedMapTraps(prevIds, nextCached);
+            }
             return;
         }
 

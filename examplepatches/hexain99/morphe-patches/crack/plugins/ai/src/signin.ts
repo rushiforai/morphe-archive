@@ -10,7 +10,7 @@ import {
   bootstrapHeaders,
   modelUnavailable,
 } from './antigravity.ts';
-import { isError, logged, post } from './call.ts';
+import { cancelled, isError, logged, post } from './call.ts';
 import type { Answered } from './call.ts';
 import type { CredentialOf, SignInCredential } from './credentials.ts';
 import type { RenewSignIn } from './renew.ts';
@@ -45,10 +45,26 @@ export interface SignIn<C extends SignInCredential> {
   resent: () => void;
 }
 
+/** What a renewal gives, or `cancelled` as soon as `signal` aborts. The renewal goes on, for the calls that share it. */
+function unlessAborted<C>(
+  renewal: Promise<C | AiError>,
+  signal?: AbortSignalLike | null,
+): Promise<C | AiError> {
+  return new Promise((resolve, reject) => {
+    const abort = () => resolve(cancelled());
+    if (signal?.aborted) {
+      abort();
+    }
+    signal?.addEventListener('abort', abort);
+    void renewal.then(resolve, reject).then(() => signal?.removeEventListener('abort', abort));
+  });
+}
+
 /**
  * Sends with the sign-in's access token as it is stored when the request goes out: renewed first
  * when it is about to expire. When the server turns it away, the request is sent once more, with the
- * token another call has stored meanwhile or else a renewed one.
+ * token another call has stored meanwhile or else a renewed one. When the provider cannot be asked
+ * to renew it now, that is the error, and only a refused renewal asks for a new sign-in.
  */
 function signedSend<C extends SignInCredential>(
   signIn: SignIn<C>,
@@ -58,10 +74,18 @@ function signedSend<C extends SignInCredential>(
   let signedIn = signIn.credential;
   return async (request) => {
     try {
-      signedIn = await signIn.renew(signedIn);
+      let renewed = await unlessAborted(signIn.renew(signedIn), signIn.signal);
+      if (isError(renewed)) {
+        return renewed;
+      }
+      signedIn = renewed;
       let response = await attempt(signedIn, request);
       if (!isError(response) && response.status === 401) {
-        signedIn = await signIn.renew(signedIn, signedIn.accessToken);
+        renewed = await unlessAborted(signIn.renew(signedIn, signedIn.accessToken), signIn.signal);
+        if (isError(renewed)) {
+          return renewed;
+        }
+        signedIn = renewed;
         signIn.resent();
         response = await attempt(signedIn, request);
       }

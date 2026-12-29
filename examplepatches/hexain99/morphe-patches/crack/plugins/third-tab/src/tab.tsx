@@ -16,7 +16,7 @@ import type { ReactElement } from 'react';
 import { findDesignSystem } from '../../lib/crack.ts';
 import type { IconProps } from '../../lib/crack.ts';
 import { hookFunction } from '../../lib/modules.ts';
-import { cloneElement, h } from '../../lib/react.ts';
+import { cloneElement, h, isElement } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
 import type { Navigation } from '../../lib/screen.tsx';
 import { useThirdTab } from './choice.ts';
@@ -59,9 +59,7 @@ export function useTabBarHeight(): number {
 }
 
 const isKuji = (child: unknown): child is ScreenElement =>
-  child != null &&
-  typeof child === 'object' &&
-  (child as { props?: { name?: unknown } }).props?.name === KUJI_ROUTE;
+  isElement(child) && child.props.name === KUJI_ROUTE;
 
 /** The tab bar's screens with the tab in 쿠지's place, or the children as they are in other navigators. */
 function withTab(children: Node, { route, label, icon, Screen }: Tab): Node {

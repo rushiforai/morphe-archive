@@ -6,264 +6,49 @@ on:
   schedule:
     - cron: '19 19 * * 3'
   workflow_dispatch:
+  # Include current/future release families; a new version need not enumerate its files.
   pull_request:
     branches: [main]
     paths:
       - '.releaserc'
-      - '.github/scripts/verify-release-mpp.py'
-      - '.github/scripts/prepare-v2.2.0-mpp.sh'
-      - '.github/scripts/verify-v2.2.0-prepared-release.py'
-      - '.github/scripts/prepare-v2.3.1-mpp.sh'
-      - '.github/scripts/verify-v2.3.1-prepared-release.py'
-      - '.github/scripts/prepare-v2.3.0-mpp.sh'
-      - '.github/scripts/verify-v2.3.0-prepared-release.py'
-      - 'porting/revisions/v2.2.0-recovery/**'
-      - 'porting/revisions/v2.3.0-release/**'
-      - 'porting/revisions/v2.3.1-*/**'
-      - 'porting/revisions/v2.3.2-*/**'
-      - '.github/scripts/prepare-v2.3.2-mpp.sh'
-      - '.github/scripts/verify-v2.3.2-prepared-release.py'
-      - '.github/release-notes/v2.3.2.md'
-      - '.github/release-notes/v2.4.0.md'
-      - '.github/release-notes/v2.4.1.md'
-      - '.github/release-notes/v2.4.2.md'
-      - '.github/release-notes/v2.4.3.md'
-      - '.github/release-notes/v2.4.6.md'
-      - '.github/release-notes/v2.5.3.md'
-      - '.github/release-notes/v2.5.2.md'
-      - '.github/release-notes/v2.5.1.md'
-      - '.github/release-notes/v2.5.0.md'
-      - '.github/scripts/prepare-v2.5.3-mpp.sh'
-      - '.github/scripts/prepare-v2.5.2-mpp.sh'
-      - '.github/scripts/prepare-v2.5.1-mpp.sh'
-      - '.github/scripts/prepare-v2.5.0-mpp.sh'
-      - '.github/workflows/publish-v2.5.2.yml'
-      - '.github/workflows/publish-v2.5.1.yml'
-      - '.github/workflows/publish-v2.5.0.yml'
-      - 'porting/revisions/v2.5.3-*/**'
-      - 'porting/revisions/v2.5.2-*/**'
-      - 'porting/revisions/v2.5.1-release/**'
-      - 'porting/revisions/v2.5.0-release/**'
       - 'CHANGELOG.md'
-      - '.github/scripts/prepare-v2.4.0-mpp.sh'
-      - '.github/scripts/prepare-v2.4.1-mpp.sh'
-      - '.github/scripts/prepare-v2.4.2-mpp.sh'
-      - '.github/scripts/prepare-v2.4.3-mpp.sh'
-      - '.github/scripts/prepare-v2.4.6-mpp.sh'
-      - '.github/scripts/stage-v2.4.6-mpp.sh'
-      - '.github/scripts/verify-v2.4.6-prepared-release.py'
-      - '.github/scripts/verify-v2.4.0-prepared-release.py'
-      - '.github/scripts/verify-v2.4.1-prepared-release.py'
-      - '.github/scripts/verify-v2.4.2-prepared-release.py'
-      - '.github/scripts/verify-v2.4.3-prepared-release.py'
-      - 'porting/revisions/v2.4.0-release/**'
-      - 'porting/revisions/v2.4.1-release/**'
-      - 'porting/revisions/v2.4.2-release/**'
-      - 'porting/revisions/v2.4.3-release/**'
-      - 'porting/tests/VerifyV240ReleaseContract.py'
-      - 'porting/revisions/v2.3.3-dev.1/test_overlay.py'
-      - '.github/scripts/verify_runtime_inventory.py'
-      - 'porting/tests/VerifyV232ReleaseContract.py'
-      - 'porting/tests/VerifyCanonicalHelpers.py'
-      - 'extensions/extension/src/main/java/e/e/a/**'
-      - '.github/workflows/codeql-advanced.yml'
-      - '.github/release-notes/v2.2.0.md'
-      - '.github/release-notes/v2.3.0.md'
-      - '.github/release-notes/v2.3.1.md'
-      - 'porting/tests/test_release_mpp_integrity.py'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/republish-v2.4.6.yml'
-      - '.github/workflows/publish-v2.4.7.yml'
-      - '.github/workflows/actions.lock'
-      - '.github/scripts/stage-v2.1.2-mpp.sh'
-      - 'porting/revisions/v2.1.2-release/**'
-      - '.github/scripts/stage-v2.1.3-mpp.sh'
-      - 'porting/revisions/v2.1.3-release/**'
-      - '.github/scripts/stage-v2.1.4-mpp.sh'
-      - 'porting/revisions/v2.1.4-*/**'
-      - '.github/release-notes/v2.1.4.md'
-      - '.github/scripts/stage-v2.1.5-mpp.sh'
-      - '.github/scripts/stage-v2.1.6-mpp.sh'
-      - '.github/scripts/stage-v2.1.7-mpp.sh'
-      - '.github/scripts/stage-v2.1.9-mpp.sh'
-      - 'porting/revisions/v2.1.9-release/**'
-      - 'porting/revisions/v2.1.9-dev.7/**'
-      - '.github/release-notes/v2.1.9.md'
-      - '.github/scripts/stage-v2.1.8-mpp.sh'
-      - 'porting/revisions/v2.1.8-release/**'
-      - 'porting/revisions/v2.1.8-dev.2/**'
-      - '.github/release-notes/v2.1.8.md'
-      - 'porting/revisions/v2.1.7-release/**'
-      - 'porting/revisions/v2.1.7-dev.2/**'
-      - 'porting/revisions/v2.1.7-dev.3/**'
-      - '.github/release-notes/v2.1.7.md'
-      - 'porting/revisions/v2.1.6-release/**'
-      - 'porting/revisions/v2.1.6-dev.5/**'
-      - '.github/release-notes/v2.1.6.md'
-      - 'porting/revisions/v2.1.5-*/**'
-      - '.github/release-notes/v2.1.5.md'
-      - '.github/scripts/verify_android_mpp.py'
-      - '.github/release-notes/v2.1.3.md'
-      - 'patches/build.gradle.kts'
-      - 'gradle.properties'
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+      - '.github/release-notes/**'
+      - 'porting/canonical/**'
+      - 'porting/current-build.json'
+      - 'porting/patcher-compat/**'
+      - 'porting/revisions/**'
+      - 'porting/tests/**'
       - 'porting/helper-ownership.json'
-      - '.github/release-notes/v2.1.2.md'
-      - '.github/workflows/verify-main.yml'
-      - '.github/workflows/verify-release-mpp.yml'
-      - '.github/scripts/prepare-v2.5.5-mpp.sh'
-      - '.github/scripts/prepare-v2.6.0-mpp.sh'
-      - '.github/scripts/prepare-v2.6.1-mpp.sh'
-      - '.github/scripts/prepare-v2.6.2-mpp.sh'
-      - '.github/scripts/prepare-v2.6.3-mpp.sh'
-      - '.github/scripts/prepare-v2.6.4-mpp.sh'
-      - '.github/scripts/prepare-v2.6.5-mpp.sh'
-      - '.github/release-notes/v2.6.0.md'
-      - '.github/release-notes/v2.6.1.md'
-      - '.github/release-notes/v2.6.2.md'
-      - '.github/release-notes/v2.6.3.md'
-      - '.github/release-notes/v2.6.4.md'
-      - '.github/release-notes/v2.6.5.md'
-      - 'porting/revisions/v2.6.0-release/**'
-      - 'porting/revisions/v2.6.1-release/**'
-      - 'porting/revisions/v2.6.2-release/**'
-      - 'porting/revisions/v2.6.3-release/**'
-      - 'porting/revisions/v2.6.4-release/**'
-      - 'porting/revisions/v2.6.5-release/**'
-      - 'porting/revisions/v2.6.3-dev.*/**'
-      - '.github/scripts/prepare-v2.5.6-mpp.sh'
-      - '.github/release-notes/v2.5.5.md'
-      - '.github/release-notes/v2.5.6.md'
-      - 'porting/revisions/v2.5.5-release/**'
-      - 'porting/revisions/v2.5.6-release/**'
+      - 'extensions/**'
+      - 'patches/**'
+      - '*.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
   push:
-    branches: [main, release/v2.6.2-prep, release/v2.6.3-prep]
+    branches: [main]
     paths:
       - '.releaserc'
-      - '.github/scripts/verify-release-mpp.py'
-      - '.github/scripts/prepare-v2.2.0-mpp.sh'
-      - '.github/scripts/verify-v2.2.0-prepared-release.py'
-      - '.github/scripts/prepare-v2.3.1-mpp.sh'
-      - '.github/scripts/verify-v2.3.1-prepared-release.py'
-      - '.github/scripts/prepare-v2.3.0-mpp.sh'
-      - '.github/scripts/verify-v2.3.0-prepared-release.py'
-      - 'porting/revisions/v2.2.0-recovery/**'
-      - 'porting/revisions/v2.3.0-release/**'
-      - 'porting/revisions/v2.3.1-*/**'
-      - 'porting/revisions/v2.3.2-*/**'
-      - '.github/scripts/prepare-v2.3.2-mpp.sh'
-      - '.github/scripts/verify-v2.3.2-prepared-release.py'
-      - '.github/release-notes/v2.3.2.md'
-      - '.github/release-notes/v2.4.0.md'
-      - '.github/release-notes/v2.4.1.md'
-      - '.github/release-notes/v2.4.2.md'
-      - '.github/release-notes/v2.4.3.md'
-      - '.github/release-notes/v2.4.6.md'
-      - '.github/release-notes/v2.5.3.md'
-      - '.github/release-notes/v2.5.2.md'
-      - '.github/release-notes/v2.5.1.md'
-      - '.github/release-notes/v2.5.0.md'
-      - '.github/scripts/prepare-v2.5.3-mpp.sh'
-      - '.github/scripts/prepare-v2.5.2-mpp.sh'
-      - '.github/scripts/prepare-v2.5.1-mpp.sh'
-      - '.github/scripts/prepare-v2.5.0-mpp.sh'
-      - '.github/workflows/publish-v2.5.2.yml'
-      - '.github/workflows/publish-v2.5.1.yml'
-      - '.github/workflows/publish-v2.5.0.yml'
-      - 'porting/revisions/v2.5.3-*/**'
-      - 'porting/revisions/v2.5.2-*/**'
-      - 'porting/revisions/v2.5.1-release/**'
-      - 'porting/revisions/v2.5.0-release/**'
       - 'CHANGELOG.md'
-      - '.github/scripts/prepare-v2.4.0-mpp.sh'
-      - '.github/scripts/prepare-v2.4.1-mpp.sh'
-      - '.github/scripts/prepare-v2.4.2-mpp.sh'
-      - '.github/scripts/prepare-v2.4.3-mpp.sh'
-      - '.github/scripts/prepare-v2.4.6-mpp.sh'
-      - '.github/scripts/stage-v2.4.6-mpp.sh'
-      - '.github/scripts/verify-v2.4.6-prepared-release.py'
-      - '.github/scripts/verify-v2.4.0-prepared-release.py'
-      - '.github/scripts/verify-v2.4.1-prepared-release.py'
-      - '.github/scripts/verify-v2.4.2-prepared-release.py'
-      - '.github/scripts/verify-v2.4.3-prepared-release.py'
-      - 'porting/revisions/v2.4.0-release/**'
-      - 'porting/revisions/v2.4.1-release/**'
-      - 'porting/revisions/v2.4.2-release/**'
-      - 'porting/revisions/v2.4.3-release/**'
-      - 'porting/tests/VerifyV240ReleaseContract.py'
-      - 'porting/revisions/v2.3.3-dev.1/test_overlay.py'
-      - '.github/scripts/verify_runtime_inventory.py'
-      - 'porting/tests/VerifyV232ReleaseContract.py'
-      - 'porting/tests/VerifyCanonicalHelpers.py'
-      - 'extensions/extension/src/main/java/e/e/a/**'
-      - '.github/workflows/codeql-advanced.yml'
-      - '.github/release-notes/v2.2.0.md'
-      - '.github/release-notes/v2.3.0.md'
-      - '.github/release-notes/v2.3.1.md'
-      - 'porting/tests/test_release_mpp_integrity.py'
-      - '.github/workflows/release.yml'
-      - '.github/workflows/republish-v2.4.6.yml'
-      - '.github/workflows/publish-v2.4.7.yml'
-      - '.github/workflows/actions.lock'
-      - '.github/scripts/stage-v2.1.2-mpp.sh'
-      - 'porting/revisions/v2.1.2-release/**'
-      - '.github/scripts/stage-v2.1.3-mpp.sh'
-      - 'porting/revisions/v2.1.3-release/**'
-      - '.github/scripts/stage-v2.1.4-mpp.sh'
-      - 'porting/revisions/v2.1.4-*/**'
-      - '.github/release-notes/v2.1.4.md'
-      - '.github/scripts/stage-v2.1.5-mpp.sh'
-      - '.github/scripts/stage-v2.1.6-mpp.sh'
-      - '.github/scripts/stage-v2.1.7-mpp.sh'
-      - '.github/scripts/stage-v2.1.9-mpp.sh'
-      - 'porting/revisions/v2.1.9-release/**'
-      - 'porting/revisions/v2.1.9-dev.7/**'
-      - '.github/release-notes/v2.1.9.md'
-      - '.github/scripts/stage-v2.1.8-mpp.sh'
-      - 'porting/revisions/v2.1.8-release/**'
-      - 'porting/revisions/v2.1.8-dev.2/**'
-      - '.github/release-notes/v2.1.8.md'
-      - 'porting/revisions/v2.1.7-release/**'
-      - 'porting/revisions/v2.1.7-dev.2/**'
-      - 'porting/revisions/v2.1.7-dev.3/**'
-      - '.github/release-notes/v2.1.7.md'
-      - 'porting/revisions/v2.1.6-release/**'
-      - 'porting/revisions/v2.1.6-dev.5/**'
-      - '.github/release-notes/v2.1.6.md'
-      - 'porting/revisions/v2.1.5-*/**'
-      - '.github/release-notes/v2.1.5.md'
-      - '.github/scripts/verify_android_mpp.py'
-      - '.github/release-notes/v2.1.3.md'
-      - 'patches/build.gradle.kts'
-      - 'gradle.properties'
+      - '.github/workflows/**'
+      - '.github/scripts/**'
+      - '.github/release-notes/**'
+      - 'porting/canonical/**'
+      - 'porting/current-build.json'
+      - 'porting/patcher-compat/**'
+      - 'porting/revisions/**'
+      - 'porting/tests/**'
       - 'porting/helper-ownership.json'
-      - '.github/release-notes/v2.1.2.md'
-      - '.github/workflows/verify-main.yml'
-      - '.github/workflows/verify-release-mpp.yml'
-      - '.github/scripts/prepare-v2.5.5-mpp.sh'
-      - '.github/scripts/prepare-v2.6.0-mpp.sh'
-      - '.github/scripts/prepare-v2.6.1-mpp.sh'
-      - '.github/scripts/prepare-v2.6.2-mpp.sh'
-      - '.github/scripts/prepare-v2.6.3-mpp.sh'
-      - '.github/scripts/prepare-v2.6.4-mpp.sh'
-      - '.github/scripts/prepare-v2.6.5-mpp.sh'
-      - '.github/release-notes/v2.6.0.md'
-      - '.github/release-notes/v2.6.1.md'
-      - '.github/release-notes/v2.6.2.md'
-      - '.github/release-notes/v2.6.3.md'
-      - '.github/release-notes/v2.6.4.md'
-      - '.github/release-notes/v2.6.5.md'
-      - 'porting/revisions/v2.6.0-release/**'
-      - 'porting/revisions/v2.6.1-release/**'
-      - 'porting/revisions/v2.6.2-release/**'
-      - 'porting/revisions/v2.6.3-release/**'
-      - 'porting/revisions/v2.6.4-release/**'
-      - 'porting/revisions/v2.6.5-release/**'
-      - 'porting/revisions/v2.6.3-dev.*/**'
-      - '.github/scripts/prepare-v2.5.6-mpp.sh'
-      - '.github/release-notes/v2.5.5.md'
-      - '.github/release-notes/v2.5.6.md'
-      - 'porting/revisions/v2.5.5-release/**'
-      - 'porting/revisions/v2.5.6-release/**'
+      - 'extensions/**'
+      - 'patches/**'
+      - '*.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
 
 permissions:
   contents: read
@@ -312,149 +97,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.6.5-mpp.sh
-            python3 -m py_compile porting/revisions/v2.6.5-release/verify.py porting/revisions/v2.6.5-release/reproduce.py porting/revisions/v2.6.5-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.5-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]4[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.6.4-mpp.sh
-            python3 -m py_compile porting/revisions/v2.6.4-release/verify.py porting/revisions/v2.6.4-release/reproduce.py porting/revisions/v2.6.4-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.4-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]3[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.6.3-mpp.sh
-            python3 -m py_compile porting/revisions/v2.6.3-release/promote.py porting/revisions/v2.6.3-release/reproduce.py porting/revisions/v2.6.3-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/release/v2.6.3-prep ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.3-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]2[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.6.2-mpp.sh
-            python3 -m py_compile porting/revisions/v2.6.2-release/build.py porting/revisions/v2.6.2-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main || "$GITHUB_REF" == refs/heads/release/v2.6.2-prep ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.2-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]1[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.6.1-mpp.sh
-            python3 -m py_compile porting/revisions/v2.6.1-release/reconstruct.py porting/revisions/v2.6.1-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.1-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]0[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.6.0-mpp.sh
-            python3 -m py_compile porting/revisions/v2.6.0-release/reconstruct.py porting/revisions/v2.6.0-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.6.0-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]6[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.5.6-mpp.sh
-            python3 -m py_compile porting/revisions/v2.5.6-release/restore.py porting/revisions/v2.5.6-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.6-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]5[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.5.5-mpp.sh
-            python3 -m py_compile porting/revisions/v2.5.5-release/restore.py porting/revisions/v2.5.5-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.5-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]4[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.5.4-mpp.sh
-            python3 -m py_compile porting/revisions/v2.5.4-release/build.py porting/revisions/v2.5.4-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.4-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]3[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.5.3-mpp.sh
-            python3 -m py_compile porting/revisions/v2.5.3-release/restore.py porting/revisions/v2.5.3-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.3-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]2[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.5.2-mpp.sh
-            python3 -m py_compile porting/revisions/v2.5.2-release/restore.py porting/revisions/v2.5.2-release/online-metadata.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.2-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]1[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.5.1-mpp.sh
-            python3 -m py_compile porting/revisions/v2.5.1-release/promote.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.1-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]5[.]0[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.5.0-mpp.sh
-            python3 -m py_compile porting/revisions/v2.5.0-release/restore.py
-            if [[ "$GITHUB_REF" == refs/heads/main ]]; then
-              NICOID_OFFICIAL_RELEASE_APPROVED=VERIFY bash .github/scripts/prepare-v2.5.0-mpp.sh
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]7[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.4.7-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.4.7-prepared-release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]6[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.4.6-mpp.sh
-            bash -n .github/scripts/stage-v2.4.6-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.4.6-prepared-release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]5[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.4.5-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.4.5-prepared-release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]4[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.4.4-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.4.4-prepared-release.py porting/revisions/v2.4.4-release/promote.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]3[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.4.3-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.4.3-prepared-release.py porting/revisions/v2.4.3-release/promote.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]2[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.4.2-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.4.2-prepared-release.py porting/revisions/v2.4.2-release/promote.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]1[[:space:]]*$' gradle.properties; then
-            bash -n .github/scripts/prepare-v2.4.1-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.4.1-prepared-release.py porting/revisions/v2.4.1-release/promote.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]4[.]0[[:space:]]*$' gradle.properties; then
-            python3 porting/tests/VerifyV240ReleaseContract.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
-            python3 porting/tests/VerifyV232ReleaseContract.py
-            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
-            bash -n .github/scripts/prepare-v2.3.2-mpp.sh
-            bash -n porting/revisions/v2.3.2-release/rebuild_dev8.sh
-            python3 -m py_compile .github/scripts/verify-v2.3.2-prepared-release.py porting/revisions/v2.3.2-release/promote.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]1[[:space:]]*$' gradle.properties; then
-            test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
-            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
-            bash -n .github/scripts/prepare-v2.3.1-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.3.1-prepared-release.py porting/revisions/v2.3.1-release/compare_candidate.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]0[[:space:]]*$' gradle.properties; then
-            test -s porting/revisions/v2.3.0-release/cumulative-smali.zip
-            python3 porting/revisions/v2.3.0-release/tools/check_sources.py
-            bash -n .github/scripts/prepare-v2.3.0-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.3.0-prepared-release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
-            test -s porting/revisions/v2.2.0-recovery/build-ci.sh
-            test -s porting/revisions/v2.2.0-recovery/prepare-ci-inputs.py
-            grep -Fq 'v2.2.0-recovery/recovery-ci.gradle.kts' patches/build.gradle.kts
-            bash -n .github/scripts/prepare-v2.2.0-mpp.sh
-            python3 -m py_compile .github/scripts/verify-v2.2.0-prepared-release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]9[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.9-release/test_release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]8[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.8-release/test_release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]7[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.7-release/test_release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]6[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.6-release/test_release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]5[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.5-release/test_release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2\.1\.4[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.4-release/test_release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2\.1\.3[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.3-release/test_release.py
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]1[.]2[[:space:]]*$' gradle.properties; then
-            python3 porting/revisions/v2.1.2-release/test_release.py
-          else
-            echo "Unsupported release version; add its explicit staging contract before approval" >&2
-            exit 1
+          python3 -B porting/patcher-compat/ci/current_stable.py lint
+          if [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            python3 -B porting/patcher-compat/ci/current_stable.py prepare
           fi
           python3 porting/tests/VerifyGithubActionsSecurity.py
           python3 porting/tests/VerifyReleaseBaseline.py

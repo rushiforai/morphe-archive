@@ -13,6 +13,7 @@ import kotlin.Unit;
 
 public final class PilloProgressWeightPatch {
     public static final String NAME = "Pillo - Weight in Progress";
+    public static final String EXPERIMENTAL = NAME + Pillo627.EXPERIMENTAL;
     static final String TARGET = "Lxyz/rtrvr/pillo/ui/report/ProgressScreenKt$ProgressScreen$6;";
     static final String EXT = "Lsoftware/santodan/extension/pillosummary/PilloProgressWeight;";
     static final String READING = "Lxyz/rtrvr/pillo/ui/tracker/reading/";
@@ -25,14 +26,23 @@ public final class PilloProgressWeightPatch {
         "Lkotlin/jvm/functions/Function1;", COMPOSER, "I", "I");
     private PilloProgressWeightPatch() {}
 
-    public static BytecodePatch getPilloProgressWeightPatch() {
-        return PatchKt.bytecodePatch(NAME,
-            "Shows the native weight graph, weight-change summaries and dated record list below the existing Progress calendar. Includes Weight change summaries.",
+    public static BytecodePatch getPilloProgressWeightPatch() { return create(false); }
+    public static BytecodePatch getPilloProgressWeightExperimentalPatch() { return create(true); }
+
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? EXPERIMENTAL : NAME,
+            "Shows the native weight graph, weight-change summaries and dated record list below the existing Progress calendar. Includes Weight change summaries."
+                + (experimental ? Pillo627.EXPERIMENTAL_NOTE : ""),
             false, builder -> {
                 builder.compatibleWith(new Compatibility("xyz.rtrvr.pillo", "Pillo", null, ApkFileType.APK,
-                    null, null, List.of(new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), FormFactor.MOBILE, false));
-                builder.dependsOn(PilloWeightSummaryPatch.getPilloWeightSummaryPatch());
+                    null, null, experimental ? Collections.singletonList(new AppTarget(null, null, true, Pillo627.MIN_SDK, null)) : List.of(new AppTarget("0.6.31", null, false, null, null), new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), FormFactor.MOBILE, false));
+                builder.dependsOn(experimental ? PilloWeightSummaryPatch.getPilloWeightSummaryExperimentalPatch()
+                    : PilloWeightSummaryPatch.getPilloWeightSummaryPatch());
                 builder.execute(context -> {
+                    if (experimental) {
+                        Pillo627.anyVersion(context, PilloResolver.Feature.PROGRESS, PilloProgressWeightPatch::legacy);
+                        return Unit.INSTANCE;
+                    }
                     if (Pillo627.supports(context)) {
                         Pillo627.progressWeight(context);
                         return Unit.INSTANCE;
@@ -40,18 +50,21 @@ public final class PilloProgressWeightPatch {
                     if (!"xyz.rtrvr.pillo".equals(context.getPackageMetadata().getPackageName())
                         || !"0.6.20".equals(context.getPackageMetadata().getVersionName()))
                         throw new IllegalStateException("Expected Pillo 0.6.20");
-                    List<ClassDef> classes = new ArrayList<>();
-                    context.classDefForEach(c -> { classes.add(c); return Unit.INSTANCE; });
-                    validate(classes);
-                    var methods = context.mutableClassDefBy(TARGET).getMethods().stream().filter(m ->
-                        m.getName().equals("invoke") && PilloHybridNotificationPatch.signature(m, "V",
-                            "Landroidx/compose/foundation/layout/PaddingValues;", COMPOSER, "I")).collect(java.util.stream.Collectors.toList());
-                    if (methods.size() != 1) throw new IllegalStateException("Missing or ambiguous Progress content");
-                    apply(methods.get(0));
+                    legacy(Pillo627.source(context), Pillo627.classes(context));
                     return Unit.INSTANCE;
                 });
                 return Unit.INSTANCE;
             });
+    }
+
+    /** Original 0.6.20 hook and runtime, for releases with readable Compose names. */
+    static void legacy(Pillo627.Source source, List<ClassDef> classes) {
+        validate(classes);
+        var methods = source.methods(TARGET).stream().filter(m ->
+            m.getName().equals("invoke") && PilloHybridNotificationPatch.signature(m, "V",
+                "Landroidx/compose/foundation/layout/PaddingValues;", COMPOSER, "I")).collect(java.util.stream.Collectors.toList());
+        if (methods.size() != 1) throw new IllegalStateException("Missing or ambiguous Progress content");
+        apply(methods.get(0));
     }
 
     static void apply(MutableMethod method) {

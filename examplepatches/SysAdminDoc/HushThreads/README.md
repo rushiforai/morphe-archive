@@ -5,7 +5,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License GPL-3.0"></a>
   <img src="https://img.shields.io/badge/platform-Android%209%2B-3DDC84" alt="Platform Android 9+">
   <img src="https://img.shields.io/badge/Threads-460.0.0.49.74-000000" alt="Threads 460.0.0.49.74">
-  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.12.0%2B-8A2BE2" alt="For Morphe Manager 2.12.0 or newer">
+  <img src="https://img.shields.io/badge/for-Morphe%20Manager%202.13.0%2B-8A2BE2" alt="For Morphe Manager 2.13.0 or newer">
 </p>
 
 <p align="center">
@@ -32,13 +32,13 @@ HushThreads only comes from this repo, github.com/SysAdminDoc/HushThreads, and y
 
 ## Install
 
-1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.12.0 or newer.
+1. Install [Morphe Manager](https://github.com/MorpheApp/morphe-manager) 2.13.0 or newer.
 2. Add HushThreads as a patch source: https://morphe.software/add-source?github=SysAdminDoc%2FHushThreads
 3. Get Threads 460.0.0.49.74 (`com.instagram.barcelona`) in one of the builds in the [table below](#supported-threads-build), on Android 9 or newer. If you're installing the v0.0.20 release instead, get Threads 458.0.0.54.164. If you're on an older Threads, update it to 460 before you patch the source build.
 4. Uninstall the stock Threads. A patched Threads can't install over Meta's signed copy. If you'd rather keep it, add `Change package name` (and `Change app name`, so you can tell them apart) and the patched one installs beside it as a second app with its own sign-in.
 5. In Morphe Manager, pick that file and patch. The default selection has every patch except the seven the [Patches](#patches) section names, so you don't need Expert mode.
 
-To add one of those seven, turn on **Settings → Advanced → Expert mode** in Manager before you pick the file. If you saved your own selection in Expert mode before, Manager may keep using it, so look over the list once.
+To add one of those seven, turn on **Settings → Patching → Expert mode** in Manager before you pick the file. If you saved your own selection in Expert mode before, Manager may keep using it, so look over the list once.
 
 The source build patches Threads 460 only. Each release moves to the newest stable Threads and drops the one before, so v0.0.15 is the last release for 451.0.0.51.80, v0.0.16 the last for 452.0.0.50.64, v0.0.17 the last for 454.0.0.54.79, v0.0.18 the last for 455.0.0.55.72, v0.0.19 the last for 457.0.0.57.74 and v0.0.20 the last for 458.0.0.54.164. If a patch can't find what it needs in your build, patching stops with a message naming it, so you don't end up with an app where that patch does nothing.
 
@@ -66,7 +66,7 @@ A copy from another site may be packed differently and have another hash. HushTh
 
 ## Keep your signing key
 
-Morphe Manager signs the patched Threads with a key it makes on your phone, and Android only installs an update over your patched Threads when it carries that same key. Back it up right after your first patch. In Morphe Manager, open Settings, then System, then Import & export, then Signing key, and tap Export. Keep the `Morphe.keystore` file somewhere private, since anyone who has it can sign an APK your phone will accept as an update.
+Morphe Manager signs the patched Threads with a key it makes on your phone, and Android only installs an update over your patched Threads when it carries that same key. Back it up right after your first patch. In Morphe Manager, open Settings, then Signing key under Backup, and tap Export. (Export shows up once Manager has made its key, which happens with your first patch.) Keep the `Morphe.keystore` file somewhere private, since anyone who has it can sign an APK your phone will accept as an update.
 
 On a new phone, import the key before you patch anything. Reinstalling Manager or clearing its storage makes a new key, and with a different key the only way forward is to uninstall the patched Threads and sign in again.
 
@@ -142,7 +142,7 @@ Don't want all of those? Under Pause, backup and diagnostics, `Settings shortcut
 
 If Threads crashes within a minute of starting three times in a row, HushThreads pauses itself and says why at the top of its settings. Your switches stay saved. Tap Resume and restart Threads to turn it back on. A crash in that first minute is kept, so the next diagnostic report you export shows what crashed and which switches were on. Threads has a crash guard of its own. Five quick crashes inside four hours make it delete its data, which signs you out and clears HushThreads' settings. Safe mode usually gets there first, but it can't help when the crash comes from one of the patches without a switch. If Threads keeps crashing, patch again without them.
 
-<p><img src="assets/settings-overview.png" width="320" alt="HushThreads settings with Pause, the About your account notice, search, and the first category cards: Privacy, then Feed and Comments under Content"><img src="assets/settings-privacy.png" width="320" alt="The Privacy page with its category chips, the shared link, browser and analytics switches, and a red Meta can see this line under the ones Meta can notice"></p>
+<p><img src="assets/settings-overview.png" width="320" alt="HushThreads settings with the logo, name, Pause and search in the top bar over the categories: Privacy, then Feed, Comments, Posts and Links under Content, Downloads and Appearance"><img src="assets/settings-privacy.png" width="320" alt="The Privacy page with its name in the top bar, the category tabs under it, the shared links website, browser and analytics rows, and a red ! Meta can see this line under the switches Meta can notice"></p>
 
 ## Signing in
 

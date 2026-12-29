@@ -38,8 +38,8 @@ class GboardRuntimePatchesContractTest {
     @Test
     fun `public descriptions match the requested bilingual product copy`() {
         assertEquals(
-            "在主動建議列顯示關閉按鈕\n" +
-                "Show a dismiss button in the proactive suggestions bar.",
+            "Show a dismiss button in the proactive suggestions bar.\n" +
+                "Hiện nút đóng trên thanh gợi ý chủ động.",
             gboardCloseProactiveSuggestionsPatch.description,
         )
     }

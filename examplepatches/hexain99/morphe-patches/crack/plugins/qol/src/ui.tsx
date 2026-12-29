@@ -70,6 +70,11 @@ const GROUPS: Array<{ title: SectionTitle; features: Array<FeatureText> }> = [
         label: 'SVG 이미지 값 바꾸기',
         desc: '채팅에 있는 SVG 이미지를 길게 누르면 이미지 주소의 쿼리 파라미터 값을 바꿀 수 있습니다. 바꾼 주소는 메시지에 저장됩니다.',
       },
+      {
+        feature: 'composerGuard',
+        label: '입력창 주변 잘못 눌림 막기',
+        desc: '스토리 채팅에서 입력창 주변의 빈 곳을 눌러도 뒤에 있는 추천 답변이 전송되지 않습니다.',
+      },
     ],
   },
   {

@@ -39,8 +39,8 @@ import java.util.logging.Logger
 // API 31 and 32, to Android12Compat, which use the member where it exists and an Android 10 fallback below.
 // A use is matched by the framework member, never by an obfuscated name. Members with types that do not exist on
 // API 29 are fixed at their call sites (end of this file), as are android.car's Car.createCar calls (DiLink 3 is
-// not Android Automotive OS) and Maps' exit as the system user on Android Automotive builds that run apps as
-// user 0 (DiLink 5).
+// not Android Automotive OS), its power manager (Android 12) and Maps' exit as the system user on Android Automotive
+// builds that run apps as user 0 (DiLink 5).
 
 private const val API_COMPAT_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/ApiCompat;"
 private const val ANDROID12_COMPAT_CLASS = "Lapp/morphe/extension/mapsautomotive/patches/Android12Compat;"
@@ -374,6 +374,12 @@ private val formatPercentReference = ImmutableMethodReference(
     API_COMPAT_CLASS, "formatPercent", listOf("Landroid/icu/util/ULocale;", "D"), "Ljava/lang/String;",
 )
 private val canCreateCarReference = ImmutableMethodReference(API_COMPAT_CLASS, "canCreateCar", emptyList(), "Z")
+private const val CAR_POWER_SERVICE = "power"
+private const val CAR_POWER_MANAGER = "Landroid/car/hardware/power/CarPowerManager;"
+private const val CAR_POWER_FILTER = "Landroid/car/hardware/power/CarPowerPolicyFilter\$Builder;"
+private val getCarManagerReference =
+    ImmutableMethodReference(CAR_CLASS, "getCarManager", listOf("Ljava/lang/String;"), "Ljava/lang/Object;")
+private val canAskCarPowerReference = ImmutableMethodReference(API_COMPAT_CLASS, "canAskCarPower", emptyList(), "Z")
 private val doubleConversionOpcodes = setOf(Opcode.INT_TO_DOUBLE, Opcode.LONG_TO_DOUBLE, Opcode.FLOAT_TO_DOUBLE)
 
 private fun Instruction.uses(member: String) =
@@ -873,7 +879,9 @@ internal fun BytecodePatchContext.guardCarCreation() {
     requireApiCompatMethods(listOf(canCreateCarReference))
 
     val compatClass = mutableClassDefBy(API_COMPAT_CLASS)
-    val bridges = overloads.mapValues { (_, car) -> compatClass.addCreateCarBridge(car) }
+    val bridges = overloads.mapValues { (_, car) ->
+        compatClass.addGuardedCall("createCar", canCreateCarReference, "invoke-static", car, car.parameters())
+    }
     sites.groupBy({ it.first }, { it.second }).forEach { (original, indices) ->
         val method = mutableMethodOf(original)
         indices.forEach { index ->
@@ -886,15 +894,20 @@ internal fun BytecodePatchContext.guardCarCreation() {
     apiCompatLogger.info("Guarded ${sites.size} Car.createCar calls (${overloads.size} overloads)")
 }
 
-private fun MutableClass.addCreateCarBridge(car: MethodReference): MethodReference {
-    val parameters = car.parameterTypes.map { it.toString() }
+private fun MethodReference.parameters() = parameterTypes.map { it.toString() }
+
+// Adds the static ApiCompat method [name], which takes [parameters], the registers of a call of [member] (a receiver
+// first), and makes that call when [check] answers true. Otherwise it returns null.
+private fun MutableClass.addGuardedCall(
+    name: String, check: MethodReference, invoke: String, member: MethodReference, parameters: List<String>,
+): MethodReference {
     val parameterRegisters = parameters.sumOf { if (it == "J" || it == "D") 2 else 1 }
     methods.add(
         ImmutableMethod(
             type,
-            "createCar",
+            name,
             parameters.map { ImmutableMethodParameter(it, null, null) },
-            CAR_CLASS,
+            member.returnType,
             AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
             null,
             null,
@@ -903,21 +916,84 @@ private fun MutableClass.addCreateCarBridge(car: MethodReference): MethodReferen
             addInstructionsWithLabels(
                 0,
                 """
-                    invoke-static {}, $API_COMPAT_CLASS->canCreateCar()Z
+                    invoke-static {}, ${check.key()}
                     move-result v0
-                    if-eqz v0, :no_car
-                    invoke-static/range { p0 .. p${parameterRegisters - 1} }, ${car.key()}
+                    if-eqz v0, :unavailable
+                    $invoke/range { p0 .. p${parameterRegisters - 1} }, ${member.key()}
                     move-result-object v0
                     return-object v0
-                    :no_car
+                    :unavailable
                     const/4 v0, 0x0
                     return-object v0
                 """.trimIndent(),
             )
         },
     )
-    return ImmutableMethodReference(API_COMPAT_CLASS, "createCar", parameters, CAR_CLASS)
+    return ImmutableMethodReference(API_COMPAT_CLASS, name, parameters, member.returnType)
 }
+
+// The car's power manager and its power policies are for apps from Android 12. Before, the car keeps the manager for
+// itself (SecurityException, "requires android.car.permission.CAR_POWER") and has no policies. Maps 26.10 checked the
+// version; R8 dropped that, so Maps crashed at each start on DiLink 5 with Android 11 (Sealion 7, issue #43). DiLink 3 has
+// no android.car and never gets there.
+// - Both Car.getCarManager("power") calls go to a generated ApiCompat.getCarPowerManager, which returns null before
+//   Android 12. Maps puts the result in an Optional, and all its users do without.
+// - One of them (hai.run in 26.11.300005.E, which listens for the screen too) makes its policy filter before it checks the
+//   manager. It now checks first, and without a manager goes where its own check leads.
+internal fun BytecodePatchContext.guardCarPower() {
+    fun Instruction.makesFilter() =
+        opcode == Opcode.NEW_INSTANCE && (this as ReferenceInstruction).reference.toString() == CAR_POWER_FILTER
+    val getManager = getCarManagerReference.key()
+    val calls = mapsMethodsWhere { memberKey(it) == getManager }.flatMap { method ->
+        val code = method.implementation!!.instructions.toList()
+        code.indices.filter { index ->
+            memberKey(code[index]) == getManager && code.getOrNull(index - 1)?.let { stringReferenceOf(it)?.string } == CAR_POWER_SERVICE
+        }.map { method to it }
+    }
+    if (calls.size != 2 || calls.map { it.first }.distinct().size != 2) {
+        throw PatchException("Expected two calls for the car's power manager, found ${calls.joinToString { "${it.first} at ${it.second}" }}")
+    }
+    val filters = mapsMethodsWhere { it.makesFilter() }
+    if (filters.size != 2) throw PatchException("Expected two users of power policies, found ${filters.joinToString()}")
+    val listener = filters.filter { method ->
+        method.implementation!!.instructions.any { it.fieldReference()?.type == CAR_POWER_MANAGER }
+    }.onlyOne("power policy listener with a manager of its own")
+
+    requireApiCompatMethods(listOf(canAskCarPowerReference))
+    val bridge = mutableClassDefBy(API_COMPAT_CLASS).addGuardedCall(
+        "getCarPowerManager", canAskCarPowerReference, "invoke-virtual", getCarManagerReference,
+        listOf(CAR_CLASS) + getCarManagerReference.parameters(),
+    )
+    calls.forEach { (original, index) ->
+        val method = mutableMethodOf(original)
+        method.replaceInstruction(index, staticCall(method.implementation!!.instructions[index], bridge))
+        apiCompatLogger.info("Guarded the car's power manager in $original at $index")
+    }
+
+    val method = mutableMethodOf(listener)
+    val code = method.implementation!!.instructions
+    val creation = code.indexOfFirst { it.makesFilter() }
+    val read = code.indexOfFirst { it.fieldReference()?.type == CAR_POWER_MANAGER }
+    val check = code.getOrNull(read + 1)
+    val filter = (code[creation] as OneRegisterInstruction).registerA
+    if (code[read].opcode != Opcode.IGET_OBJECT || check?.opcode != Opcode.IF_EQZ || read < creation ||
+        (check as OneRegisterInstruction).registerA != (code[read] as TwoRegisterInstruction).registerA ||
+        (check as BuilderOffsetInstruction).target.location.index <= read || code.hasLabelIn(creation..read + 1)
+    ) {
+        throw PatchException("Unexpected power policy listener $listener: filter at $creation, manager at $read")
+    }
+    method.addInstructionsWithLabels(
+        creation,
+        """
+            iget-object v$filter, v${(code[read] as TwoRegisterInstruction).registerB}, ${memberKey(code[read])}
+            if-eqz v$filter, :no_manager
+        """.trimIndent(),
+        ExternalLabel("no_manager", code[check.target.location.index]),
+    )
+    apiCompatLogger.info("Power policy listener $listener: no filter without the car's power manager")
+}
+
+private fun Instruction.fieldReference() = (this as? ReferenceInstruction)?.reference as? FieldReference
 
 // Maps' Application onCreate (EmbeddedBaseGoogleMapsApplication) disables the receivers of its main
 // process and calls System.exit(0) when that process runs as user 0 on a device with the automotive

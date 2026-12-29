@@ -24,7 +24,7 @@ val downloadsTabPatch = patch(
 ) {
     category(Constants.CATEGORY_NAV)
     compatibleWith(Constants.COMPATIBILITY_CRUNCHYROLL)
-    dependsOn(liquidGlassExtensionPatch, floatingNavBarPatch, removeDownloadsTabClasses)
+    dependsOn(liquidGlassExtensionPatch, floatingNavBarHooksPatch, removeDownloadsTabClasses)
     extendWith("extensions/ov_downloads_tab.mpe")
 
     execute { }

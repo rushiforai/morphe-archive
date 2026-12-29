@@ -11,9 +11,9 @@
 //     empty text, so it becomes BLANK_GOAL.
 //   - An older chat has one summary instead ("v1" at .../summaries/version), and each edit of that
 //     costs crackers.
-import { payload, statusOf } from '../../lib/crack-chat.ts';
+import { statusOf } from '../../lib/crack-chat.ts';
 import type { CrackRequest } from '../../lib/crack-chat.ts';
-import { cursorTrail, isRecord } from '../../lib/util.ts';
+import { cursorTrail } from '../../lib/util.ts';
 
 const TYPES = ['shortTerm', 'relationship', 'goal', 'longTerm'] as const;
 type MemoryType = (typeof TYPES)[number];
@@ -23,53 +23,41 @@ const BLANK_GOAL = '-';
 
 const pathOf = (chatId: string) => `/v3/chats/${chatId}/summaries`;
 
-type Json = Record<string, unknown>;
-
-interface MemoryPage extends Json {
-  summaries: Array<unknown>;
-  isFreeEditable?: unknown;
-  nextCursor?: unknown;
-}
-
-const isMemoryPage = (value: Json): value is MemoryPage => Array.isArray(value.summaries);
-const isVersion = (value: Json): value is Json & { version: string } =>
-  typeof value.version === 'string';
-
-/** What a response holds. Throws when it is not what was asked for. */
-function read<T extends Json>(body: unknown, is: (value: Json) => value is T): T {
-  const found = payload(body, is);
-  if (!found) {
-    throw new Error('크랙 API 응답 형식 오류');
-  }
-  return found;
+interface MemoryPage {
+  summaries: Array<{ _id: string; createdBy: string; summary: string }>;
+  isFreeEditable?: boolean;
+  nextCursor?: string | null;
 }
 
 /** Whether the chat's memory can be wiped: it is kept as items, not as the one summary of an older chat. */
 export async function isWipeable(request: CrackRequest, chatId: string): Promise<boolean> {
-  const body = await request('CrackGen', 'get', `${pathOf(chatId)}/version`);
-  return read(body, isVersion).version === 'v2';
+  const { version } = await request<{ version: string }>(
+    'CrackGen',
+    'get',
+    `${pathOf(chatId)}/version`,
+  );
+  return version === 'v2';
 }
 
 /** One page of the chat's memory of one type. */
-async function pageOf(
+function pageOf(
   request: CrackRequest,
   chatId: string,
   type: MemoryType,
-  cursor?: unknown,
+  cursor?: string | null,
 ): Promise<MemoryPage> {
-  const body = await request('CrackGen', 'get', pathOf(chatId), {
+  return request('CrackGen', 'get', pathOf(chatId), {
     type,
     filter: 'all',
     ...(type === 'longTerm' || type === 'shortTerm' ? { orderBy: 'newest' } : null),
     limit: PAGE_SIZE,
     ...(cursor ? { cursor } : null),
   });
-  return read(body, isMemoryPage);
 }
 
 /** Whether Crack's server says that the chat's memory is free to change now. */
 async function isFree(request: CrackRequest, chatId: string): Promise<boolean> {
-  return (await pageOf(request, chatId, 'goal')).isFreeEditable === true;
+  return !!(await pageOf(request, chatId, 'goal')).isFreeEditable;
 }
 
 /** The IDs of what Crack wrote of one type and is not wiped yet. */
@@ -80,16 +68,11 @@ async function written(
 ): Promise<Array<string>> {
   const ids: Array<string> = [];
   const follow = cursorTrail();
-  let cursor: unknown;
+  let cursor: string | null | undefined;
   do {
     const page = await pageOf(request, chatId, type, cursor);
     for (const item of page.summaries) {
-      if (
-        isRecord(item) &&
-        typeof item._id === 'string' &&
-        item.createdBy === 'assistant' &&
-        !(type === 'goal' && item.summary === BLANK_GOAL)
-      ) {
+      if (item.createdBy === 'assistant' && !(type === 'goal' && item.summary === BLANK_GOAL)) {
         ids.push(item._id);
       }
     }

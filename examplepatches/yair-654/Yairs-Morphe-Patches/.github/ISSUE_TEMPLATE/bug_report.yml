@@ -1,0 +1,33 @@
+name: Bug report
+description: Something in a patched app doesn't work
+labels: ["bug"]
+body:
+  - type: input
+    attributes:
+      label: App and version
+      placeholder: RunCam 1.0.9
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Patches version
+      placeholder: 1.5.0
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Phone and Android version
+      placeholder: Pixel 9, GrapheneOS, Android 16
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What happens
+      description: What you did, what you expected and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Connection log
+      description: "For RunCam: Profile > More services > Privacy patches, at the bottom. It lists names of Bluetooth devices around you, so remove any you don't want to share."
+      render: text

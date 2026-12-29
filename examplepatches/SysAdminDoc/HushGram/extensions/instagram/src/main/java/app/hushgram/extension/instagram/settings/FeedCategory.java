@@ -20,6 +20,7 @@ import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragme
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.feedSkipLengthRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.homeSwipeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.onFlip;
+import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.postPriorityAccountsRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.seekShapeRow;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.slowsOlderPhones;
 import static app.hushgram.extension.instagram.settings.HushgramPreferenceFragment.toggle;
@@ -38,6 +39,7 @@ import app.hushgram.extension.instagram.feed.FeedSaveRow;
 import app.hushgram.extension.instagram.feed.HideCaptions;
 import app.hushgram.extension.instagram.feed.CarouselPeek;
 import app.hushgram.extension.instagram.feed.ReelCorners;
+import app.hushgram.extension.instagram.feed.RoundedCorners;
 import app.hushgram.extension.instagram.feed.StoryCorners;
 import app.hushgram.extension.shared.L10n;
 
@@ -90,12 +92,13 @@ final class FeedCategory {
         boolean activityBubbles = build.contains(PatchFamily.ACTIVITY_BUBBLES);
         boolean feedViewHistory = build.contains(PatchFamily.FEED_VIEW_HISTORY);
         boolean fastScroll = build.contains(PatchFamily.SAVED_ON_PROFILE);
+        boolean postPriority = build.contains(PatchFamily.POST_PRIORITY);
         PreferenceCategory feed = suggestions || following || swipe || fullResolution || homeFeed || feedViewHistory || tabSwipe
                 || fastScroll
                 || askLike || askRefresh || saveTray || postTime || hiddenLikes || backHome || homePlace || feedSound || feedTapPause || feedHoldFast || feedSeekBar || longPressZoom
                 || roundedCorners || carouselArrows || ambientLight
                 || fullScreen || feedFollow || editsLabel || headerLine || homeReels || feedSave || watchAgain || hideCaptions || expandCaptions || feedAudioIcon || feedAutoScroll || homeTopBar
-                || activityBubbles || menuItems || blockedPosts
+                || activityBubbles || menuItems || blockedPosts || postPriority
                 ? category(screen, L10n.t("Feed"), SettingsIcons.FEED,
                         L10n.t("Choose what Home shows and how it behaves.")) : null;
         if (following) {
@@ -198,6 +201,14 @@ final class FeedCategory {
                                     + "leave them out. Pull down on Home to refresh after changing it.")));
                 }
             }
+        }
+        if (postPriority) {
+            feed.addPreference(toggle(context, Settings.POST_PRIORITY, L10n.t("Post priority"),
+                    L10n.t("Moves new posts from the accounts on your list to the top of each page of Home that "
+                            + "Instagram sends, in the order of the list. A post counts as new for a day after it's "
+                            + "posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's "
+                            + "order, and so do Following and Favorites.")));
+            feed.addPreference(postPriorityAccountsRow(context));
         }
         if (homeFeed) {
             feed.addPreference(toggle(context, Settings.HIDE_HOME_FEED, L10n.t("Hide the home feed"),
@@ -398,6 +409,10 @@ final class FeedCategory {
                     L10n.t("Rounds the corners of a story's photo or video, from the tray, a profile or a highlight. "
                             + "The progress bar, names and stickers stay whole.")), StoryCorners::switchChanged));
             feed.addPreference(cornerSizeRow(context));
+            feed.addPreference(onFlip(toggle(context, Settings.INSET_ROUNDED_MEDIA, L10n.t("Inset rounded media"),
+                    L10n.t("Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner "
+                            + "on its left and right, so the rounded shape sits in the middle. Taps and swipes still land "
+                            + "where you see them.")), RoundedCorners::insetChanged));
             feed.addPreference(onFlip(toggle(context, Settings.PEEK_CAROUSEL_PAGES, L10n.t("Peek at the next carousel page"),
                     L10n.t("A carousel post's page sits a little in from the edges, with the start of the next page "
                             + "showing at the right.")), CarouselPeek::switchChanged));

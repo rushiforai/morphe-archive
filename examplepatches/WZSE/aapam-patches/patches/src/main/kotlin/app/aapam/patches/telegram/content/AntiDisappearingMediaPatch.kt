@@ -12,16 +12,17 @@ import app.aapam.patches.telegram.shared.IsVoiceOnceFingerprint
 import app.aapam.patches.telegram.shared.SendSecretMediaDeleteFingerprint
 import app.aapam.patches.telegram.shared.SendSecretMessageReadFingerprint
 import app.aapam.patches.telegram.shared.ShouldEncryptPhotoOrVideoFingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
-val antiDisappearingMediaPatch = bytecodePatch(
+val antiDisappearingMediaPatch = patch(
     name = "Anti-disappearing media",
     description = "Keeps view-once and self-destructing media viewable forever; " +
         "the sender sees them as expired.",
@@ -38,17 +39,11 @@ val antiDisappearingMediaPatch = bytecodePatch(
             IsVoiceOnceFingerprint,
             IsRoundOnceFingerprint,
         ).forEach { fingerprint ->
-            fingerprint.method.addInstructions(0, """
-                const/4 v0, 0x0
-                return v0
-            """)
+            fingerprint.method.returnEarly(false)
         }
 
         // Return null — nothing happens when the view-once viewer closes
-        SendSecretMediaDeleteFingerprint.method.addInstructions(0, """
-            const/4 v0, 0x0
-            return-object v0
-        """)
+        SendSecretMediaDeleteFingerprint.method.returnEarly(null)
 
         // Bypass the isSecretMedia() guard in sendSecretMessageRead. The read
         // receipt (markMessageAsRead2 -> readMessageContents) must reach the
@@ -71,14 +66,11 @@ val antiDisappearingMediaPatch = bytecodePatch(
         check(instructions[guardIndex].opcode == Opcode.IF_EQZ) {
             "isSecretMedia() guard not found in sendSecretMessageRead"
         }
-        sendSecretMessageRead.replaceInstruction(guardIndex, "nop")
+        sendSecretMessageRead.replaceInstruction(guardIndex, BuilderInstruction10x(Opcode.NOP))
 
         // Return false — local destroy tasks are never processed, so the
         // receiver's copy survives the TTL countdown
-        CheckDeletingTaskFingerprint.method.addInstructions(0, """
-            const/4 v0, 0x0
-            return v0
-        """)
+        CheckDeletingTaskFingerprint.method.returnEarly(false)
 
         // Return-void — never delete or empty the local copy when the server
         // confirms the message as read (updateReadMessagesContents)
@@ -86,7 +78,7 @@ val antiDisappearingMediaPatch = bytecodePatch(
             DoDeleteShowOnceTaskFingerprint,
             EmptyMessagesMediaFingerprint,
         ).forEach { fingerprint ->
-            fingerprint.method.addInstructions(0, "return-void")
+            fingerprint.method.returnEarly()
         }
     }
 }

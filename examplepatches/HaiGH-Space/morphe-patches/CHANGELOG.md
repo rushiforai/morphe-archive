@@ -1,3 +1,53 @@
+## [1.22.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-29)
+
+### ✨ New Features
+
+* **PhoneWalls:** Add login google via MicroG(v7/8) ([2efd046](https://github.com/HaiGH-Space/morphe-patches/commit/2efd046741896da816e84e0bb2129b9da1129cc5))
+* **PhoneWalls:** Unlock premium ([667dc13](https://github.com/HaiGH-Space/morphe-patches/commit/667dc130ded1e39fd021ee65d9fffca98caaba5b))
+* **VPN.lat:** Add remove ads ([f16b8cb](https://github.com/HaiGH-Space/morphe-patches/commit/f16b8cbfaf4f663523f5df3758772de387e90373))
+
+## [1.22.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.21.0...v1.22.0-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* **VPN.lat:** Add remove ads ([f16b8cb](https://github.com/HaiGH-Space/morphe-patches/commit/f16b8cbfaf4f663523f5df3758772de387e90373))
+
+## [1.21.0](https://github.com/HaiGH-Space/morphe-patches/compare/v1.20.1...v1.21.0) (2026-12-28)
+
+### ✨ New Features
+
+* Add gaminik security bypass and microg authentication extensions ([527a0e3](https://github.com/HaiGH-Space/morphe-patches/commit/527a0e3cc00ec60c1b2f672cadb55e190562fb4b))
+* **Fabulous Clarify Task Manager and Ambiance:** Add compatibility ([1020d31](https://github.com/HaiGH-Space/morphe-patches/commit/1020d3102980d711154a3d01ba4336f1b8ade2b8))
+* **MicroG:** Add MicroG v7/v8 option, CredentialManager sign-in, and Maps support ([1c0883c](https://github.com/HaiGH-Space/morphe-patches/commit/1c0883cabf6fe4409b03fc2f539f3819aea27712))
+
+### 🐛 Bug Fixes
+
+* **MicroG:** fix microG integration ([ff8877e](https://github.com/HaiGH-Space/morphe-patches/commit/ff8877e32dd6d581c84dbff1ee878ffda7c0a044))
+
+## [1.21.0-dev.4](https://github.com/HaiGH-Space/morphe-patches/compare/v1.21.0-dev.3...v1.21.0-dev.4) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **MicroG:** fix microG integration ([ff8877e](https://github.com/HaiGH-Space/morphe-patches/commit/ff8877e32dd6d581c84dbff1ee878ffda7c0a044))
+
+## [1.21.0-dev.3](https://github.com/HaiGH-Space/morphe-patches/compare/v1.21.0-dev.2...v1.21.0-dev.3) (2026-12-28)
+
+### ✨ New Features
+
+* Add gaminik security bypass and microg authentication extensions ([527a0e3](https://github.com/HaiGH-Space/morphe-patches/commit/527a0e3cc00ec60c1b2f672cadb55e190562fb4b))
+
+## [1.21.0-dev.2](https://github.com/HaiGH-Space/morphe-patches/compare/v1.21.0-dev.1...v1.21.0-dev.2) (2026-12-28)
+
+### ✨ New Features
+
+* **MicroG:** Add MicroG v7/v8 option, CredentialManager sign-in, and Maps support ([1c0883c](https://github.com/HaiGH-Space/morphe-patches/commit/1c0883cabf6fe4409b03fc2f539f3819aea27712))
+
+## [1.21.0-dev.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.20.1...v1.21.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **Fabulous Clarify Task Manager and Ambiance:** Add compatibility ([1020d31](https://github.com/HaiGH-Space/morphe-patches/commit/1020d3102980d711154a3d01ba4336f1b8ade2b8))
+
 ## [1.20.1](https://github.com/HaiGH-Space/morphe-patches/compare/v1.20.0...v1.20.1) (2026-12-27)
 
 ### 🚀 Updated App Support

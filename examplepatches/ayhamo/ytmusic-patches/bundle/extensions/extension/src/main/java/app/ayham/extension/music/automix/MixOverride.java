@@ -134,7 +134,7 @@ public final class MixOverride {
     /**
      * B's cue jumps (mix-file.md rule 2, override cues.in, 2026-12-14): {t, s} or {t, s, l}, at t s
      * into the mix B jumps to s s of its song, repeating [s, s + l] until the next cue when l is
-     * given. Up to 16, in time order, 50 ms apart at least, the last never looping; null: none. Auto
+     * given (or 0), and playing at a speed of its own from there on when {t, s, l, speed}. Up to 16, in time order, 50 ms apart at least, the last never looping; null: none. Auto
      * never writes them; an edit keeps them (copy).
      */
     public double[][] cuesIn;
@@ -500,7 +500,8 @@ public final class MixOverride {
      * One side's cue jumps as saved (mix-file.md rule 2, automix.js normalizeCues): each t [first]
      * (B 0.05, A 0) to 120 s, s 0..3600 s, l 0.05..16 s (else no loop), to the ms; in time order, one
      * under 50 ms after the cue before it dropped, at most 16, the last without its loop unless
-     * [lastLoops] (A). null: none left.
+     * [lastLoops] (A). B's may set its speed from there on: {t, s, l or 0, speed}, 0.5..2 to 0.0001.
+     * null: none left.
      */
     static double[][] normalizeCues(double[][] list, double first, boolean lastLoops) {
         if (list == null) return null;
@@ -508,15 +509,22 @@ public final class MixOverride {
         for (double[] x : list) {
             if (x == null || x.length < 2 || !finite(x[0]) || !finite(x[1]) || x[0] < first || x[0] > 120 || x[1] < 0 || x[1] > 3600) continue;
             boolean loop = x.length > 2 && finite(x[2]) && x[2] >= 0.05 && x[2] <= 16;
-            r.add(loop ? new double[]{r3(x[0]), r3(x[1]), r3(x[2])} : new double[]{r3(x[0]), r3(x[1])});
+            if (!lastLoops && x.length > 3 && finite(x[3]) && x[3] >= 0.5 && x[3] <= 2)
+                r.add(new double[]{r3(x[0]), r3(x[1]), loop ? r3(x[2]) : 0, Math.round(x[3] * 1e4) / 1e4});
+            else r.add(loop ? new double[]{r3(x[0]), r3(x[1]), r3(x[2])} : new double[]{r3(x[0]), r3(x[1])});
         }
         r.sort((a, b) -> Double.compare(a[0], b[0]));   // (stable, as Array.sort)
         List<double[]> out = new ArrayList<>();
         for (int i = 0; i < r.size() && out.size() < 16; i++) if (i == 0 || r.get(i)[0] - r.get(i - 1)[0] >= 0.05) out.add(r.get(i));
         if (out.isEmpty()) return null;
         double[] last = out.get(out.size() - 1);
-        if (!lastLoops && last.length > 2) out.set(out.size() - 1, new double[]{last[0], last[1]});
+        if (!lastLoops) out.set(out.size() - 1, noLoop(last));
         return out.toArray(new double[0][]);
+    }
+
+    /** A cue without its loop, its speed kept (automix.js noLoop). */
+    static double[] noLoop(double[] q) {
+        return q.length > 3 ? new double[]{q[0], q[1], 0, q[3]} : new double[]{q[0], q[1]};
     }
 
     /** One side's cues as read (a non-number NaN, so normalizeCues drops it); null: no list. */
@@ -530,7 +538,7 @@ public final class MixOverride {
                 continue;
             }
             List<Object> q = (List<Object>) x;
-            double[] c = new double[Math.min(3, Math.max(2, q.size()))];
+            double[] c = new double[Math.min(4, Math.max(2, q.size()))];
             for (int k = 0; k < c.length; k++) c[k] = k < q.size() && q.get(k) instanceof Number ? ((Number) q.get(k)).doubleValue() : Double.NaN;
             r.add(c);
         }
@@ -560,6 +568,7 @@ public final class MixOverride {
             if (b.length() > 0) b.append(", ");
             b.append(MixFile.jsNumber(q[0])).append(" s: ").append(song).append(' ').append(MixFile.jsNumber(q[1])).append(" s");
             if (q.length > 2 && q[2] > 0) b.append(" looping ").append(MixFile.jsNumber(q[2])).append(" s");
+            if (q.length > 3) b.append(" at x").append(MixFile.jsNumber(q[3]));
         }
         return b.toString();
     }

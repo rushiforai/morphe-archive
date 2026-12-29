@@ -1,3 +1,42 @@
+## [1.17.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.16.0...v1.17.0) (2026-12-29)
+
+### ✨ New Features
+
+* **百度地图:** 新增我的页面数字资产卡片隐藏补丁 ([e6c8c5d](https://github.com/sjshb57/Morphe-Patches/commit/e6c8c5db686bc3fe7f160f4a5939293a886ee0e2))
+* **百度贴吧:** 适配 23.0.1.0 并新增 56 项补丁 ([871a5b6](https://github.com/sjshb57/Morphe-Patches/commit/871a5b607279d45f2fc6cc2d669a31668528ffa1))
+
+### 🔧 Improvements
+
+* **百度贴吧:** 统一加载扩展并精简帖子应用下载卡片隐藏逻辑 ([ce73127](https://github.com/sjshb57/Morphe-Patches/commit/ce731272eb79f94695700c9f4d81451919904534))
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 修复 Talos 更新后我的页面卡片隐藏失效的问题 ([65727fb](https://github.com/sjshb57/Morphe-Patches/commit/65727fb01e42d77e38f17d1d713f72987f5d64a6))
+
+## [1.17.0-dev.3](https://github.com/sjshb57/Morphe-Patches/compare/v1.17.0-dev.2...v1.17.0-dev.3) (2026-12-29)
+
+### 🔧 Improvements
+
+* **百度贴吧:** 统一加载扩展并精简帖子应用下载卡片隐藏逻辑 ([ce73127](https://github.com/sjshb57/Morphe-Patches/commit/ce731272eb79f94695700c9f4d81451919904534))
+
+## [1.17.0-dev.2](https://github.com/sjshb57/Morphe-Patches/compare/v1.17.0-dev.1...v1.17.0-dev.2) (2026-12-28)
+
+### ✨ New Features
+
+* **百度贴吧:** 适配 23.0.1.0 并新增 56 项补丁 ([871a5b6](https://github.com/sjshb57/Morphe-Patches/commit/871a5b607279d45f2fc6cc2d669a31668528ffa1))
+
+## [1.17.0-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.16.1-dev.1...v1.17.0-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* **百度地图:** 新增我的页面数字资产卡片隐藏补丁 ([e6c8c5d](https://github.com/sjshb57/Morphe-Patches/commit/e6c8c5db686bc3fe7f160f4a5939293a886ee0e2))
+
+## [1.16.1-dev.1](https://github.com/sjshb57/Morphe-Patches/compare/v1.16.0...v1.16.1-dev.1) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **百度地图:** 修复 Talos 更新后我的页面卡片隐藏失效的问题 ([65727fb](https://github.com/sjshb57/Morphe-Patches/commit/65727fb01e42d77e38f17d1d713f72987f5d64a6))
+
 ## [1.16.0](https://github.com/sjshb57/Morphe-Patches/compare/v1.15.0...v1.16.0) (2026-12-26)
 
 ### ✨ New Features

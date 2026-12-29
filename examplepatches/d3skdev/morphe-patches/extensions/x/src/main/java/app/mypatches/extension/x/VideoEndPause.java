@@ -12,6 +12,8 @@ import java.lang.reflect.Modifier;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import app.mypatches.extension.x.settings.Setting;
+
 /**
  * "Disable video loop": pause videos (not GIFs) at the end, and flip X's own play/pause state so the
  * controls show a play button that restarts the video.
@@ -46,7 +48,7 @@ public final class VideoEndPause {
         if (mediaItem == null) return LEAVE_UNTOUCHED;
         Boolean gif = mediaKind(mediaItem);
         if (gif == null) return LEAVE_UNTOUCHED;
-        if (gif) return 0;
+        if (gif || !Setting.DISABLE_VIDEO_LOOP.get()) return 0;
         // X loops (repeat ONE/ALL) when it wants the video to repeat, including "auto-advance off".
         return repeatMode != REPEAT_MODE_OFF ? 1 : 0;
     }

@@ -19,11 +19,12 @@ Patches for card games, Doctolib, WeatherPro and Le Monde, for use with [Morphe]
 | App | Package | Tested version | Input |
 |---|---|---|---|
 | **Belote.com** (GameDuell) | `com.gameduell.mobile.belote` | 2.12.9 (arm64-v8a) | APKMirror `.apkm` |
+| [**Exoty Belote**](docs/exoty.md) | `com.gampark.belote` | 7.6.0 (arm64-v8a, patcher tests only) | APKPure `.xapk` |
 | **French Tarot** (Eryod Soft) | `com.eryodsoft.android.cards.tarot.lite` | 3.3.2 (arm64-v8a) | [APKPure](https://apkpure.com/french-tarot/com.eryodsoft.android.cards.tarot.lite) |
 | **French Coinche** (Eryod Soft) | `com.eryodsoft.android.cards.coinche.lite` | 3.3.3 (arm64-v8a) | APKPure `.apk` |
 | **Doctolib** | `fr.doctolib.www` | 5.21.0 | [APKMirror](https://www.apkmirror.com/apk/doctolib/doctolib-prise-de-rendez-vous-en-ligne/doctolib-your-health-partner-5-21-0-release/) `.apkm` |
 | **WeatherPro** (MeteoGroup) | `com.mg.android` | 5.6.14 | APKMirror `.apkm` |
-| **Le Monde** | `com.lemonde.androidapp` | 9.30 (arm64-v8a) | APKMirror `.apkm` |
+| **Le Monde** | `com.lemonde.androidapp` | 9.31.1 (arm64-v8a) | APKMirror `.apkm` |
 | **Balatro** ⚠️ | `com.playstack.balatro.android` | 1.9 build 48 | [AN1 or APKVision · setup guide](docs/balatro.md) |
 
 Some apps also accept newer versions as experimental. Balatro requires one of the two builds listed in its guide.
@@ -41,9 +42,9 @@ Some apps also accept newer versions as experimental. Balatro requires one of th
 | Keep the game connection in the background | Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table. |
 | Disable analytics and tracking | Turns off Firebase Analytics, Adjust, Braze and the Facebook SDK's tracking, and hides the advertising ID. |
 | Rotate in both landscape directions | Turns with the phone when it is held upside down. |
-| MicroG-RE support | Allows Google sign-in through MicroG-RE. |
+| MicroG support | Allows Google sign-in through MicroG-Morphe 8+ or MicroG-RE 7.6. |
 
-Link your progress to Google or Facebook before uninstalling. For Google sign-in, install [MicroG-RE](https://github.com/MorpheApp/MicroG-RE/releases) and sign in there first.
+Link your progress to Google or Facebook before uninstalling. For Google sign-in, install [MicroG](https://github.com/MorpheApp/MicroG-RE/releases) and sign in there first. Both card games default to MicroG-Morphe 8+ when the patch is enabled. For MicroG-RE 7.6, select it under **MicroG provider** before patching.
 
 To build an APKM from your phone, use the paths printed by the first command in the two `adb pull` commands.
 
@@ -54,6 +55,29 @@ zip -0 belote-2.12.9.apkm base.apk split_config.arm64_v8a.apk
 ```
 
 [Belote guide](docs/belote.md) · [Updating Belote](docs/UPDATING.md)
+
+</details>
+
+<details>
+<summary><img src=".github/assets/icons/exoty.png" alt="" height="36" align="center">&nbsp; <b>Exoty Belote</b> · 11 patches</summary>
+
+| Patch | What it does |
+|---|---|
+| Hide purchase promotions | Hides automatic sales popups, post-game offers, six lobby widgets and the shop promotion badge. |
+| Skip first-run tutorial | Skips the welcome cinematic and guided game to open the lobby. |
+| Claim daily login automatically | Collects the standard daily reward when available, before you can choose a video multiplier. |
+| Claim completed quests automatically | Requests the standard reward when the game reports a newly completed quest. |
+| Speed up reward animations | Shortens two reward counters to a quarter second. |
+| Remove full-screen ads | Blocks interstitial ads while keeping optional videos available. |
+| Disable rewarded videos | Optionally blocks video ads and their bonuses. |
+| Disable analytics and tracking | Limits Adjust, GameAnalytics, Firebase and Facebook tracking and removes advertising ID permissions. |
+| Rotate in both landscape directions | Lets the game follow the phone in landscape. |
+| Keep the game connection in the background | Runs a foreground service for up to five minutes while you switch apps. |
+| MicroG support | Optionally enables Google sign-in through MicroG-Morphe 8+ or MicroG-RE 7.6. |
+
+Use the full ARM64 XAPK from APKPure. Tested with the patcher only.
+
+[Patch details and update checks](docs/exoty.md)
 
 </details>
 
@@ -162,17 +186,18 @@ Use the APKMirror `.apkm`. Breaking news alerts still work. Subscriber-only arti
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.13.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.13.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**32 patches** across **7 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.14.0](https://github.com/smtgpm/morphe-patches-smtgpm/releases/tag/v1.14.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**43 patches** across **8 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Balatro (AN1 or APKVision)**](PATCHES.md#balatro-an1-or-apkvision-complaystackbalatroandroid) | 5 | `1.9` | [`com.playstack.balatro.android`](https://play.google.com/store/apps/details?id=com.playstack.balatro.android) |
 | 2 | [**Belote.com**](PATCHES.md#belotecom-comgameduellmobilebelote) | 9 | `2.12.9` | [`com.gameduell.mobile.belote`](https://play.google.com/store/apps/details?id=com.gameduell.mobile.belote) |
 | 3 | [**Doctolib**](PATCHES.md#doctolib-frdoctolibwww) | 6 | `5.21.0` | [`fr.doctolib.www`](https://play.google.com/store/apps/details?id=fr.doctolib.www) |
-| 4 | [**French Coinche**](PATCHES.md#french-coinche-comeryodsoftandroidcardscoinchelite) | 2 | `3.3.3` | [`com.eryodsoft.android.cards.coinche.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.coinche.lite) |
-| 5 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
-| 6 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.30` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
-| 7 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
+| 4 | [**Exoty Belote**](PATCHES.md#exoty-belote-comgamparkbelote) | 11 | `7.6.0` | [`com.gampark.belote`](https://play.google.com/store/apps/details?id=com.gampark.belote) |
+| 5 | [**French Coinche**](PATCHES.md#french-coinche-comeryodsoftandroidcardscoinchelite) | 2 | `3.3.3` | [`com.eryodsoft.android.cards.coinche.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.coinche.lite) |
+| 6 | [**French Tarot**](PATCHES.md#french-tarot-comeryodsoftandroidcardstarotlite) | 2 | `3.3.2` | [`com.eryodsoft.android.cards.tarot.lite`](https://play.google.com/store/apps/details?id=com.eryodsoft.android.cards.tarot.lite) |
+| 7 | [**Le Monde**](PATCHES.md#le-monde-comlemondeandroidapp) | 4 | `9.31.1` | [`com.lemonde.androidapp`](https://play.google.com/store/apps/details?id=com.lemonde.androidapp) |
+| 8 | [**WeatherPro**](PATCHES.md#weatherpro-commgandroid) | 4 | `5.6.14` | [`com.mg.android`](https://play.google.com/store/apps/details?id=com.mg.android) |
 <!-- PATCHES_END -->
 
 <details>

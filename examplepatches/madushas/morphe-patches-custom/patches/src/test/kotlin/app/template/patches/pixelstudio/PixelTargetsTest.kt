@@ -36,6 +36,17 @@ class PixelTargetsTest {
     }
 
     @Test
+    fun `patch descriptions disclose the sunset content and server limits`() {
+        val compatibility = pixelStudioEnableOnNonPixelDevicesPatch.description.orEmpty()
+        assertTrue(compatibility.contains("sunset"))
+        assertTrue(compatibility.contains("Open Gemini"))
+        assertTrue(compatibility.contains("non-attested"))
+        val signIn = pixelStudioGoogleSignInPatch.description.orEmpty()
+        assertTrue(signIn.contains("account provider"))
+        assertTrue(signIn.contains("server-side"))
+    }
+
+    @Test
     fun `launch and Primes anchors have exact descriptors`() {
         assertFingerprint(pixelExperienceGate, "Lhfp;", "c", "Z")
         assertFingerprint(

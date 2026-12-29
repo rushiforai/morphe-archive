@@ -19,9 +19,13 @@ namespace margelo::nitro::palace {
       prototype.registerHybridMethod("fileExists", &HybridCrackBridgeSpec::fileExists);
       prototype.registerHybridMethod("readFile", &HybridCrackBridgeSpec::readFile);
       prototype.registerHybridMethod("writeFile", &HybridCrackBridgeSpec::writeFile);
+      prototype.registerHybridMethod("appendFile", &HybridCrackBridgeSpec::appendFile);
       prototype.registerHybridMethod("deleteFile", &HybridCrackBridgeSpec::deleteFile);
       prototype.registerHybridMethod("listFiles", &HybridCrackBridgeSpec::listFiles);
       prototype.registerHybridMethod("saveTextToDownloads", &HybridCrackBridgeSpec::saveTextToDownloads);
+      prototype.registerHybridMethod("moveFileToDownloads", &HybridCrackBridgeSpec::moveFileToDownloads);
+      prototype.registerHybridMethod("openFile", &HybridCrackBridgeSpec::openFile);
+      prototype.registerHybridMethod("shareFile", &HybridCrackBridgeSpec::shareFile);
       prototype.registerHybridMethod("pluginStatus", &HybridCrackBridgeSpec::pluginStatus);
       prototype.registerHybridMethod("downloadPlugin", &HybridCrackBridgeSpec::downloadPlugin);
       prototype.registerHybridMethod("runPlugin", &HybridCrackBridgeSpec::runPlugin);

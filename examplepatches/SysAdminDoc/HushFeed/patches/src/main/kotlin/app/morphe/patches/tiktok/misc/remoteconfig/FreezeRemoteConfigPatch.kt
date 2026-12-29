@@ -12,8 +12,14 @@ import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.tiktok.misc.settings.settingsPatch
+import app.morphe.patches.tiktok.shared.guardAtEntry
 import app.morphe.patches.tiktok.shared.returnVoidWhenOn
 import app.morphe.util.addInstruction
+import app.morphe.util.getReference
+import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PATCH = "Freeze TikTok's experiments"
 internal const val REMOTE_CONFIG_SWITCH =
@@ -44,7 +50,7 @@ internal object ChunkStoreFingerprint : Fingerprint(
 )
 
 /**
- * The store of a chunk on the optimized path (`X.08LS.LIZLLL`), which the chunk observer's onNext
+ * The store of a chunk on the optimized path (`X.08Hn.LIZLLL`), which the chunk observer's onNext
  * calls with the parsed chunk. It writes the typed values itself or hands them to the main AB
  * store, so it's the one point every optimized chunk passes.
  */
@@ -54,6 +60,50 @@ internal object OptimizedChunkStoreFingerprint : Fingerprint(
     isStatic = false,
     strings = listOf("ABTestChunk resp data key size: ", "value_group_hash"),
 )
+
+/**
+ * Where a request_combine response lands (`X.04f7.LJ` on 48.4.2). It marks the local cache, keeps
+ * the response for ColdLaunchRequestCombiner's readers and hands each part (`/aweme/v1/settings/`,
+ * `/service/settings/v3/`, the compliance and LIVE settings and the rest) to the store registered
+ * for its path. Both callers are the cold-launch request's onNext, directly or through the runnable
+ * it posts, so only a response from the network reaches it.
+ */
+internal object CombineStoreFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(
+        "Landroid/content/Context;",
+        "Lcom/ss/android/ugc/aweme/request_combine/model/SettingCombineModel;",
+    ),
+    isStatic = true,
+    strings = listOf("setting_repo_sp", "key_has_local_cache"),
+)
+
+/**
+ * Where a `/service/settings/v2/` response lands (`X.03xt.LIZIZ` on 48.4.2). FetchTTSettingTask
+ * asks TTSettingDataApi for it when the saved copy is over six hours old, and the request's
+ * onResponse hands this the parsed TTSettingData with its raw JSON: it keeps the JSON for TikTok's
+ * readers, saves it in the Keva repo TTSettingData and stamps last_get_setting_time. Both callers
+ * are that onResponse, directly or through the runnable it posts.
+ */
+internal object TTSettingStoreFingerprint : Fingerprint(
+    returnType = "V",
+    parameters = listOf(
+        "Lcom/bytedance/ies/ugc/aweme/ttsetting/model/TTSettingDataResponse;",
+        "Ljava/lang/String;",
+    ),
+    isStatic = true,
+    strings = listOf("TTSettingData", "last_get_setting_time"),
+)
+
+/**
+ * The TTSetting store's sibling that loads the saved copy instead (`X.03xt.LIZ` on 48.4.2): the
+ * static no-argument methods of [storeClass] that open the TTSettingData repo. TikTok runs it when
+ * the request fails, when the answer is empty and when the saved copy is fresh enough.
+ */
+internal fun ttSettingCacheLoads(storeClass: ClassDef): List<Method> = storeClass.methods.filter { method ->
+    AccessFlags.STATIC.isSet(method.accessFlags) && method.returnType == "V" && method.parameterTypes.isEmpty() &&
+        method.implementation?.instructions?.any { it.getReference<StringReference>()?.string == "TTSettingData" } == true
+}
 
 @Suppress("unused")
 val freezeRemoteConfigPatch = bytecodePatch(
@@ -85,6 +135,25 @@ internal fun installRemoteConfigFreeze() {
     for (store in responseStores()) store.returnVoidWhenOn(PATCH, REMOTE_CONFIG_SWITCH)
     ChunkStoreFingerprint.method.returnVoidWhenOn(PATCH, REMOTE_CONFIG_SWITCH)
     OptimizedChunkStoreFingerprint.method.returnVoidWhenOn(PATCH, REMOTE_CONFIG_SWITCH)
+    CombineStoreFingerprint.method.returnVoidWhenOn(PATCH, REMOTE_CONFIG_SWITCH)
+    holdTTSettings()
+}
+
+/**
+ * The TTSetting store asks the same switch, but a held response loads the saved copy rather than
+ * returning bare. TikTok fills its TTSetting readers only from this store or from that loader, so
+ * a plain return would leave them empty for the whole run; loading the copy is what TikTok does
+ * itself when the request fails.
+ */
+private fun holdTTSettings() {
+    val store = TTSettingStoreFingerprint.method
+    val loader = ttSettingCacheLoads(TTSettingStoreFingerprint.classDef).singleOrNull()
+        ?: throw PatchException("$PATCH: found no single loader of the saved TTSetting copy beside ${store.definingClass}->${store.name}.")
+    store.guardAtEntry(
+        PATCH,
+        "invoke-static {}, $REMOTE_CONFIG_SWITCH",
+        "invoke-static {}, ${loader.definingClass}->${loader.name}()V\nreturn-void",
+    )
 }
 
 /**

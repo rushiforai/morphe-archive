@@ -27,7 +27,7 @@ See [Updating](../../README.md#updating) for new versions.
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.18.0, 2 patches. Supported Stremio versions: 1.6.13.
+Version 1.19.0, 2 patches. Supported Stremio versions: 1.6.13.
 
 <details>
 <summary><b>Privacy</b> (2)</summary>

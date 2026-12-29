@@ -118,7 +118,7 @@ export function installSettingsUi(
     <FooterFillScreen ai={ai} filler={filler} settings={settings} navigation={props.navigation} />
   ));
   const unregister = screen.register();
-  const unlist = registerSettingRow(TITLE, () => screen.open(), SETTINGS_TITLE);
+  const unlist = registerSettingRow(TITLE, () => screen.open(), { after: SETTINGS_TITLE });
   const unswitch = registerChatSettingRow({
     section: TITLE,
     crackSection: () => STORY_ADVANCED_SETTINGS_TITLE,

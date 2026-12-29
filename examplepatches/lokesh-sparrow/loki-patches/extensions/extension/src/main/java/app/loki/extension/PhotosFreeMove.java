@@ -36,6 +36,8 @@ import java.util.Locale;
  * 2. Tag the copy (PhotosDedupBreaker) so Google takes it as a new item, not the old charged one.
  * 3. Save it to Pictures/Loki free copies, with the original's date taken.
  * 4. Wait for Photos to index it, then start Photos' own "Back up now" for it.
+ *    Photos' own upload record says what happens next (PhotosUpload): lost requests are made again, failed ones once
+ *    more, and an item that waits never holds up the others.
  * 5. Wait until Google lists the copy with quota_charged_bytes = 0, and still 0 two minutes later.
  * 6. Only then move the old charged copy to Trash (Google's copy only; the phone's file stays).
  * The first item runs alone; if its copy comes back charged, everything stops. Progress is kept in a file, so a
@@ -48,11 +50,19 @@ public final class PhotosFreeMove {
     public static final String FOLDER = "Pictures/Loki free copies";
     /** On (default): a photo that was on the phone stays on it, as the free copy, in its old folder under its old name. */
     public static final String KEEP = "photos_free_keep";
-    private static final long INDEX_WAIT = 3 * 60_000L, SETTLE = 2 * 60_000L, UPLOAD_WAIT = 6 * 3600_000L, POLL = 5_000L;
+    private static final long INDEX_WAIT = 3 * 60_000L, SETTLE = 2 * 60_000L, POLL = 5_000L;
+    /** Photos names a large file "fake:..." until it has read all of it; that name never reaches Google. */
+    private static final long READ_WAIT = 30 * 60_000L;
+    /** An upload this old no longer takes a place in the batch; it is still followed. */
+    private static final long SLOW = 10 * 60_000L;
+    private static final long REFRESH = 60_000L, LIST_WAIT = 2 * 3600_000L;
+    private static final int MAX_FAILURES = 2;
 
     public static final int QUEUED = 0, COPIED = 1, INDEXED = 2, UPLOADING = 3, FREE = 4, DONE = 5, FAILED = 6;
     /** Items in flight at once: bounds the copies on the phone; one Back up now and one Trash call per batch. */
     static final int BATCH = 50;
+    /** Copies on the phone at most, slow ones included. */
+    static final int MAX_COPIES = 3 * BATCH;
 
     private static final String[] STEP = {"Waiting", "Copied", "Indexed by Photos", "Uploading", "Free copy confirmed",
             "Done", "Stopped"};
@@ -63,7 +73,8 @@ public final class PhotosFreeMove {
 
     /** The label for a job: a done move whose old phone file still waits says so. */
     public static String step(Job j) {
-        return j.state == DONE && j.local == 1 ? "Old phone file next" : step(j.state);
+        if (j.state == DONE && j.local == 1) return "Old phone file next";
+        return j.state == UPLOADING && j.uploaded > 0 ? "Uploaded, confirming" : step(j.state);
     }
 
     /** Any item still has work. */
@@ -100,6 +111,13 @@ public final class PhotosFreeMove {
         public long since;
         public int state;
         public String note = "";
+        /** When Photos' record first said the copy is uploaded, 0 before. */
+        public long uploaded;
+        /** Times Photos gave up on the copy. */
+        public int failures;
+        /** When Loki last asked Photos to upload it, and how often; not kept, so a restart asks again at once. */
+        transient long askedAt;
+        transient int asks;
         /** This pass: free copy re-checked, old Google copy goes to Trash in the batch call. */
         transient boolean readyToTrash;
 
@@ -108,7 +126,8 @@ public final class PhotosFreeMove {
                     .put("sourceUri", sourceUri).put("fromCloud", fromCloud)
                     .put("origUri", origUri).put("origPath", origPath).put("origName", origName).put("local", local).put("bytes", bytes).put("chargedBytes", chargedBytes)
                     .put("takenAt", takenAt).put("video", video).put("mime", mime).put("copyUri", copyUri)
-                    .put("copyKey", copyKey).put("since", since).put("state", state).put("note", note);
+                    .put("copyKey", copyKey).put("since", since).put("state", state).put("note", note)
+                    .put("uploaded", uploaded).put("failures", failures);
         }
 
         static Job of(JSONObject o) {
@@ -132,6 +151,8 @@ public final class PhotosFreeMove {
             j.since = o.optLong("since");
             j.state = o.optInt("state");
             j.note = o.optString("note");
+            j.uploaded = o.optLong("uploaded");
+            j.failures = o.optInt("failures");
             return j;
         }
     }
@@ -142,6 +163,9 @@ public final class PhotosFreeMove {
     private static volatile boolean stop;
     /** Set when a re-uploaded copy came back charged: nothing more runs until the user starts again. */
     private static volatile String halted = "";
+    /** One copy was confirmed free. Kept in the file: clearing finished rows must not bring back one at a time. */
+    private static boolean proven;
+    private static long refreshedAt;
 
     private static File store(Context context) {
         File dir = new File(context.getFilesDir(), "loki");
@@ -166,8 +190,13 @@ public final class PhotosFreeMove {
                 }
                 JSONObject root = new JSONObject(new String(data, "UTF-8"));
                 halted = root.optString("halted");
+                proven = root.optBoolean("proven");
                 JSONArray list = root.optJSONArray("jobs");
                 for (int i = 0; list != null && i < list.length(); i++) out.add(Job.of(list.getJSONObject(i)));
+                // Files from before v3.12.1 lack the flag; more than one item under way means it had been proven.
+                int moving = 0;
+                for (Job j : out) if (j.state >= COPIED && j.state <= DONE) moving++;
+                if (moving > 1) proven = true;
             }
         } catch (Throwable error) {
             LokiLog.note("photos free move: could not read progress: " + error);
@@ -182,7 +211,7 @@ public final class PhotosFreeMove {
             for (Job j : jobs) list.put(j.json());
             File f = store(context), tmp = new File(f.getPath() + ".tmp");
             try (OutputStream out = new FileOutputStream(tmp)) {
-                out.write(new JSONObject().put("halted", halted).put("jobs", list).toString().getBytes("UTF-8"));
+                out.write(new JSONObject().put("halted", halted).put("proven", proven).put("jobs", list).toString().getBytes("UTF-8"));
             }
             if (!tmp.renameTo(f)) {
                 f.delete();
@@ -285,11 +314,15 @@ public final class PhotosFreeMove {
                     j.state = FREE;
                     j.since = System.currentTimeMillis() - SETTLE;
                 } else {
+                    deleteCopy(context, j); // Loki's own copy; a new one is made
                     j.state = QUEUED;
                     j.copyUri = null;
                     j.copyKey = null;
                 }
                 j.note = "";
+                j.uploaded = 0;
+                j.failures = 0;
+                j.asks = 0;
                 n++;
             }
             save(context);
@@ -338,11 +371,11 @@ public final class PhotosFreeMove {
                 List<Job> open = new ArrayList<>();
                 boolean provenFree;
                 synchronized (LOCK) {
-                    provenFree = false;
                     for (Job j : jobs) {
-                        if (j.state >= FREE && j.state != FAILED) provenFree = true;
+                        if (j.state == FREE || j.state == DONE) proven = true;
                         if (j.state < DONE) open.add(j);
                     }
+                    provenFree = proven;
                 }
                 boolean phoneFiles = finishPhoneFiles(context);
                 if (open.isEmpty()) {
@@ -350,16 +383,27 @@ public final class PhotosFreeMove {
                     sleep(30_000L);
                     continue;
                 }
-                // Until one copy is confirmed free, only the first item moves; then BATCH at a time.
+                // Everything under way is always followed. New items join: one until a copy is confirmed free, then up to
+                // BATCH at a time, not counting those that only wait on Photos or Google.
                 List<Job> active = new ArrayList<>();
-                if (!provenFree) {
-                    active.add(open.get(0));
-                } else {
-                    for (Job j : open) if (j.state > QUEUED) active.add(j);
-                    for (Job j : open) {
-                        if (active.size() >= BATCH) break;
-                        if (j.state == QUEUED) active.add(j);
-                    }
+                int busy = 0;
+                long now = System.currentTimeMillis();
+                for (Job j : open) {
+                    if (j.state == QUEUED) continue;
+                    active.add(j);
+                    if (j.state != UPLOADING || (j.uploaded == 0 && now - j.since < SLOW)) busy++;
+                }
+                if (!provenFree && active.isEmpty()) {
+                    // The smallest goes first: everything waits for this one, and a large video can take an hour.
+                    Job first = open.get(0);
+                    for (Job j : open) if (j.chargedBytes < first.chargedBytes) first = j;
+                    active.add(first);
+                }
+                for (Job j : open) {
+                    if (!provenFree || busy >= BATCH || active.size() >= MAX_COPIES) break;
+                    if (j.state != QUEUED) continue;
+                    active.add(j);
+                    busy++;
                 }
                 boolean waiting = false;
                 for (Job j : active) {
@@ -388,6 +432,7 @@ public final class PhotosFreeMove {
     private static void halt(Context context, String why) {
         synchronized (LOCK) {
             halted = why;
+            proven = false; // the next start tries one item alone first
             save(context);
         }
         LokiLog.note("photos free move: halted: " + why);
@@ -416,6 +461,12 @@ public final class PhotosFreeMove {
                         if (now - j.since > INDEX_WAIT) fail(j, "Photos did not pick up the copy in " + FOLDER);
                         return false;
                     }
+                    if (key.startsWith("fake:")) {
+                        j.note = "Photos is still reading this file";
+                        if (now - j.since > READ_WAIT) fail(j, "Photos could not read the copy in " + FOLDER);
+                        return false;
+                    }
+                    j.note = "";
                     if (key.equals(j.dedupKey)) {
                         fail(j, "The copy matched the original; this file type cannot be re-uploaded as new");
                         return true;
@@ -428,9 +479,19 @@ public final class PhotosFreeMove {
                 case INDEXED:
                     return false; // uploadBatch starts Photos' Back up now for the whole batch
                 case UPLOADING: {
+                    // Photos may rename the copy after it was handed over (large files, edits): follow the file.
+                    String current = indexedKey(context, j);
+                    if (current != null && !current.startsWith("fake:") && !current.equals(j.copyKey)) {
+                        if (current.equals(j.dedupKey)) {
+                            fail(j, "The copy matched the original; this file type cannot be re-uploaded as new");
+                            return true;
+                        }
+                        j.copyKey = current;
+                        j.askedAt = 0;
+                    }
                     long[] cloud = cloudCopy(context, j.account, j.copyKey);
                     if (cloud == null) {
-                        if (now - j.since > UPLOAD_WAIT) fail(j, "Not uploaded after 6 hours; check Photos' backup");
+                        followUpload(context, j, now);
                         return false;
                     }
                     if (cloud[0] > 0) {
@@ -441,6 +502,7 @@ public final class PhotosFreeMove {
                     }
                     j.state = FREE;
                     j.since = now;
+                    j.note = "";
                     return true;
                 }
                 case FREE: {
@@ -471,6 +533,57 @@ public final class PhotosFreeMove {
         }
     }
 
+    /** The copy is not in Google's library yet: goes by Photos' own record of the upload, never by a time limit. */
+    private static void followUpload(Context context, Job j, long now) {
+        PhotosUpload up = PhotosUpload.read(context, j.account, j.copyKey);
+        if (up == null) return; // Photos' database was busy; next pass
+        if (up.state == PhotosUpload.FINISHED) {
+            if (j.uploaded == 0) j.uploaded = now;
+            j.note = "Waiting for Google to list the new copy";
+            if (now - refreshedAt > REFRESH) {
+                refreshedAt = now;
+                PhotosInternals.refreshLibrary(context, j.account);
+            }
+            if (now - j.uploaded > LIST_WAIT) fail(j, "Uploaded, but Google has not listed the new copy. The old one was kept");
+            return;
+        }
+        j.uploaded = 0;
+        if (up.state == PhotosUpload.FAILED) {
+            String why = PhotosLibrary.failure(up.reason);
+            if (++j.failures >= MAX_FAILURES) {
+                fail(j, why + ". The old copy was kept");
+                return;
+            }
+            j.note = why + "; trying once more";
+            PhotosLibrary.requeue(context, j.account, j.copyKey);
+            askAgain(context, j, now);
+            return;
+        }
+        if (!PhotosUpload.online(context)) {
+            j.note = "Waiting for an internet connection";
+            return;
+        }
+        // Not asked since Photos started, or no longer in Photos' queue: the request was lost.
+        if (j.askedAt == 0 || (!up.requested && now - j.askedAt > REFRESH)
+                || now - j.askedAt > SLOW * Math.min(6, 1 << Math.min(j.asks, 3))) {
+            askAgain(context, j, now);
+        }
+        if (up.next > now) {
+            j.note = "Photos tries again at " + java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                    .format(new java.util.Date(up.next));
+        } else {
+            j.note = PhotosUpload.metered(context) ? "In Photos' upload queue; it may be waiting for Wi-Fi"
+                    : "In Photos' upload queue";
+        }
+    }
+
+    private static void askAgain(Context context, Job j, long now) {
+        j.askedAt = now;
+        j.asks++;
+        int n = PhotosInternals.backUpNow(context, j.account, Collections.singletonList(j.copyKey));
+        LokiLog.debug("photos free move: asked again (" + j.asks + ") -> " + n);
+    }
+
     /** One Back up now per account for every item of the batch that Photos has indexed. Returns true if waiting. */
     private static boolean uploadBatch(Context context, List<Job> active) {
         java.util.Map<Integer, List<Job>> byAccount = new java.util.HashMap<>();
@@ -490,6 +603,7 @@ public final class PhotosFreeMove {
                 if (n >= 1) {
                     j.state = UPLOADING;
                     j.since = now;
+                    j.askedAt = now;
                 } else {
                     waiting = true;
                     if (now - j.since > INDEX_WAIT) fail(j, PhotosInternals.lastError);
@@ -529,6 +643,11 @@ public final class PhotosFreeMove {
 
     private static void finishTrashed(Context context, Job j, String note) {
         j.state = DONE;
+        Long shown = shownAt(context, j.account, "remote_media", j.copyKey);
+        if (j.takenAt != 0 && shown != null && !PhotosDates.matches(j.takenAt, shown)) {
+            // Moving comes first; the item says when its date could not be carried over.
+            note += ". Its date changed: it was " + java.text.DateFormat.getDateInstance().format(new java.util.Date(PhotosDates.utc(j.takenAt)));
+        }
         j.note = note;
         if (j.fromCloud) {
             // Not on the phone before: its free copy is backed up, so the download leaves the phone again.
@@ -583,7 +702,7 @@ public final class PhotosFreeMove {
                 j.local = 2;
                 done++;
             }
-            save(context);
+            if (done > 0) save(context);
         }
         return done;
     }
@@ -691,6 +810,7 @@ public final class PhotosFreeMove {
                 }
             }
             if (copied == 0) throw new IOException("The original is empty");
+            PhotosDates.embed(stage, j.takenAt, j.video);
             if (!PhotosDedupBreaker.tag(stage, "loki-free:" + j.dedupKey)) {
                 throw new IOException("This file type cannot be tagged, so Google would match the old copy");
             }
@@ -707,7 +827,7 @@ public final class PhotosFreeMove {
         values.put(MediaStore.MediaColumns.MIME_TYPE, j.mime);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH, FOLDER);
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-        if (j.takenAt > 0) values.put(MediaStore.MediaColumns.DATE_TAKEN, j.takenAt);
+        if (j.takenAt > 0) values.put(MediaStore.MediaColumns.DATE_TAKEN, PhotosDates.utc(j.takenAt));
         Uri collection = j.mime.startsWith("video/") ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI
                 : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         ContentResolver resolver = context.getContentResolver();
@@ -720,6 +840,7 @@ public final class PhotosFreeMove {
                 int n;
                 while ((n = in.read(buffer)) > 0) out.write(buffer, 0, n);
             }
+            PhotosDates.stamp(context, uri, j.takenAt);
             values.clear();
             values.put(MediaStore.MediaColumns.IS_PENDING, 0);
             resolver.update(uri, values, null, null);
@@ -760,6 +881,17 @@ public final class PhotosFreeMove {
                     + (trash ? " AND (trash_timestamp IS NULL OR trash_timestamp = 0)" : ""), new String[]{dedupKey})) {
                 return c.moveToFirst() && c.getInt(0) > 0 ? new long[]{c.getLong(1)} : null;
             }
+        } catch (Throwable error) {
+            return null;
+        }
+    }
+
+    /** The date and time Photos shows this item at, or null when it is not there. */
+    private static Long shownAt(Context context, int account, String table, String dedupKey) {
+        try (SQLiteDatabase db = open(context, account);
+             Cursor c = db.rawQuery("SELECT MAX(capture_timestamp) FROM " + table + " WHERE dedup_key = ?",
+                     new String[]{dedupKey})) {
+            return c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : null;
         } catch (Throwable error) {
             return null;
         }

@@ -25,8 +25,9 @@ import kotlin.Unit;
 /** Add runtime content filters to Morphe's Reddit settings. */
 public final class RedditContentFilterPatch {
     public static final String NAME = "Reddit - Content filters (Experimental)";
+    public static final String ANY_VERSION_NAME = "Reddit - Content filters (Experimental, any version)";
     static final String PACKAGE = "com.reddit.frontpage";
-    static final String VERSION = "2026.47.0";
+    static final String VERSION = "2026.52.0";
     static final String LINK = "Lcom/reddit/domain/model/Link;";
     static final String SUBREDDIT = "Lcom/reddit/domain/model/Subreddit;";
     static final String FLAIR_SOURCE = "Lcom/reddit/flair/impl/data/source/remote/a;";
@@ -36,33 +37,34 @@ public final class RedditContentFilterPatch {
     static final String LINK_REPOSITORY = "Lcom/reddit/link/impl/data/repository/d;";
     static final String CHANNEL_COMPOSABLE = "Lcom/reddit/screens/channels/composables/f;";
     static final String SUBREDDIT_HEADER_VIEW = "Lcom/reddit/screens/header/SubredditHeaderView;";
-    static final String FLAIR_ROW = "Lf71;";
+    static final String FLAIR_ROW = "Lwa1;";
     static final String SUBREDDIT_FEED_LAMBDA = "Lcom/reddit/screens/listing/compose/d;";
-    static final String FLAIR_CHIP = "Loe5;";
-    static final String FILTER_CHIP_LAMBDA = "Ldm1;";
+    static final String FLAIR_CHIP = "Lc28;";
+    static final String FILTER_CHIP_LAMBDA = "Lhf;";
     static final String LISTING = "Lcom/reddit/domain/model/listing/Listing;";
-    static final String FEED_POST_SECTION = "Lw1k;";
-    static final String FEED_SECTION_MAPPER = "Lakp;";
-    static final String FEED_SECTION = "Lulc;";
-    static final String FEED_POST_CELL = "Lqs40;";
-    static final String HOME_POST_MAPPER = "Lxtj;";
+    static final String FEED_POST_SECTION = "Ld3k;";
+    static final String FEED_SECTION_MAPPER = "Lukp;";
+    static final String FEED_SECTION = "Lamc;";
+    static final String FEED_POST_CELL = "Lw350;";
+    static final String HOME_POST_MAPPER = "Lsvj;";
     static final String FEED_LINK_MAPPER = "Lcom/reddit/feeds/impl/data/mapper/link/a;";
-    static final String FEED_LINK_ALTERNATE_MAPPER = "Lqkr;";
-    static final String FEED_LINK_ALTERNATE_MAPPER_METHOD = "M";
-    static final String CLASSIC_POST_MAPPER = "Lk39;";
-    static final String CLASSIC_POST = "Ly39;";
-    static final String CLASSIC_POST_COMPOSABLE = "Ll49;";
-    static final String FEED_ELEMENT_PROCESSOR = "Lwkb0;";
-    static final String MODIFIER = "Lgwy;";
-    static final String COMPOSER = "Lgmc;";
-    static final String CLICKABLE = "Lm89;";
-    static final String CHIP_PALETTE = "Lrjk;";
-    static final String CHIP_DEFAULT_PALETTE = "Lojk;->l:Lojk;";
-    static final String CHIP_CLICK = "Ljw7;";
+    static final String FEED_LINK_ALTERNATE_MAPPER = "Lkwo;";
+    static final String FEED_LINK_ALTERNATE_MAPPER_METHOD = "J";
+    static final String CLASSIC_POST_MAPPER = "Lm79;";
+    static final String CLASSIC_POST = "La89;";
+    static final String CLASSIC_POST_COMPOSABLE = "Ln89;";
+    static final String FEED_ELEMENT_PROCESSOR = "Lsxb0;";
+    static final String MODIFIER = "Lmaz;";
+    static final String COMPOSER = "Lmmc;";
+    static final String CLICKABLE = "Lnc9;";
+    static final String CHIP_PALETTE = "Lskk;";
+    static final String CHIP_DEFAULT_PALETTE = "Lpkk;->l:Lpkk;";
+    static final String CHIP_CLICK = "La28;";
     static final String SETTINGS = "Lapp/morphe/extension/reddit/settings/preference/RedditPreferenceFragment;";
     static final String EXTENSION = "Lsoftware/santodan/extension/redditfilter/RedditContentFilter;";
     private static final Logger LOG = Logger.getLogger("app.morphe.patches.santodan");
     private static BytecodePatch patch;
+    private static BytecodePatch anyVersionPatch;
 
     private RedditContentFilterPatch() {}
 
@@ -108,6 +110,26 @@ public final class RedditContentFilterPatch {
                 });
                 return Unit.INSTANCE;
             });
+    }
+
+    /** The same filters for any Reddit release whose code {@link RedditResolver} recognizes. */
+    @SuppressWarnings({"unchecked", "deprecation"})
+    public static synchronized BytecodePatch getRedditContentFilterAnyVersionPatch() {
+        if (anyVersionPatch == null) anyVersionPatch = PatchKt.bytecodePatch(ANY_VERSION_NAME,
+            "Adds keyword and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
+            false, builder -> {
+                builder.compatibleWith(new Compatibility(PACKAGE, "Reddit", null, ApkFileType.APK,
+                    null, null, Collections.singletonList(new AppTarget(null, null, true, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
+                builder.dependsOn(RedditShowHomeFlairsPatch.getRedditShowHomeFlairsAnyVersionPatch());
+                builder.execute(context -> {
+                    RedditAnyVersion.patchContentFilters(context);
+                    LOG.info("SantoDan: content filters added using the names found in Reddit "
+                        + context.getPackageMetadata().getVersionName() + ".");
+                    return Unit.INSTANCE;
+                });
+                return Unit.INSTANCE;
+            });
+        return anyVersionPatch;
     }
 
     static IllegalStateException unsupported(String reason) {
@@ -291,7 +313,7 @@ public final class RedditContentFilterPatch {
         List<MutableMethod> matches = new ArrayList<>();
         for (MutableMethod method : source.getMethods())
             if ("<init>".equals(method.getName()) && method.getImplementation() != null
-                && method.getParameterTypes().equals(Arrays.asList("Lcom/squareup/moshi/j;", "Ly3d0;", "Lj8p;")))
+                && method.getParameterTypes().equals(Arrays.asList("Lcom/squareup/moshi/j;", "Lggd0;", "Lh9p;")))
                 matches.add(method);
         if (matches.size() != 1) throw unsupported("Expected one flair network source constructor; found " + matches.size());
         return matches.get(0);
@@ -318,7 +340,7 @@ public final class RedditContentFilterPatch {
                 if (reference instanceof FieldReference
                     && SUBREDDIT_SOURCE.equals(((FieldReference) reference).getDefiningClass())
                     && "j".equals(((FieldReference) reference).getName())
-                    && "Lh87;".equals(((FieldReference) reference).getType())) {
+                    && "Ljd7;".equals(((FieldReference) reference).getType())) {
                     matches.add(method); break;
                 }
             }
@@ -381,10 +403,10 @@ public final class RedditContentFilterPatch {
         List<MutableMethod> constructors = new ArrayList<>();
         for (MutableMethod method : source.getMethods())
             if ("<init>".equals(method.getName()) && method.getImplementation() != null
-                && method.getParameterTypes().size() == 10) constructors.add(method);
+                && method.getParameterTypes().size() == 9) constructors.add(method);
         if (constructors.size() != 1) throw unsupported("Expected one posts-by-ID source constructor");
         MutableMethod method = constructors.get(0);
-        int thisRegister = method.getImplementation().getRegisterCount() - 11;
+        int thisRegister = method.getImplementation().getRegisterCount() - 10;
         if (thisRegister < 0) throw unsupported("Posts-by-ID source instance register was not found");
         List<Instruction> all = instructions(method);
         int index = -1;
@@ -400,10 +422,10 @@ public final class RedditContentFilterPatch {
         List<MutableMethod> constructors = new ArrayList<>();
         for (MutableMethod method : source.getMethods())
             if ("<init>".equals(method.getName()) && method.getImplementation() != null
-                && method.getParameterTypes().size() == 15) constructors.add(method);
+                && method.getParameterTypes().size() == 16) constructors.add(method);
         if (constructors.size() != 1) throw unsupported("Expected one Link data-source constructor");
         MutableMethod method = constructors.get(0);
-        int thisRegister = method.getImplementation().getRegisterCount() - 16;
+        int thisRegister = method.getImplementation().getRegisterCount() - 17;
         if (thisRegister < 0) throw unsupported("Link data-source instance register was not found");
         List<Instruction> all = instructions(method);
         int index = -1;
@@ -419,10 +441,10 @@ public final class RedditContentFilterPatch {
         List<MutableMethod> constructors = new ArrayList<>();
         for (MutableMethod method : repository.getMethods())
             if ("<init>".equals(method.getName()) && method.getImplementation() != null
-                && method.getParameterTypes().size() == 20) constructors.add(method);
+                && method.getParameterTypes().size() == 19) constructors.add(method);
         if (constructors.size() != 1) throw unsupported("Expected one Link repository constructor");
         MutableMethod method = constructors.get(0);
-        int thisRegister = method.getImplementation().getRegisterCount() - 21;
+        int thisRegister = method.getImplementation().getRegisterCount() - 20;
         if (thisRegister < 0) throw unsupported("Link repository instance register was not found");
         List<Instruction> all = instructions(method);
         int index = -1;
@@ -475,15 +497,19 @@ public final class RedditContentFilterPatch {
     static MutableMethod findFlairChip(MutableClass owner) {
         List<MutableMethod> matches = new ArrayList<>();
         for (MutableMethod method : owner.getMethods())
-            if ("w".equals(method.getName()) && "V".equals(method.getReturnType())
+            if ("E".equals(method.getName()) && "V".equals(method.getReturnType())
                 && method.getParameterTypes().equals(Arrays.asList(
-                    "Lizj0;", "I", "Z", "Lhil;", "Lvhd0;", MODIFIER, COMPOSER, "I"))
+                    "Leck0;", "I", "Z", "Lejl;", "Lbvd0;", MODIFIER, COMPOSER, "I"))
                 && method.getImplementation() != null) matches.add(method);
         if (matches.size() != 1) throw unsupported("Expected one subreddit flair chip; found " + matches.size());
         return matches.get(0);
     }
 
     static void hookFlairChip(MutableMethod method) {
+        hookFlairChip(method, CHIP_DEFAULT_PALETTE, CHIP_CLICK, CHIP_PALETTE);
+    }
+
+    static void hookFlairChip(MutableMethod method, String defaultPalette, String clickType, String paletteType) {
         List<Instruction> all = instructions(method);
         // The chip model parameter is copied to a low register by the first instruction.
         int modelParameter = method.getImplementation().getRegisterCount() - method.getParameterTypes().size();
@@ -495,7 +521,7 @@ public final class RedditContentFilterPatch {
         int palette = -1, paletteRegister = -1;
         for (int i = 0; i < all.size(); i++)
             if (all.get(i).getOpcode() == Opcode.SGET_OBJECT && all.get(i) instanceof ReferenceInstruction
-                && CHIP_DEFAULT_PALETTE.equals(((ReferenceInstruction) all.get(i)).getReference().toString())) {
+                && defaultPalette.equals(((ReferenceInstruction) all.get(i)).getReference().toString())) {
                 if (palette >= 0) throw unsupported("Subreddit flair chip palette is ambiguous");
                 palette = i + 1;
                 paletteRegister = ((OneRegisterInstruction) all.get(i)).getRegisterA();
@@ -505,7 +531,7 @@ public final class RedditContentFilterPatch {
         int clickNew = -1, clickRegister = -1;
         for (int i = 0; i < all.size(); i++)
             if (all.get(i).getOpcode() == Opcode.NEW_INSTANCE && all.get(i) instanceof ReferenceInstruction
-                && CHIP_CLICK.equals(((ReferenceInstruction) all.get(i)).getReference().toString())) {
+                && clickType.equals(((ReferenceInstruction) all.get(i)).getReference().toString())) {
                 int created = ((OneRegisterInstruction) all.get(i)).getRegisterA();
                 for (int j = i + 1; j < Math.min(all.size(), i + 8); j++)
                     if (all.get(j).getOpcode() == Opcode.CHECK_CAST && all.get(j) instanceof ReferenceInstruction
@@ -526,7 +552,7 @@ public final class RedditContentFilterPatch {
             new BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, paletteRegister));
         method.getImplementation().addInstruction(palette + 2,
             new com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c(Opcode.CHECK_CAST,
-                paletteRegister, new ImmutableTypeReference(CHIP_PALETTE)));
+                paletteRegister, new ImmutableTypeReference(paletteType)));
         insertion = clickNew + 3;
         method.getImplementation().addInstruction(insertion,
             new BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, clickRegister, modelRegister, 0, 0, 0,
@@ -554,11 +580,15 @@ public final class RedditContentFilterPatch {
     }
 
     static void hookFilterChipLambda(MutableMethod method) {
+        hookFilterChipLambda(method, CLICKABLE + "->a(", MODIFIER);
+    }
+
+    static void hookFilterChipLambda(MutableMethod method, String clickableCall, String modifierType) {
         List<Instruction> all = instructions(method);
         int clickable = -1;
         for (int i = 0; i + 1 < all.size(); i++)
             if (all.get(i).getOpcode() == Opcode.INVOKE_STATIC_RANGE && all.get(i) instanceof ReferenceInstruction
-                && ((ReferenceInstruction) all.get(i)).getReference().toString().startsWith(CLICKABLE + "->a(")) {
+                && ((ReferenceInstruction) all.get(i)).getReference().toString().startsWith(clickableCall)) {
                 if (clickable >= 0) throw unsupported("Subreddit flair click modifier is ambiguous");
                 clickable = i;
             }
@@ -576,7 +606,7 @@ public final class RedditContentFilterPatch {
                         "Ljava/lang/String;", "Ljava/lang/Object;", "Ljava/lang/Object;"), "Ljava/lang/Object;")));
         method.getImplementation().addInstruction(clickable + 2,
             new com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c(Opcode.CHECK_CAST, result,
-                new ImmutableTypeReference(MODIFIER)));
+                new ImmutableTypeReference(modifierType)));
     }
 
     static void hookChannelComposable(MutableMethod method) {
@@ -736,7 +766,7 @@ public final class RedditContentFilterPatch {
         for (MutableMethod method : owner.getMethods())
             if ("<init>".equals(method.getName()) && method.getImplementation() != null
                 && method.getParameterTypes().size() == 11
-                && "Lkpq;".contentEquals(method.getParameterTypes().get(1))) matches.add(method);
+                && "Lwrq;".contentEquals(method.getParameterTypes().get(1))) matches.add(method);
         if (matches.size() != 1)
             throw unsupported("Expected one full feed post cell constructor; found " + matches.size());
         return matches.get(0);
@@ -760,8 +790,8 @@ public final class RedditContentFilterPatch {
     static MutableMethod findHomePostMapper(MutableClass owner) {
         List<MutableMethod> matches = new ArrayList<>();
         for (MutableMethod method : owner.getMethods())
-            if ("b".equals(method.getName()) && "Lmtj;".equals(method.getReturnType())
-                && method.getParameterTypes().equals(Arrays.asList("Lud10;", "Lnn7;", "Lg0i;"))
+            if ("b".equals(method.getName()) && "Lgvj;".equals(method.getReturnType())
+                && method.getParameterTypes().equals(Arrays.asList("Lsp10;", "Lgt7;", "Lz0i;"))
                 && method.getImplementation() != null) matches.add(method);
         if (matches.size() != 1)
             throw unsupported("Expected one home post mapper; found " + matches.size());
@@ -817,7 +847,7 @@ public final class RedditContentFilterPatch {
         List<MutableMethod> matches = new ArrayList<>();
         for (MutableMethod method : owner.getMethods())
             if ("b".equals(method.getName()) && CLASSIC_POST.equals(method.getReturnType())
-                && method.getParameterTypes().equals(Arrays.asList("Lp5p;", "Lb39;"))
+                && method.getParameterTypes().equals(Arrays.asList("Lo6p;", "Ld79;"))
                 && method.getImplementation() != null) matches.add(method);
         if (matches.size() != 1)
             throw unsupported("Expected one GraphQL ClassicPostElement mapper; found " + matches.size());

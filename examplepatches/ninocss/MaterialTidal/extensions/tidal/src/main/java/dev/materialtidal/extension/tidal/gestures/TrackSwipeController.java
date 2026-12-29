@@ -5,15 +5,22 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Outline;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewConfiguration;
+import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.animation.Interpolator;
 
 import androidx.recyclerview.widget.RecyclerView;
+
+import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 
 /**
  * Attaches Material 3 Expressive horizontal swipe gestures to any vertical {@link RecyclerView}
@@ -24,7 +31,40 @@ public final class TrackSwipeController {
     private static final int TAG_TRACK = 0x7A4D5401;
     private static final int TAG_CONTROLLER = 0x7A4D5402;
     private static final int TAG_ATTACH_LISTENER = 0x7A4D5403;
+    private static final int TAG_SWIPE_SURFACE = 0x7A4D5404;
     private static final int MAX_DECORATION_POST_ATTEMPTS = 6;
+
+    /**
+     * Tracks a swiped song row's original background/outline so the sliding row can morph into
+     * an elevated rounded card covering the action slot underneath, then restore cleanly at rest.
+     */
+    private static final class SwipeRowSurfaceState {
+        final Drawable originalBackground;
+        final ViewOutlineProvider originalOutlineProvider;
+        final boolean originalClipToOutline;
+        final float originalElevation;
+        final GradientDrawable cardBackground = new GradientDrawable();
+        float cornerRadiusPx;
+        final ViewOutlineProvider cardOutlineProvider = new ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, Outline outline) {
+                int w = view.getWidth();
+                int h = view.getHeight();
+                if (w > 0 && h > 0) {
+                    float r = Math.min(cornerRadiusPx, Math.min(w, h) * 0.5f);
+                    outline.setRoundRect(0, 0, w, h, r);
+                }
+            }
+        };
+
+        SwipeRowSurfaceState(View child) {
+            this.originalBackground = child.getBackground();
+            this.originalOutlineProvider = child.getOutlineProvider();
+            this.originalClipToOutline = child.getClipToOutline();
+            this.originalElevation = child.getElevation();
+            this.cardBackground.setShape(GradientDrawable.RECTANGLE);
+        }
+    }
 
     private static final Interpolator SPRING_SETTLE_INTERPOLATOR = t -> {
         // Underdamped spring curve settling smoothly to 1.0 at t=1.
@@ -103,6 +143,7 @@ public final class TrackSwipeController {
             }
             if (existing == null || existing.activeChild != itemView) {
                 itemView.setTranslationX(0f);
+                restoreRowAppearance(itemView);
             }
             if (track != null) {
                 attachToRecyclerView(rv);
@@ -111,6 +152,7 @@ public final class TrackSwipeController {
         }
 
         itemView.setTranslationX(0f);
+        restoreRowAppearance(itemView);
         if (track == null) {
             return;
         }
@@ -211,6 +253,7 @@ public final class TrackSwipeController {
                     cancelSettleAnimator();
                 }
                 view.setTranslationX(0f);
+                restoreRowAppearance(view);
             }
         });
 
@@ -442,6 +485,7 @@ public final class TrackSwipeController {
 
         float finalDx = Math.copySign(dampedAbs, totalRawDx);
         activeChild.setTranslationX(finalDx);
+        updateSwipedRowAppearance(activeChild, finalDx, threshold);
 
         boolean nowCrossed = dampedAbs >= threshold && activeAction != TrackSwipeConfig.ACTION_NONE;
         if (nowCrossed != thresholdCrossed) {
@@ -505,17 +549,21 @@ public final class TrackSwipeController {
         float startX = target.getTranslationX();
         if (Math.abs(startX) < 0.5f) {
             target.setTranslationX(0f);
+            restoreRowAppearance(target);
             recyclerView.invalidate();
             return;
         }
 
         cancelSettleAnimator();
         settlingChild = target;
+        final float threshold = getThresholdPx();
         settleAnimator = ValueAnimator.ofFloat(startX, 0f);
         settleAnimator.setDuration(340L);
         settleAnimator.setInterpolator(SPRING_SETTLE_INTERPOLATOR);
         settleAnimator.addUpdateListener(anim -> {
-            target.setTranslationX((float) anim.getAnimatedValue());
+            float tx = (float) anim.getAnimatedValue();
+            target.setTranslationX(tx);
+            updateSwipedRowAppearance(target, tx, threshold);
             recyclerView.invalidate();
         });
         settleAnimator.addListener(new AnimatorListenerAdapter() {
@@ -528,6 +576,7 @@ public final class TrackSwipeController {
                     settlingChild = null;
                 }
                 target.setTranslationX(0f);
+                restoreRowAppearance(target);
                 recyclerView.invalidate();
             }
 
@@ -540,10 +589,78 @@ public final class TrackSwipeController {
                     settlingChild = null;
                 }
                 target.setTranslationX(0f);
+                restoreRowAppearance(target);
                 recyclerView.invalidate();
             }
         });
         settleAnimator.start();
+    }
+
+    private void updateSwipedRowAppearance(View child, float dX, float thresholdPx) {
+        if (child == null) {
+            return;
+        }
+        float absDx = Math.abs(dX);
+        if (absDx <= 0.5f) {
+            restoreRowAppearance(child);
+            return;
+        }
+        Object tag = child.getTag(TAG_SWIPE_SURFACE);
+        SwipeRowSurfaceState state;
+        if (tag instanceof SwipeRowSurfaceState) {
+            state = (SwipeRowSurfaceState) tag;
+        } else {
+            state = new SwipeRowSurfaceState(child);
+            child.setTag(TAG_SWIPE_SURFACE, state);
+            child.setBackground(state.cardBackground);
+            child.setOutlineProvider(state.cardOutlineProvider);
+            child.setClipToOutline(true);
+        }
+
+        float rampPx = Math.max(1f, 24f * density);
+        float radius = 18f * density * Math.min(1f, absDx / rampPx);
+        float progress = Math.min(1f, absDx / Math.max(1f, thresholdPx));
+
+        int baseColor = resolveListSurfaceColor(child);
+        int liftedColor = MaterialYouColorEngine.getSurfaceContainer();
+        int cardColor = MaterialYouColorEngine.blendRgb(baseColor, liftedColor, 0.25f * progress);
+
+        state.cornerRadiusPx = radius;
+        state.cardBackground.setCornerRadius(radius);
+        state.cardBackground.setColor(cardColor);
+        child.invalidateOutline();
+        child.setElevation(state.originalElevation + 3f * density * progress);
+    }
+
+    private static int resolveListSurfaceColor(View child) {
+        ViewParent p = child.getParent();
+        if (p instanceof View) {
+            Drawable bg = ((View) p).getBackground();
+            if (bg instanceof ColorDrawable) {
+                int c = ((ColorDrawable) bg).getColor();
+                if ((c >>> 24) >= 0xF0) {
+                    return c;
+                }
+            }
+        }
+        return MaterialYouColorEngine.getSurfaceBase();
+    }
+
+    private static void restoreRowAppearance(View child) {
+        if (child == null) {
+            return;
+        }
+        Object tag = child.getTag(TAG_SWIPE_SURFACE);
+        if (!(tag instanceof SwipeRowSurfaceState)) {
+            return;
+        }
+        SwipeRowSurfaceState state = (SwipeRowSurfaceState) tag;
+        child.setTag(TAG_SWIPE_SURFACE, null);
+        child.setBackground(state.originalBackground);
+        child.setOutlineProvider(state.originalOutlineProvider);
+        child.setClipToOutline(state.originalClipToOutline);
+        child.setElevation(state.originalElevation);
+        child.invalidateOutline();
     }
 
     private void cancelSettleAnimator() {

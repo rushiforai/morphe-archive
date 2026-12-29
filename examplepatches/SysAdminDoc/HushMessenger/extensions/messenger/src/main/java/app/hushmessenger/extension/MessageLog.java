@@ -1418,19 +1418,24 @@ public final class MessageLog {
     /** As {@link #sealInto(File, String, byte[])}, sealed with [vault] instead of the log's own. */
     static void sealInto(File dir, String name, byte[] plain, Vault vault) throws Exception {
         byte[] blob = vault.seal(plain);
-        File temp = new File(dir, name + ".tmp");
-        try (FileOutputStream out = new FileOutputStream(temp)) {
-            out.write(blob);
-            out.getFD().sync();
-        }
-        try {
-            // An atomic move replaces the old file on Android (rename) and on the JVM the tests run on.
-            Files.move(temp.toPath(), new File(dir, name).toPath(), StandardCopyOption.ATOMIC_MOVE);
-        } catch (IOException failed) {
-            temp.delete();
-            throw failed;
+        // One write and move at a time: two writers of one file shared its .tmp, so the later move found it gone (#427).
+        synchronized (SEAL_LOCK) {
+            File temp = new File(dir, name + ".tmp");
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                out.write(blob);
+                out.getFD().sync();
+            }
+            try {
+                // An atomic move replaces the old file on Android (rename) and on the JVM the tests run on.
+                Files.move(temp.toPath(), new File(dir, name).toPath(), StandardCopyOption.ATOMIC_MOVE);
+            } catch (IOException failed) {
+                temp.delete();
+                throw failed;
+            }
         }
     }
+
+    private static final Object SEAL_LOCK = new Object();
 
     private static String line(Entry entry) {
         String start = entry.time + "\t" + escape(entry.thread) + "\t" + escape(entry.text);

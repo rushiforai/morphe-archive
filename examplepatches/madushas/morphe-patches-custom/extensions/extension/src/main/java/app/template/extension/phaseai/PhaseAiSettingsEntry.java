@@ -245,8 +245,9 @@ public final class PhaseAiSettingsEntry {
 
     /**
      * Shows the shared non-movable Morphe "M" FAB in the host accent at the bottom-right
-     * corner of the activity's content. Uses the same MorpheFab view/tag as the generic
-     * v1.2.0 menu, so the host's settings screen and the shared controller never draw
+     * corner of the activity's content. Callers must invoke this only while the host is
+     * on a settings surface, never on a main/home screen. Uses the same MorpheFab view/tag
+     * as the generic menu, so page-scoped hooks and the shared controller never draw
      * duplicate or overlapping buttons.
      */
     public static void showFab(final Activity activity, final Class<?> settingsActivity) {

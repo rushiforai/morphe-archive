@@ -21,6 +21,7 @@ export type Feature =
   | 'dailyAttendance'
   | 'modelStatus'
   | 'svgParams'
+  | 'composerGuard'
   | 'scrolledPress'
   | 'seasonalIcons';
 

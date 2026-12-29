@@ -16,6 +16,12 @@ asset, verifies it against `public_key`, and installs it.
 
 ## Patches
 
+### GitHub (`com.github.android`)
+
+| Patch | What it does |
+|---|---|
+| Translate READMEs | Translates the app's markdown pages (READMEs, issue and pull request bodies, comments, releases) into the device language whenever the page is in another language; the source language is detected locally when its script identifies it (Chinese/Japanese/Korean/Arabic/Hebrew/Hindi/Thai/Greek) or by the engine otherwise. Google Translate needs no key and tries three Google hosts; OpenAI or Gemini keys are set from the in-page 文A panel (with target language, model and an OpenAI-compatible base URL). A "Translate READMEs" switch is added to the app's Settings screen; on by default. |
+
 ### Google Flow (`com.google.android.apps.labs.whisk`)
 
 | Patch | What it does |
@@ -57,6 +63,7 @@ asset, verifies it against `public_key`, and installs it.
 ```
 patches/
   patch-bundle.properties              version + required patcher version
+  src/main/kotlin/.../github/          GitHub patches
   src/main/kotlin/.../perplexity/      Perplexity patches
   src/main/kotlin/.../whisk/           Google Flow patches
   src/main/kotlin/.../wisprflow/       Wispr Flow patches

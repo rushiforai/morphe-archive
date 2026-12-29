@@ -1,9 +1,24 @@
 ## Unreleased
 
+## [1.77.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.76.0...v1.77.0) (2026-12-28)
+
+### Try RVX GmsCore
+
+For the first time, you can choose **RVX GmsCore** by name when patching YouTube and YouTube Music.
+If you use either app without root, we'd love you to try it and tell us how sign-in and notifications work.
+
+1. [Download RVX GmsCore](https://github.com/lavinhoque33/rvx-gmscore/releases/latest), install it and open it once.
+   We recommend **Lite for ARM** for most phones and tablets.
+2. Refresh RVX Patches in your Manager. Repatch each app with
+   **GmsCore support → GmsCore vendor group ID → RVX GmsCore** (`app.rvx`).
+3. Install the repatched app and sign in again. Accounts don't transfer between providers.
+   Keep your previous GmsCore if other apps use it.
+
+ReVanced MicroG remains the default. Switching is optional and isn't a proven fix for buffering.
+[Setup and verification guide](https://github.com/lavinhoque33/rvx-gmscore#connect-a-client)
+
 ### Features
 
-* **YouTube and YouTube Music – GmsCore support:** Choose RVX GmsCore when patching.
-  ReVanced MicroG remains the default.
 * **YouTube – Overlay buttons:** Optionally show the current speed, such as 1.25x, instead of the speed icon.
 * **YouTube – Search:** Animate the cursor in YouTube and RVX settings search on Android 10 and newer.
 * **YouTube – Shorts:** Adjust the seekbar height and side margins with a draggable preview.
@@ -24,15 +39,26 @@
 * **YouTube – Playback speed:** Align the Normal button with the other speed presets.
 * **YouTube – Settings:** Keep the row highlight and switch animation visible when changing a setting.
 * **YouTube – Ghost mode:** Keep anonymous searches and playback requests from asking YouTube to sign in.
+  Open the playlist picker instead of the account switcher when saving a video while signed in.
 * **YouTube Music – Crossfade:** Keep the outgoing song playing through the fade on native and SABR streams.
   If the next song takes more than ten seconds to load, switch tracks without a fade.
 * **YouTube – Playback:** On 20.05.46, show a playback error instead of buffering indefinitely when
   YouTube refuses the next part of a video.
+* **YouTube Music – Playback:** On Music 9.15 and later in the 9.x series, retry stalled songs and videos
+  when stream replacement is off and the server stops sending media. In our tests, playback resumed
+  automatically after about 10–13 seconds.
+
+### Known playback issue
+
+Some videos still stop around one minute. We're investigating why playback data stops arriving.
+If this happens, please [report it here](https://github.com/lavinhoque33/revanced-patches/issues/248)
+with the app and version, selected GmsCore, stream replacement setting and the time playback stopped.
 
 ### Translations
 
 * **YouTube and YouTube Music – Turkish:** Translate transcript and playlist search, overlay button order,
-  offline mixes, saved lyrics, start times and the GmsCore dialogs. Thanks to BlackDamage-Plugin (#249).
+  offline mixes, saved lyrics, start times, GmsCore dialogs, Liquid Glass, comment translation and
+  Shorts seekbar controls. Update the crossfade explanation. Thanks to BlackDamage-Plugin (#249).
 
 ## [1.76.0](https://github.com/lavinhoque33/revanced-patches/compare/v1.75.0...v1.76.0) (2026-12-25)
 

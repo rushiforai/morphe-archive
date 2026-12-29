@@ -320,7 +320,7 @@ public class SettingsBackupTest {
                         Settings.BLANK_SEARCH_PAGE, Settings.HIDE_SEARCH_SUGGESTIONS,
                         Settings.HIDE_NAV_CREATE, Settings.HIDE_NAV_NOTIFICATIONS, Settings.HIDE_NAV_SEARCH, Settings.HIDE_HEADER_BUTTONS,
                         Settings.HIDE_CREATOR_HUB, Settings.HIDE_HOME_TABS, Settings.SEARCH_BAR_TOP, Settings.SEARCH_TAB_KEYBOARD, Settings.HIDE_NAV_BADGE,
-                        Settings.MESSAGES_TAB,
+                        Settings.MESSAGES_TAB, Settings.HIDE_BAR_NAMES,
                         Settings.BLACK_BOTTOM_BAR, Settings.BLACK_GESTURE_STRIP, Settings.BLACK_COMMENTS,
                         Settings.BLACK_PIN_MENU, Settings.BLACK_SAVE_SHEET, Settings.BLACK_SHEETS, Settings.BLACK_BOARDS, Settings.BLACK_TOASTS, Settings.BLACK_BUTTONS, Settings.TRANSPARENT_GESTURE_BAR,
                         Settings.TRANSPARENT_STATUS_BAR,

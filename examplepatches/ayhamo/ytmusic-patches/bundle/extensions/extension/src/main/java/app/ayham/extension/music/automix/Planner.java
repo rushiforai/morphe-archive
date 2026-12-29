@@ -904,9 +904,20 @@ public final class Planner {
         if (in.size() < cues.length)
             note(p, (cues.length - in.size()) + " of B's cue jumps lie outside the mix (" + String.format(Locale.US, "%.1f", p.durationSec) + " s): left out");
         if (in.isEmpty()) return;
-        double[] last = in.get(in.size() - 1);
-        if (last.length > 2) in.set(in.size() - 1, new double[]{last[0], last[1]});
+        // (a cue's speed holds until the next one with its own: written out, so each cue says its speed)
+        double speed = 0;
+        for (int i = 0; i < in.size(); i++) {
+            double[] q = in.get(i);
+            if (q.length > 3) speed = q[3];
+            if (speed > 0) in.set(i, new double[]{q[0], q[1], q.length > 2 ? q[2] : 0, speed});
+        }
+        in.set(in.size() - 1, MixOverride.noLoop(in.get(in.size() - 1)));
         p.cuesIn = in.toArray(new double[0][]);
+    }
+
+    /** B's speed from its cue jump [cue] on: the cue's own, else the mix's [rate]. */
+    static double cueSpeed(double[] cue, double rate) {
+        return cue.length > 3 && cue[3] > 0 ? cue[3] : rate;
     }
 
     /**
@@ -975,7 +986,7 @@ public final class Planner {
         }
         r.add(new double[]{p.mixInTrackTime, p.mixInTrackTime + Math.max(0, c[0][0] - late) * rate});
         for (int k = 0; k < c.length; k++) {
-            double run = k + 1 < c.length ? (c[k + 1][0] - c[k][0]) * rate : (p.durationSec - c[k][0]) * rate;
+            double run = ((k + 1 < c.length ? c[k + 1][0] : p.durationSec) - c[k][0]) * cueSpeed(c[k], rate);
             r.add(new double[]{c[k][1], c[k][1] + (k + 1 < c.length && c[k].length > 2 && c[k][2] > 0 ? Math.min(c[k][2], run) : run)});
         }
         return r;

@@ -172,6 +172,25 @@ class DeepSeekTargetsTest {
     }
 
     @Test
+    fun `multi-account anchors target the MMKV init and key_user_info save path`() {
+        val appStart = deepSeekAccountAppStart
+        assertTrue(appStart.toString().contains("Lcom/deepseek/chat/App;"))
+        assertTrue(appStart.toString().contains("onCreate"))
+        val appCall = appStart.filters!!.single() as app.morphe.patcher.MethodCallFilter
+        assertTrue(appCall.definingClass == "Lcom/tencent/mmkv/MMKV;")
+        assertTrue(appCall.parameters == listOf("Lcom/deepseek/chat/App;"))
+        assertTrue(appCall.returnType == "V")
+
+        val save = deepSeekAccountSessionSave
+        val key = save.filters!!.first() as app.morphe.patcher.StringFilter
+        assertTrue(key.string.invoke() == "key_user_info")
+        val saveCall = save.filters!!.last() as app.morphe.patcher.MethodCallFilter
+        assertTrue(saveCall.definingClass == "Lcom/tencent/mmkv/MMKV;")
+        assertTrue(saveCall.parameters == listOf("Ljava/lang/String;", "Ljava/lang/String;"))
+        assertTrue(saveCall.returnType == "Z")
+    }
+
+    @Test
     fun `settings entry anchors are exact`() {
         assertFingerprint(
             deepSeekMainActivityOnCreate,

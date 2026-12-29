@@ -40,6 +40,13 @@ public final class StravaTouchLock implements Application.ActivityLifecycleCallb
     public static volatile boolean active = true;
     /** Shield state while the feature is on. True = touches swallowed. */
     public static volatile boolean locked = true;
+    /**
+     * Dark scrim over the recording screen while locked. A fully transparent
+     * shield made the locked state easy to miss: taps on Strava's own controls
+     * were swallowed and the small lock pill looked like the normal unlocked
+     * pill, so runners did not realise the screen was still locked.
+     */
+    private static final int LOCKED_SCRIM_COLOR = 0xB3000000;
 
     private FrameLayout shield;
 
@@ -86,7 +93,7 @@ public final class StravaTouchLock implements Application.ActivityLifecycleCallb
         try {
             if (locked) {
                 shield = new FrameLayout(activity);
-                shield.setBackgroundColor(Color.TRANSPARENT);
+                shield.setBackgroundColor(LOCKED_SCRIM_COLOR);
                 shield.setClickable(true);
                 shield.setFocusable(true);
                 shield.setOnTouchListener(new View.OnTouchListener() {

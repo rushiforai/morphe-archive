@@ -35,7 +35,7 @@
 | 🗒️ | **Joplin** | `net.cozic.joplin` | Flash-free custom font · Pink themes · Highlight colors |
 | 🤖 | **OpenBot** | `run.openbot.mobile` | App-wide custom font · System default · Installed fonts |
 | 🐋 | **Orca** | `dev.orca.app` | App-wide font · Installed fonts · TTF import · Bot pictures on Home |
-| 🛰️ | **Titanium Browser** | `io.github.jqssun.helium` | Custom webpage fonts · Auto-hiding address bar · No tab-close undo bar |
+| 🛰️ | **Titanium Browser** | `io.github.jqssun.helium` | Custom webpage fonts · Auto-hiding address bar · No tab-close undo bar · No fullscreen exit notice |
 
 Get the original APKs from each app's official GitHub releases.
 
@@ -107,6 +107,7 @@ Get the original APKs from each app's official GitHub releases.
 | Stable new tab background | Brave | Crops the new tab background once and keeps it fixed. |
 | Skip welcome screens | Bare | Stops the welcome and setup pages from appearing at startup. Existing settings are kept. |
 | No tab-close undo bar | Titanium | Removes the "Closed tab / Undo" bar shown after closing tabs. Closed tabs remain available in **Recent tabs**. |
+| No fullscreen exit notice | Titanium | Removes the fullscreen exit instruction snackbar. The fullscreen exit gesture is unchanged. |
 
 ### 🔐 Bitwarden
 
@@ -191,7 +192,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | Brave Browser | `com.brave.browser` | `1.101.62` `1.101.63` `1.102.72` |
 | Joplin | `net.cozic.joplin` | `3.7.15` |
 | OpenBot | `run.openbot.mobile` | `1.4.15` `1.4.18` `1.4.19` |
-| Orca | `dev.orca.app` | `0.0.82` `0.0.83` `0.0.84` |
+| Orca | `dev.orca.app` | `0.0.84` `0.0.85` `0.0.86` |
 | Titanium Browser | `io.github.jqssun.helium` | `159.0.8154.58` `159.0.8154.107` `159.0.8154.112` |
 <!-- VERSIONS_END -->
 
@@ -201,7 +202,7 @@ Each listed version passed patching and verification. Other versions may fail to
 ## 🩹 Patches
 
 <!-- PATCHES_START -->
-> **[v0.8.0](../../releases/tag/v0.8.0)**&nbsp;&nbsp;•&nbsp;&nbsp;27 patches total
+> **[v0.9.1](../../releases/tag/v0.9.1)**&nbsp;&nbsp;•&nbsp;&nbsp;28 patches total
 <details>
 <summary>📦 Anytype&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
 <br>
@@ -314,7 +315,7 @@ Each listed version passed patching and verification. Other versions may fail to
 
 **🎯 Supported versions:**
 
-| 0.0.82 | 0.0.83 | 0.0.84 |
+| 0.0.84 | 0.0.85 | 0.0.86 |
 | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -324,7 +325,7 @@ Each listed version passed patching and verification. Other versions may fail to
 </details>
 
 <details>
-<summary>📦 Titanium Browser&nbsp;&nbsp;•&nbsp;&nbsp;4 patches</summary>
+<summary>📦 Titanium Browser&nbsp;&nbsp;•&nbsp;&nbsp;5 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -335,6 +336,7 @@ Each listed version passed patching and verification. Other versions may fail to
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
 | [Auto-hide toolbar with accessibility services](#auto-hide-toolbar-with-accessibility-services) | Lets the address bar auto-hide while an accessibility service is on. |  |
+| [Hide fullscreen exit notice](#hide-fullscreen-exit-notice) | Hides the fullscreen exit instruction snackbar. |  |
 | [Hide tab close undo snackbar](#hide-tab-close-undo-snackbar) | Hides the Undo bar after closing a tab. Closed tabs stay in Recent tabs. |  |
 | [Titanium custom webpage fonts](#titanium-custom-webpage-fonts) | Renders webpages in your chosen font. Icons and emoji keep theirs. Restart the browser after changing. |  |
 | [Titanium font picker in settings](#titanium-font-picker-in-settings) | Adds Settings > Appearance > Custom font. Use a font APK or a TTF, OTF or TTC file. |  |

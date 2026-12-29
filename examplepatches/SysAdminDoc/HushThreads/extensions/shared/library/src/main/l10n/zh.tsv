@@ -133,7 +133,6 @@ Check now	立即检查
 Asks GitHub for the newest release right now, even with the switch above off.	立即向 GitHub 查询最新版本，即使上面的开关是关闭的。
 Checking GitHub now.	正在检查 GitHub。
 HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$s 已发布。请在 Morphe Manager 中更新。
-Version %1$s for Threads %2$s	版本 %1$s，适用于 Threads %2$s
 You have the newest HushThreads release.	你的 HushThreads 已是最新版本。
 The newest HushThreads release is %1$s.	最新的 HushThreads 版本是 %1$s。
 Couldn't reach GitHub. Try again later.	无法连接 GitHub。请稍后重试。
@@ -539,3 +538,9 @@ Post links you copy or share open on %1$s instead of Threads.	你复制或分享
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	输入一个能显示 Threads 帖子的网站，你复制或分享的帖子链接就会在那里打开。该网站能看到通过它打开的每个帖子。把链接中的网址改回 threads.com 即可得到原链接。Threads 聊天、Instagram 和你的 WhatsApp 状态中的链接仍使用 Threads。留空则在所有地方保留 Threads 的网址。
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	这不是网站地址。
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	请先开启 %s.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta 能看到标有红色 ! 的开关，如果担心就让它们保持关闭.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	查看

@@ -20,6 +20,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -34,14 +36,16 @@ import java.util.concurrent.TimeUnit;
  * Points never change under way. What arrives during guidance is kept and put in use once that has been over for a
  * while: so the zone being driven stays the one it is, and nothing is announced twice or not at all.
  *
+ * There are two layers, each a file of its own: the points the agencies published, and those users reported. What is
+ * wrong with one changes nothing about the other, but without the first there are no points at all.
+ *
  * The names repeat tw.pamogug.core.PointsContract, a fixed wire format like that of ManagerSettings.
  */
 final class PointsStore {
     private static final String TAG = SpeedCameraAlerts.TAG;
-    static final String ASSET = "tw_points/official.points";
     static final Uri URI = ManagerSettings.URI.buildUpon().appendPath("points").build();
-    /** The layer read here. There may be others one day, the user's own and those of others. */
-    static final String LAYER = "official";
+    /** What Pamogug is told: the hash of the file held here, for each layer. */
+    private static final String HAVE = "have", HAVE_COMMUNITY = "have_community";
     private static final int VERSION = 1;
     private static final long WAIT_MS = 5000, ASK_AGAIN_MS = 60 * 60_000L, DAY = 24 * 60 * 60_000L;
     /** A new route ends guidance and begins it again at once. */
@@ -51,9 +55,19 @@ final class PointsStore {
     private static volatile Handler handler;
     private static CountDownLatch loaded = new CountDownLatch(1);
     private static volatile long asked;
+    private static final class Layer {
+        final String name, asset, copy;
+        /** As in the file, without what a later national list changes. Only the thread changes it. */
+        volatile Points base;
+
+        Layer(String name, String copy) { this.name = name; this.asset = "tw_points/" + name + ".points"; this.copy = copy; }
+    }
+
+    /** Any other that Pamogug may have is passed over. */
+    private static final Layer OFFICIAL = new Layer(Points.OFFICIAL, "tw_points.bin"), COMMUNITY = new Layer(Points.COMMUNITY, "tw_points_community.bin");
+    private static final Layer[] LAYERS = {OFFICIAL, COMMUNITY};
+
     // Those below are of the thread alone.
-    /** As in the file, without what a later national list changes. */
-    private static volatile Points base;
     private static Points waiting;
     private static long endedAt;
 
@@ -128,24 +142,30 @@ final class PointsStore {
 
     // ---- what is on this phone -----------------------------------------------------------
 
-    private static File saved(Context app) { return new File(app.getFilesDir(), "tw_points.bin"); }
+    private static File saved(Context app, Layer layer) { return new File(app.getFilesDir(), layer.copy); }
 
     /** A national list downloaded by Maps itself, see {@link #list}. */
     static File listFile(Context app) { return new File(app.getFilesDir(), "tw_speed_cameras.csv"); }
 
     private static void load(Context app) {
         long start = SystemClock.elapsedRealtime();
-        byte[] saved = read(() -> new FileInputStream(saved(app))), bundled = read(() -> app.getAssets().open(ASSET));
+        for (Layer layer : LAYERS) layer.base = read(app, layer);
+        now = all(app);
+        if (now == null) Log.e(TAG, "points: none can be read, no alerts");
+        else Log.i(TAG, "points: " + now + ", read in " + (SystemClock.elapsedRealtime() - start) + " ms");
+    }
+
+    private static Points read(Context app, Layer layer) {
+        byte[] saved = read(() -> new FileInputStream(saved(app, layer))), bundled = read(() -> app.getAssets().open(layer.asset));
         boolean own = saved != null && (bundled == null || Points.made(saved).compareTo(Points.made(bundled)) >= 0);
-        Points points = own ? parse(saved, "own copy") : parse(bundled, "patched in");
-        if (points == null) points = own ? parse(bundled, "patched in") : parse(saved, "own copy");
-        if (points == null) {
-            Log.e(TAG, "points: none can be read, no alerts");
-            return;
-        }
-        base = points;
-        now = withList(app, points);
-        Log.i(TAG, "points: " + now + ", read in " + (SystemClock.elapsedRealtime() - start) + " ms");
+        Points points = own ? parse(saved, "own copy", layer) : parse(bundled, "patched in", layer);
+        return points != null ? points : own ? parse(bundled, "patched in", layer) : parse(saved, "own copy", layer);
+    }
+
+    /** What is to be used of all that was read, or null without the official ones. */
+    private static Points all(Context app) {
+        Points official = OFFICIAL.base;
+        return official == null ? null : withList(app, official).with(COMMUNITY.base);
     }
 
     private interface Source {
@@ -160,12 +180,12 @@ final class PointsStore {
         }
     }
 
-    private static Points parse(byte[] file, String from) {
+    private static Points parse(byte[] file, String from, Layer layer) {
         if (file == null) return null;
         try {
-            return Points.read(file, from);
+            return Points.read(file, from, layer.name, System.currentTimeMillis());
         } catch (IOException | RuntimeException | OutOfMemoryError e) {
-            Log.w(TAG, "points: " + from + " not usable: " + e.getMessage());
+            Log.w(TAG, "points: " + layer.name + ", " + from + ", not usable: " + e.getMessage());
             return null;
         }
     }
@@ -174,58 +194,76 @@ final class PointsStore {
 
     private static void fetch(Context app) {
         // A day may have come since they were read.
-        Points today = base == null ? null : base.on(System.currentTimeMillis());
-        if (today != base) {
-            base = today;
-            take(withList(app, today));
+        boolean other = false;
+        for (Layer layer : LAYERS) {
+            Points today = layer.base == null ? null : layer.base.on(System.currentTimeMillis());
+            other |= today != layer.base;
+            layer.base = today;
         }
+        if (other) take(all(app));
         // Unstable: the end of Pamogug must not be that of Maps, as it is for whoever holds a provider that dies.
         try (ContentProviderClient pamogug = app.getContentResolver().acquireUnstableContentProviderClient(URI)) {
             if (pamogug == null) {
-                Log.i(TAG, "points: Pamogug does not answer, going on with " + (base == null ? "none" : base.from));
+                Log.i(TAG, "points: Pamogug does not answer, going on with " + (OFFICIAL.base == null ? "none" : OFFICIAL.base.from));
                 return;
             }
-            String[] offer = offer(pamogug);
-            if (offer == null) return;
-            byte[] file;
-            ParcelFileDescriptor open = pamogug.openFile(URI.buildUpon().appendPath(LAYER).build(), "r");
-            if (open == null) throw new IOException("not opened");
-            try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(open)) {
-                file = Points.bytes(in, Points.MAX_BYTES);
+            boolean fresh = false;
+            for (Map.Entry<Layer, String> offer : offers(pamogug).entrySet()) {
+                try {
+                    fetch(app, pamogug, offer.getKey(), offer.getValue());
+                    fresh = true;
+                } catch (IOException | RemoteException | RuntimeException | OutOfMemoryError e) {
+                    Log.w(TAG, "points: " + offer.getKey().name + " not taken from Pamogug: " + e);
+                }
             }
-            if (!Points.hash(file).equals(offer[0])) throw new IOException("cut off or damaged, " + file.length + " bytes");
-            Points fresh = Points.read(file, "Pamogug");
-            write(saved(app), file);
-            base = fresh;
-            take(withList(app, fresh));
+            if (!fresh) return;
+            take(all(app));
             // So that Pamogug can say that they have arrived.
-            offer(pamogug);
-        } catch (IOException | RemoteException | RuntimeException | OutOfMemoryError e) {
+            offers(pamogug);
+        } catch (RemoteException | RuntimeException | OutOfMemoryError e) {
             Log.w(TAG, "points: not taken from Pamogug: " + e);
         }
     }
 
-    /** The hash of the file Pamogug has if it is to be taken, or null. Tells it the hash of the one here. */
-    private static String[] offer(ContentProviderClient pamogug) throws RemoteException {
-        Points have = base;
-        Uri uri = URI.buildUpon().appendQueryParameter("have", have == null ? "" : have.hash).build();
-        try (Cursor c = pamogug.query(uri, null, null, null, null)) {
-            // An older Pamogug has none.
-            if (c == null) return null;
-            int layer = c.getColumnIndexOrThrow("layer"), version = c.getColumnIndexOrThrow("version"),
-                    hash = c.getColumnIndexOrThrow("hash"), made = c.getColumnIndexOrThrow("made");
-            while (c.moveToNext()) {
-                if (!LAYER.equals(c.getString(layer)) || c.getInt(version) != VERSION || c.getString(hash) == null) continue;
-                if (have == null) return new String[] {c.getString(hash)};
-                if (c.getString(hash).equals(have.hash)) return null;
-                if (c.getString(made) != null && c.getString(made).compareTo(have.made) >= 0) return new String[] {c.getString(hash)};
-                Log.i(TAG, "points: those of Pamogug are older, made " + c.getString(made));
-            }
+    private static void fetch(Context app, ContentProviderClient pamogug, Layer layer, String hash) throws IOException, RemoteException {
+        byte[] file;
+        ParcelFileDescriptor open = pamogug.openFile(URI.buildUpon().appendPath(layer.name).build(), "r");
+        if (open == null) throw new IOException("not opened");
+        try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(open)) {
+            file = Points.bytes(in, Points.MAX_BYTES);
         }
-        return null;
+        if (!Points.hash(file).equals(hash)) throw new IOException("cut off or damaged, " + file.length + " bytes");
+        Points fresh = Points.read(file, "Pamogug", layer.name, System.currentTimeMillis());
+        write(saved(app, layer), file);
+        layer.base = fresh;
     }
 
+    /** The hash of each file Pamogug has that is to be taken. Tells it those of the ones here. */
+    private static Map<Layer, String> offers(ContentProviderClient pamogug) throws RemoteException {
+        Map<Layer, String> out = new LinkedHashMap<>();
+        Uri uri = URI.buildUpon().appendQueryParameter(HAVE, hash(OFFICIAL)).appendQueryParameter(HAVE_COMMUNITY, hash(COMMUNITY)).build();
+        try (Cursor c = pamogug.query(uri, null, null, null, null)) {
+            // An older Pamogug has none.
+            if (c == null) return out;
+            int layerAt = c.getColumnIndexOrThrow("layer"), version = c.getColumnIndexOrThrow("version"),
+                    hash = c.getColumnIndexOrThrow("hash"), made = c.getColumnIndexOrThrow("made");
+            while (c.moveToNext()) {
+                for (Layer layer : LAYERS) {
+                    if (!layer.name.equals(c.getString(layerAt)) || c.getInt(version) != VERSION || c.getString(hash) == null) continue;
+                    Points have = layer.base;
+                    if (have != null && c.getString(hash).equals(have.hash)) continue;
+                    if (have == null || c.getString(made) != null && c.getString(made).compareTo(have.made) >= 0) out.put(layer, c.getString(hash));
+                    else Log.i(TAG, "points: " + layer.name + " of Pamogug older, made " + c.getString(made));
+                }
+            }
+        }
+        return out;
+    }
+
+    private static String hash(Layer layer) { return layer.base == null ? "" : layer.base.hash; }
+
     private static void take(Points fresh) {
+        if (fresh == null) return;
         waiting = fresh;
         long since = endedAt == 0 ? Long.MAX_VALUE : SystemClock.elapsedRealtime() - endedAt;
         if (now == null || !SpeedCameraAlerts.running() && since >= settledMs) apply();
@@ -245,21 +283,21 @@ final class PointsStore {
 
     /** When the list in use was downloaded, by Pamogug's data alone; 0 if unknown. */
     static long listAt() {
-        Points points = base;
+        Points points = OFFICIAL.base;
         return points == null ? 0 : points.listAt;
     }
 
     /** Puts a list just downloaded in use and keeps it, if it looks right; otherwise changes nothing. */
     static boolean list(Context app, byte[] csv) throws IOException {
-        Points points = get(app), from = base;
-        if (points == null || from == null) return false;
+        Points points = get(app);
+        if (points == null || OFFICIAL.base == null) return false;
         SpeedCameraData fresh = SpeedCameraData.parse(csv);
         if (!fresh.plausible(points.cameras.cameras.size())) {
             Log.w(TAG, "downloaded list looks wrong, keeping the old: " + csv.length + " bytes, " + fresh.rows + " rows, " + fresh.bad + " bad");
             return false;
         }
         write(listFile(app), csv);
-        handler.post(() -> take(withList(app, base)));
+        handler.post(() -> take(all(app)));
         return true;
     }
 
@@ -291,7 +329,8 @@ final class PointsStore {
         Handler h = handler;
         if (h != null) h.getLooper().quit();
         handler = null;
-        now = base = waiting = null;
+        for (Layer layer : LAYERS) layer.base = null;
+        now = waiting = null;
         endedAt = asked = 0;
         loaded = new CountDownLatch(1);
     }

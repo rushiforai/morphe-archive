@@ -32,7 +32,7 @@ val bypassIranDomainsPatch = patch(
         key = "blockAds",
         default = true,
         title = "Block ad domains",
-        description = "Block listed ad domains (geosite:ads from Iran-v2ray-rules) on Xray nodes.",
+        description = "Block listed ad domains (geosite:ads & geosite:category-ads from Iran-v2ray-rules) on Xray nodes.",
     )
 
     val customDirectOption = stringOption(

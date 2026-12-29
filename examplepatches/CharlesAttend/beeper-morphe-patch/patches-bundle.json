@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-11-06T12:30:36",
-  "description": "## [1.1.1](https://github.com/CharlesAttend/beeper-morphe-patch/compare/v1.1.0...v1.1.1) (2026-11-06)\n\n### 🚀 Updated App Support\n\n* Support Beeper 4.63.0 ([ea4698a](https://github.com/CharlesAttend/beeper-morphe-patch/commit/ea4698ae2a518509c3fa09d3d22b940b346fefac))",
-  "download_url": "https://github.com/CharlesAttend/beeper-morphe-patch/releases/download/v1.1.1/patches-1.1.1.mpp",
+  "created_at": "2026-12-28T21:36:24",
+  "description": "## [1.2.0](https://github.com/CharlesAttend/beeper-morphe-patch/compare/v1.1.1...v1.2.0) (2026-12-28)\n\n### ✨ New Features\n\n* Add `Save posts to gallery` patch for BeReal ([1bcb423](https://github.com/CharlesAttend/beeper-morphe-patch/commit/1bcb423982c814a6cdece1bcdd57189c94b90985))",
+  "download_url": "https://github.com/CharlesAttend/beeper-morphe-patch/releases/download/v1.2.0/patches-1.2.0.mpp",
   "signature_download_url": "",
-  "version": "1.1.1"
+  "version": "1.2.0"
 }

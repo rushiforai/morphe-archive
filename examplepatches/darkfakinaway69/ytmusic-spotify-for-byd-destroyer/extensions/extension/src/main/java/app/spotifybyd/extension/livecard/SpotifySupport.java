@@ -28,6 +28,11 @@ public final class SpotifySupport {
         return name.endsWith(".android.apps.maps") || name.endsWith(".android.apps.maps.automotive");
     }
 
+    /** Maps by its name: a patched, renamed one, or Google's own name. */
+    private static boolean isMaps(String name) {
+        return MAPS.equals(name) || isPatchedMaps(name);
+    }
+
     /**
      * Whether the app with this user id is Maps: a patched, renamed one, or one that kept Google's name (MicroG-RE
      * support's Package name option). Package names are unique on a device, so the name is the app's own.
@@ -38,7 +43,7 @@ public final class SpotifySupport {
             if (context == null) return false;
             String[] packages = context.getPackageManager().getPackagesForUid(uid);
             if (packages == null) return false;
-            for (String p : packages) if (MAPS.equals(p) || isPatchedMaps(p)) return true;
+            for (String p : packages) if (isMaps(p)) return true;
         } catch (Throwable t) {
             Log.w(TAG, "Spotify: could not check the calling app", t);
         }
@@ -58,7 +63,7 @@ public final class SpotifySupport {
      * Maps is answered as an app on Spotify's list ({@link #connectAs()}); every other app keeps its own name.
      */
     public static String callerName(String name, int uid) {
-        if (!isPatchedMaps(name)) return name;
+        if (!isMaps(name)) return name;
         if (uidIsMaps(uid)) {
             SpotifyLyrics.start();
             String as = connectAs();
@@ -75,13 +80,13 @@ public final class SpotifySupport {
      * its own name.
      */
     public static String commandName(String name, int uid) {
-        if (!isPatchedMaps(name) || !uidIsMaps(uid)) return name;
+        if (!isMaps(name) || !uidIsMaps(uid)) return name;
         return connectAs();
     }
 
     /** {@link #commandName(String, int)} for a package name Android reported (no user id to check). */
     public static String commandName(String name) {
-        return isPatchedMaps(name) ? connectAs() : name;
+        return isMaps(name) ? connectAs() : name;
     }
 
     /**
@@ -90,7 +95,7 @@ public final class SpotifySupport {
      * checks the rest.
      */
     public static boolean trusted(int uid, String name) {
-        return (MAPS.equals(name) || connectAs().equals(name) || isPatchedMaps(name)) && uidIsMaps(uid);
+        return (isMaps(name) || connectAs().equals(name)) && uidIsMaps(uid);
     }
 
     private static Context context() {

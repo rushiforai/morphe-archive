@@ -22,6 +22,7 @@ public final class RifMembers {
     private static final String LOGIN = RIF + "login/oauth2/OAuth2Activity";
     private static final String OAUTH = RIF + "login/oauth2/c;";
     private static final String REDGIFS = RIF + "browser/gfycat/redgifs/a;";
+    private static final String REDGIFS_ITEM = RIF + "browser/gfycat/redgifs/RedgifsItem;";
     private static final String HISTORY_SETTINGS = RIF + "settings/HistorySettingsFragment;";
     private static final String THEME_SHOP = RIF + "theme/shop/ThemeShopActivity;";
     private static final String MORE_COMMENTS = "Lp2/b;";
@@ -102,6 +103,12 @@ public final class RifMembers {
      */
     public static final AppMethod READ_SAVED_AD =
             AppMethod.beside(RIF + "things/objects/NativeAdThreadThing;->b(Lb4/a;)V", "NativeAdT3");
+
+    // Fix Random.
+
+    /** OkHttp's {@code Request.Builder.url(String)}. */
+    public static final AppMethod SET_URL =
+            AppMethod.holding("Lokhttp3/c0$a;->x(" + STRING + ")Lokhttp3/c0$a;", "url");
 
     // Fix load more comments.
 
@@ -354,6 +361,24 @@ public final class RifMembers {
     /** The gif's API path from its ID. */
     public static final AppMethod REDGIFS_PATH = AppMethod.holding("La2/a;->R(" + STRING + ")" + STRING, "/v2/gifs/");
 
+    /** The parser of the lookup's reply, which reads only the gif's ID and URLs. */
+    public static final AppMethod PARSE_REDGIFS =
+            AppMethod.beside("La2/a;->S(" + INPUT_STREAM + ")" + REDGIFS_ITEM, "/v2/gifs/", "api.redgifs.com");
+
+    /**
+     * Whether the video has sound, as the player asks each of its video hosts: always false for Redgifs. The player also
+     * finds out from the video's tracks, but by then its default setting, which plays only silent videos by themselves,
+     * has started it muted.
+     */
+    public static final AppMethod REDGIFS_HAS_SOUND = AppMethod.beside(
+            "La2/d;->a()Z", "https://redgifs.com/watch/", "com.andrewshu.android.reddit.KEY_GIF_ITEM");
+
+    /** That host's gif, or null before its lookup is done. */
+    public static final AppField REDGIFS_GIF = new AppField("La2/d;->b:" + REDGIFS_ITEM);
+
+    /** The gif's ID, which RedgifsLookup reads through a compile-only stub. */
+    public static final AppMethod REDGIFS_GIF_ID = AppMethod.kept(REDGIFS_ITEM + "->getId()" + STRING);
+
     /**
      * OkHttp's {@code CertificatePinner.Builder.add(pattern, vararg pins)}, which only the class that builds rif's
      * clients calls. The host names it pins are scrambled and decoded at runtime.
@@ -368,6 +393,40 @@ public final class RifMembers {
      * vars. The WebView that plays loads its page with the {@code origin} among them as its base URL.
      */
     public static final AppMethod YOUTUBE_OPTIONS = AppMethod.holding("Lqe/a$a;-><init>()V", "origin", "enablejsapi", "iv_load_policy");
+
+    // Show images in comments.
+
+    private static final String COMMENT = RIF + "things/objects/CommentThing;";
+    private static final String BIND_COMMENT = "(Ln2/m;" + COMMENT + "Landroidx/fragment/app/Fragment;)V";
+    private static final String GLIDE_TARGET = "Lcom/bumptech/glide/request/target/i;";
+
+    /**
+     * Fill a comment's row in a list (a thread, or a profile's comments) and its card in a list of cards. Each sets the
+     * body last: the text rif made of its HTML or, until that is ready, {@link #COMMENT_BODY}. The literals beside them
+     * are the marks of an edited comment and of an award given more than once.
+     */
+    public static final List<AppMethod> BIND_COMMENTS = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.beside("Ln2/o;->h" + BIND_COMMENT, "*", "x"), AppMethod.beside("Ln2/c;->e" + BIND_COMMENT, "*", "x")));
+
+    /** A comment's body as markdown. Both methods above read it right before they set the row's text. */
+    public static final AppMethod COMMENT_BODY = AppMethod.kept(COMMENT + "->getBody()" + STRING);
+
+    /** Whether "Show thumbnails" allows images now: always, on Wi-Fi or never. */
+    public static final AppMethod SHOWS_THUMBNAILS =
+            AppMethod.beside("Lo5/l;->c(Landroid/content/Context;)Z", "connectivity");
+
+    /**
+     * What CommentImage calls of Glide through compile-only stubs: {@code Glide.with}, {@code RequestManager.load} and
+     * {@code clear}, {@code BaseRequestOptions.optionalCenterInside}, {@code RequestBuilder.into} and
+     * {@code SizeReadyCallback.onSizeReady}.
+     */
+    public static final List<AppMethod> GLIDE = Collections.unmodifiableList(Arrays.asList(
+            AppMethod.beside("Lcom/bumptech/glide/c;->t(Landroid/content/Context;)Lcom/bumptech/glide/n;", "Cannot register already registered manager"),
+            AppMethod.beside("Lcom/bumptech/glide/n;->k(" + STRING + ")Lcom/bumptech/glide/m;", "{tracker=", ", treeNode="),
+            AppMethod.beside("Lcom/bumptech/glide/n;->e(" + GLIDE_TARGET + ")V", "{tracker=", ", treeNode="),
+            AppMethod.beside("Lr6/a;->Q()Lr6/a;", "You cannot modify locked T, consider clone()"),
+            AppMethod.beside("Lcom/bumptech/glide/m;->r0(" + GLIDE_TARGET + ")" + GLIDE_TARGET, "You must call #load() before calling #into()"),
+            AppMethod.unproven("Lcom/bumptech/glide/request/target/h;->d(II)V")));
 
     private static AppMethod pro(String smali) {
         return AppMethod.holding(smali, PAID_PACKAGE);

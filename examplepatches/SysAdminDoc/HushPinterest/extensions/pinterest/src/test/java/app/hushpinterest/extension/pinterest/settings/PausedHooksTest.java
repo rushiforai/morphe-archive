@@ -673,6 +673,7 @@ public class PausedHooksTest {
         // The dot on the bell at the top of Home is hidden as Pinterest's indicator shows it (#48).
         probes.put(Settings.HIDE_NAV_BADGE, Collections.singletonList(PausedHooksTest::hidesNotificationsDot));
         probes.put(Settings.MESSAGES_TAB, Collections.singletonList(MessagesBar::addsMessages));
+        probes.put(Settings.HIDE_BAR_NAMES, Collections.singletonList(() -> !InterfaceControls.barNames(1)));
         probes.put(Settings.SEARCH_BAR_TOP, Collections.singletonList(
                 () -> Experiments.group("android_search_fos_parity_v3") != null));
         probes.put(Settings.SEARCH_TAB_KEYBOARD, Collections.singletonList(() -> {

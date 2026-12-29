@@ -15,16 +15,23 @@
 //   - EpisodeChatMessageProvider (module 8144) wraps the parts of a story chat's message group:
 //     EpisodeChatMessage, EpisodeChatMessageFooter and EpisodeChatDirectionVideo (module 8142) each
 //     render one, so a group can have several. Its `messageGroup` holds the group's messages, which
-//     share a role, and `isMostRecentMessage` is true for the newest reply. A direction message that
-//     follows a reply is drawn inside a provider that is given the reply's group and the reply's
-//     `isMostRecentMessage`; when it is the newest group, that reply still counts as the newest.
+//     share a role, and `isMostRecentMessage` is true for the newest group, the player's too. A
+//     direction message that follows a reply is drawn inside a provider that is given the reply's group
+//     and the reply's `isMostRecentMessage`; when it is the newest group, that reply counts as the
+//     newest. While the newest group is the player's, the newest reply is looked up in the messages
+//     Crack's list draws, `[getChatMessageListV2, { chatId, sortOrder }]` in its react-query cache.
 //   - V2AssistantMessageContent (module 7140) draws a reply group of a character chat. `isFirstGroup`
-//     is true for the newest group in either sort order.
+//     is true for the newest group in either sort order, the player's too. useCharacterChatLogic (module
+//     6995) gives the chat's groups. A reply being written has the role "streaming" and no ID.
 //   - ChatDefaultSettingScreen (module 7847) is 채팅방 설정, a plain function. 전체 설정 is its last
 //     group of ChatRoomSettingItemMenu rows (module 7845); a row with type "arrow" shows an optional
 //     rightElement beside its chevron and calls onPress when pressed, as its own 미디어 자동 재생
 //     row does.
+import type { QueryClient } from '@tanstack/react-query';
+import { crackHook } from '../../lib/chat-screen.ts';
 import { crack, crackIcon, findDesignSystem } from '../../lib/crack.ts';
+import { withDirections } from '../../lib/crack-chat.ts';
+import type { MessageListData } from '../../lib/crack-chat.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { Note, Section } from '../../lib/kit.tsx';
 import { crackExport } from '../../lib/modules.ts';
@@ -37,6 +44,7 @@ import {
   isFunctionComponent,
   wrapFunction,
   useContext,
+  useMemo,
   useState,
   useSyncExternalStore,
   withRowAtEnd,
@@ -133,9 +141,68 @@ function hasPressable(component: unknown): component is { Pressable: Component<o
   );
 }
 
+interface Message {
+  _id?: unknown;
+  role?: unknown;
+}
+
 interface MessageGroupProps {
   isMostRecentMessage?: boolean;
-  messageGroup?: ReadonlyArray<{ role?: unknown } | null | undefined>;
+  messageGroup?: ReadonlyArray<Message>;
+}
+
+/** What useEpisodeChatDataState (module 7092) gives, as far as the plugin reads it. */
+interface StoryChat {
+  chatId: string;
+  sortOrder: string;
+}
+
+/** What useCharacterChatLogic gives, as far as the plugin reads it. */
+interface CharacterChat {
+  groupList?: ReadonlyArray<ReadonlyArray<Message>>;
+  sortOrder: string;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+/**
+ * The ID of the newest reply in a story chat's loaded messages, or '' when there is none or newer
+ * messages are not loaded, as in a list opened at a search result. As in Crack's list, a direction
+ * message counts only when it follows no reply.
+ */
+function newestStoryReply(data: MessageListData | undefined, sortOrder: string): string {
+  const newestFirst = <T,>(list: ReadonlyArray<T>) =>
+    sortOrder === 'asc' ? [...list].reverse() : list;
+  let direction = '';
+  for (const [at, page] of newestFirst(data?.pages ?? []).entries()) {
+    const newer = sortOrder === 'asc' ? page.nextCursor : page.__cursorMeta?.previousCursor;
+    if (at === 0 && newer) {
+      return '';
+    }
+    for (const message of withDirections(newestFirst(page.messages))) {
+      if (message.kind === 'eventDirection') {
+        direction ||= message._id;
+      } else if (message.role === 'assistant') {
+        return message._id;
+      } else if (direction) {
+        return direction;
+      }
+    }
+  }
+  return direction;
+}
+
+/** The group of the newest reply in a character chat, or undefined when newer messages are not loaded. */
+function newestCharacterReply(chat: CharacterChat): ReadonlyArray<Message> | undefined {
+  const { groupList = [], sortOrder, hasNextPage, hasPreviousPage } = chat;
+  const ascending = sortOrder === 'asc';
+  if (ascending ? hasNextPage : hasPreviousPage) {
+    return undefined;
+  }
+  // The player's messages have the role "user", or "starting-set-user" in the chat's opening.
+  return (ascending ? [...groupList].reverse() : groupList).find(
+    ([message]) => !String(message.role).endsWith('user'),
+  );
 }
 
 palace.plugin({
@@ -215,13 +282,43 @@ palace.plugin({
     // Whether the AI reply being drawn is the latest, or undefined outside an AI reply.
     const latestReply = createContext<boolean | undefined>(undefined);
 
+    let client: QueryClient | undefined;
+    const queries = () => (client ??= crackExport<QueryClient>('queryClient'));
+    const onLoaded = (listener: () => void) =>
+      queries()
+        ?.getQueryCache()
+        .subscribe(({ type }) => {
+          if (type === 'updated') {
+            listener();
+          }
+        }) ?? (() => {});
+
+    let useStoryChat: (() => StoryChat | undefined) | undefined;
+    let useCharacterChat: (() => CharacterChat | undefined) | undefined;
+
     onCleanup(
       palace.react.wrapComponent<Component<MessageGroupProps>>(
         'EpisodeChatMessageProvider',
         (Provider) => (props) => {
-          const isReply = props.messageGroup?.[0]?.role === 'assistant';
+          const { isMostRecentMessage, messageGroup } = props;
+          const isReply = messageGroup?.[0]?.role === 'assistant';
+          useStoryChat ??= crackHook<StoryChat>('useEpisodeChatDataState');
+          const chat = useStoryChat();
+          // Draws this group again only when it becomes, or is no longer, the newest reply.
+          const isNewest = useSyncExternalStore(onLoaded, () => {
+            if (!isReply || !chat) {
+              return false;
+            }
+            const { chatId, sortOrder } = chat;
+            const data = queries()?.getQueryData<MessageListData>([
+              'getChatMessageListV2',
+              { chatId, sortOrder },
+            ]);
+            const newest = newestStoryReply(data, sortOrder);
+            return !!newest && messageGroup.some((message) => message._id === newest);
+          });
           return (
-            <latestReply.Provider value={isReply ? !!props.isMostRecentMessage : undefined}>
+            <latestReply.Provider value={isReply ? !!isMostRecentMessage || isNewest : undefined}>
               {h(Provider, props)}
             </latestReply.Provider>
           );
@@ -230,13 +327,24 @@ palace.plugin({
     );
 
     onCleanup(
-      palace.react.wrapComponent<Component<{ isFirstGroup?: boolean }>>(
+      palace.react.wrapComponent<Component<{ isFirstGroup?: boolean; messageId?: string }>>(
         'V2AssistantMessageContent',
-        (Content) => (props) => (
-          <latestReply.Provider value={!!props.isFirstGroup}>
-            {h(Content, props)}
-          </latestReply.Provider>
-        ),
+        (Content) => (props) => {
+          const { isFirstGroup, messageId } = props;
+          useCharacterChat ??= crackHook<CharacterChat>('useCharacterChatLogic');
+          const chat = useCharacterChat();
+          const isNewest =
+            !!chat &&
+            !!messageId &&
+            !!newestCharacterReply(chat)?.some((message) => message._id === messageId);
+          // The chat changes with every chunk of a reply, and the reply's content need not be drawn for it.
+          const content = useMemo(() => h(Content, props), [props]);
+          return (
+            <latestReply.Provider value={!!isFirstGroup || isNewest}>
+              {content}
+            </latestReply.Provider>
+          );
+        },
       ),
     );
 

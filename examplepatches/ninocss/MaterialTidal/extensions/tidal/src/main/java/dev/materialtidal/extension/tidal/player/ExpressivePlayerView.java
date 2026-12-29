@@ -54,6 +54,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import dev.materialtidal.extension.tidal.jam.JamBottomSheet;
+import dev.materialtidal.extension.tidal.jam.JamSessionManager;
 import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapes;
 import dev.materialtidal.extension.tidal.navbar.ExpressiveMiniPlayerView;
 import dev.materialtidal.extension.tidal.player.lyrics.SyllableLyricsFetcher;
@@ -137,7 +139,8 @@ public final class ExpressivePlayerView extends View {
     private static final int HIT_DESKTOP_VOLUME_SLIDER = 27;
     private static final int HIT_LYRICS_FULLSCREEN = 28;
     private static final int HIT_LYRICS_FULLSCREEN_CLOSE = 29;
-    private static final int HIT_COUNT = 30;
+    private static final int HIT_JAM = 30;
+    private static final int HIT_COUNT = 31;
 
     private static final int TAB_QUEUE = 0;
     private static final int TAB_LYRICS = 1;
@@ -496,6 +499,7 @@ public final class ExpressivePlayerView extends View {
     private final Rect srcBitmapRect = new Rect();
     private final RectF bgDrawRect = new RectF();
     private final RectF collapseRect = new RectF();
+    private final RectF jamRect = new RectF();
     private final RectF castRect = new RectF();
     private final RectF queueRect = new RectF();
     private final RectF coverRect = new RectF();
@@ -695,6 +699,16 @@ public final class ExpressivePlayerView extends View {
         copyPalette(initial, activePalette);
     }
 
+    private final JamSessionManager.StateListener jamStateListener = st -> {
+        if (!isPreviewInstance) {
+            if (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE
+                    && desktopPanelOpen && desktopPanelTab == TAB_QUEUE) {
+                refreshDesktopQueueAndSpec(true);
+            }
+            postInvalidate();
+        }
+    };
+
     @Override
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
@@ -702,6 +716,9 @@ public final class ExpressivePlayerView extends View {
         refreshReducedMotion();
         syncSystemBarsForPalette(targetPalette);
         refreshAdjacentCovers(true);
+        if (!isPreviewInstance && MaterialYouConfig.isJamSessionPatchInstalled()) {
+            JamSessionManager.addListener(jamStateListener);
+        }
     }
 
     public void setPreviewInstance(boolean preview) {
@@ -3579,6 +3596,7 @@ public final class ExpressivePlayerView extends View {
         removeCallbacks(frameTick);
         isAnimating = false;
         if (!isPreviewInstance) {
+            JamSessionManager.removeListener(jamStateListener);
             MAIN_HANDLER.removeCallbacks(deferredAdjacentRefreshRunnable);
             ExpressivePlayerBridge.clearActivePlayerIfMatch(this);
             MaterialYouColorEngine.applySystemBarAppearance(
@@ -3637,11 +3655,17 @@ public final class ExpressivePlayerView extends View {
         float headerH = 42f * density;
         collapseRect.set(sidePad, topY, sidePad + headerH, topY + headerH);
 
-        float splitBtnW = 46f * density;
+        boolean showJam = MaterialYouConfig.isJamSessionPatchInstalled();
+        float splitBtnW = (showJam ? 42f : 46f) * density;
         float splitGap = 3f * density;
         float queueRight = w - sidePad;
         queueRect.set(queueRight - splitBtnW, topY, queueRight, topY + headerH);
         castRect.set(queueRect.left - splitGap - splitBtnW, topY, queueRect.left - splitGap, topY + headerH);
+        if (showJam) {
+            jamRect.set(castRect.left - splitGap - splitBtnW, topY, castRect.left - splitGap, topY + headerH);
+        } else {
+            jamRect.setEmpty();
+        }
 
         // 2. Bottom 3-Segment Floating Capsule (62dp)
         float capsuleH = 62f * density;
@@ -3791,16 +3815,23 @@ public final class ExpressivePlayerView extends View {
         float headerH = 44f * density;
         collapseRect.set(m.headerLeft, topY, m.headerLeft + headerH, topY + headerH);
 
+        boolean showJamTab = MaterialYouConfig.isJamSessionPatchInstalled();
         float splitBtnW = 48f * density;
         float splitGap = 3f * density;
         queueRect.set(m.headerRight - splitBtnW, topY, m.headerRight, topY + headerH);
         castRect.set(queueRect.left - splitGap - splitBtnW, topY, queueRect.left - splitGap, topY + headerH);
+        if (showJamTab) {
+            jamRect.set(castRect.left - splitGap - splitBtnW, topY, castRect.left - splitGap, topY + headerH);
+        } else {
+            jamRect.setEmpty();
+        }
 
         String cleanSource = sourceName != null ? sourceName.trim() : "";
         if (m.showSourceChip && !cleanSource.isEmpty()) {
             String sourceLabel = ("de".equals(Locale.getDefault().getLanguage()) ? "Aus: " : "Playing from ") + cleanSource;
             float srcLeft = collapseRect.right + 128f * density;
-            float maxSrcRight = castRect.left - 12f * density;
+            float rightAnchor = showJamTab ? jamRect.left : castRect.left;
+            float maxSrcRight = rightAnchor - 12f * density;
             float availSrcW = maxSrcRight - srcLeft;
             if (availSrcW >= 96f * density) {
                 float chipW = Math.min(availSrcW, Math.max(96f * density, sourceChipPaint.measureText(sourceLabel) + 26f * density));
@@ -4003,6 +4034,18 @@ public final class ExpressivePlayerView extends View {
         copyBox(desktopLayout.lyricsBtnBox, lyricsBtnRect);
         copyBox(desktopLayout.queueBtnBox, queueRect);
         copyBox(desktopLayout.castBtnBox, castRect);
+        if (MaterialYouConfig.isJamSessionPatchInstalled() && desktopPanelToggleRect.width() > 1f) {
+            float jw = desktopPanelToggleRect.height();
+            float jgap = 6f * density;
+            jamRect.set(
+                    desktopPanelToggleRect.left - jgap - jw,
+                    desktopPanelToggleRect.top,
+                    desktopPanelToggleRect.left - jgap,
+                    desktopPanelToggleRect.bottom
+            );
+        } else {
+            jamRect.setEmpty();
+        }
         copyBox(desktopLayout.volumeIconBox, desktopVolumeIconRect);
         copyBox(desktopLayout.volumeSliderBox, desktopVolumeSliderRect);
 
@@ -4697,7 +4740,7 @@ public final class ExpressivePlayerView extends View {
         float titleX = collapseRect.right + 14f * density;
         float titleMaxRight = (desktopShowSourceChip && !sourceChipRect.isEmpty())
                 ? (sourceChipRect.left - 10f * density)
-                : (castRect.left - 10f * density);
+                : ((!jamRect.isEmpty() ? jamRect.left : castRect.left) - 10f * density);
         float maxTitleW = Math.max(40f * density, titleMaxRight - titleX);
         String headerTitle = TextUtils.ellipsize("Now Playing", headerPaint, maxTitleW, TextUtils.TruncateAt.END).toString();
         canvas.drawText(headerTitle, titleX, titleBaseline, headerPaint);
@@ -4706,9 +4749,14 @@ public final class ExpressivePlayerView extends View {
             drawSourceChipPill(canvas);
         }
 
-        // Connected M3 Expressive Split Buttons: [Cast/Device | Queue]
+        // Connected M3 Expressive Split Buttons: [Jam | Cast/Device | Queue] (or [Cast | Queue])
         float outerR = 21f * density;
         float innerR = 7f * density;
+        boolean hasJam = !jamRect.isEmpty();
+
+        if (hasJam) {
+            drawJamHeaderButton(canvas, outerR, innerR, outerR, innerR, 9.2f * density);
+        }
 
         // Cast / Output button
         float castScale = 1f - 0.09f * buttonPress[HIT_CAST];
@@ -4718,7 +4766,11 @@ public final class ExpressivePlayerView extends View {
                 activePalette.primaryDeep, activePalette.glassPillActiveIcon, broadcastFrac);
         canvas.save();
         canvas.scale(castScale, castScale, castRect.centerX(), castRect.centerY());
-        drawAsymmetricRoundRect(canvas, castRect, outerR, innerR, innerR, outerR, castBg);
+        if (hasJam) {
+            drawAsymmetricRoundRect(canvas, castRect, innerR, innerR, innerR, innerR, castBg);
+        } else {
+            drawAsymmetricRoundRect(canvas, castRect, outerR, innerR, innerR, outerR, castBg);
+        }
         drawDeviceCastIcon(canvas, castRect.centerX(), castRect.centerY(), 9.5f * density, castIconColor);
         canvas.restore();
 
@@ -6008,6 +6060,10 @@ public final class ExpressivePlayerView extends View {
         }
 
         // Right connected split pill: [Panel Focus Toggle | More ⋮]
+        if (!jamRect.isEmpty()) {
+            float jr = jamRect.height() * 0.5f;
+            drawJamHeaderButton(canvas, jr, jr, jr, jr, 8.8f * density);
+        }
         float outerR = desktopPanelToggleRect.height() * 0.5f;
         float innerR = 7f * density;
         float focusFrac = 1f - Math.max(0f, Math.min(1f, desktopPanelReveal));
@@ -6553,6 +6609,53 @@ public final class ExpressivePlayerView extends View {
         canvas.drawPath(tempPath, strokePaint);
     }
 
+    private void drawJamHeaderButton(Canvas canvas, float rTL, float rTR, float rBL, float rBR, float iconR) {
+        boolean active = JamSessionManager.isSessionActive();
+        int count = JamSessionManager.getParticipantCount();
+        float scale = 1f - 0.09f * buttonPress[HIT_JAM];
+        int bg = active ? activePalette.glassPillActiveBg : activePalette.glassPillBg;
+        int fg = active ? activePalette.glassPillActiveIcon : activePalette.primaryDeep;
+
+        canvas.save();
+        canvas.scale(scale, scale, jamRect.centerX(), jamRect.centerY());
+        drawAsymmetricRoundRect(canvas, jamRect, rTL, rTR, rBR, rBL, bg);
+
+        float cx = jamRect.centerX();
+        float cy = jamRect.centerY();
+        strokePaint.setStyle(Paint.Style.STROKE);
+        strokePaint.setColor(fg);
+        strokePaint.setStrokeWidth(1.75f * density);
+        strokePaint.setStrokeCap(Paint.Cap.ROUND);
+        // Primary listener silhouette
+        canvas.drawCircle(cx - iconR * 0.24f, cy - iconR * 0.26f, iconR * 0.28f, strokePaint);
+        tempPath.reset();
+        tempPath.moveTo(cx - iconR * 0.72f, cy + iconR * 0.62f);
+        tempPath.quadTo(cx - iconR * 0.24f, cy + iconR * 0.08f, cx + iconR * 0.22f, cy + iconR * 0.62f);
+        canvas.drawPath(tempPath, strokePaint);
+        // Second overlapping listener
+        canvas.drawCircle(cx + iconR * 0.36f, cy - iconR * 0.16f, iconR * 0.22f, strokePaint);
+        tempPath.reset();
+        tempPath.moveTo(cx + iconR * 0.24f, cy + iconR * 0.22f);
+        tempPath.quadTo(cx + iconR * 0.68f, cy + iconR * 0.22f, cx + iconR * 0.76f, cy + iconR * 0.62f);
+        canvas.drawPath(tempPath, strokePaint);
+
+        if (active && count >= 1) {
+            float badgeR = 6.8f * density;
+            float bx = jamRect.right - 5f * density;
+            float by = jamRect.top + 5f * density;
+            fillPaint.setStyle(Paint.Style.FILL);
+            fillPaint.setColor(activePalette.centerPlayBg);
+            canvas.drawCircle(bx, by, badgeR, fillPaint);
+            explicitPaint.setColor(activePalette.centerPlayIcon);
+            explicitPaint.setTextSize(8.2f * density);
+            explicitPaint.setTextAlign(Paint.Align.CENTER);
+            String label = count > 9 ? "9+" : String.valueOf(count);
+            Paint.FontMetrics bfm = explicitPaint.getFontMetrics();
+            canvas.drawText(label, bx, by - (bfm.ascent + bfm.descent) * 0.5f, explicitPaint);
+        }
+        canvas.restore();
+    }
+
     private void drawDeviceCastIcon(Canvas canvas, float cx, float cy, float r, int color) {
         if (drawTidalIcon(canvas, iconCast, cx, cy, r * 2.15f, color)) {
             return;
@@ -6921,6 +7024,7 @@ public final class ExpressivePlayerView extends View {
         if (layoutMode == PlayerDesktopLayoutSolver.MODE_DESKTOP_LANDSCAPE) {
             if (containsWithSlop(collapseRect, x, y, slop)) return HIT_COLLAPSE;
             if (desktopShowSourceChip && containsWithSlop(sourceChipRect, x, y, 4f * density)) return HIT_SOURCE_CHIP;
+            if (!jamRect.isEmpty() && containsWithSlop(jamRect, x, y, 3f * density)) return HIT_JAM;
             if (containsWithSlop(desktopPanelToggleRect, x, y, 3f * density)) return HIT_DESKTOP_PANEL_TOGGLE;
             if (containsWithSlop(moreBtnRect, x, y, 3f * density)) return HIT_MORE_BTN;
 
@@ -6971,6 +7075,7 @@ public final class ExpressivePlayerView extends View {
         }
         if (containsWithSlop(collapseRect, x, y, slop)) return HIT_COLLAPSE;
         if (desktopShowSourceChip && containsWithSlop(sourceChipRect, x, y, 4f * density)) return HIT_SOURCE_CHIP;
+        if (!jamRect.isEmpty() && containsWithSlop(jamRect, x, y, 3f * density)) return HIT_JAM;
         if (containsWithSlop(castRect, x, y, 3f * density)) return HIT_CAST;
         if (containsWithSlop(queueRect, x, y, 3f * density)) return HIT_QUEUE;
         if (containsWithSlop(coverRect, x, y, 0f)) return HIT_COVER;
@@ -7429,6 +7534,12 @@ public final class ExpressivePlayerView extends View {
                 } else if (hr.action == DesktopQueuePanelRenderer.ACTION_OPEN_FULL_QUEUE) {
                     performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                     ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_QUEUE);
+                } else if (hr.action == DesktopQueuePanelRenderer.ACTION_OPEN_JAM) {
+                    performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                    Activity act = findHostActivity();
+                    if (act != null) {
+                        JamBottomSheet.show(act);
+                    }
                 }
                 break;
             }
@@ -7440,6 +7551,14 @@ public final class ExpressivePlayerView extends View {
                 updateVolumeFromX(x);
                 startAnimationLoop();
                 break;
+            case HIT_JAM: {
+                performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                Activity act = findHostActivity();
+                if (act != null) {
+                    JamBottomSheet.show(act);
+                }
+                break;
+            }
             case HIT_CAST:
                 performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 ExpressivePlayerBridge.dispatchSimpleEvent(ExpressivePlayerBridge.ACTION_BROADCAST);

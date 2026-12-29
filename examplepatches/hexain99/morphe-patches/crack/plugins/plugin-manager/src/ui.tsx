@@ -228,7 +228,7 @@ export function installSettingsUi(manager: Manager): () => void {
     <ManagerScreen manager={manager} navigation={props.navigation} />
   ));
   const unregister = screen.register();
-  const unwrap = registerSettingRow(TITLE, () => screen.open(), AFTER);
+  const unwrap = registerSettingRow(TITLE, () => screen.open(), { after: AFTER });
   return () => {
     unwrap();
     unregister();

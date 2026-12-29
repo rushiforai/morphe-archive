@@ -182,7 +182,7 @@
 
     <string name="alerts_title">Alerts</string>
     <string name="alerts_note">For reference only. Follow signs and speed limits.</string>
-    <string name="points_held">%1$d enforcement points (%2$d more are unconfirmed and not announced), data of %3$s. %4$s</string>
+    <string name="points_held">%1$d enforcement points, %2$d of them reported by users (%3$d more are unconfirmed and not announced). Official data of %4$s. %5$s</string>
     <string name="points_taken">Maps has them.</string>
     <string name="points_not_taken">Maps does not have them yet; opening Maps once updates it.</string>
     <string name="alerts_more">Only during navigation.\n\nTurned on during navigation, they start with the next one; turning them off works at once.\n\nThe data may be outdated or incomplete. Always follow the signs, signals and speed limits on the road.</string>
@@ -291,7 +291,7 @@
     <string name="about_credit_dutch">JohninNL and contributors, basis of the Maps patches, GPLv3</string>
     <string name="about_credit_king">fcaronte, the way of installing, GPLv3</string>
     <string name="about_data_title">Data sources</string>
-    <string name="about_data">Data of Taiwan\'s National Police Agency, the Highway Police Bureau, and county police departments and governments, compiled and modified. Open data is used under the Open Government Data License, version 1.0, and notices on police websites under the terms of each site. The third-party notices list every source. The agencies do not endorse this app.</string>
+    <string name="about_data">Data of Taiwan\'s National Police Agency, the Highway Police Bureau, and county police departments and governments, compiled and modified. Open data is used under the Open Government Data License, version 1.0, and notices on police websites under the terms of each site. The third-party notices list every source. Points and corrections marked \"Reported by users\" are not government data. The agencies do not endorse this app.</string>
     <string name="about_notice_title">Third-party notices</string>
     <string name="about_credit_microg">Signing in to Google</string>
     <string name="about_notice_note">Software and data this app uses</string>

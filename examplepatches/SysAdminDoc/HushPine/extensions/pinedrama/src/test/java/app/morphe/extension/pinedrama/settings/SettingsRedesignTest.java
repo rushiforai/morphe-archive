@@ -22,6 +22,7 @@ import android.preference.PreferenceScreen;
 import android.preference.TwoStatePreference;
 import android.text.Spanned;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.ReplacementSpan;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -72,6 +73,8 @@ public class SettingsRedesignTest {
     private static final String RISK_AGAIN = "hushpine_risk_notice_again";
     private static final String RISK_LINE = "TikTok can see this.";
     private static final String BAN_LINE = "TikTok can see this. Using it might get your account banned.";
+    /** The ban line as a row says it: led by the "!" the red mark is drawn over. */
+    private static final String MARKED = "! " + BAN_LINE;
     private static final String RISK_TITLE = "About your PineDrama account";
     private final Map<Field, Boolean> statuses = new LinkedHashMap<>();
 
@@ -156,23 +159,44 @@ public class SettingsRedesignTest {
         }
     }
 
-    /** The notice claims only what reports show: no PineDrama account bans have been reported. */
+    /**
+     * The notice claims only what reports show: the card says in one sentence what TikTok can see,
+     * and the whole note in About says no PineDrama account bans have been reported.
+     */
     @Test public void theNoticeSaysOnlyWhatReportsShow() throws Exception {
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             PineDramaPreferenceFragment home = attach(activity, null);
             ListView list = list(home);
-            View card = rendered(list, positionOf(list, RISK_NOTICE));
-            String words = allText(card);
-            assertTrue("the notice names the company: " + words,
-                    words.contains("TikTok, the company behind PineDrama"));
-            assertTrue("the notice says what reports show: " + words,
-                    words.contains("we haven't seen any reports of PineDrama accounts being banned"));
-            assertFalse("the notice claims bans no one has reported: " + words,
-                    words.contains("can suspend") || words.contains("could get banned")
-                            || words.contains("spare account"));
+            String words = allText(rendered(list, positionOf(list, RISK_NOTICE)));
+            assertTrue("the card doesn't say what TikTok can see: " + words,
+                    words.contains("TikTok can see the switches with a red !"));
+            assertClaimsNoBans("the card", words);
+
+            Preference about = home.findPreference("hub_about");
+            assertTrue(about.getOnPreferenceClickListener().onPreferenceClick(about));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            Preference again = home.findPreference(RISK_AGAIN);
+            assertTrue(again.getOnPreferenceClickListener().onPreferenceClick(again));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            android.app.AlertDialog shown = ShadowAlertDialog.getLatestAlertDialog();
+            assertNotNull("About's notice row showed nothing", shown);
+            String note = String.valueOf(Shadows.shadowOf(shown).getMessage());
+            assertTrue("the note names the company: " + note,
+                    note.contains("TikTok, the company behind PineDrama"));
+            assertTrue("the note says what reports show: " + note,
+                    note.contains("we haven't seen any reports of PineDrama accounts being banned"));
+            assertClaimsNoBans("the note", note);
+            shown.dismiss();
         }
+    }
+
+    /** The kept ban-risk switches say they might get the account banned; nothing claims more. */
+    private static void assertClaimsNoBans(String where, String words) {
+        assertFalse(where + " claims bans no one has reported: " + words,
+                words.contains("can suspend") || words.contains("could get banned")
+                        || words.contains("spare account"));
     }
 
     /**
@@ -222,9 +246,14 @@ public class SettingsRedesignTest {
             assertEquals(View.VISIBLE, summary.getVisibility());
             assertTrue("Keep videos out of watch history doesn't say TikTok sees it: " + summary.getText(),
                     String.valueOf(summary.getText()).contains(RISK_LINE));
+            // HushGram's 2026-12-28 rows: no icon at the start; the red ! leads the line itself.
             ImageView icon = marked.findViewById(android.R.id.icon);
-            assertNotNull("the marked switch has no mark", icon == null ? null : icon.getDrawable());
-            assertEquals(View.VISIBLE, icon.getVisibility());
+            assertTrue("a page row kept a leading icon", icon == null || !icon.isShown());
+            CharSequence line = summary.getText();
+            int bang = String.valueOf(line).lastIndexOf("! " + RISK_LINE);
+            assertTrue("the line doesn't start with the red !: " + line, bang >= 0);
+            assertEquals("the ! isn't drawn as the mark", 1, ((android.text.Spanned) line)
+                    .getSpans(bang, bang + 1, android.text.style.ReplacementSpan.class).length);
 
             View plain = rendered(list, positionOf(list, Settings.HIDE_VPN.key));
             TextView plainSummary = plain.findViewById(android.R.id.summary);
@@ -273,7 +302,7 @@ public class SettingsRedesignTest {
                 assertEquals(row[2] + "'s description in the row",
                         row[1].equals(Settings.KEEP_UNSENT_MESSAGES.key), inSight);
                 assertEquals(row[2] + "'s help sheet",
-                        inSight ? BAN_LINE : description + "\n" + BAN_LINE, said);
+                        inSight ? MARKED : description + "\n" + MARKED, said);
                 sheet.dismiss();
                 ShadowAlertDialog.reset();
                 sheets++;
@@ -291,7 +320,7 @@ public class SettingsRedesignTest {
                 TextView summary = rendered(list, positionOf(list, Settings.DISABLE_ANALYTICS.key))
                         .findViewById(android.R.id.summary);
                 String heard = String.valueOf(summary.getText());
-                assertEquals("what a screen reader hears", preference.getSummary() + "\n" + BAN_LINE, heard);
+                assertEquals("what a screen reader hears", preference.getSummary() + "\n" + MARKED, heard);
             } finally {
                 Shadows.shadowOf(accessibility).setTouchExplorationEnabled(false);
             }
@@ -344,9 +373,15 @@ public class SettingsRedesignTest {
         assertTrue(where + ": the line isn't red", text instanceof Spanned
                 && ((Spanned) text).getSpans(text.length() - BAN_LINE.length(), text.length(),
                         ForegroundColorSpan.class).length > 0);
+        int bang = text.length() - MARKED.length();
+        assertTrue(where + ": the line isn't led by a red !: " + text,
+                bang >= 0 && String.valueOf(text).startsWith(MARKED, bang));
+        assertTrue(where + ": the ! isn't drawn as the red mark",
+                ((Spanned) text).getSpans(bang, bang + 1, ReplacementSpan.class).length > 0);
         ImageView icon = row.findViewById(android.R.id.icon);
-        assertNotNull(where + ": no red !", icon == null ? null : icon.getDrawable());
-        assertEquals(where + ": the red ! is hidden", View.VISIBLE, icon.getVisibility());
+        Drawable lead = icon == null ? null : icon.getDrawable();
+        assertFalse(where + ": the red ! still takes the row's icon",
+                lead != null && "Bang".equals(lead.getClass().getSimpleName()));
     }
 
     private static boolean badged(TextView title) {
@@ -651,27 +686,38 @@ public class SettingsRedesignTest {
         }
     }
 
-    /** A category's page has the back arrow alone in its bar, however far it scrolls. */
-    @Test public void aPagesBarIsTheBackArrowAlone() throws Exception {
+    /**
+     * A category's page names itself in the bar by Back, in plain text, however far it scrolls,
+     * with search at the bar's end; the main page's bar carries HushPine's logo and name instead
+     * (HushGram's 2026-12-28 bar).
+     */
+    @Test public void aPagesBarNamesThePageAndTheMainPagesNamesHushPine() throws Exception {
         try (var owner = Robolectric.buildActivity(ThemeActivity.class).setup().visible()) {
             Activity activity = owner.get();
             Utils.setContext(activity);
             PineDramaPreferenceFragment page = attach(activity, "PLAYBACK");
             ListView list = list(page);
             assertTrue(positionOf(list, Settings.AUTO_ADVANCE.key) >= 0);
-            TextView title = page.getView().findViewWithTag("hushpine_page_title");
-            assertNotNull(title);
-            assertNotEquals("the page's bar names it " + title.getText(), View.VISIBLE, title.getVisibility());
+            View brand = page.getView().findViewWithTag("hushpine_bar_brand");
+            assertNotEquals("the page's bar shows HushPine's name", View.VISIBLE, brand.getVisibility());
+            TextView name = page.getView().findViewWithTag("hushpine_bar_page_name");
+            assertEquals(View.VISIBLE, name.getVisibility());
+            assertEquals("Playback", String.valueOf(name.getText()));
+            assertFalse("the page's name wears the gradient", app.morphe.extension.pinedrama.settings.preference.ShimmerTitle.wears(name));
             rendered(list, list.getAdapter().getCount() - 1);
-            assertNotEquals("the bar named the page once it scrolled: " + title.getText(),
-                    View.VISIBLE, title.getVisibility());
+            assertEquals("the bar lost the page's name once it scrolled", View.VISIBLE, name.getVisibility());
             ViewGroup toolbar = page.getView().findViewWithTag("hushpine_toolbar");
             assertTrue("the bar has no back arrow", toolbar.getChildAt(0).isShown());
+            View search = page.getView().findViewWithTag("hushpine_bar_search");
+            assertTrue("the page's bar has no search", search.isShown());
+            assertSame(search, toolbar.getChildAt(toolbar.getChildCount() - 1));
 
             PineDramaPreferenceFragment home = attach(activity, null);
             rendered(list(home), list(home).getAdapter().getCount() - 1);
             assertEquals("the main page's bar lost its name", View.VISIBLE,
                     ((TextView) home.getView().findViewWithTag("hushpine_page_title")).getVisibility());
+            assertEquals(View.VISIBLE, home.getView().findViewWithTag("hushpine_bar_brand").getVisibility());
+            assertNotEquals(View.VISIBLE, home.getView().findViewWithTag("hushpine_bar_page_name").getVisibility());
         }
     }
 

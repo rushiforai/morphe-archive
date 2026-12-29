@@ -76,7 +76,7 @@ public final class SabrResponseReader {
     @Nullable
     private byte[] copiedPart;
     private int copiedPartLength;
-    private volatile boolean sawMedia;
+    private volatile long largestMediaPart = -1;
     private boolean malformedStatus;
 
     public SabrResponseReader() {
@@ -117,7 +117,12 @@ public final class SabrResponseReader {
     }
 
     public boolean sawMedia() {
-        return sawMedia;
+        return largestMediaPart >= 0;
+    }
+
+    /** On a complete response, at least one media part had data after its one-byte header ID. */
+    boolean sawMediaPayload() {
+        return largestMediaPart > 1;
     }
 
     boolean isComplete() {
@@ -166,7 +171,7 @@ public final class SabrResponseReader {
                     buffer.put(partTypeStart, (byte) UNKNOWN_PART_TYPE);
                 }
                 if (partType == PART_MEDIA) {
-                    sawMedia = true;
+                    if (partRemaining > largestMediaPart) largestMediaPart = partRemaining;
                 } else if (editor != null && partType == editedPartType
                         && partRemaining <= buffer.remaining() && !buffer.isReadOnly()) {
                     editor.editPart(buffer, buffer.position(), (int) partRemaining);

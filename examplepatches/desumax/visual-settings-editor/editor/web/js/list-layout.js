@@ -70,15 +70,15 @@ const LAYOUT = Object.fromEntries(Object.entries({
   // Feed > Home holds Morphe's whole Feed screen, which lists its switches A to Z (items seemed
   // to repeat and were grouped poorly): grouped by where each one acts in YouTube, read from Morphe's code
   feed: [
-    ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "disable_home_button_feed_refresh", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
-    ["Videos in the feed", ["feed_card_layout", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds", "playback_in_feeds_seek_buttons", "daily_video_limit_enabled"]],
+    ["Top of the feed", ["hide_youtube_doodles", "hide_latest_videos_button", "disable_auto_feed_refresh", "disable_home_button_feed_refresh", "restore_home_feed", "hide_filter_bar_in_feed", "hide_filter_bar_in_search", "hide_filter_bar_in_related_videos", "hide_filter_bar_in_history", "hide_filter_bar_in_comments"]],
+    ["Videos in the feed", ["feed_card_layout", "feed_glass_badges", "uncensor_thumbnails", "show_full_feed_titles", "hide_video_thumbnail", "hide_seekbar_thumbnail", "feed_thumbnail_scrub", "feed_watch_later_button", "hide_view_count", "feed_view_count", "hide_upload_time", "hide_video_labels", "restore_original_titles", "hide_live_streams", "open_channel_of_live_avatar", "hide_notify_me_button", "playback_in_feeds", "playback_in_feeds_seek_buttons", "daily_video_limit_enabled"]],
     ["Tapping a video", ["feed_long_press_menu", "queue_type"]],
     ["Video menu (⋮)", ["hide_feed_flyout_menu", "ask_summarize_flyout_menu", "feed_download_flyout_button", "ads_channel_whitelist_flyout_menu", "playback_speed_channel_whitelist_flyout_menu", "mark_as_watched_flyout_button", "ghost_play_flyout_button"]],
     ["Shelves and sections", ["hide_shorts_home", "hide_horizontal_shelves", "hide_mix_playlists", "hide_playlist_cards", "hide_course_cards", "hide_podcast_cards", "hide_movies_section", "hide_ticket_shelf", "hide_playables", "hide_surveys", "hide_compact_banner"]],
-    ["Community posts", ["hide_community_posts_home", "hide_community_posts_subscriptions", "hide_community_posts_channel", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate", "disable_post_history"]],
+    ["Community posts", ["hide_community_posts_home", "hide_community_posts_subscriptions", "hide_community_posts_channel", "hide_post_like_dislike_buttons", "hide_post_comment_button", "hide_post_share_button", "hide_post_comments_preview", "post_buttons_layout", "post_image_download", "open_post_images_fullscreen", "post_translate", "disable_post_history", "disable_post_card_community_navigation", "expand_feed_post_text", "show_full_feed_post_text"]],
     ["Search", ["hide_floating_microphone_button", "hide_search_term_thumbnails", "hide_you_may_like_section", "hide_artist_cards", "hide_album_cards", "hide_channel_buttons", "hide_image_shelf", "hide_web_search_results", "hide_show_more_button", "hide_help_feedback_menu"]],
     ["Subscriptions and notifications", ["hide_subscribed_channels_bar", "hide_visit_channel_button", "hide_visit_community_button", "hide_notifications_menu_header", "hide_invite_to_message_card"]],
-    ["You tab", ["hide_handle", "hide_view_channel_button", "hide_account_menu", "hide_account_menu_downloads", "hide_account_menu_watch_later", "hide_account_menu_liked_videos", "hide_account_menu_badges", "hide_account_menu_privacy_tos_footer", "hide_history_shelf", "hide_get_premium_button"]],
+    ["You tab", ["hide_handle", "hide_view_channel_button", "hide_account_menu", "hide_account_menu_downloads", "hide_account_menu_your_videos", "hide_account_menu_watch_later", "hide_account_menu_liked_videos", "hide_account_menu_badges", "hide_account_menu_privacy_tos_footer", "hide_history_shelf", "hide_get_premium_button"]],
     ["Playlists", ["playlist_cleanup", "playlist_long_press_drag", "playlist_wide_drag_handles", "playlist_hide_removal_snackbar", "hide_unavailable_videos_hidden_banner"]],
     // (Dec 11, Max: an About note comes first, right under its caption, before the settings it explains)
     ["Duration filter", ["hide_videos_by_duration_about", "hide_videos_by_duration_home", "hide_videos_by_duration_subscriptions", "hide_videos_by_duration_search", "hide_videos_by_duration_minimum", "hide_videos_by_duration_maximum"]],
@@ -91,6 +91,8 @@ const LAYOUT = Object.fromEntries(Object.entries({
   behaviour: [["Picture-in-picture buttons", ["pip_action_left", "pip_action_center", "pip_action_right"]]],
   // the Miniplayer tab opens with the miniplayer; the media notification's controls follow under their own caption
   miniplayer: [["Notification and lock screen controls", ["hide_notification_media_prev_next", "disable_notification_media_seekbar", "seek_notification_media_rewind_length", "seek_notification_media_fast_forward_length"]]],
+  // the two screens of their own on Morphe's Shorts screen: "Height" and "Photo size" say little without their name
+  shorts: [["Shorts liked heart", ["shorts_like_photo_enabled", "shorts_like_photo_file", "shorts_like_photo_heart_shape", "shorts_like_photo_size", "shorts_like_photo_rim", "shorts_like_photo_big_heart"]], ["Shorts seekbar", ["shorts_seekbar_position_percent", "shorts_seekbar_side_margin"]]],
   // DeArrow: the titles are a box (AREAS.dearrow, list-fit.js), the thumbnails one block in the same place order
   dearrow: [["Thumbnails from DeArrow", ["dearrow_thumbnail_stills_about", "dearrow_thumbnail_home", "dearrow_thumbnail_subscription", "dearrow_thumbnail_search", "dearrow_thumbnail_player", "dearrow_thumbnail_library", "dearrow_thumbnail_stills_time"]]],
 }).map(([s, caps]) => [s, caps.map(([cap, ks]) => [cap, ks.map(layoutKey)])]));
@@ -99,7 +101,7 @@ const LAYOUT = Object.fromEntries(Object.entries({
 // in this order, where its first member would be. A member without a preview leaves "More settings" for
 // its group; a group with no previewed member stays together under "More settings". Members in another
 // tab, or that are sub-options, are left where they are. One table for every tab (a screen with LAYOUT
-// captions orders its captioned settings by LAYOUT afterwards).
+// captions orders its captioned settings by LAYOUT afterwards). Sub-settings of one parent keep a group's order too (buildKids).
 const RELATED = [
   // Shorts
   ["shorts_playback_speed_default", "shorts_remember_playback_speed", "shorts_playback_speed_flyout_button"],
@@ -123,8 +125,10 @@ const RELATED = [
   ["autoplay_control", "reverse_playlist_autoplay", "play_all_button_reverse", "restore_old_playlist_button"], // (the playlist's button with the playlist settings)
   ["do_not_remember_loop_video", "loop_count", "loop_count_clear"],
   ["download_force_4k", "download_mode"],
+  // (Yandex: the voice first, then what stands in for it, how it is reached, and the account only the live voice needs)
+  ["vot_yandex_voice", "vot_yandex_fallback", "vot_yandex_account", "vot_yandex_server", "vot_yandex_custom_server"],
   // Look
-  ["theme_color_dark", "theme_color_dark_custom", "theme_color_light", "theme_color_light_custom", "theme_color_change_foreground"],
+  ["theme_colors", "theme_color_dark", "theme_color_dark_custom", "theme_color_light", "theme_color_light_custom", "theme_color_change_foreground"],
   ["custom_font_type", "custom_font_file"],
   ["gradient_loading_screen", "splash_screen_style", "splash_screen_duration"],
   ["series_tracker", "series_tracker_completion", "series_tracker_backup"],

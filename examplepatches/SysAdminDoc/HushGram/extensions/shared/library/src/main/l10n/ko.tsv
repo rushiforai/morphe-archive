@@ -4470,3 +4470,57 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	스크립트 보기
 Transcript	스크립트
 Turn on captions first.	먼저 자막을 켜세요.
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	게시물 우선 표시
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	목록에 있는 계정의 새 게시물을 Instagram이 보내는 홈의 각 페이지 맨 위로 목록 순서대로 옮깁니다. 게시물은 올라온 뒤 하루 동안, 좋아요를 누르거나 한 번 위로 옮겨질 때까지 새 게시물로 칩니다. 홈의 나머지와 팔로잉, 즐겨찾기는 Instagram의 순서를 그대로 유지합니다.
+# context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
+Fly the heart to the Like button	하트를 좋아요 버튼으로 날리기
+After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	두 번 탭해서 하트가 나타난 뒤, 하트가 게시물의 좋아요 버튼으로 날아가 그 안으로 작아집니다. iPhone의 Instagram과 같습니다. 피드 게시물과 릴스에서 작동합니다. 좋아요 버튼이 보이지 않으면 하트는 평소처럼 재생됩니다.
+# context: Toast for saves that finished close together, the one form (#792); only shown for two or more
+A save finished	저장 작업 1개 완료
+# context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
+%1$d saves finished	저장 작업 %1$d개 완료
+# context: Downloads > switch: a ring round the Download icon fills while its save runs (#792)
+Show progress on the Download icon	다운로드 아이콘에 진행 상황 표시
+# context: Downloads > Show progress on the Download icon summary (#792)
+A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	게시물이나 릴스 옆, 또는 스토리의 다운로드 아이콘 주위에 초록색 링이 저장이 진행되는 동안 채워집니다. 저장이 끝나면 사라집니다.
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	저장 중
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	저장 중이거나 대기 중인 항목이 없습니다.
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	저장 항목을 탭하면 취소됩니다.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	탭 배지 숨기기
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	체크한 탭마다 점이나 숫자를 없앱니다. 알림은 그대로 옵니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	%1$s 탭에 배지가 표시되지 않습니다. 변경 사항을 보려면 Instagram을 다시 시작하세요.
+# context: Profiles: toast after Export usernames saved its CSV file, when exactly one username was saved; %1$d is the number (#1254)
+Saved %1$d username.	사용자 이름 %1$d개를 저장했어요.
+# context: the same toast for any other count; %1$d is how many usernames were saved
+Saved %1$d usernames.	사용자 이름 %1$d개를 저장했어요.
+# context: Profiles: toast after Export usernames saved its file; only the accounts the Following list has loaded so far are in it, and scrolling that list further loads more (#1254)
+Scroll further to load more.	더 스크롤하면 더 불러와요.
+# context: Stories settings: switch title for a speaker button HushGram adds on each story that mutes or unmutes the story playing (discussion #1278)
+Sound button on stories	스토리의 소리 버튼
+# context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
+A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	각 스토리의 좋아요와 공유 옆에 스피커 버튼을 두어 소리를 끄거나 켭니다. 미디어 볼륨이 0이면 소리를 켤 때 볼륨을 한 단계 올립니다.
+# context: Feed settings, under Corner size; a switch that draws rounded posts, reels and stories a little smaller so a gap shows at each side and the rounded shape is centered
+Inset rounded media	둥근 미디어 여백 두기
+# context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
+Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	둥근 게시물, 릴스, 스토리를 조금 작게 그려 왼쪽과 오른쪽에 모서리 너비만큼 여백을 두므로 둥근 모양이 가운데에 놓입니다. 탭과 스와이프는 보이는 곳에 그대로 닿습니다.
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	채팅에서 키보드 GIF와 스티커
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	채팅에서 입력하는 중에 키보드에서 GIF나 스티커를 고를 수 있습니다. 키보드의 GIF 검색에서 고른 GIF는 바로 채팅으로 보내져 그 자리에서 재생됩니다. 그 밖의 항목은 Instagram의 보내기 화면이 열리고, 보내기를 누르면 보내집니다.
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	이 GIF 또는 스티커를 추가할 수 없습니다
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	Meta가 알 수 있습니다.
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	이 설정을 켜면 Meta가 알 수 있습니다. 사용하면 계정이 정지될 수 있습니다.
+# context: the one-line body of the risk notice at the top of the settings, under its title 'Your account could get banned'; the red ! is the mark on switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	빨간 ! 표시가 있는 스위치는 Meta가 알 수 있으니 걱정된다면 꺼 두세요.
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	먼저 %s을(를) 켜세요.

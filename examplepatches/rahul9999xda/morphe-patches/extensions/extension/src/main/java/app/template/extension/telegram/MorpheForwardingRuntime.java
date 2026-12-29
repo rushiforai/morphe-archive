@@ -93,7 +93,6 @@ public final class MorpheForwardingRuntime {
                 scheduleInstallRetry(profile);
                 return;
             }
-            MorpheRulesBackup.schedule(context);
             if (store == null) store = new SharedPreferencesForwardingRuleStore(context);
             if (store.isEnabled()) {
                 MorpheTelegramKeepAlive.onAutomationChanged(context, true);

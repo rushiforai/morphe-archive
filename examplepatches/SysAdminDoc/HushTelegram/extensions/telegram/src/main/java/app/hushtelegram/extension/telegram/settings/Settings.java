@@ -503,6 +503,13 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtelegram_video_tracks", FALSE);
 
     /**
+     * The video viewer's top bar gets a speaker button beside the speed and quality button that
+     * mutes or unmutes the video playing without touching the phone's volume (#185).
+     */
+    public static final BooleanSetting VIDEO_MUTE_BUTTON =
+            new BooleanSetting("hushtelegram_video_mute_button", FALSE);
+
+    /**
      * Tapping a video in a chat opens it in a player app instead of Telegram's viewer, streaming it
      * from the phone when it isn't downloaded (#99).
      */
@@ -569,6 +576,14 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting LIMIT_60_HZ =
             new BooleanSetting("hushtelegram_limit_60_hz", FALSE, true);
+
+    /**
+     * Use the phone layout on a tablet (#181): Telegram's answer to whether it runs as a tablet says
+     * no, the way its own Disable tablet mode flag makes it, so a tablet shows one screen at a time.
+     * Telegram lays itself out from that answer as it starts, so it needs a restart.
+     */
+    public static final BooleanSetting PHONE_LAYOUT =
+            new BooleanSetting("hushtelegram_phone_layout", FALSE, true);
 
     /**
      * A voice or video message stops when it ends instead of playing the next one.
@@ -1667,6 +1682,10 @@ public class Settings extends BaseSettings {
     /** Remind me in the message menu: the message comes back in Saved Messages at a time you pick, through Telegram's own scheduled messages ({@link app.hushtelegram.extension.telegram.misc.Reminder}). */
     public static final BooleanSetting MESSAGE_MENU_REMIND =
             new BooleanSetting("hushtelegram_message_menu_remind", FALSE);
+
+    /** Message history in the message menu (#182): the chat's own search, opened with the message's sender picked ({@link app.hushtelegram.extension.telegram.misc.MessageHistory}). */
+    public static final BooleanSetting MESSAGE_MENU_HISTORY =
+            new BooleanSetting("hushtelegram_message_menu_history", FALSE);
 
     /** Edit a copy in the message menu (#79): a photo opened in Telegram's photo editor, the edited copy sent to the chat ({@link app.hushtelegram.extension.telegram.misc.PhotoEdit}). */
     public static final BooleanSetting MESSAGE_MENU_EDIT_COPY =

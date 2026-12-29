@@ -270,6 +270,13 @@ def resolve(target,cache,*,gradle=None,repositories=None):
         with (work/'resolution.log').open('wb') as out:
             subprocess.run(cmd,cwd=work,env=env,stdout=out,stderr=subprocess.STDOUT,check=True,timeout=240)
     except (subprocess.SubprocessError,OSError) as e:
+        # Expose bounded resolver diagnostics without dumping environment or credentials.
+        log = work/'resolution.log'
+        if log.is_file():
+            for line in log.read_text(errors='replace').splitlines()[-80:]:
+                if any(marker in line.lower() for marker in ('token', 'password', 'authorization', 'credential', 'https://', 'http://')):
+                    continue
+                print(line, flush=True)
         raise UnverifiedRuntime('UNTESTED: Gradle could not resolve published runtime graph') from e
     graph=json.loads((work/'graph.json').read_text())
     nodes={coord(n['group'],n['artifact'],n['version']) for n in graph['nodes']}

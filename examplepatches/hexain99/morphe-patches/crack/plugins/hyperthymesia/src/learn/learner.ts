@@ -6,7 +6,8 @@
 // and commits what the answer supports as one checkpoint (store/facts.ts). An answer the checks
 // cannot use stores nothing, and the wake asks about the batch once more as if for the first time:
 // it reads the chat and the settings again, and the request tells nothing of the answer before. A
-// second one in a row pauses the room until the player's own run. A room whose player turned
+// second one in a row pauses the room until the player's own run. An answer that comes after the
+// player changed a memory is dropped as well, but counts as no failure, and the wake asks again. A room whose player turned
 // automatic learning off asks nothing on a wake. `all`, the player's own run, learns everything that
 // is waiting, the newest turn included, less the newest turns the room holds back for it.
 //
@@ -27,8 +28,13 @@
 // of a model that calls tools (agent.ts) in place of one request: the same request, which the model
 // answers through a tool that checks it, after searching what the room knows if it needs to. The run
 // commits the last answer it handed in, as one checkpoint, and only once it succeeded.
+//
+// `review`, which only the player asks for, reads no turn: it asks the model about every memory the
+// room holds, a part at a time (review.ts), and commits what it decided as one checkpoint that
+// covers the same messages as the last one, once every part is answered. So a rewind of later turns
+// and a fork that copied the messages keep it. The same worker runs it, never beside a batch.
 import type { AbortSignalLike } from '@azure/abort-controller';
-import type { Agent, Ai } from '../../../ai/src/api.ts';
+import type { Agent, AgentTool, Ai } from '../../../ai/src/api.ts';
 import { createRoomNotice } from '../embed/notice.ts';
 import type { ChatNotice } from '../platform/crack.ts';
 import type { HistoryReader } from '../platform/history.ts';
@@ -37,6 +43,7 @@ import type { LearnChoice } from '../room/learning.ts';
 import type { Facts } from '../store/facts.ts';
 import { isStaleHead, newId } from '../store/graph.ts';
 import type { Graph, RoomHead } from '../store/graph.ts';
+import { isOn, markOf } from '../store/view.ts';
 import type { Known } from '../store/view.ts';
 import { learningTools } from './agent.ts';
 import type { Draft } from './agent.ts';
@@ -50,6 +57,17 @@ import {
   selectHistory,
 } from './history.ts';
 import type { Coverage, Line, StoredMessage } from './history.ts';
+import type { Rank, Sources } from './lookup.ts';
+import {
+  buildReview,
+  partRows,
+  readReviewText,
+  reviewChanges,
+  reviewParts,
+  reviewTools,
+  startReview,
+} from './review.ts';
+import type { Review } from './review.ts';
 import type { PromptEdit } from '../prompts.ts';
 import { errorMessage } from '../../../lib/util.ts';
 
@@ -86,6 +104,8 @@ export interface LearnStatus {
    * an automatic one the whole batches that wait.
    */
   run: { learned: number; total: number; manual: boolean; stopped: boolean } | null;
+  /** While the player's review of the memories goes on: the parts it read, of those it will, 0 until counted. */
+  review: { done: number; total: number; stopped: boolean } | null;
 }
 
 /** What a run the player asked for did. */
@@ -98,6 +118,21 @@ export interface LearnReport {
   /** Whether the player stopped it before it learned everything. */
   stopped: boolean;
 }
+
+/** What a review the player asked for did. Unless it ran to its end, it stored nothing. */
+export type ReviewReport =
+  | {
+      state: 'done';
+      /** How many memories it read. */
+      read: number;
+      /** How many characters it rewrote. */
+      characters: number;
+      /** How many memories it put on the standing list, and how many it took off. */
+      added: number;
+      removed: number;
+    }
+  | { state: 'stopped' }
+  | { state: 'failed'; why: string };
 
 export interface Learner {
   /** The chat's composer shows: wakes the room once. */
@@ -119,8 +154,15 @@ export interface Learner {
   /** Learns everything that waits, the newest turn too unless the room holds turns back. Resolves to what the run did. */
   all(chatId: string): Promise<LearnReport>;
   /**
+   * Asks the model about every memory the room holds, and rewrites the characters and changes the
+   * standing list as it says. It learns no turn and leaves the turns that wait waiting. Resolves to
+   * what it did.
+   */
+  review(chatId: string): Promise<ReviewReport>;
+  /**
    * Stops the run going on, the player's or an automatic one: cancels its request and drops the
-   * answer, keeps the batches it committed, and asks nothing more until the room wakes again.
+   * answer, keeps the batches it committed, and asks nothing more until the room wakes again. A
+   * review stores nothing.
    */
   stop(chatId: string): void;
   /**
@@ -128,8 +170,8 @@ export interface Learner {
    * line with what the room learned, or else read now. Rejects when Crack cannot be asked.
    */
   lines(chatId: string): Promise<ReadonlyArray<Line>>;
-  /** The texts of the messages not learned yet, as last read. */
-  tail(chatId: string): ReadonlyArray<string>;
+  /** The messages not learned yet, oldest first, as last read. */
+  tail(chatId: string): ReadonlyArray<Line>;
   /** The hashes of the messages of the selected history, oldest first, as last read. */
   hashes(chatId: string): ReadonlyArray<string>;
   status(chatId: string): LearnStatus;
@@ -194,7 +236,28 @@ export interface LearnerDeps {
   notice?: ChatNotice;
 }
 
-const OFF: LearnStatus = { state: 'off', through: 0, waiting: 0, note: '', run: null };
+/** A room whose chain is in line with its chat, and what it asks the model with. */
+interface Opened {
+  ai: NonNullable<LearnerDeps['ai']>;
+  history: HistoryReader;
+  choice: LearnChoice;
+  lines: Array<Line>;
+  head: RoomHead;
+  covered: Coverage;
+  /** The completed turns it has not learned. */
+  turns: ReturnType<typeof completedTurns>;
+  /** What the room's status says of how far it has learned. */
+  reached: Pick<LearnStatus, 'through' | 'waiting'>;
+}
+
+const OFF: LearnStatus = {
+  state: 'off',
+  through: 0,
+  waiting: 0,
+  note: '',
+  run: null,
+  review: null,
+};
 
 /** What a caller wants of a room's worker: a wake's whole batches, or everything that waits. */
 type Demand = 'wake' | 'everything';
@@ -204,6 +267,16 @@ interface ManualRun {
   batches: number;
   stored: number;
   stopped: boolean;
+}
+
+/** The player's review of the memories. Every `review` that asks while it goes on shares it. */
+interface ReviewRun {
+  /** Whether the worker has yet to begin it. */
+  waits: boolean;
+  done: number;
+  total: number;
+  /** Set once it has ended. */
+  report: ReviewReport | null;
 }
 
 /** One worker's hold of a room, from the demand that started it until it has nothing left to do. */
@@ -216,6 +289,8 @@ interface Work {
   manual: ManualRun | null;
   /** Once the worker has asked the model: the turns it learned, of those it will. */
   progress: { learned: number; total: number } | null;
+  /** The player's review waiting or going on, if any. */
+  review: ReviewRun | null;
 }
 
 /**
@@ -252,7 +327,7 @@ interface Room {
   lines: ReadonlyArray<Line> | null;
   /** The IDs of the messages the player deleted since. */
   deleted: Set<string>;
-  tail: ReadonlyArray<string>;
+  tail: ReadonlyArray<Line>;
   /** How many requests in a row gave nothing usable. It outlasts workers: only the player's run or a commit clears it. */
   failures: number;
   /** The wake the player's edits and deletions wait for, and who awaits it. */
@@ -261,6 +336,13 @@ interface Room {
 }
 
 const workOf = (held: Room): Work | null => ('work' in held.execution ? held.execution.work : null);
+/** How far the worker's run is, in turns, or in parts of a review. Null while it does nothing to show. */
+const shownOf = (work: Work): { done: number; total: number } | null =>
+  work.review && !work.review.waits
+    ? work.review
+    : work.manual || work.progress
+      ? { done: work.progress?.learned ?? 0, total: work.progress?.total ?? 0 }
+      : work.review;
 const stateOf = (held: Room): Execution['state'] => held.execution.state;
 
 const sizeOf = (lines: ReadonlyArray<Line>) =>
@@ -302,7 +384,14 @@ export function createLearner(deps: LearnerDeps): Learner {
             stopped: stateOf(held) === 'stopping',
           }
         : null;
-    held.status = { ...held.status, note: '', ...status, run };
+    const review = work?.review
+      ? {
+          done: work.review.done,
+          total: work.review.total,
+          stopped: stateOf(held) === 'stopping',
+        }
+      : null;
+    held.status = { ...held.status, note: '', ...status, run, review };
     listeners.forEach((listener) => listener());
   }
 
@@ -311,18 +400,23 @@ export function createLearner(deps: LearnerDeps): Learner {
   function notice(): void {
     const shown = [...rooms].flatMap(([chatId, held]) => {
       const work = workOf(held);
-      return work && (work.manual || work.progress)
-        ? [{ chatId, learned: work.progress?.learned ?? 0, total: work.progress?.total ?? 0 }]
-        : [];
+      const far = work && shownOf(work);
+      return far ? [{ chatId, ...far, reviews: far === work.review }] : [];
     });
     if (!shown.length) {
       return progressNotice.hide();
     }
-    const learned = shown.reduce((sum, each) => sum + each.learned, 0);
+    const done = shown.reduce((sum, each) => sum + each.done, 0);
     const total = shown.reduce((sum, each) => sum + each.total, 0);
     const others = shown.length > 1 ? ` 외 ${shown.length - 1}개 채팅` : '';
-    const does = total ? `${learned}/${total}턴` : '배울 턴 확인 중';
-    progressNotice.show(shown[0].chatId, learned, total, (name) => `${name}${others} · ${does}`);
+    const reviews = shown.filter((each) => each.reviews).length;
+    const does =
+      reviews === shown.length
+        ? `기억 다시 살펴보기 ${done}/${total}`
+        : total
+          ? `${done}/${total}${reviews ? '' : '턴'}`
+          : '배울 턴 확인 중';
+    progressNotice.show(shown[0].chatId, done, total, (name) => `${name}${others} · ${does}`);
   }
 
   /** The chat's selected history: all of it the first time, then the newest messages read again. */
@@ -510,16 +604,11 @@ export function createLearner(deps: LearnerDeps): Learner {
   }
 
   /**
-   * One request's work. Resolves to whether the wake goes on: a batch was committed, or the answer
-   * could not be used and the batch is asked about once more.
+   * What the room learns with and its chat, with its chain put in line, for a worker to ask the
+   * model. Null when it may not or cannot now, which the room's status says.
    */
-  async function pass(
-    chatId: string,
-    held: Room,
-    work: Work,
-    everything: boolean,
-  ): Promise<boolean> {
-    const { ai, history, facts } = deps;
+  async function open(chatId: string, held: Room): Promise<Opened | null> {
+    const { ai, history } = deps;
     const ours = () => deps.uses(chatId);
     const choice = deps.choice(chatId);
     if (!ours() || !choice || !ai || !history) {
@@ -527,35 +616,116 @@ export function createLearner(deps: LearnerDeps): Learner {
         await link(chatId, held, history, ours);
       }
       report(held, { state: 'off' });
-      return false;
+      return null;
     }
-    const stopped = () => stateOf(held) === 'stopping';
-    const closed = () => stateOf(held) === 'closed';
-    const dropped = () => stopped() || closed() || !ours();
-    if (held.failures >= FAILURES || stopped()) {
-      return false;
+    if (stateOf(held) === 'stopping') {
+      return null;
     }
     await deps.ready;
-    await ai.ready;
-    if (!ai.connections().some((credential) => credential.id === choice.credential)) {
-      report(held, { state: 'paused', note: '고른 AI 연결이 없습니다.' });
-      return false;
-    }
     const lines = await read(chatId, held, history);
-    if (closed()) {
-      return false;
+    if (stateOf(held) === 'closed') {
+      return null;
     }
     const reconciled = await reconcile(chatId, held, lines);
     if (reconciled) {
       held.lines = lines;
     }
-    if (!reconciled || closed() || !ours()) {
+    if (!reconciled || stateOf(held) === 'closed' || !ours()) {
       report(held, { state: 'idle' });
-      return false;
+      return null;
     }
     const { head, covered } = reconciled;
-    const turns = completedTurns(lines.slice(covered.through));
-    held.tail = lines.slice(covered.through).map((line) => line.text);
+    held.tail = lines.slice(covered.through);
+    const turns = completedTurns(held.tail);
+    const reached = { through: covered.through, waiting: turns.length };
+    const reviews = workOf(held)?.review?.waits === false;
+    if (held.failures >= FAILURES && !reviews) {
+      report(held, { ...reached, note: held.status.note });
+      return null;
+    }
+    await ai.ready;
+    if (!ai.connections().some((credential) => credential.id === choice.credential)) {
+      report(held, { ...reached, state: 'paused', note: '고른 AI 연결이 없습니다.' });
+      return null;
+    }
+    return { ai, history, choice, lines, head, covered, turns, reached };
+  }
+
+  /** The room's ranking for a tool that searches the memories, until `signal` aborts. */
+  const searchUntil = (signal: AbortSignalLike): Rank | undefined => {
+    const { rank } = deps;
+    return rank && ((rows, texts) => rank(rows, texts, signal));
+  };
+
+  /** Where the memories of a room at `head` are from, for a tool that reads the messages of `lines`. */
+  const sourcesOf = (lines: ReadonlyArray<Line>, head: RoomHead): Sources => ({
+    lines: async () => lines,
+    cited: (revisions) => deps.facts.cited(revisions, head.head),
+  });
+
+  /** Asks the model once, or with `tools` in one run. Resolves to its text, or to why there is none. */
+  async function ask(
+    ai: NonNullable<LearnerDeps['ai']>,
+    chatId: string,
+    head: RoomHead,
+    choice: LearnChoice,
+    signal: AbortSignalLike,
+    prompt: string,
+    tools: Record<string, AgentTool> | undefined,
+  ): Promise<{ text: string } | { error: string }> {
+    const asked = {
+      credential: choice.credential,
+      ...(choice.model ? { model: choice.model } : null),
+      reasoning: choice.reasoning,
+      reasoningBudget: choice.reasoningBudget,
+      signal,
+      feature: featureRef('learn'),
+    };
+    const ran = tools && deps.agent ? await deps.agent(prompt, { ...asked, tools }) : null;
+    const answer =
+      ran ??
+      (await ai.generate(prompt, {
+        ...asked,
+        responseMimeType: 'application/json',
+        scope: `hyperthymesia:${chatId}:${head.historyRev}`,
+      }));
+    for (const usage of answer.usage) {
+      deps.log(
+        `Learning request for chat ${chatId}: ${usage.model} ${usage.inTok} in, ${usage.outTok} out`,
+      );
+    }
+    if (!answer.ok) {
+      return { error: answer.error.message };
+    }
+    if (ran?.ok) {
+      deps.log(
+        `Learning run for chat ${chatId}: ${ran.value.steps} requests, ${ran.value.toolCalls} tool calls`,
+      );
+    }
+    return { text: answer.value.text };
+  }
+
+  /**
+   * One request's work. Resolves to whether the wake goes on: a batch was committed, or the batch is
+   * asked about again, once when the answer could not be used, and each time the memories, or in the
+   * player's run the chat, changed before it came.
+   */
+  async function pass(
+    chatId: string,
+    held: Room,
+    work: Work,
+    everything: boolean,
+  ): Promise<boolean> {
+    const { facts } = deps;
+    const ours = () => deps.uses(chatId);
+    const stopped = () => stateOf(held) === 'stopping';
+    const closed = () => stateOf(held) === 'closed';
+    const dropped = () => stopped() || closed() || !ours();
+    const opened = await open(chatId, held);
+    if (!opened) {
+      return false;
+    }
+    const { ai, history, choice, lines, head, covered, turns, reached } = opened;
     const waiting = everything
       ? turns.slice(0, Math.max(0, turns.length - choice.holdBack))
       : choice.auto
@@ -563,7 +733,7 @@ export function createLearner(deps: LearnerDeps): Learner {
         : [];
     const size = everything ? BATCH_TURNS : choice.turns;
     if (waiting.length < (everything ? 1 : size)) {
-      report(held, { state: 'idle', through: covered.through, waiting: turns.length });
+      report(held, { ...reached, state: 'idle' });
       return false;
     }
     const taken = waiting.slice(0, size);
@@ -573,9 +743,8 @@ export function createLearner(deps: LearnerDeps): Learner {
     const batch = taken.flatMap((turn) => turn.lines);
     if (sizeOf(batch) > INPUT_LIMIT) {
       report(held, {
+        ...reached,
         state: 'blocked',
-        through: covered.through,
-        waiting: turns.length,
         note: '한 턴이 너무 길어 배우지 못했습니다.',
       });
       return false;
@@ -614,11 +783,7 @@ export function createLearner(deps: LearnerDeps): Learner {
       report(held, { state: 'idle' });
       return false;
     }
-    report(held, {
-      state: 'working',
-      through: covered.through,
-      waiting: turns.length,
-    });
+    report(held, { ...reached, state: 'working' });
     const failed = (why: string, unusable = false): boolean => {
       held.failures++;
       deps.warn(`Learning from chat ${chatId} failed: ${why}`);
@@ -631,39 +796,25 @@ export function createLearner(deps: LearnerDeps): Learner {
       return unusable && held.failures < FAILURES;
     };
     const prompt = buildRequest(known, context, batch, ranked, !!agent, deps.prompt());
-    const asked = {
-      credential: choice.credential,
-      ...(choice.model ? { model: choice.model } : null),
-      reasoning: choice.reasoning,
-      reasoningBudget: choice.reasoningBudget,
-      signal,
-      feature: featureRef('learn'),
-    };
     const draft: Draft = {};
-    const ran = agent
-      ? await agent(prompt, {
-          ...asked,
-          tools: learningTools(
-            batch,
-            known,
-            ranked,
-            draft,
-            newId,
-            rank && (async (rows, texts) => (await rank(rows, texts, signal)) ?? []),
-            {
-              lines: async () => lines.slice(0, covered.through),
-              cited: (revisions) => facts.cited(revisions, head.head),
-            },
-          ),
-        })
-      : null;
-    const answer =
-      ran ??
-      (await ai.generate(prompt, {
-        ...asked,
-        responseMimeType: 'application/json',
-        scope: `hyperthymesia:${chatId}:${head.historyRev}`,
-      }));
+    const answer = await ask(
+      ai,
+      chatId,
+      head,
+      choice,
+      signal,
+      prompt,
+      agent &&
+        learningTools(
+          batch,
+          known,
+          ranked,
+          draft,
+          newId,
+          searchUntil(signal),
+          sourcesOf(lines.slice(0, covered.through), head),
+        ),
+    );
     if (stateOf(held) === 'requesting') {
       held.execution = { state: 'preparing', work };
     }
@@ -673,22 +824,12 @@ export function createLearner(deps: LearnerDeps): Learner {
       }
       return false;
     }
-    for (const usage of answer.usage) {
-      deps.log(
-        `Learning request for chat ${chatId}: ${usage.model} ${usage.inTok} in, ${usage.outTok} out`,
-      );
-    }
-    if (!answer.ok) {
-      return failed(answer.error.message);
-    }
-    if (ran?.ok) {
-      deps.log(
-        `Learning run for chat ${chatId}: ${ran.value.steps} requests, ${ran.value.toolCalls} tool calls`,
-      );
+    if ('error' in answer) {
+      return failed(answer.error);
     }
     const reading = agent
       ? draft.reading || { error: 'The model handed in no answer' }
-      : readAnswer(answer.value.text, batch, known, newId, ranked);
+      : readAnswer(answer.text, batch, known, newId, ranked);
     if ('error' in reading) {
       return failed(reading.error, !agent);
     }
@@ -699,8 +840,9 @@ export function createLearner(deps: LearnerDeps): Learner {
       batch.some((line) => again[line.pos - 1]?.hash !== line.hash) ||
       !coverage(again, await facts.learned(chatId)).whole
     ) {
+      // An automatic run leaves the turns to the wake that the change of the chat brings.
       report(held, { state: 'idle' });
-      return false;
+      return everything && !dropped();
     }
     if (dropped()) {
       report(held, { state: 'idle' });
@@ -712,12 +854,16 @@ export function createLearner(deps: LearnerDeps): Learner {
         inputHash: chainHash(covered.hash, batch),
         changes: reading.changes,
         confirmations: reading.confirmations,
-        manual: everything,
+        cause: everything ? 'learn_now' : 'learn',
         summary: reading.summary,
       });
     } catch (error) {
       if (isStaleHead(error)) {
-        return failed('the room changed while the model answered');
+        deps.log(
+          `The memories of chat ${chatId} changed while the model answered, so it is asked again`,
+        );
+        report(held, { state: 'idle' });
+        return !dropped();
       }
       throw error;
     }
@@ -728,10 +874,155 @@ export function createLearner(deps: LearnerDeps): Learner {
     }
     progress.learned += taken.length;
     notice();
-    held.tail = again.slice(through).map((line) => line.text);
+    held.tail = again.slice(through);
     report(held, { state: 'idle', through, waiting: turns.length - taken.length });
     committed(chatId);
     return true;
+  }
+
+  /**
+   * Asks the model about one part of the memories, a model without tools once more when its answer
+   * cannot be used, as about a batch. Resolves to the review with what it decided, to why it cannot
+   * be used, or to null once the player stopped it or the room was dropped.
+   */
+  async function reviewPart(
+    chatId: string,
+    held: Room,
+    work: Work,
+    { ai, choice, lines, head, covered }: Opened,
+    before: Review,
+    part: ReadonlyArray<string>,
+    { done, total }: ReviewRun,
+  ): Promise<Review | { error: string } | null> {
+    const told = partRows(before.rows, part);
+    const agentic = choice.agent && !!deps.agent;
+    let error = '';
+    for (let left = agentic ? 1 : FAILURES; left; left--) {
+      const request = new AbortController();
+      const { signal } = request;
+      held.execution = { state: 'requesting', work, abort: () => request.abort() };
+      const draft: { review?: Review } = {};
+      const tools = agentic
+        ? reviewTools(
+            before,
+            told,
+            draft,
+            searchUntil(signal),
+            sourcesOf(lines.slice(0, covered.through), head),
+          )
+        : undefined;
+      const prompt = buildReview(told, done + 1, total, deps.prompt(), tools);
+      const answer = await ask(ai, chatId, head, choice, signal, prompt, tools);
+      if (stateOf(held) === 'requesting') {
+        held.execution = { state: 'preparing', work };
+      }
+      if (signal.aborted || !deps.uses(chatId) || stateOf(held) === 'closed') {
+        return null;
+      }
+      if ('error' in answer) {
+        return answer;
+      }
+      if (tools) {
+        return draft.review ?? { error: 'The model handed in no answer' };
+      }
+      const reading = readReviewText(answer.text, before, told);
+      if (!('error' in reading)) {
+        reading.left.forEach((why) => deps.log(`Review of chat ${chatId} left out ${why}`));
+        return reading.review;
+      }
+      ({ error } = reading);
+    }
+    return { error };
+  }
+
+  /** The player's review: asks about each part of the memories, then commits what the model decided. */
+  async function review(
+    chatId: string,
+    held: Room,
+    work: Work,
+    run: ReviewRun,
+  ): Promise<ReviewReport> {
+    const { facts } = deps;
+    const dropped = () =>
+      stateOf(held) === 'stopping' || stateOf(held) === 'closed' || !deps.uses(chatId);
+    const { state, note } = held.status;
+    const opened = await open(chatId, held);
+    if (dropped()) {
+      return { state: 'stopped' };
+    }
+    if (!opened) {
+      return { state: 'failed', why: held.status.note || '이 채팅의 대화를 확인하지 못했습니다.' };
+    }
+    const { history, head, covered, reached } = opened;
+    /** Ends the review. A room that was paused or blocked stays so, since it learned none of the turns it stopped at. */
+    const end = (ended: ReviewReport): ReviewReport => {
+      const stands = held.failures >= FAILURES || state === 'blocked';
+      report(held, { ...(stands ? { state, note } : { state: 'idle' }), ...reached });
+      return ended;
+    };
+    const known = await deps.known(chatId);
+    const parts = reviewParts(known);
+    run.total = parts.length;
+    let decided = startReview(known);
+    for (const part of parts) {
+      if (dropped()) {
+        return end({ state: 'stopped' });
+      }
+      report(held, { state: 'working', ...reached });
+      notice();
+      const next = await reviewPart(chatId, held, work, opened, decided, part, run);
+      if (!next || dropped()) {
+        return end({ state: 'stopped' });
+      }
+      if ('error' in next) {
+        deps.warn(`Reviewing the memories of chat ${chatId} failed: ${next.error}`);
+        return end({
+          state: 'failed',
+          why: `AI 응답을 쓰지 못했습니다: ${next.error.slice(0, 120)}`,
+        });
+      }
+      decided = next;
+      run.done++;
+    }
+    const { characters, marks } = reviewChanges(known, decided, covered.through);
+    if (characters.length || marks.length) {
+      const moved: ReviewReport = {
+        state: 'failed',
+        why: '살펴보는 동안 대화나 기억이 바뀌어 저장하지 않았습니다. 다시 눌러 주세요.',
+      };
+      const again = await read(chatId, held, history);
+      if (!coverage(again, await facts.learned(chatId)).whole) {
+        return end(moved);
+      }
+      const ticket = newId();
+      await facts.begin(chatId, covered.through, ticket);
+      if (dropped()) {
+        return end({ state: 'stopped' });
+      }
+      try {
+        await facts.commit(chatId, head, ticket, {
+          through: covered.through,
+          inputHash: chainHash(covered.hash, []),
+          changes: [...characters, ...marks],
+          cause: 'review',
+          summary: decided.summary,
+        });
+      } catch (error) {
+        if (isStaleHead(error)) {
+          return end(moved);
+        }
+        throw error;
+      }
+      committed(chatId);
+    }
+    const was = new Map(known.map((row) => [markOf(row.nodeId), row.list]));
+    return end({
+      state: 'done',
+      read: parts.flat().length,
+      characters: characters.length,
+      added: marks.filter((mark) => isOn(mark.value)).length,
+      removed: marks.filter((mark) => !isOn(mark.value) && isOn(was.get(mark.nodeId))).length,
+    });
   }
 
   function close(chatId: string): void {
@@ -752,7 +1043,15 @@ export function createLearner(deps: LearnerDeps): Learner {
 
   /** The worker's rounds: one for the demand that started it, and one more for each queued since. */
   async function rounds(chatId: string, held: Room, work: Work): Promise<void> {
-    while (work.queued && stateOf(held) !== 'closed') {
+    while ((work.queued || work.review) && stateOf(held) !== 'closed') {
+      if (!work.queued && work.review) {
+        const run = work.review;
+        run.waits = false;
+        held.execution = { state: 'preparing', work };
+        run.report = await review(chatId, held, work, run);
+        work.review = null;
+        continue;
+      }
       const everything = work.queued === 'everything';
       work.queued = null;
       held.execution = { state: 'preparing', work };
@@ -763,19 +1062,31 @@ export function createLearner(deps: LearnerDeps): Learner {
   }
 
   /**
-   * Asks the room's worker for `wanted`, starting one when the room is idle, and for the player's
-   * run when `manual` is given. Resolves once the worker has let go of the room.
+   * Asks the room's worker for `wanted`, starting one when the room is idle, for the player's
+   * run when `manual` is given, and for the player's review when `review` is. Resolves once the worker has let go of the room.
    */
-  function demand(chatId: string, wanted: Demand, manual: ManualRun | null): Promise<void> {
+  function demand(
+    chatId: string,
+    wanted: Demand | null,
+    manual: ManualRun | null,
+    review: ReviewRun | null = null,
+  ): Promise<void> {
     const held = room(chatId);
     const going = workOf(held);
-    const work = going ?? { done: Promise.resolve(), queued: null, manual: null, progress: null };
-    work.queued = work.queued === 'everything' ? work.queued : wanted;
+    const work = going ?? {
+      done: Promise.resolve(),
+      queued: null,
+      manual: null,
+      progress: null,
+      review: null,
+    };
+    work.queued = work.queued === 'everything' ? work.queued : (wanted ?? work.queued);
     if (!going) {
       held.execution = { state: 'preparing', work };
     }
-    if (manual) {
-      work.manual = manual;
+    if (manual || review) {
+      work.manual = manual ?? work.manual;
+      work.review = review ?? work.review;
       report(held, { note: held.status.note });
     }
     if (!going) {
@@ -847,6 +1158,18 @@ export function createLearner(deps: LearnerDeps): Learner {
       const { batches, stored, stopped } = manual;
       return { batches, stored, stopped, seconds: Math.round((Date.now() - started) / 1000) };
     },
+    async review(chatId) {
+      const run = workOf(room(chatId))?.review ?? { waits: true, done: 0, total: 0, report: null };
+      const done = demand(chatId, null, null, run);
+      notice();
+      await done;
+      return (
+        run.report ??
+        (rooms.has(chatId)
+          ? { state: 'failed', why: '기억을 살펴보지 못했습니다. 다시 눌러 주세요.' }
+          : { state: 'stopped' })
+      );
+    },
     stop(chatId) {
       const held = rooms.get(chatId);
       const execution = held?.execution;
@@ -858,6 +1181,10 @@ export function createLearner(deps: LearnerDeps): Learner {
         work.manual.stopped = true;
       }
       work.queued = null;
+      if (work.review?.waits) {
+        work.review.report = { state: 'stopped' };
+        work.review = null;
+      }
       held.execution = { state: 'stopping', work };
       if (execution.state === 'requesting') {
         execution.abort();

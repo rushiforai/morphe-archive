@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T04:52:04Z",
+  "updated_at": "2026-12-29T00:21:22Z",
   "big_update": {
     "notes": "## ✨ Cập nhật lên bản Zalo mới nhất - 26.12.02 r1\n\n## Cập nhật chức năng thả tim\n\n- Nâng giới hạn lên 5.555\n- Thêm thanh kéo số lượng tim/phút\n- Tắt bảng vẫn thả được\n\n## Cập nhật giao diện Nova tốt hơn, xịn hơn\n\n- Tối ưu hoá giao diện: giờ đây bạn không còn thấy giật lag nữa mà chỉ thấy bug\n- Sửa 16 lỗi đã được phản ánh\n- Bổ sung BST Linh thú trong Zalo\n\n**Nên update ngay**\n",
     "mpp_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.24/patches-2.8.0.24.mpp",
@@ -12,6 +12,39 @@
   },
   "hotfix": null,
   "hotfixes": [
+    {
+      "version": "2.8.0.30",
+      "min_base_version": "2.8.0.24",
+      "max_base_version": "2.8.0.24",
+      "reload_mode": "restart",
+      "format": "zfix",
+      "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.24/zen-hotfix-2.8.0.30.zfix",
+      "sha256": "0612c2d635afbab23b05f4d5d8569e23db916d8c3ced37a8538a5abd87a4d58d",
+      "size": 2824391,
+      "notes": "- Nova · Giữ ảnh đại diện để gọi, gọi video, trả lời hoặc ghim nhanh.\n- Nova · Vuốt trái hai nấc: Bỏ qua, kéo xa hơn là Để sau.\n- Nova · Rung mới cho vuốt, kéo, gửi tin và khi dọn hết việc; chọn Êm, Rõ hoặc Cơ khí.\n- Nova · Chat riêng trên thẻ không còn lặp tên, lời chào gọn một dòng.\n- Nova · Hiện số việc đã xong trong ngày.\n- Zalo sẽ tự mở lại một lần khi cập nhật."
+    },
+    {
+      "version": "2.8.0.29",
+      "min_base_version": "2.8.0.24",
+      "max_base_version": "2.8.0.24",
+      "reload_mode": "restart",
+      "format": "zfix",
+      "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.24/zen-hotfix-2.8.0.29.zfix",
+      "sha256": "c933e584dcb980d352cdd10d5fcd791e74cc54b3c5f97f0897036f110266a928",
+      "size": 2815526,
+      "notes": "- Cuộc gọi thoại 1–1 · Vào Cài đặt Zen → Cuộc gọi, Đồng hồ & Âm thanh → bật Giao diện cuộc gọi Zen rồi chọn Hình nền cuộc gọi. Có nền Hoàng hôn, Đêm xanh và ảnh từ máy. Ảnh có thể hiện trên màn hình khóa.\n- Ghi âm thủ công · Sau khi kết nối, chạm chữ Zalo để bắt đầu hoặc dừng. Chấm đỏ báo đang ghi khi dùng giao diện mới.\n- Nova · Khi trả lời trên thẻ Hôm nay, chạm kẹp giấy để chọn ảnh, video, âm thanh hoặc tệp khác. Có thể chọn nhiều tệp.\n- Fold · Trên màn trong, ảnh và tên người gọi nằm bên trái, các nút bên phải khi đủ chỗ. Nếu các nút chồng nhau, Zen giữ bố cục gốc.\n- Nova · Tối ưu tìm kiếm, cuộn ghi chú và đính kèm nhiều tệp. Sửa lỗi hiệu ứng chữ cũ ghi đè nội dung mới.\n- Nova · Chạm mặt cười lần hai để thu bảng emoji. Vuốt trong thẻ để xem tin cũ. Điều chỉnh nút gửi và thanh kéo Gần đây.\n- Zalo sẽ mở lại một lần."
+    },
+    {
+      "version": "2.8.0.26",
+      "min_base_version": "2.8.0.24",
+      "max_base_version": "2.8.0.24",
+      "reload_mode": "restart",
+      "format": "zfix",
+      "dex_url": "https://github.com/MrZen287/zensetting-patches/releases/download/v2.8.0.24/zen-hotfix-2.8.0.26.zfix",
+      "sha256": "a66b248353595dbd762ebeae41cba97686297bf09a6462e645c7081969db75ff",
+      "size": 2800460,
+      "notes": "- Nova · Trả lời ngay trên thẻ Hôm nay, có trích dẫn, emoji, gắn thẻ thành viên nhóm và đính kèm nhiều tệp.\n- Nova · Gọi từ thẻ cá nhân, mở bộ chọn cuộc gọi nhóm, bổ sung emoji và giữ thẻ @ trong bản nháp.\n- Nova · Thẻ hiện 3 tin mới nhất kèm tên người gửi. Chạm mũi tên để xem tối đa 6 tin và mở ô soạn. Chạm lại để thu gọn.\n- Nova · Hôm nay có thời tiết và câu trích dẫn dài hơn.\n- Nova · Mục Gần đây kéo lên để xem thêm trò chuyện.\n- Nova · Thư viện chỉ khoá phần tin đã đánh dấu bằng sinh trắc học.\n- Sửa lỗi nháy biểu tượng.\n- Zalo sẽ tự mở lại một lần."
+    },
     {
       "version": "2.8.0.25",
       "min_base_version": "2.8.0.24",

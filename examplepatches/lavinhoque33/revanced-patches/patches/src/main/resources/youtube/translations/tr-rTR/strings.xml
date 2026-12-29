@@ -4441,4 +4441,69 @@ Short’un açıklamasını açmak için buna dokunun; Shorts menüsündeki Aç�
     --> oluşan başlıkları korur.</string>
     <string name="morphe_hide_playlist_shorts_hashtags_title">Oynatma listesindeki Shorts\'larda hashtag\'leri<!--
     --> gizle</string>
+    <string name="morphe_animate_search_cursor_summary"
+        >İmleç yazarken kayar ve yanıp sönmek yerine yumuşakça kaybolur</string>
+    <string name="morphe_animate_search_cursor_title">Arama çubuğu imlecini canlandır</string>
+    <string name="morphe_comment_translate_exclude_summary"
+        >Bu dillerdeki yorumları atla. Dil kodlarını virgülle ayırın, örneğin id,en</string>
+    <string name="morphe_comment_translate_screen_summary">Yorumları ve yanıtları çevir</string>
+    <string name="morphe_comment_translate_screen_title">Yorum çevirisi</string>
+    <string name="morphe_comment_translate_summary"
+        >Görünen yorumların metnini çeviri için seçili sağlayıcıya gönderir</string>
+    <string name="morphe_comment_translate_title">Yorumları çevir</string>
+    <string name="morphe_glass_player_control_buttons_edge_title">Sıvı cam kenarlarını vurgula</string>
+    <string name="morphe_glass_player_control_buttons_summary"
+        >Arama sırasında oynatıcı ve mini oynatıcı düğmelerinin arkasında ve ısı haritasında sıvı camı gösterir</string>
+    <string name="morphe_glass_player_control_buttons_tint_custom_color_title">Özel kontrol tonu</string>
+    <string name="morphe_glass_player_control_buttons_tint_intensity_title">Kontrol tonu şiddeti</string>
+    <string name="morphe_glass_player_control_buttons_tint_title">Kontrol tonu</string>
+    <string name="morphe_glass_player_control_buttons_title">Sıvı cam oynatıcı kontrolleri</string>
+    <string name="morphe_glass_tint_ambient">Video renkleriyle eşleştir</string>
+    <string name="morphe_glass_tint_blue">Mavi</string>
+    <string name="morphe_glass_tint_green">Yeşil</string>
+    <string name="morphe_glass_tint_purple">Mor</string>
+    <string name="morphe_glass_tint_red">Kırmızı</string>
+    <string name="morphe_liquid_glass_badges_summary">Akışta buzlu cam küçük resim rozetleri gerektirir</string>
+    <string name="morphe_liquid_glass_badges_title">Küçük resim rozetleri</string>
+    <string name="morphe_liquid_glass_menus_summary">Buzlu menüler gerektirir</string>
+    <string name="morphe_liquid_glass_menus_title">Menüler ve açılır pencereler</string>
+    <string name="morphe_liquid_glass_miniplayer_summary"
+        >Buzlu cam mini oynatıcı ve buzlu cam gezinme çubuğu gerektirir</string>
+    <string name="morphe_liquid_glass_miniplayer_title">Mini oynatıcı</string>
+    <string name="morphe_liquid_glass_navigation_bar_summary">Buzlu cam gezinme çubuğu gerektirir</string>
+    <string name="morphe_liquid_glass_navigation_bar_title">Gezinme çubuğu</string>
+    <string name="morphe_liquid_glass_player_buttons_summary"
+        >Oynatıcı düğmelerinde buzlu cam oynatıcı kontrolleri gerektirir. Mini oynatıcı düğmelerini de içerir.</string>
+    <string name="morphe_liquid_glass_player_buttons_title">Oynatıcı kontrolleri ve arama ısı haritası</string>
+    <string name="morphe_liquid_glass_screen_summary">Sıvı camın buzlu cam yerine nerede kullanılacağını seçin</string>
+    <string name="morphe_liquid_glass_snackbar_summary">Buzlu menülerde buzlu cam bilgi çubukları gerektirir</string>
+    <string name="morphe_liquid_glass_studio_preview_tab_subscriptions">Abonelikler</string>
+    <string name="morphe_liquid_glass_summary"
+        >Önce her öğe için camı kendi ayarlarından etkinleştirin. Android 13 ve üzeri tam etkiyi destekler.</string>
+    <string name="morphe_liquid_glass_surfaces_title">Kullanılacağı yerler</string>
+    <string name="morphe_liquid_glass_tint_opacity_summary"
+        >Metin ve simgelerin daha kolay okunması için tonu artırın</string>
+    <string name="morphe_liquid_glass_tint_opacity_title">Sıvı cam tonu</string>
+    <string name="morphe_liquid_glass_title">Sıvı cam</string>
+    <string name="morphe_navigation_bar_liquid_glass_hold_drag_summary"
+        >Merceği kaldırmak için basılı tutun veya sürükleyin. Altındaki sekmeyi açmak için bırakın.</string>
+    <string name="morphe_navigation_bar_liquid_glass_hold_drag_title">Sıvı camı basılı tutup sürükle</string>
+    <string name="morphe_navigation_bar_liquid_glass_search_summary"
+        >Shorts\'ta veya alan kısıtlı olduğunda hariç, Arama\'yı gezinme çubuğunun yanında gösterir</string>
+    <string name="morphe_navigation_bar_liquid_glass_search_title">Sıvı cam arama düğmesini göster</string>
+    <string name="morphe_shorts_seekbar_position_summary_default">Varsayılan konum ve yan kenar boşlukları</string>
+    <string name="morphe_shorts_seekbar_position_summary_height"
+        >Yükseklik %1$d%% · Yan kenar boşlukları %2$d dp</string>
+    <string name="morphe_shorts_seekbar_position_title">Shorts arama çubuğu</string>
+    <string name="morphe_shorts_seekbar_studio_height_summary"
+        >Arama çubuğunu önizlemede sürükleyin veya kaydırıcıyı alttan (%0) üste (%100) taşıyın</string>
+    <string name="morphe_shorts_seekbar_studio_height_title">Yükseklik</string>
+    <string name="morphe_shorts_seekbar_studio_preview_label">%1$d%% (yaklaşık %2$d dp)</string>
+    <string name="morphe_shorts_seekbar_studio_side_margin_summary"
+        >Uçları yuvarlatılmış köşelerden uzak tutun. Varsayılan kenar boşluklarını kullanmak için 0 olarak<!--
+    --> ayarlayın</string>
+    <string name="morphe_shorts_seekbar_studio_side_margin_title">Yan kenar boşlukları</string>
+    <string name="revanced_overlay_button_speed_label_current">Oynatma hızı: %s</string>
+    <string name="revanced_overlay_button_speed_label_summary">Hız simgesini geçerli hızla değiştirir</string>
+    <string name="revanced_overlay_button_speed_label_title">Kesin oynatma hızını göster</string>
 </resources>

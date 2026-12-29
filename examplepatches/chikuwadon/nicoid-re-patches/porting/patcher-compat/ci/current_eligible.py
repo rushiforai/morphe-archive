@@ -10,7 +10,7 @@ import tempfile
 from zipfile import BadZipFile, ZipFile
 
 HERE=Path(__file__).resolve().parent
-VERSION=r'2\.6\.5-dev\.([1-9][0-9]{0,2})'
+VERSION=r'((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-dev\.([1-9][0-9]{0,2})'
 PIN=r'[0-9a-f]{64}'
 HELPER='nicoid/helpers.mpe'
 MF='META-INF/MANIFEST.MF'
@@ -61,13 +61,14 @@ def bundle_scope(parent,candidate,old,new,cache):
 def eligible(before,after,version,bundle=None,cache=None):
     if not all(re.fullmatch('[0-9a-f]{40}', x) for x in (before,after)): return False
     m=re.fullmatch(VERSION,version)
-    if not m or int(m[1])<2 or bundle is None or cache is None: return False
-    old='2.6.5-dev.'+str(int(m[1])-1)
+    if not m or int(m[2])<2 or bundle is None or cache is None: return False
+    old=m[1]+'-dev.'+str(int(m[2])-1)
     folder='porting/revisions/v'+version
     if git('ls-tree',before,'--',folder): return False
     paths=git('diff','--name-only','-z',before,after).decode().strip('\0').split('\0')
     if not any(p.startswith(folder+'/') for p in paths): return False
-    if not all(p in ('AGENTS.md','gradle.properties') or p.startswith(folder+'/') or
+    if not all(p in ('AGENTS.md','gradle.properties','porting/current-build.json') or p.startswith(folder+'/') or
+               p.startswith('porting/canonical/'+version+'/') or
                re.fullmatch(r'porting/quality-audit/[^/]+\.md',p) for p in paths): return False
     def properties(sha,v):
         raw=git('show',sha+':gradle.properties')

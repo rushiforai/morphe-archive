@@ -2,6 +2,60 @@
 
 Current work per thread, verified results and blockers. Replace a thread's entry when it moves on.
 
+## Settings leave New, and previews that showed too little (branch `claude/project-thread-msf402`, Dec 28, checks/44.js)
+- 59 reviewed settings left New (`newSince.reviewed`). Sub-settings of one parent follow RELATED too (`buildKids`): the Yandex settings stand together, the voice first.
+- **New greyed the wrong parts:** what a New setting changes counts as its own tab's (`markFixed`, list-menu.js), so glass, tint and theme icons show at full strength. The glass
+  settings get a detailed picture behind the buttons (`ART_TOWN`, scenes/player.js): blur and edge can't be seen on a plain sky.
+- **Icons off centre:** in a scaled phone the icon's box and its circle round to different pixels, and a glass drawn on the button itself moved the icon again. The icon's box is now as
+  large as its button (`middleIcons`, section-order.js) and the glass has a layer of its own (`turnGlass7`, new-glass.js).
+- **Wheels at their default:** the story's second phone shows an example value there; pressing the wheel now shows the setting's own value first (press.js, `glideFresh`), for every wheel.
+- **Launcher actions:** a pick list of up to 8 choices is a toggle for each in the card (`pickToggles`, list-controls.js), "Order" opens the list to drag. Morphe's value format is kept.
+- **Yandex account, Pick photo or PNG:** cards with a button (`ACTION_ROWS`, list-dialogs.js). In the app Morphe's own row runs; LiveSettings.java also sends whether such a row is locked.
+  In the app the picked photo can't be read back, so the preview shows a sample there.
+- extract_catalogue.py reads pick lists of enums and the lock and description of rows without a setting.
+- New stories: All bookmarks, Media notification only in background, Rewind and Fast forward length, live chat's Translated text color, Pick photo or PNG.
+
+## Four answers and Morphe 2.9.0-dev.4 (branch `claude/project-thread-msf402`, Dec 28, checks/43.js)
+- **Theme colors:** its preview is a live part (`data-live`), so its icons are no longer greyed as somebody else's.
+- **Back from New:** the page's own edge swipe takes the way back to New or to the search too (`resultsBack`, app-post.js). A double tap in New is two taps in one spot: the
+  first may open the preview over the card (press.js `downOn`).
+- **Catalogue 2.9.0-dev.4**, all new settings with previews (stories/new-shorts.js, new-glass.js, new-posts.js). Pull requests 59 and 64 are replaced by it.
+- **Settings Morphe removed** (`removedIn`) keep their code and stories but are not listed where the installed Morphe lacks them, in the web preview neither. They come back with a
+  Morphe that has them. The checks and the animation check list every row (`window.MORPHE_EVERY_ROW`; `open(page, { latest: true })` is what users see).
+- Small Morphe screens ("Shorts seekbar") head their New settings, so a card called "Height" says of what (`capNew`, list-render.js). A word dropped across a group
+  never leaves two cards with one title (`kidTitle`).
+- Liquid glass: Morphe's shader and its strengths (90 / 90 / 92 / 124 %) are the same in dev.4 as in dev.1, so the live preview's hand-drawn bar still matches.
+
+## Ten points on 0.1.53 (branch `claude/project-thread-msf402`, Dec 28, checks/42.js)
+- **Folds** (`keepFold`, list-render.js): sections and sub-settings the user folds are kept in the page's storage (`-folded`). What a search or Take me opens is open for that
+  visit only (`foldsBack` when a screen opens).
+- **New:** a double tap or a hold goes to the setting's own place, on a heading to its tab (`goToPlace`, press.js); Back returns to New. 23 reviewed settings left it, and settings
+  the newest Morphe removed (`removedIn`) are never listed there. The preview is drawn at its final size with the press (`SCENE_SEL.new` answers "now").
+- **Theme colors** (list-theme.js): Morphe's dialog redrawn with a live preview. Its presets and system colours are copied by hand from ThemeColorPreference.java: compare them when
+  Morphe changes that file. Not tried on a phone.
+- **Replaced settings:** Morphe 2.9.0-dev.4 replaced Unblurred thumbnails, Shorts seekbar, Shorts liked heart and Liquid glass. A row on a sub-screen the catalogue does not know
+  carries that screen's name ("Shorts seekbar: Height"), and a one-word title is no longer taken for a renamed row (`bridgeRenames`). The new catalogue is in (above).
+
+## Seven bugs on 0.1.52 (branch `claude/project-thread-msf402`, Dec 28)
+- **Tabs, option pills:** only the word under the glass grows, starting from nothing halfway between two (liquid.js, morpheglass.js `growY`).
+- **Locks:** a setting that needs several switches names only the one that is off (LiveSettings.unmet, list-needs.js).
+  For any later Morphe: `liveNeeds` never asks for what already is so, a switch that is on comes last, `toldOtherwise` lets Morphe's answer win over a catalogue rule that names
+  something else, and Take me's pop-up lists all that Morphe names with the side of each. Check 40.js plays 256 cases of made-up rules (the old logic got 48 wrong).
+- **Morphe's glass code:** the daily watcher's pull request says when it changed, since the live preview draws it by hand.
+- **Pop-ups:** while one is typed in, the app leaves the page its height under the keyboard (`MorpheApp.overKeyboard`, WebEditorDialog), so nothing is drawn again as
+  the keyboard lands or goes; a part changes its lens only to one that is read (`lensRead`, layout.js).
+  Emulator (Dec 28, `flash.js popup 3`): 3 of 9 films flash with the page resized as before, 0 of 9 now. The exit keeps its 200 ms but runs at an even pace
+  (`DLG_CLOSE_EASE`): the old curve did nearly all of it in four frames in the middle.
+- **Live preview, Liquid glass:** scrolling (ledger L-48). The bar is drawn as LiquidGlassEngine's shader draws it (stage-glass.js `bendLight`, `bubbleOf`): tint, shine, edge and
+  the selected tab's bubble in one picture, the bubble's lens in the bar's own map. Compared by running Morphe's shader in WebGL over the same page. Not drawn there: the glow
+  under a finger and the lens lifted by holding a tab (its story shows that), since a press in the preview picks a setting.
+- **Eleven points on preview v295 (Dec 28, checks/41.js and 13.js):** 21 reviewed settings left New (catalogue `newSince.reviewed`). A rule with several ways out names only
+  the ones with the fewest changes (`easiest`, list-needs.js), and says what they share once. Buttons that change bars in the navigation preview glide there (`barMove`, list-menu.js).
+  `at(0, KEEP)` in a story switches off the engine's cut of the wait before its first change: only for a story whose opening must be read. Glass thumbnail badges and
+  Theme colors have previews of their own; what Morphe's Theme colors dialog saves has no rows, so it reaches the page as companions (`rowless`, core.js) and the editor's own
+  colours follow it (`themeRole`, stories/misc.js). Folders picked for Morphe's settings are said by name (FolderNames.java, not tried on a phone).
+- **GitHub checks:** 12 machines with three browsers each (`run-parallel.js --part`), balanced by `tools/regress/times.json`; the animation check in four jobs.
+
 ## The Glass design drawn with Morphe's liquid glass (branch `claude/morphe-glass`, Dec 27, on `claude/new-setting-previews`)
 - **Request (Max, Dec 27):** "Change the code for the glass design with Morphe's code. Maintain the look of toggles, tabs, blur logic, etc. total replacement.
   Try to maintain the full vs light glass logic or equivalent."
@@ -48,10 +102,22 @@ Current work per thread, verified results and blockers. Replace a thread's entry
   on the bar says from which number it stands still (`spacingNote`). Disable auto-hiding navigation bar draws the bar as it is set up: size, bottom margin, detached search button
   (`nav7(tabs, true)`), and every story's bar follows Move You button to toolbar. Morphe's question names the setting and choice; cancelled by its button, Back or a tap beside it, the
   setting's card comes back with "Cancelled. ... is back on ..." (`showCancelled`). A cancelled choice leaves nothing to restart for, so no restart prompt is right. Three checks in 39.js.
+- **Seventh round (Max, Dec 28):** "liquid glass in the live preview is NOT displayed/processing/rendering correctly." Morphe's Liquid glass was drawn there as a clear tint; the page behind ran straight through and the bar's rim ended in hard white arcs.
+  `js/stage-glass.js` now bends it: a part of the preview or a story names its glass in `--bend` (`bendAs`, scenes/nav.js: kind, darkening over bright parts, blur) and gets an SVG lens after `LiquidGlassEngine.java`'s numbers (edge bend, colour split, pull to the middle). Maps are made per size, once it stands still; the tint is the fallback until then and where SVG lenses don't run.
+  Not bent: the selected tab's bubble (inside the bar's glass) and glass over a Short (Morphe has nothing to bend there). The editor's own pressed glass (`liquid.js`, PR 62) is separate. Check `liquid-glass-in-the-live-preview-bends-the-page-at-its-edges`. Not tried on Max's phone.
+- **Sixth round (Max, Dec 28):** the setting that unlocks the ones below it stays under the preview while it is off (`list-pin.js`): the main switch of the five tabs of `MAIN_SWITCH`, and an ordinary card whose locked sub-settings are open. It gives up its description as the list goes under it, and slides away once it is on.
+  Its flash is a ring of its own now (the `mainsw` styling hid it), and it comes at every press on a greyed setting and on arrival from the search. Check `the-setting-that-unlocks-the-rest-stays-in-view-until-it-is-on`. Not tried on Max's phone.
+- **Fifth round (Max, Dec 28):** a pop-up whose keyboard came on the second tap flickered at the end of its movement (seen in 0.1.51).
+  - *Cause (emulator, real keyboard):* when the keyboard stands the app ends the page at its edge; Android's browser part then takes the keyboard off a second time for a frame or two
+    (`visualViewport` 213 px of a page of 526), so the pop-up darted up and back; and sizes in `vh` and `max-height: 100%` changed at that same moment.
+  - *Fix:* one placement for all pop-ups (`dlgFit`, `dlgGlide`, list-popups.js) measured from the keyboard's edge (`--vh`, `--dlg-kb`), so the page ending there changes nothing;
+    in the app `visualViewport` is not read (`kbTold`, press.js). Place, height and the longest part move together in 300 ms, without the spring's bounce. A pop-up closed with the
+    keyboard up shrinks from where it is seen (`dlgHold`). No Java changed.
+  - *Checked:* `nothing-in-a-pop-up-moves-when-the-keyboard-has-risen` (39.js, six kinds of pop-up, page shrinking as on the phone); filmed on the emulator with Gboard. Not on a phone.
 - **Fourth round (Max, Dec 27, 16:15), in v288:**
   - *Pop-ups that unlock:* the side each setting needs is worked out per setting (Player and miniplayer buttons was told "Hide"), one press frees everything in the pop-up, a list
     is a two-way toggle from its choice to the one needed (`borrowPopup`, `.onelt`). Custom activity name's preview shows the placeholders, then what they stand for.
-  - *Keyboard:* every pop-up with a text box, and the value pill, glides with the keyboard (`lowGlide`, `kbPredict`/`kbMoved`/`kbGone`); the box typed in stays in view.
+  - *Keyboard:* every pop-up with a text box, and the value pill, glides with the keyboard (now `dlgFit`/`dlgGlide`, fifth round); the box typed in stays in view.
   - *Toast "Preview unsupported yet"* only on a page with a preview and never with a pop-up open. In the app the row's words are read again after an action (Auto-export's folder)
     and Morphe's own messages show in the editor (Select music playlists, `messagesToPage`). **Java part not compiled**; it reaches the app with the next release.
   - *A switch Morphe 2.9 made a list of* has no card beside the list (`replaced`, core.js): 'You' tab icon instead of three cards.

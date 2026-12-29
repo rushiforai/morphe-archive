@@ -47,6 +47,7 @@ public final class SettingsContextRule extends ExternalResource {
     @Override
     protected void before() {
         Utils.setContext(RuntimeEnvironment.getApplication());
+        forgetToasts();
         // Robolectric hands every test method a fresh application and preference cache, but
         // Setting's store is a static captured when its class first loaded in this sandbox,
         // which is whichever class ran first. A fragment resolves its own store from the
@@ -82,6 +83,15 @@ public final class SettingsContextRule extends ExternalResource {
         // The restart row's real restart ends the process, which here is the whole test run.
         app.hushtelegram.extension.shared.settings.preference.ReopenSettingsAfterRestart
                 .setRestarterForTests(ignored -> { });
+    }
+
+    /**
+     * Empties ToastText's queue. It's static, so the toasts one test left waiting for Android to
+     * hide the ones before them would hold up the next test's in the same sandbox, where nothing
+     * ever hides them. A test class that reads toasts without this rule calls it in its setup.
+     */
+    public static void forgetToasts() {
+        ToastText.forgetForTests();
     }
 
     /**

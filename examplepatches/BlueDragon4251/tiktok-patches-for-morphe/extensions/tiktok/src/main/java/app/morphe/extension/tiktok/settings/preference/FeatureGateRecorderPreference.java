@@ -34,7 +34,7 @@ public final class FeatureGateRecorderPreference extends Preference {
     }
 
     private void showStartDialog(Context context) {
-        new AlertDialog.Builder(context)
+        SettingsUi.styleStandardAlertDialog(new AlertDialog.Builder(context)
                 .setTitle("Start Learn mode?")
                 .setMessage(
                         "BlueIT takes a baseline of the currently observed feature gates. " +
@@ -48,11 +48,11 @@ public final class FeatureGateRecorderPreference extends Preference {
                     notifyChanged();
                     app.morphe.extension.shared.Utils.showToastShort("BlueIT Learn mode started");
                 })
-                .show();
+                .show());
     }
 
     private void showStopDialog(Context context) {
-        new AlertDialog.Builder(context)
+        SettingsUi.styleStandardAlertDialog(new AlertDialog.Builder(context)
                 .setTitle("Learn mode is recording")
                 .setMessage("Stop now and copy the candidate report, or cancel this recording without exporting it.")
                 .setNegativeButton("Keep recording", null)
@@ -74,7 +74,7 @@ public final class FeatureGateRecorderPreference extends Preference {
                             "Copied " + candidates + " feature-gate candidate(s)"
                     );
                 })
-                .show();
+                .show());
     }
 
     private void refreshSummary() {

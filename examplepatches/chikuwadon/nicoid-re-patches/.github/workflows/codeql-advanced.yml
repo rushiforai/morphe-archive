@@ -2,7 +2,7 @@ name: CodeQL (Java/Kotlin, Python, JavaScript, Actions)
 
 on:
   push:
-    branches: [main, dev, audit/v263-ui-tools, release/v2.2.0-prep, release/v2.6.2-prep]
+    branches: [main, dev]
   pull_request:
     branches: [main, dev]
   schedule:
@@ -70,186 +70,41 @@ jobs:
         timeout-minutes: 20
         run: |
           set -euo pipefail
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]2[[:space:]]*$' gradle.properties; then
-            python3 porting/tests/VerifyV232ReleaseContract.py
-            python3 porting/tests/VerifyCanonicalHelpers.py
-            bash .github/scripts/prepare-v2.3.2-mpp.sh
-            # Trace the actual host and helper sources; use only the locked
-            # reviewed resources. Do not regenerate or overwrite the MPP.
-            ./gradlew :patches:compileJava :patches:compileKotlin :patches:compileNicoidHelpers :patches:processResources --no-daemon --no-build-cache --rerun-tasks
-            python3 .github/scripts/verify-v2.3.2-prepared-release.py 2.3.2
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](1[123456789]|2[0123456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-            python3 porting/tests/VerifyCanonicalHelpers.py
-            python3 porting/revisions/v2.3.3-dev.11/test_motion241.py
-            # Trace real Java/Kotlin sources and both motion donors. The private
-            # candidate job independently verifies actual MPP bytecode/resources.
-            # Retry only the pinned plugin resolution failure, not compilation errors.
-            for attempt in 1 2 3; do
-              gradle_log="$RUNNER_TEMP/codeql-gradle-$attempt.log"
-              refresh=()
-              # A pinned plugin miss may be cached as an absent module. Refresh
-              # only after the first miss; normal builds retain their cache.
-              if [[ "$attempt" != 1 ]]; then refresh=(--refresh-dependencies); fi
-              if timeout 5m ./gradlew :patches:compileJava :patches:compileKotlin :patches:compileNicoidHelpers --no-daemon --no-build-cache --rerun-tasks "${refresh[@]}" 2>&1 | tee "$gradle_log"; then
-                break
-              else
-                result=$?
-                if [[ "$attempt" == 3 ]] || ! grep -Fq "Plugin [id: 'software.morphe.patches', version: '2.3.1'] was not found" "$gradle_log"; then
-                  exit "$result"
-                fi
-                echo "::warning::Pinned Morphe plugin resolution failed; retry $attempt of 2"
-                sleep "$((attempt * 10))"
-              fi
-            done
-            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-            android="$sdk/platforms/android-37.2/android.jar"
-            if [[ ! -f "$android" ]]; then timeout 180 sdkmanager --install 'platforms;android-37.2'; fi
-            mkdir -p "$RUNNER_TEMP/ui233-codeql"
-            motion_extra=()
-            motion_src=porting/revisions/v2.3.3-dev.11/TabMotion241.java
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]3-dev[.]15[[:space:]]*$' gradle.properties; then
-              python3 porting/revisions/v2.3.3-dev.15/test_settings_motion242.py
-              motion_src=porting/revisions/v2.3.3-dev.15/TabMotion241.java
-            elif grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](1[6789]|2[0123456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              python3 porting/revisions/v2.3.3-dev.15/test_settings_motion242.py
-              python3 porting/revisions/v2.3.3-dev.16/test_browse_motion243.py
-              python3 porting/revisions/v2.3.3-dev.17/test_prune_scope244.py
-              motion_src=porting/revisions/v2.3.3-dev.16/TabMotion241.java
-              if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](1[89]|2[0123456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                python3 porting/revisions/v2.3.3-dev.18/test_common_motion245.py
-                motion_src=porting/revisions/v2.3.3-dev.18/TabMotion241.java
-              fi
-              if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](19|2[0123456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                python3 porting/revisions/v2.3.3-dev.19/test_refresh246.py
-                motion_src=porting/revisions/v2.3.3-dev.19/TabMotion241.java
-                motion_extra=(porting/revisions/v2.3.3-dev.19/compile-only/ListActions.java)
-              fi
-              if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](2[0123456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                python3 porting/revisions/v2.3.3-dev.20/test_scroll247.py
-                motion_src=porting/revisions/v2.3.3-dev.20/TabMotion241.java
-              fi
-              if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](2[123456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                python3 porting/revisions/v2.3.3-dev.21/test_scroll248.py
-                motion_src=porting/revisions/v2.3.3-dev.21/TabMotion241.java
-              fi
-              if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](2[23456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                python3 porting/revisions/v2.3.3-dev.22/test_scroll249.py
-                motion_src=porting/revisions/v2.3.3-dev.22/TabMotion241.java
-                if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](2[3456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                  python3 porting/revisions/v2.3.3-dev.23/test_startup250.py
-                  motion_src=porting/revisions/v2.3.3-dev.23/TabMotion241.java
-                  if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](2[456789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                    python3 porting/revisions/v2.3.3-dev.24/test_page251.py
-                    if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](2[56789]|3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-                      python3 porting/revisions/v2.3.3-dev.25/test_back252.py
-                      python3 .github/scripts/audit_predictive_back.py --self-test
-                      python3 porting/revisions/v2.3.3-dev.26/test_back253.py
-                    fi
-                    motion_src=porting/revisions/v2.3.3-dev.24/TabMotion241.java
-                    motion_extra+=(porting/revisions/v2.3.3-dev.24/compile-only/PageCache.java porting/revisions/v2.3.3-dev.24/compile-only/MultiTabs227.java porting/revisions/v2.3.3-dev.24/compile-only/org/apache/commons/lang3/StringEscapeUtils.java)
-                  fi
-                fi
-              fi
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](3[0123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              motion_src=porting/revisions/v2.3.3-dev.30/TabMotion241.java
-              motion_extra+=(porting/revisions/v2.3.3-dev.30/ListMotion257Test.java)
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.]53|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              motion_src=porting/revisions/v2.3.3-dev.53/TabMotion241.java
-              python3 porting/revisions/v2.3.3-dev.53/audit280.py
-              python3 porting/revisions/v2.3.3-dev.1/test_overlay.py
-            fi
-            javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui233-codeql" porting/revisions/v2.3.3-dev.2/Motion233.java porting/revisions/v2.3.3-dev.3/Polish233.java porting/revisions/v2.3.3-dev.4/Surface234.java porting/revisions/v2.3.3-dev.5/Startup235.java porting/revisions/v2.3.3-dev.5/Motion235.java porting/revisions/v2.3.3-dev.6/Feedback236.java porting/revisions/v2.3.3-dev.7/Feedback237.java porting/revisions/v2.3.3-dev.8/Feedback238.java porting/revisions/v2.3.3-dev.9/Gesture239.java porting/revisions/v2.3.3-dev.10/compile-only/PanelUi.java porting/revisions/v2.3.3-dev.10/Polish240.java "$motion_src" "${motion_extra[@]}"
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](3[123456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui233-codeql" porting/revisions/v2.3.3-dev.31/Feedback258.java porting/revisions/v2.3.3-dev.31/Feedback258Test.java
-              java -cp "$RUNNER_TEMP/ui233-codeql:$android" e.e.a.Feedback258Test
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](3[23456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui233-codeql" porting/revisions/v2.3.3-dev.32/ListImage259.java porting/revisions/v2.3.3-dev.32/ListImage259Test.java
-              java -cp "$RUNNER_TEMP/ui233-codeql:$android" e.e.a.ListImage259Test
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](3[3456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui233-codeql" porting/revisions/v2.3.3-dev.33/Surface260.java porting/revisions/v2.3.3-dev.33/Surface260Test.java
-              java -cp "$RUNNER_TEMP/ui233-codeql:$android" e.e.a.Surface260Test
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](3[456789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui233-codeql" porting/revisions/v2.3.3-dev.34/List261.java porting/revisions/v2.3.3-dev.34/List261Test.java
-              java -cp "$RUNNER_TEMP/ui233-codeql:$android" e.e.a.List261Test
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](3[56789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui233-codeql" porting/revisions/v2.3.3-dev.35/Feedback262.java porting/revisions/v2.3.3-dev.35/Feedback262Test.java
-              java -cp "$RUNNER_TEMP/ui233-codeql:$android" e.e.a.Feedback262Test
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](3[6789]|4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui233-codeql" porting/revisions/v2.3.3-dev.36/Anchor263.java porting/revisions/v2.3.3-dev.36/Anchor263Test.java
-              java -cp "$RUNNER_TEMP/ui233-codeql:$android" e.e.a.Anchor263Test
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*(2[.]3[.]3-dev[.](4[0123456789]|5[0123])|2[.]4[.]0-rc[.]1|2[.]4[.]0)[[:space:]]*$' gradle.properties; then
-              python3 porting/revisions/v2.3.3-dev.40/test_back267.py
-              mkdir -p "$RUNNER_TEMP/ui267-codeql"
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui267-codeql" porting/revisions/v2.3.3-dev.40/BatchTab267.java porting/revisions/v2.3.3-dev.40/BatchUi267.java porting/revisions/v2.3.3-dev.40/Login267.java porting/revisions/v2.3.3-dev.40/compile-only/Ui267Stubs.java
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]3-dev[.]4[12][[:space:]]*$' gradle.properties; then
-              mkdir -p "$RUNNER_TEMP/ui268-codeql"
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui268-codeql" porting/revisions/v2.3.3-dev.41/Icon268.java porting/revisions/v2.3.3-dev.41/Path268.java porting/revisions/v2.3.3-dev.41/Divider268.java porting/revisions/v2.3.3-dev.41/Page268.java porting/revisions/v2.3.3-dev.41/compile-only/UiTheme191.java porting/revisions/v2.3.3-dev.41/Batch268Test.java
-              java -cp "$RUNNER_TEMP/ui268-codeql:$android" e.e.a.Batch268Test
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]3[.]3-dev[.]42[[:space:]]*$' gradle.properties; then
-              python3 porting/revisions/v2.3.3-dev.42/refresh269.py
-              mkdir -p "$RUNNER_TEMP/ui269-codeql"
-              javac --release 8 -cp "$android" -d "$RUNNER_TEMP/ui269-codeql" porting/revisions/v2.3.3-dev.42/Scroll269.java porting/revisions/v2.3.3-dev.42/TagDepth269.java porting/revisions/v2.3.3-dev.42/compile-only/ListActions.java porting/revisions/v2.3.3-dev.42/Scroll269Test.java
-              java -cp "$RUNNER_TEMP/ui269-codeql:$android" e.e.a.Scroll269Test
-            fi
-          elif grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]2[.]0[[:space:]]*$' gradle.properties; then
-            sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
-            test -n "$sdk"
-            android="$sdk/platforms/android-37.2/android.jar"
-            if [[ ! -f "$android" ]]; then
-              sdkmanager --install 'platforms;android-37.2'
-            fi
-            test -f "$android"
-            test -x "${JAVA_HOME_21_X64:?Java 21 required}/bin/java"
-            python3 porting/revisions/v2.2.0-recovery/prepare-ci-inputs.py "$RUNNER_TEMP/v220-inputs" --android-jar "$android"
-            bash .github/scripts/prepare-v2.2.0-mpp.sh "$RUNNER_TEMP/v220-inputs" "$JAVA_HOME_21_X64"
-            python3 .github/scripts/verify-release-mpp.py record 2.2.0
-            python3 .github/scripts/verify-v2.2.0-prepared-release.py 2.2.0
-            # Smali payloads require separate bytecode security and reference audits.
+          # Retry the same pinned registry miss as in the earlier source route.
+          # Keep the full clean build, and propagate all other failures.
+          set -o pipefail
+          gradle_log="$RUNNER_TEMP/codeql-canonical.log"
+          build=(./gradlew :patches:compileJava :patches:compileKotlin :patches:compileNicoidHelpers :extensions:extension:compileReleaseJavaWithJavac :extensions:extension:compileReleaseKotlin --profile --no-daemon --no-build-cache --rerun-tasks)
+          (
+            python3 -B .github/scripts/test_trace_private_build_tools.py
+            python3 .github/scripts/trace-private-build-tools.py "$RUNNER_TEMP/private-codeql-tools"
+          ) &
+          trace_pid=$!
+          build_status=0
+          if "${build[@]}" 2>&1 | tee "$gradle_log"; then
+            :
           else
-            # Retry the same pinned registry miss as in the earlier source route.
-            # Keep the full clean build, and propagate all other failures.
-            set -o pipefail
-            gradle_log="$RUNNER_TEMP/codeql-canonical.log"
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]4(-dev[.]([3-9]|[1-9][0-9]+))?[[:space:]]*$' gradle.properties || \
-               grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.][1-9][0-9]{0,2})?[[:space:]]*$' gradle.properties; then
-              # Trace all real Java/Kotlin sources, including the Android extension.
-              # The current private build separately generates/validates metadata and
-              # packages resources. Neither packaging nor compiled-output caches
-              # are needed for a manual CodeQL source trace.
-              build=(./gradlew :patches:compileJava :patches:compileKotlin :patches:compileNicoidHelpers :extensions:extension:compileReleaseJavaWithJavac :extensions:extension:compileReleaseKotlin --no-daemon --no-build-cache --rerun-tasks)
-            else
-              build=(./gradlew clean :patches:buildAndroid :patches:generatePatchesList --no-daemon --no-build-cache --rerun-tasks)
-            fi
-            if "${build[@]}" 2>&1 | tee "$gradle_log"; then
-              :
-            else
-              result=$?
-              if ! grep -Fq "Plugin [id: 'software.morphe.patches', version: '2.3.1'] was not found" "$gradle_log"; then
-                exit "$result"
-              fi
+            result=$?
+            if grep -Fq "Plugin [id: 'software.morphe.patches', version: '2.3.1'] was not found" "$gradle_log"; then
               sleep 10
-              "${build[@]}" --refresh-dependencies
-            fi
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]4(-dev[.]([3-9]|[1-9][0-9]+))?[[:space:]]*$' gradle.properties || \
-               grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.][1-9][0-9]{0,2})?[[:space:]]*$' gradle.properties; then
-              python3 .github/scripts/trace-private-build-tools.py "$RUNNER_TEMP/private-codeql-tools"
+              "${build[@]}" --refresh-dependencies || build_status=$?
+            else
+              build_status=$result
             fi
           fi
+          trace_status=0
+          if [[ -n "$trace_pid" ]]; then
+            wait "$trace_pid" || trace_status=$?
+          fi
+          if ((build_status)); then exit "$build_status"; fi
+          if ((trace_status)); then exit "$trace_status"; fi
+          python3 -B .github/scripts/trace-gradle-profile.py build/reports/profile || echo "::warning::Missing Gradle measurement; do not report a timing for this run."
       - name: Trace development settings, video menu, WebView and cumulative runtime helpers
-        if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main' || hashFiles('porting/revisions/v2.6.5-dev.12/codeql-abi.json') != ''
         run: |
           set -euo pipefail
-          android="$RUNNER_TEMP/dev-settings-android.jar"
+          # Shared only inside this job: each compiler path checks its pinned SHA.
+          android="$RUNNER_TEMP/private-codeql-tools/deps/api28.jar"
+          mkdir -p "$(dirname "$android")"
           curl --proto '=https' --proto-redir '=https' -fLsS --retry 2 --max-time 180 \
             https://repo.maven.apache.org/maven2/org/robolectric/android-all/9-robolectric-4913185-2/android-all-9-robolectric-4913185-2.jar \
             -o "$android"
@@ -259,33 +114,9 @@ jobs:
           javac --release 8 -cp "$android" -d "$RUNNER_TEMP/dev-settings-codeql" \
             "$dir/SettingsValueStyle246.java" "$dir/UploaderMenu277.java" "$dir/RuntimeSymbols.java" \
             "$dir/../v2.4.6-dev.10/WebViewSecurityPolicy.java"
-          # The dev.12 donor is cumulative within the supported 2.6.5 family.
-          # Later feature families explicitly add their own ABI/trace contracts.
-          if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](1[2-9]|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-            test -f porting/revisions/v2.6.5-dev.12/codeql-abi.json
-            python3 -B .github/scripts/trace-dev265.py "$RUNNER_TEMP/dev265-codeql" "$android" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-            if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](1[3-9]|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-              python3 -B porting/revisions/v2.6.5-dev.13/trace_current.py "$RUNNER_TEMP/dev265-current-codeql" "$android" "$RUNNER_TEMP/dev265-codeql" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-              if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](1[4-9]|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-                python3 -B porting/revisions/v2.6.5-dev.14/trace_current.py "$RUNNER_TEMP/dev265-dev14-codeql" "$android" "$RUNNER_TEMP/dev265-codeql" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-                if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](1[5-9]|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-                  python3 -B porting/revisions/v2.6.5-dev.15/trace_current.py "$RUNNER_TEMP/dev265-dev15-codeql" "$android" "$RUNNER_TEMP/dev265-codeql" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-                  if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](1[6-9]|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-                    python3 -B porting/revisions/v2.6.5-dev.16/trace_current.py "$RUNNER_TEMP/dev265-dev16-codeql" "$android" "$RUNNER_TEMP/dev265-codeql" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-                    if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](1[7-9]|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-                      python3 -B porting/revisions/v2.6.5-dev.17/trace_current.py "$RUNNER_TEMP/dev265-dev17-codeql" "$android" "$RUNNER_TEMP/dev265-codeql" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-                      if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](1[8-9]|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-                        python3 -B porting/revisions/v2.6.5-dev.18/trace_current.py "$RUNNER_TEMP/dev265-dev18-codeql" "$android" "$RUNNER_TEMP/dev265-codeql" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-                        if grep -Eq '^version[[:space:]]*=[[:space:]]*2[.]6[.]5(-dev[.](19|[2-9][0-9]|[1-9][0-9]{2}))?[[:space:]]*$' gradle.properties; then
-                          python3 -B porting/revisions/v2.6.5-dev.19/trace_current.py "$RUNNER_TEMP/dev265-dev19-codeql" "$android" "$RUNNER_TEMP/dev265-codeql" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac"
-                        fi
-                      fi
-                    fi
-                  fi
-                fi
-              fi
-            fi
-          fi
+          python3 -B .github/scripts/test_trace_cumulative_sources.py
+          owner=$(python3 -B porting/patcher-compat/ci/current_build.py --trace-owner)
+          python3 -B .github/scripts/trace-cumulative-sources.py "$RUNNER_TEMP/dev265-codeql" "$android" "$RUNNER_TEMP/private-codeql-tools" "$JAVA_HOME_21_X64/bin/javac" "$owner"
       - name: Verify XXE and URL denial-of-service security regressions
         shell: bash
         run: |
@@ -299,8 +130,8 @@ jobs:
             porting/tests/CodeqlSecurityTest.java
           java -cp /tmp/nicoid-codeql-security-tests:/tmp/nicoid-codeql-orgjson.jar e.e.a.CodeqlSecurityTest
       - name: Trace audit-candidate runtime and tool sources
-        if: github.ref == 'refs/heads/audit/v263-ui-tools' || github.ref == 'refs/heads/main' || github.ref == 'refs/heads/release/v2.6.3-prep'
-        run: python3 porting/revisions/v2.6.3-dev.9/trace_sources.py "$RUNNER_TEMP/v263-source-inputs" "$RUNNER_TEMP/v263-traced-source" --javac "$JAVA_HOME_21_X64/bin/javac" --java21-home "$JAVA_HOME_21_X64"
+        if: github.ref == 'refs/heads/main'
+        run: python3 porting/revisions/v2.6.3-dev.9/trace_sources.py "$RUNNER_TEMP/private-codeql-tools" "$RUNNER_TEMP/v263-traced-source" --javac "$JAVA_HOME_21_X64/bin/javac" --java21-home "$JAVA_HOME_21_X64"
       - name: Analyze CodeQL Java/Kotlin
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:

@@ -46,6 +46,7 @@ internal interface ManifestDocument {
  * これにより、端末のメモリを圧迫する resources.arsc 全体の展開を省ける。
  * 他のパッチのためにデコード済みの場合は、その文書を編集する。
  */
+@Suppress("DEPRECATION")
 internal fun ResourcePatchContext.editManifest(block: (ManifestDocument) -> Unit) {
     if (!usesBinaryManifest()) {
         @Suppress("DEPRECATION")
@@ -72,6 +73,7 @@ internal fun ResourcePatchContext.usesBinaryManifest(): Boolean = listDecodableF
  * マニフェストの変更に合わせ、リソーステーブルのパッケージ名を直接書き換える。
  * テーブル全体の解析を避け、パッケージヘッダー内の固定長の名前だけを変更する。
  */
+@Suppress("DEPRECATION")
 internal fun ResourcePatchContext.renameRawTablePackage(from: String, to: String) {
     check(usesBinaryManifest())
     require(to.length < 128)
@@ -94,6 +96,7 @@ internal fun ResourcePatchContext.renameRawTablePackage(from: String, to: String
 }
 
 /** 元の最小 SDK が 34 のため、既定の構成に組み込まれたシステム色も置換する。 */
+@Suppress("DEPRECATION")
 internal fun ResourcePatchContext.remapRawTableApi34Colors() {
     check(usesBinaryManifest())
     @Suppress("DEPRECATION")
@@ -253,6 +256,7 @@ private class RawTable(private val file: RandomAccessFile) {
 private const val ROOT_PROBE = "geminipatch-manifest.probe"
 
 /** 未デコードのリソースを扱うパッチから直接参照できない入力 APK を探す。 */
+@Suppress("DEPRECATION")
 internal fun ResourcePatchContext.inputApk(): File {
     fun hasManifest(file: File) = file.isFile && runCatching {
         ZipFile(file).use { it.getEntry("AndroidManifest.xml") != null }

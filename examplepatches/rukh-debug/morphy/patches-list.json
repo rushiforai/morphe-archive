@@ -1,0 +1,790 @@
+{
+  "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
+  "version": "1.0.2",
+  "patches": [
+    {
+      "name": "Any audio app as a Waze audio partner",
+      "description": "Adds a music app of your choice to Waze's audio player, even though it does not ship Waze's SDK. It only needs a media browser service, like Android Auto.",
+      "default": true,
+      "category": "Audio & Partners",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "audioApp",
+          "title": "Audio app package name",
+          "description": "Package of the app Waze should offer. It must expose a media browser service, the same one Android Auto uses.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "app.morphe.android.apps.youtube.music",
+          "values": null
+        },
+        {
+          "key": "audioAppName",
+          "title": "Audio app name",
+          "description": "Name Waze shows for that app.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "YTMusix",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Auto zoom",
+      "description": "Keeps your auto-zoom choice from being reset.",
+      "default": true,
+      "category": "Map & Alerts",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "mode",
+          "title": "Auto-zoom mode",
+          "description": "speed = zoom out progressively with speed, yes = always on, no = off.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "speed",
+          "values": {
+            "no": "no",
+            "yes": "yes",
+            "speed": "speed"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Brief voice guidance",
+      "description": "Shorter spoken directions.",
+      "default": true,
+      "category": "Driving & Voice",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Cameras & hazards",
+      "description": "Shows every camera and road hazard, with switches for the extra kinds.",
+      "default": true,
+      "category": "Map & Alerts",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "average",
+          "title": "Average-speed zones",
+          "description": "Average-speed zone feature and recommended speed. Stock: on.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "radarSound",
+          "title": "Camera chime below the limit",
+          "description": "Plays the camera sound even when you are under the limit. Stock: on.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "extraTypes",
+          "title": "The other camera types",
+          "description": "Phone, bus, carpool, HOV and noise cameras. Experimental.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "crosswalks",
+          "title": "Crosswalk hazards",
+          "description": "Highway and raised crosswalks drawn on the map and announced. Stock: off.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Car trip screen text",
+      "description": "Adds arrival time and time left to the car trip bar.",
+      "default": true,
+      "category": "Experimental",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Enable police & enforcement alerts",
+      "description": "Turns police and enforcement alerts on.",
+      "default": true,
+      "category": "Map & Alerts",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Lane guidance",
+      "description": "Shows lane guidance, including straight-ahead hints.",
+      "default": true,
+      "category": "Map & Alerts",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Live drive sharing",
+      "description": "Adds the hidden share-your-drive link.",
+      "default": true,
+      "category": "Driving & Voice",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove ads",
+      "description": "Removes ads.",
+      "default": true,
+      "category": "Privacy & Updates",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "beacons",
+          "title": "Block beacon popups",
+          "description": "Waze's promotional beacon popups. Stock: shown.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Save current spot on Android Auto",
+      "description": "Adds a one-tap star button on the Android Auto map to bookmark your current location and street address straight into Waze Saved Places while driving.",
+      "default": true,
+      "category": "Android Auto",
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "prefix",
+          "title": "Bookmark name prefix",
+          "description": "Text prepended to saved spot names (e.g. '★ 123 Main St (14:25)'). Leave empty for none.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "★ ",
+          "values": null
+        },
+        {
+          "key": "whenFull",
+          "title": "If all 4 map slots are used",
+          "description": "Android Auto allows at most 4 map buttons. Normally Waze uses 3 (Pan, Zoom, Report) so the star fits free. Pick what to do if Waze's 4th mic button is also active.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "replace_search",
+          "values": {
+            "Replace Search Mate (recommended)": "replace_search",
+            "Replace Zoom toggle": "replace_zoom",
+            "Hide when 4 buttons are shown": "skip"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Speed limits",
+      "description": "Sign always shown, limit-drop warnings, reporting and sign style.",
+      "default": true,
+      "category": "Map & Alerts",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "alwaysOn",
+          "title": "Sign always shown",
+          "description": "Keeps the limit sign on screen when you are under the limit. Stock: hides.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "decrease",
+          "title": "Limit-drop warnings",
+          "description": "Warns when the limit falls, 1000 m ahead. Stock: on.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "report",
+          "title": "Report the speed limit",
+          "description": "Adds the report-limit option. Stock: off.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "style",
+          "title": "Sign style",
+          "description": "Waze picks one by country; this forces it.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "stock",
+          "values": {
+            "Stock (by country)": "stock",
+            "US (white rectangle)": "us",
+            "World (red circle)": "world"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Speedometer & limit sign",
+      "description": "Size of the speedometer and limit sign, and keeps them on screen.",
+      "default": true,
+      "category": "UI Customization",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "always",
+          "title": "Always show speedometer",
+          "description": "Keeps the speedometer on screen from the first drive. Stock: appears after a few sessions.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "dial",
+          "title": "Speedometer size",
+          "description": "Ring, speed number and unit.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "1.0x",
+          "values": {
+            "1.0 (stock)": "1.0x",
+            "1.15x": "1.15x",
+            "1.3x": "1.3x",
+            "1.5x": "1.5x",
+            "2.0x": "2.0x"
+          }
+        },
+        {
+          "key": "sign",
+          "title": "Speed limit sign size",
+          "description": "The limit sign next to the speedometer.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "1.15x",
+          "values": {
+            "1.0 (stock)": "1.0x",
+            "1.15x": "1.15x",
+            "1.3x": "1.3x",
+            "1.5x": "1.5x",
+            "2.0x": "2.0x"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Traffic meter",
+      "description": "Shows the traffic meter on the car screen.",
+      "default": true,
+      "category": "Android Auto",
+      "dependencies": [
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "YouTube Music as a Waze audio partner",
+      "description": "Lets Morphe YouTube Music and stock YouTube Music play through Waze's audio player.",
+      "default": true,
+      "category": "Audio & Partners",
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "rukhOS Car DJ car-screen alerts",
+      "description": "Shows passenger access approval requests directly inside Waze on Android Auto using Waze's native two-button countdown Alert card (Cancel by default on timeout).",
+      "default": true,
+      "category": "Android Auto",
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.29.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "5.28.4.900",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "allowedPackage",
+          "title": "Allowed companion package",
+          "description": "Package name authorized via Android 14+ sender identity verification.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "me.rukh.corollalink",
+          "values": null
+        },
+        {
+          "key": "bridgeToken",
+          "title": "Optional bridge token",
+          "description": "Optional shared secret accepted in the Intent 'token' extra.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "rukhOS Car DJ queue bridge",
+      "description": "Allows rukhOS to insert passenger tracks at the front of YouTube Music's live queue in FIFO order, remove passenger tracks, and read live Now Playing + Up Next snapshots via local IPC.",
+      "default": true,
+      "category": null,
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.google.android.apps.youtube.music",
+          "name": "YouTube Music",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#FF0000",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.35.54",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "allowedPackage",
+          "title": "Allowed companion package",
+          "description": "Package name authorized via Android 14+ sender identity verification.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "me.rukh.corollalink",
+          "values": null
+        },
+        {
+          "key": "bridgeToken",
+          "title": "Optional bridge token",
+          "description": "Optional shared secret accepted in the Intent 'token' extra.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    }
+  ]
+}

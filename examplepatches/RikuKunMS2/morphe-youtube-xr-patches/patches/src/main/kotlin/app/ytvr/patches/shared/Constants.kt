@@ -20,7 +20,7 @@ const val VERSION_NAME_OVERRIDE_KEY = "pref_override_build_version_name"
  * the support pinning on a version bump. scripts/check-upstream-version.mjs reads this
  * constant alongside the literal AppTarget versions.
  */
-const val SUPPORTED_APP_VERSION = "1.91.10"
+const val SUPPORTED_APP_VERSION = "1.94.08"
 
 object Constants {
     val COMPATIBILITY_YOUTUBE_XR = Compatibility(
@@ -38,8 +38,18 @@ object Constants {
             // A version is listed here once every fingerprint has been re-derived against that
             // exact build and the bundle has been verified on an Android XR device.
             // ---------------------------------------------------------------------------------
-            // Kept: the XR build this bundle is verified against on device -- every fingerprint
-            // re-derived against this exact dex; sign-in, feeds and playback device-proven.
+            // Kept: the current store build on the Puck (2026-12 update) -- every name-bound
+            // fingerprint re-derived against this exact dex (see docs/FINGERPRINTS.md 1.94.08
+            // ledger); sign-in, feeds, playback and the mod settings screen device-proven.
+            AppTarget(
+                version = "1.94.08",
+                isExperimental = false,
+                description = "Verified on an Android XR headset: every fingerprint was " +
+                    "re-derived against this build, and sign-in, the home and subscriptions " +
+                    "feeds and playback were verified on device.",
+            ),
+            // Kept: the XR build this bundle was verified against before the 2026-12 store
+            // update -- still applies 15/15 against its dex; kept as the second normal target.
             AppTarget(
                 version = "1.91.10",
                 isExperimental = false,

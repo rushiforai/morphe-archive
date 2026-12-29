@@ -216,7 +216,7 @@ public final class Features {
     }
 
     public static boolean isEnabled(String id) {
-        boolean defaultOn = !COORDINATES.equals(id);
+        boolean defaultOn = !COORDINATES.equals(id) && !BOARD_COLORS.equals(id);
         SharedPreferences preferences = preferences();
         return preferences == null ? defaultOn : preferences.getBoolean(id, defaultOn);
     }

@@ -304,7 +304,13 @@ public final class PhotosDedupBreaker {
 
     public static boolean tag(File file, String token) throws IOException {
         Container container = Container.detect(file);
-        return container != null && container.tag(file, token);
+        if (container != null && container.tag(file, token)) return true;
+        // Any other file (BMP, TIFF, RAW, AVI, or one with an unusual layout): bytes after the end are ignored by
+        // readers and are enough to make it new, so every item can be moved.
+        try (FileOutputStream output = new FileOutputStream(file, true)) {
+            output.write(token.getBytes(StandardCharsets.UTF_8));
+        }
+        return true;
     }
 
     /**

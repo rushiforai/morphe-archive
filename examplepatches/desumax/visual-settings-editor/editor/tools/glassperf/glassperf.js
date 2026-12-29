@@ -13,8 +13,8 @@
 // the screenshot; compare lists the frames whose pixels differ.
 // perf: the same presses on the real clock, a fresh page per run, Light and Full at deviceScaleFactor 3 (--dsf N for another):
 // main-thread time in the glass's frame code (liquidFrame), style recalculations and layouts per frame (CDP
-// Performance metrics), the area the press filter works on (filter region x device pixels x passes), and
-// the frame times Chromium reached. Headless Chromium draws with SwiftShader (the GPU in software), so GPU
+// Performance metrics, the page's own working time), the area of the press's canvas, the graphics process's working time, and
+// the frame times Chromium reached. The page's rehearsal of its other screens is switched off meanwhile. Headless Chromium draws with SwiftShader (the GPU in software), so GPU
 // work shows up as time too, but the phone's numbers come from the emulators on the PC (see README.md).
 "use strict";
 const { python } = require("../python.js");
@@ -159,7 +159,7 @@ async function prepare(P, sc) {
 }
 // the shader is made ready at idle time ahead of a press (liquidWarm); the virtual clock gives no idle time, so it is
 // made here, the same way, before the press
-const warm = P => P.page.evaluate(() => glassWarm());
+const warm = P => P.page.evaluate(() => window.glassWarm?.());
 
 async function frames() {
   const OUT = path.resolve(arg("out", path.join(os.tmpdir(), "glassperf")));
@@ -257,8 +257,10 @@ async function perf() {
   const RUNS = Number(arg("runs", 5)), out = {};
   const target = TARGETS[0], st = await site(target);
   const browser = await chromium.launch({ args: ["--enable-gpu-rasterization", "--ignore-gpu-blocklist"] });
+  // the time the graphics process worked (here the graphics chip is software, so this is what the drawing costs)
+  const sys = await browser.newBrowserCDPSession(), gpuMs = async () => (await sys.send("SystemInfo.getProcessInfo")).processInfo.filter(p => p.type === "GPU").reduce((a, p) => a + p.cpuTime * 1000, 0);
   for (const gt of [1, 2]) for (const sc of SCEN) {
-    if (GREP && !GREP.some(g => sc.name.includes(g))) continue;
+    if (GREP && !GREP.some(g => `gt${gt}/${sc.name}`.includes(g))) continue;
     const rows = [];
     for (let r = 0; r < RUNS; r++) {
       const page = await browser.newPage({ viewport: { width: VW, height: VH }, deviceScaleFactor: Number(arg("dsf", 3)), colorScheme: "dark" });
@@ -279,16 +281,18 @@ async function perf() {
           for (const s of liquidSessions) if (s.gl) g.area += s.gl.cv.width * s.gl.cv.height;
           return r; };
       });
+      await page.evaluate(() => { rehearseStop(); rehearseNext = () => false; }); // (the page rehearses its other screens while it rests, glass presses among them: they would be counted too)
       await warm(P); await page.waitForTimeout(400);
-      const cdp = await page.context().newCDPSession(page); await cdp.send("Performance.enable");
+      const cdp = await page.context().newCDPSession(page); await cdp.send("Performance.enable", { timeDomain: "threadTicks" }); // (the time the page worked, not the time it waited)
       const m0 = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
       if (arg("profile")) { await cdp.send("Profiler.enable"); await cdp.send("Profiler.setSamplingInterval", { interval: 100 }); await cdp.send("Profiler.start"); }
+      const g0 = await gpuMs();
       await page.evaluate(() => { window.__gp.on = true; });
       await page.mouse.move(start.x, start.y); await page.mouse.down();
       let x = start.x, y = start.y;
       for (const [dx, dy, ms] of sc.path) { const n = Math.max(1, Math.round(ms / 16)); for (let i = 1; i <= n; i++) { if (dx || dy) { x = start.x + dx * i / n; y = start.y + dy * i / n; await page.mouse.move(x, y); } await page.waitForTimeout(16); } }
       await page.mouse.up(); await page.waitForTimeout(1100);
-      const g = await page.evaluate(() => { window.__gp.on = false; return window.__gp; });
+      const g = await page.evaluate(() => { window.__gp.on = false; return window.__gp; }), gpu = await gpuMs() - g0;
       if (arg("profile")) {
         const { profile } = await cdp.send("Profiler.stop"), self = new Map(), dt = {};
         profile.samples.forEach((id, i) => { dt[id] = (dt[id] || 0) + (profile.timeDeltas[i] || 0); });
@@ -301,7 +305,7 @@ async function perf() {
       const m1 = Object.fromEntries((await cdp.send("Performance.getMetrics")).metrics.map(m => [m.name, m.value]));
       const d = k => (m1[k] || 0) - (m0[k] || 0);
       const dts = g.dts.slice().sort((a, b) => a - b);
-      rows.push({ jsMs: g.js, glassFrames: g.frames, jsPerFrame: g.js / Math.max(1, g.frames), filterMpx: g.area / 1e6, recalcs: d("RecalcStyleCount"), recalcMs: d("RecalcStyleDuration") * 1000, layouts: d("LayoutCount"), layoutMs: d("LayoutDuration") * 1000, scriptMs: d("ScriptDuration") * 1000, taskMs: d("TaskDuration") * 1000, p50: dts[dts.length >> 1] || 0, p90: dts[Math.floor(dts.length * .9)] || 0, worst: dts[dts.length - 1] || 0 });
+      rows.push({ gpuMs: gpu, jsMs: g.js, glassFrames: g.frames, jsPerFrame: g.js / Math.max(1, g.frames), filterMpx: g.area / 1e6, recalcs: d("RecalcStyleCount"), recalcMs: d("RecalcStyleDuration") * 1000, layouts: d("LayoutCount"), layoutMs: d("LayoutDuration") * 1000, scriptMs: d("ScriptDuration") * 1000, taskMs: d("TaskDuration") * 1000, p50: dts[dts.length >> 1] || 0, p90: dts[Math.floor(dts.length * .9)] || 0, worst: dts[dts.length - 1] || 0 });
       await page.close();
     }
     const med = k => { const v = rows.map(r => r[k]).sort((a, b) => a - b); return v[v.length >> 1]; };

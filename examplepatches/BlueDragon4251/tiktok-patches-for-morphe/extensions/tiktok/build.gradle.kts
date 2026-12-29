@@ -24,3 +24,9 @@ android {
         targetCompatibility = JavaVersion.VERSION_11
     }
 }
+
+// Robolectric downloads its Android framework outside Gradle's normal dependency resolver.
+tasks.withType<Test>().configureEach {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+    testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
+}

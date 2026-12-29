@@ -35,8 +35,20 @@ public final class SearchMatch {
         /** The title alone, folded. */
         String titleText();
 
-        /** A name the row answers to without showing it, folded, or "" when it has none. */
+        /** The names the row answers to without showing them, folded, one per line, or "" when it has none. */
         String otherNameText();
+    }
+
+    /** Whether {@code name} is one of the lines of {@code names}, both folded. */
+    public static boolean isOneOf(String names, String name) {
+        if (names == null || name == null || name.isEmpty()) return false;
+        for (int start = 0; start <= names.length(); ) {
+            int end = names.indexOf('\n', start);
+            if (end < 0) end = names.length();
+            if (end - start == name.length() && names.startsWith(name, start)) return true;
+            start = end + 1;
+        }
+        return false;
     }
 
     /** The rows {@code query} finds, best first. A query that folds to nothing finds nothing. */
@@ -55,7 +67,7 @@ public final class SearchMatch {
             String searched = row.searchedText();
             if (!searched.contains(folded)) {
                 String other = row.otherNameText();
-                if (other.equals(folded)) wholeOther.add(row);
+                if (isOneOf(other, folded)) wholeOther.add(row);
                 else if (SearchText.containsWord(other, folded)) otherWords.add(row);
                 else if (other.contains(folded)) insideOther.add(row);
                 continue;

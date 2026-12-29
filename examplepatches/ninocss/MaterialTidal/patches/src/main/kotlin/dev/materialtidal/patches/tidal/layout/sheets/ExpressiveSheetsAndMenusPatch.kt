@@ -91,10 +91,11 @@ private fun findSingleSurfaceCallIndex(method: MutableMethod): Int {
 
 @Suppress("unused")
 val expressiveSheetsAndMenusPatch = patch(
-    name = "M3 bottom sheets & menus",
-    description = "Redesigns all TIDAL bottom sheets (including Song & Playlist actions), grouped context menu cards with crisp vector icons, overflow menus, and dialogs with Material 3 Expressive styling.",
+    name = "M3 sheets & menus",
+    description = "Redesigns bottom sheets, context menus, overflow menus, and dialogs with Material 3 styling.",
     default = true,
 ) {
+    category("Layout")
     dependsOn(materialYouThemePatch)
 
     compatibleWith(COMPATIBILITY_TIDAL)
@@ -106,7 +107,7 @@ val expressiveSheetsAndMenusPatch = patch(
         default = "expressive",
         values = SHEET_CORNER_CHOICES,
         title = "Sheet & menu corner style",
-        description = "Controls corner roundness for bottom sheets, popup menus, and dialogs across TIDAL (also adjustable live in Settings → MaterialTidal).",
+        description = "Corner roundness for bottom sheets, popup menus, and dialogs.",
         required = true,
     )
 
@@ -114,7 +115,7 @@ val expressiveSheetsAndMenusPatch = patch(
         key = "groupedContextMenuCards",
         default = true,
         title = "Grouped context menu cards",
-        description = "Style track, album, playlist, and settings bottom-sheet rows as grouped tonal cards (also adjustable live in Settings → MaterialTidal).",
+        description = "Group track, album, playlist, and settings sheet rows as tonal cards.",
         required = true,
     )
 
@@ -122,7 +123,7 @@ val expressiveSheetsAndMenusPatch = patch(
         key = "expressivePopupMenus",
         default = true,
         title = "Expressive overflow & dropdown menus",
-        description = "Apply rounded Monet containers, clean spacing, and pill ripples to overflow and dropdown menus (also adjustable live in Settings → MaterialTidal).",
+        description = "Rounded Monet containers, clean spacing, and pill ripples for menus.",
         required = true,
     )
 
@@ -130,7 +131,7 @@ val expressiveSheetsAndMenusPatch = patch(
         key = "expressiveDialogs",
         default = true,
         title = "M3 dialogs",
-        description = "Upgrade pop-up confirmation and selection dialogs with rounded Monet surfaces and pill action buttons (also adjustable live in Settings → MaterialTidal).",
+        description = "Rounded Monet surfaces and pill buttons for confirmation and selection dialogs.",
         required = true,
     )
 

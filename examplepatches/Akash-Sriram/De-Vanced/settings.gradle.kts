@@ -1,29 +1,15 @@
-rootProject.name = "morphe-patches"
+rootProject.name = "de-vanced"
 
 pluginManagement {
     repositories {
-        maven { url = uri("${rootDir}/local-repo") }
         mavenLocal()
         gradlePluginPortal()
         google()
-        maven {
-            name = "GitHubPackages"
-            url = uri("https://maven.pkg.github.com/MorpheApp/registry")
-            credentials {
-                val envUser = System.getenv("GITHUB_ACTOR")
-                val envToken = System.getenv("GITHUB_TOKEN")
-                username = if (!envUser.isNullOrEmpty()) envUser else providers.gradleProperty("gpr.user").getOrElse("")
-                password = if (!envToken.isNullOrEmpty()) envToken else providers.gradleProperty("gpr.key").getOrElse("")
-            }
-        }
-        // Obtain baksmali/smali from source builds - https://github.com/iBotPeaches/smali
-        // Remove when official smali releases come out again.
-        maven { url = uri("https://jitpack.io") }
     }
 }
 
 plugins {
-    id("app.morphe.patches") version "1.2.0"
+    id("software.morphe.patches") version "2.3.1"
 }
 
 settings {
@@ -37,3 +23,7 @@ settings {
 }
 
 include(":patches:stub")
+
+// Ensure the umbrella :extensions project exists even when no extension subprojects are
+// discovered (e.g. the extensions/ directory is absent/renamed). Harmless in normal builds.
+include(":extensions")

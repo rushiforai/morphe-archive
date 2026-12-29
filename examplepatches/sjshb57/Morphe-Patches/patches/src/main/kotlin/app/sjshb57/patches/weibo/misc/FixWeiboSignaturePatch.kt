@@ -27,6 +27,6 @@ val fixWeiboSignaturePatch = patch(
             Opcode.INVOKE_SUPER,
             "Landroidx/multidex/MultiDexApplication;->attachBaseContext(Landroid/content/Context;)V"
         )
-        method.addInstruction(index + 1, "invoke-static/range {p1 .. p1}, $SIGNATURE_CLASS->install(Landroid/content/Context;)V")
+        method.addInstruction(index + 1, "invoke-static {p1}, $SIGNATURE_CLASS->install(Landroid/content/Context;)V")
     }
 }

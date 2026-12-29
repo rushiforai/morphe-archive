@@ -1,0 +1,243 @@
+--- base.smali
++++ current.smali
+@@ -62,6 +62,8 @@
+ 
+ .field final timeline:Le/e/a/ScrollingTimeline267;
+ 
++.field private visualBase:D
++
+ .field final waiting:Ljava/util/ArrayDeque;
+     .annotation system Ldalvik/annotation/Signature;
+         value = {
+@@ -89,7 +91,7 @@
+     .line 43
+     new-instance v0, Landroid/graphics/Paint;
+ 
+-    const/4 v1, 0x1
++    const/16 v1, 0x81
+ 
+     invoke-direct {v0, v1}, Landroid/graphics/Paint;-><init>(I)V
+ 
+@@ -102,6 +104,8 @@
+ 
+     iput-object v0, p0, Le/e/a/ScrollingComments267$State;->outline:Landroid/graphics/Paint;
+ 
++    const/4 v1, 0x1
++
+     .line 45
+     new-instance v0, Landroid/graphics/Paint$FontMetrics;
+ 
+@@ -172,7 +176,7 @@
+     iput-object v0, p0, Le/e/a/ScrollingComments267$State;->context:Ljava/lang/ref/WeakReference;
+ 
+     .line 59
+-    :try_start_5b
++    :try_start_5d
+     invoke-virtual {p1}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+ 
+     move-result-object v0
+@@ -182,36 +186,194 @@
+ 
+     move-result p1
+ 
+-    if-eqz p1, :cond_68
++    if-eqz p1, :cond_6a
+ 
+     const-string p1, "W"
+ 
+-    goto :goto_6a
+-
+-    :cond_68
++    goto :goto_6c
++
++    :cond_6a
+     const-string p1, "a0"
+ 
+-    :goto_6a
++    :goto_6c
+     invoke-virtual {v0, p1}, Ljava/lang/Class;->getField(Ljava/lang/String;)Ljava/lang/reflect/Field;
+ 
+     move-result-object p1
+-    :try_end_6e
+-    .catch Ljava/lang/NoSuchFieldException; {:try_start_5b .. :try_end_6e} :catch_6f
++    :try_end_70
++    .catch Ljava/lang/NoSuchFieldException; {:try_start_5d .. :try_end_70} :catch_71
+ 
+     .line 62
+-    goto :goto_71
++    goto :goto_73
+ 
+     .line 60
+-    :catch_6f
++    :catch_71
+     move-exception p1
+ 
+     .line 61
+     const/4 p1, 0x0
+ 
+     .line 63
+-    :goto_71
++    :goto_73
+     iput-object p1, p0, Le/e/a/ScrollingComments267$State;->nativeOpacity:Ljava/lang/reflect/Field;
+ 
+     .line 64
+     return-void
+ .end method
++
++.method private shiftOwners(F)V
++    .registers 7
++
++    iget-object v0, p0, Le/e/a/ScrollingComments267$State;->timeline:Le/e/a/ScrollingTimeline267;
++
++    iget-object v0, v0, Le/e/a/ScrollingTimeline267;->active:Ljava/util/ArrayList;
++
++    invoke-virtual {v0}, Ljava/util/ArrayList;->iterator()Ljava/util/Iterator;
++
++    move-result-object v0
++
++    :goto_8
++    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
++
++    move-result v1
++
++    if-eqz v1, :cond_18
++
++    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
++
++    move-result-object v1
++
++    check-cast v1, Le/e/a/ScrollingTimeline267$Entry;
++
++    invoke-virtual {v1, p1}, Le/e/a/ScrollingTimeline267$Entry;->shiftClock(F)V
++
++    goto :goto_8
++
++    :cond_18
++    iget-object v0, p0, Le/e/a/ScrollingComments267$State;->waiting:Ljava/util/ArrayDeque;
++
++    invoke-virtual {v0}, Ljava/util/ArrayDeque;->iterator()Ljava/util/Iterator;
++
++    move-result-object v0
++
++    :goto_1e
++    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
++
++    move-result v1
++
++    if-eqz v1, :cond_2e
++
++    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
++
++    move-result-object v1
++
++    check-cast v1, Le/e/a/ScrollingTimeline267$Entry;
++
++    invoke-virtual {v1, p1}, Le/e/a/ScrollingTimeline267$Entry;->shiftClock(F)V
++
++    goto :goto_1e
++
++    :cond_2e
++    iget-object v0, p0, Le/e/a/ScrollingComments267$State;->channels:[Le/e/a/ScrollingComments267$Channel;
++
++    array-length v1, v0
++
++    const/4 v2, 0x0
++
++    :goto_32
++    if-ge v2, v1, :cond_3e
++
++    aget-object v3, v0, v2
++
++    iget v4, v3, Le/e/a/ScrollingComments267$Channel;->batchVisual:F
++
++    sub-float/2addr v4, p1
++
++    iput v4, v3, Le/e/a/ScrollingComments267$Channel;->batchVisual:F
++
++    add-int/lit8 v2, v2, 0x1
++
++    goto :goto_32
++
++    :cond_3e
++    return-void
++.end method
++
++
++# virtual methods
++.method rebase(DJ)F
++    .registers 13
++
++    iget-wide v0, p0, Le/e/a/ScrollingComments267$State;->generation:J
++
++    cmp-long v2, v0, p3
++
++    const-wide v3, 0x40c0000000000000L    # 8192.0
++
++    if-eqz v2, :cond_18
++
++    div-double v0, p1, v3
++
++    invoke-static {v0, v1}, Ljava/lang/Math;->floor(D)D
++
++    move-result-wide v0
++
++    mul-double/2addr v0, v3
++
++    iput-wide v0, p0, Le/e/a/ScrollingComments267$State;->visualBase:D
++
++    sub-double v0, p1, v0
++
++    double-to-float v0, v0
++
++    return v0
++
++    :cond_18
++    iget-wide v0, p0, Le/e/a/ScrollingComments267$State;->visualBase:D
++
++    sub-double v5, p1, v0
++
++    cmpl-double v2, v5, v3
++
++    if-ltz v2, :cond_30
++
++    div-double v5, v5, v3
++
++    invoke-static {v5, v6}, Ljava/lang/Math;->floor(D)D
++
++    move-result-wide v5
++
++    mul-double/2addr v5, v3
++
++    add-double/2addr v0, v5
++
++    iput-wide v0, p0, Le/e/a/ScrollingComments267$State;->visualBase:D
++
++    double-to-float v2, v5
++
++    invoke-direct {p0, v2}, Le/e/a/ScrollingComments267$State;->shiftOwners(F)V
++
++    sub-double v5, p1, v0
++
++    :cond_30
++    double-to-float v0, v5
++
++    return v0
++.end method
++
++.method visual(Ljava/lang/Object;)F
++    .registers 12
++
++    invoke-static {p1}, Le/e/a/CommentMotion;->generation(Ljava/lang/Object;)J
++
++    move-result-wide v0
++
++    invoke-static {p1}, Le/e/a/CommentMotion;->relativePositionPrecise(Ljava/lang/Object;)D
++
++    move-result-wide v2
++
++    invoke-virtual {p0, v2, v3, v0, v1}, Le/e/a/ScrollingComments267$State;->rebase(DJ)F
++
++    move-result v0
++
++    return v0
++.end method

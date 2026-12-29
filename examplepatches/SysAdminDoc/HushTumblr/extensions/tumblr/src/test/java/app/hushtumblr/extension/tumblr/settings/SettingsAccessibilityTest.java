@@ -229,9 +229,9 @@ public class SettingsAccessibilityTest {
         assertTrue(info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
         assertNotNull("the back icon is missing", back.getDrawable());
 
-        // Back sits over the header: the logo, then the name over the version line.
+        // Beside Back in the bar: the logo, then the name.
         android.view.ViewGroup header = dialog.getView().findViewWithTag(SettingsDialog.HEADER);
-        View title = ((android.view.ViewGroup) header.getChildAt(1)).getChildAt(0);
+        View title = header.getChildAt(1);
         assertEquals("HushTumblr", String.valueOf(((TextView) title).getText()));
         assertTrue("the screen's title isn't a heading", node(title).isHeading());
     }

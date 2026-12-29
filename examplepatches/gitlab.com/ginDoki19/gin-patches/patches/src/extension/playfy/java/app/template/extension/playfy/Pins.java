@@ -321,22 +321,10 @@ public final class Pins {
             // mc.b uses a as both the label and the stable value.
             app = new App("mc.b", "a", "a", "e", "u", "v", "j", null, false, true);
         } else if (which == PROFILE_CRICFY) {
-            // gt: int a is the JSON catId, String b the label, c the logo url.
-            //
-            // Three things are unlike the other four apps and each one is named here rather than
-            // guessed at runtime:
-            //   - the bind is handed the VIEW HOLDER (ht) and the card is on the binding inside
-            //     it, field u, not on the holder itself  -> holderStep
-            //   - the adapter is the one base shared by every list in the app (go1), and it keeps
-            //     its items inside the AsyncListDiffer in d, whose list field f is what c()/s()
-            //     read. e is the differ's OWN last list and is not the one on screen, so it must
-            //     not be named here.
-            //   - submitList is spelled `t(List)` on the adapter (Lgo1), NOT `i`. The app has an
-            //     `i(List)` too, on Ln14, but that one writes a JSON snapshot into SharedPreferences
-            //     - a reflection walk that picks the first `i` it can reach finds a method that is
-            //     not a submit at all. `t` hands the list to the differ, which redraws by itself.
-            //   - there is no notifyDataSetChanged.
-            app = new App("gt", "a", "b", null, "a", "c", "t", "u", true);
+            // CRICFy TV 7.6: hr.a is the stable category id and hr.b is the title.
+            // The bind receives the view holder; its CatItemBinding is one hop below in u.
+            // The differ-backed adapter submits through t(List), which redraws itself.
+            app = new App("hr", "a", "b", null, "a", "c", "t", "u", true);
             phoneColumns = 2;
             tvColumns = 4;
         } else if (which == PROFILE_CREXIFY) {

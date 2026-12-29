@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "patches": [
     {
       "name": "App name",
@@ -16,6 +16,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -53,6 +60,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
+            {
               "version": "1.91.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -78,6 +92,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -124,6 +145,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -215,6 +243,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
+            {
               "version": "1.91.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -240,6 +275,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -300,6 +342,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
+            {
               "version": "1.91.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -325,6 +374,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -362,6 +418,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
+            {
               "version": "1.91.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -387,6 +450,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -574,6 +644,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
+            {
               "version": "1.91.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -590,7 +667,7 @@
           "description": null,
           "required": false,
           "type": "kotlin.String",
-          "default": "1.91.10",
+          "default": "1.94.08",
           "values": null
         }
       ]
@@ -609,6 +686,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -646,6 +730,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
+            {
               "version": "1.91.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -671,6 +762,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,
@@ -717,6 +815,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
+            {
               "version": "1.91.10",
               "versionCodes": null,
               "isExperimental": false,
@@ -742,6 +847,13 @@
           "appIconColor": "#FF0000",
           "signatures": null,
           "targets": [
+            {
+              "version": "1.94.08",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Verified on an Android XR headset: every fingerprint was re-derived against this build, and sign-in, the home and subscriptions feeds and playback were verified on device."
+            },
             {
               "version": "1.91.10",
               "versionCodes": null,

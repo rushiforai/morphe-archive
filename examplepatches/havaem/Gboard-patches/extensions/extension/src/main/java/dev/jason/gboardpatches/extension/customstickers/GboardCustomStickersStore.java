@@ -1,8 +1,11 @@
 package dev.jason.gboardpatches.extension.customstickers;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.os.Build;
 import android.util.AtomicFile;
 
@@ -50,6 +53,9 @@ public final class GboardCustomStickersStore {
 
     private GboardCustomStickersStore() { }
 
+    /** How a pack's stickers are ordered where they are shown; MANUAL is the dragged order. */
+    public enum Sort { MANUAL, NEWEST, OLDEST, USED }
+
     public static final class Pack {
         public final String id;
         public final String name;
@@ -65,6 +71,7 @@ public final class GboardCustomStickersStore {
          * words as the person typed them.
          */
         public final Map<String, String> tags;
+        public final Sort sort;
 
         Pack(String id, String name, List<String> stickers, String cover,
                 Map<String, Edited> edited, Edits defaults) {
@@ -73,7 +80,13 @@ public final class GboardCustomStickersStore {
 
         Pack(String id, String name, List<String> stickers, String cover,
                 Map<String, Edited> edited, Edits defaults, Map<String, String> tags) {
+            this(id, name, stickers, cover, edited, defaults, tags, Sort.MANUAL);
+        }
+
+        Pack(String id, String name, List<String> stickers, String cover,
+                Map<String, Edited> edited, Edits defaults, Map<String, String> tags, Sort sort) {
             this.id = id;
+            this.sort = sort;
             this.name = name;
             this.defaults = defaults == null ? Edits.NONE : defaults;
             this.stickers = Collections.unmodifiableList(new ArrayList<>(stickers));
@@ -118,19 +131,23 @@ public final class GboardCustomStickersStore {
         }
 
         Pack withStickers(List<String> stickers, String cover, Map<String, Edited> edited) {
-            return new Pack(id, name, stickers, cover, edited, defaults, tags);
+            return new Pack(id, name, stickers, cover, edited, defaults, tags, sort);
         }
 
         Pack withName(String newName) {
-            return new Pack(id, newName, stickers, cover, edited, defaults, tags);
+            return new Pack(id, newName, stickers, cover, edited, defaults, tags, sort);
         }
 
         Pack withDefaults(Edits newDefaults) {
-            return new Pack(id, name, stickers, cover, edited, newDefaults, tags);
+            return new Pack(id, name, stickers, cover, edited, newDefaults, tags, sort);
         }
 
         Pack withTags(Map<String, String> newTags) {
-            return new Pack(id, name, stickers, cover, edited, defaults, newTags);
+            return new Pack(id, name, stickers, cover, edited, defaults, newTags, sort);
+        }
+
+        Pack withSort(Sort newSort) {
+            return new Pack(id, name, stickers, cover, edited, defaults, tags, newSort);
         }
     }
 
@@ -234,12 +251,112 @@ public final class GboardCustomStickersStore {
         return out.length() > MAX_TAGS_LENGTH ? out.substring(0, MAX_TAGS_LENGTH) : out.toString();
     }
 
-    /** Moves stickers, keeping their relative order, so the first lands at {@code target}. */
+    public static synchronized void setSort(Context context, String packId, Sort sort)
+            throws IOException {
+        List<Pack> packs = new ArrayList<>(load(context));
+        int index = indexOf(packs, packId);
+        packs.set(index, packs.get(index).withSort(sort));
+        save(context, packs);
+    }
+
+    /**
+     * The pack with its stickers in the order they are shown.
+     * shortcut: the added time is the original image's file time, so stickers of an imported
+     * pack count as added in archive order; store a time per sticker if that is not enough.
+     */
+    static Pack sorted(Context context, Pack pack) {
+        if (pack.sort == Sort.MANUAL) return pack;
+        SharedPreferences uses = uses(context);
+        Map<String, Long> ranks = new java.util.HashMap<>();
+        for (String sticker : pack.stickers) {
+            String source = pack.sourceOf(sticker);
+            ranks.put(sticker, pack.sort == Sort.USED ? -(long) uses.getInt(source, 0)
+                    : stickerFile(context, pack.id, source).lastModified());
+        }
+        List<String> stickers = new ArrayList<>(pack.stickers);
+        stickers.sort(java.util.Comparator.comparing(ranks::get));
+        if (pack.sort == Sort.NEWEST) Collections.reverse(stickers);
+        return pack.withStickers(stickers, pack.cover, pack.edited);
+    }
+
+    /**
+     * Where a sticker sent earlier as {@code <packId>/<file>} is now: moving keeps its file
+     * name, and an edited one is found by its original. Null when it is gone; ids that are not
+     * ours come back unchanged.
+     */
+    static String currentId(Context context, String id) {
+        int slash = id == null ? -1 : id.indexOf('/');
+        if (slash < 0 || !PACK_ID.matcher(id.substring(0, slash)).matches()) return id;
+        String fileName = id.substring(slash + 1);
+        List<Pack> packs = new ArrayList<>();
+        // Two packs can hold the same file name after an import; its own pack goes first.
+        Pack own = findPack(context, id.substring(0, slash));
+        if (own != null) packs.add(own);
+        packs.addAll(load(context));
+        for (Pack pack : packs) {
+            for (String sticker : pack.stickers) {
+                if (sticker.equals(fileName) || pack.sourceOf(sticker).equals(fileName)) {
+                    return pack.id + "/" + sticker;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** Counts one use of a sticker, by its original image so edits keep the count. */
+    static void recordUse(Context context, String packId, String fileName) {
+        Pack pack = findPack(context, packId);
+        if (pack == null || !pack.stickers.contains(fileName)) return;
+        SharedPreferences uses = uses(context);
+        String source = pack.sourceOf(fileName);
+        uses.edit().putInt(source, uses.getInt(source, 0) + 1).apply();
+    }
+
+    /**
+     * shortcut: counts of deleted stickers stay, some 50 bytes each; prune if that adds up.
+     */
+    private static SharedPreferences uses(Context context) {
+        return context.getSharedPreferences(DIRECTORY + "_uses", Context.MODE_PRIVATE);
+    }
+
+    /** The "+" image that opens the sticker settings; drawn once, readable on light and dark. */
+    static synchronized File settingsTile(Context context) throws IOException {
+        File tile = new File(rootDirectory(context), "settings_tile.png");
+        if (tile.isFile()) return tile;
+        int size = 256;
+        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bitmap);
+        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        paint.setColor(0x3380868B);
+        canvas.drawCircle(size / 2f, size / 2f, size * 0.4f, paint);
+        paint.setColor(0xFF80868B);
+        paint.setStrokeWidth(size * 0.07f);
+        paint.setStrokeCap(Paint.Cap.ROUND);
+        canvas.drawLine(size * 0.32f, size / 2f, size * 0.68f, size / 2f, paint);
+        canvas.drawLine(size / 2f, size * 0.32f, size / 2f, size * 0.68f, paint);
+        File directory = rootDirectory(context);
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            throw new IOException("Sticker folder could not be created");
+        }
+        AtomicFile file = new AtomicFile(tile);
+        FileOutputStream output = file.startWrite();
+        if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)) {
+            file.failWrite(output);
+            throw new IOException("Settings tile could not be saved");
+        }
+        file.finishWrite(output);
+        return tile;
+    }
+
+    /**
+     * Moves stickers, keeping their relative order, so the first lands at {@code target}.
+     * A sorted pack keeps the order it was shown in and becomes manually ordered.
+     */
     public static synchronized void moveStickers(Context context, String packId,
             List<String> fileNames, int target) throws IOException {
         List<Pack> packs = new ArrayList<>(load(context));
         int index = indexOf(packs, packId);
-        Pack old = packs.get(index);
+        Pack old = sorted(context, packs.get(index)).withSort(Sort.MANUAL);
         List<String> moving = new ArrayList<>();
         for (String sticker : old.stickers) {
             if (fileNames.contains(sticker)) moving.add(sticker);
@@ -249,6 +366,76 @@ public final class GboardCustomStickersStore {
         stickers.addAll(clamp(target, 0, stickers.size()), moving);
         packs.set(index, old.withStickers(stickers, old.cover, old.edited));
         save(context, packs);
+    }
+
+    /**
+     * Moves stickers to the end of another pack with their originals, edits, tags, added times
+     * and use counts. Nothing changes if it fails. Off the UI thread.
+     */
+    public static synchronized void moveToPack(Context context, String packId,
+            List<String> fileNames, String targetId) throws IOException {
+        if (packId.equals(targetId)) return;
+        List<Pack> packs = new ArrayList<>(load(context));
+        int from = indexOf(packs, packId);
+        int to = indexOf(packs, targetId);
+        Pack old = packs.get(from);
+        Pack target = packs.get(to);
+        List<String> left = new ArrayList<>(old.stickers);
+        List<String> stickers = new ArrayList<>(target.stickers);
+        Map<String, Edited> edited = new LinkedHashMap<>(target.edited);
+        Map<String, String> tags = new LinkedHashMap<>(target.tags);
+        List<File> copies = new ArrayList<>();
+        List<File> moved = new ArrayList<>();
+        try {
+            for (String fileName : fileNames) {
+                if (!left.remove(fileName)) continue;
+                String source = old.sourceOf(fileName);
+                String newSource = copyTo(context, packId, source, targetId, copies);
+                moved.add(stickerFile(context, packId, source));
+                String shown = newSource;
+                if (!source.equals(fileName)) {
+                    shown = copyTo(context, packId, fileName, targetId, copies);
+                    moved.add(stickerFile(context, packId, fileName));
+                    edited.put(shown, new Edited(newSource, old.editsOf(fileName)));
+                }
+                stickers.add(shown);
+                tags.put(newSource, old.tagsOf(fileName));
+            }
+            packs.set(from, old.withStickers(left, old.cover, old.edited));
+            packs.set(to, target.withStickers(stickers, target.cover, edited).withTags(tags));
+            save(context, packs);
+        } catch (IOException | RuntimeException failure) {
+            for (File copy : copies) {
+                //noinspection ResultOfMethodCallIgnored
+                copy.delete();
+            }
+            throw failure;
+        }
+        for (File file : moved) {
+            //noinspection ResultOfMethodCallIgnored
+            file.delete();
+        }
+    }
+
+    /** Keeps the file name, which use counts go by, unless a twice imported pack took it. */
+    private static String copyTo(Context context, String packId, String fileName,
+            String targetId, List<File> copies) throws IOException {
+        File directory = packDirectory(context, targetId);
+        if (!directory.isDirectory() && !directory.mkdirs()) {
+            throw new IOException("Sticker folder could not be created");
+        }
+        File copy = new File(directory, fileName);
+        if (copy.exists()) {
+            copy = new File(directory, newId() + fileName.substring(fileName.lastIndexOf('.')));
+        }
+        copies.add(copy);
+        java.nio.file.Files.copy(stickerFile(context, packId, fileName).toPath(), copy.toPath(),
+                java.nio.file.StandardCopyOption.COPY_ATTRIBUTES);
+        // The original is deleted next, so the copy must survive a power loss.
+        try (java.io.RandomAccessFile written = new java.io.RandomAccessFile(copy, "rw")) {
+            written.getFD().sync();
+        }
+        return copy.getName();
     }
 
     public static synchronized void movePack(Context context, String packId, int target)
@@ -282,11 +469,41 @@ public final class GboardCustomStickersStore {
      */
     public static synchronized void addSticker(Context context, String packId, byte[] source)
             throws IOException {
+        addEncoded(context, packId, keptOrEncoded(source));
+    }
+
+    /** Like {@link #addSticker}, but returns false if the pack already has the same image. */
+    static synchronized boolean addIfNew(Context context, String packId, byte[] source)
+            throws IOException {
+        Encoded encoded = keptOrEncoded(source);
+        List<Pack> packs = load(context);
+        if (hasImage(context, packs.get(indexOf(packs, packId)), encoded.bytes, null)) {
+            return false;
+        }
+        addEncoded(context, packId, encoded);
+        return true;
+    }
+
+    /** Whether the pack has exactly this original image, with these edits unless null. */
+    private static boolean hasImage(Context context, Pack pack, byte[] bytes, Edits edits)
+            throws IOException {
+        for (String sticker : pack.stickers) {
+            if (edits != null && !edits.equals(pack.editsOf(sticker))) continue;
+            File image = stickerFile(context, pack.id, pack.sourceOf(sticker));
+            if (image.length() == bytes.length && java.util.Arrays.equals(bytes,
+                    java.nio.file.Files.readAllBytes(image.toPath()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void addEncoded(Context context, String packId, Encoded encoded)
+            throws IOException {
         List<Pack> packs = new ArrayList<>(load(context));
         int index = indexOf(packs, packId);
         Pack pack = packs.get(index);
-        String added = insertSticker(context, packs, index, pack.stickers.size(),
-                keptOrEncoded(source));
+        String added = insertSticker(context, packs, index, pack.stickers.size(), encoded);
         if (!pack.defaults.isEmpty()) saveEdited(context, packId, added, pack.defaults);
     }
 
@@ -679,6 +896,53 @@ public final class GboardCustomStickersStore {
         }
     }
 
+    /**
+     * Adds the stickers of an archive to an existing pack, skipping images it already has.
+     * Stickers without edits of their own get the pack's default edits. Returns how many were
+     * added and how many skipped. Off the UI thread, and not synchronized as a whole: rendering
+     * many edits under one lock would freeze the keyboard while it waits to load the packs.
+     */
+    public static int[] importInto(Context context, String targetId, byte[] archive)
+            throws IOException {
+        int[] counts = new int[2];
+        List<Pack> imported = importArchive(context, archive, "Import");
+        try {
+            for (Pack pack : imported) {
+                // Read again for each pack, so it includes what the previous one added.
+                List<Pack> packs = load(context);
+                Pack target = packs.get(indexOf(packs, targetId));
+                List<String> moving = new ArrayList<>();
+                for (String sticker : pack.stickers) {
+                    boolean edited = pack.edited.containsKey(sticker);
+                    File image = stickerFile(context, pack.id, pack.sourceOf(sticker));
+                    if (hasImage(context, target,
+                            java.nio.file.Files.readAllBytes(image.toPath()),
+                            edited ? pack.editsOf(sticker) : null)) {
+                        counts[1]++;
+                        continue;
+                    }
+                    String shown = sticker;
+                    if (!edited && !target.defaults.isEmpty()) {
+                        try {
+                            shown = saveEdited(context, pack.id, sticker, target.defaults);
+                        } catch (IOException | RuntimeException failure) {
+                            // One image that cannot be edited must not stop the others.
+                            android.util.Log.w("GboardPatches",
+                                    "Failed to apply default sticker edits", failure);
+                        }
+                    }
+                    moving.add(shown);
+                }
+                moveToPack(context, pack.id, moving, targetId);
+                counts[0] += moving.size();
+            }
+        } finally {
+            // Only the temporary packs; the picked file still has anything that was not moved.
+            for (Pack pack : imported) deletePack(context, pack.id);
+        }
+        return counts;
+    }
+
     private static void write(Context context, Incoming pack, String file, byte[] bytes)
             throws IOException {
         File directory = packDirectory(context, pack.packId);
@@ -711,7 +975,7 @@ public final class GboardCustomStickersStore {
             }
         }
         return new Pack(incoming.packId, exported.name, stickers, exported.cover, edited,
-                exported.defaults, exported.tags);
+                exported.defaults, exported.tags, exported.sort);
     }
 
     private static Pack fromImages(Incoming incoming, String fallbackName) {
@@ -855,6 +1119,7 @@ public final class GboardCustomStickersStore {
                     .put("name", pack.name)
                     .put("stickers", stickers);
             if (pack.cover != null) item.put("cover", pack.cover);
+            if (pack.sort != Sort.MANUAL) item.put("sort", pack.sort.name());
             if (!pack.edited.isEmpty()) {
                 JSONObject edited = new JSONObject();
                 for (Map.Entry<String, Edited> entry : pack.edited.entrySet()) {
@@ -934,9 +1199,17 @@ public final class GboardCustomStickersStore {
             }
             // Pack keeps only a cover, edit records and tags that point at its sticker files.
             packs.add(new Pack(id, name, stickers, item.optString("cover", null), edited,
-                    defaults == null ? Edits.NONE : editsFromJson(defaults), tags));
+                    defaults == null ? Edits.NONE : editsFromJson(defaults), tags,
+                    sortFromJson(item.optString("sort", ""))));
         }
         return packs;
+    }
+
+    private static Sort sortFromJson(String name) {
+        for (Sort sort : Sort.values()) {
+            if (sort.name().equals(name)) return sort;
+        }
+        return Sort.MANUAL;
     }
 
     private static int clamp(int value, int min, int max) {

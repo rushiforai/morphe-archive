@@ -8,11 +8,9 @@ import android.net.Uri;
 import app.template.extension.shared.settings.MorpheShortcut;
 
 /**
- * Runs {@link PdbStartup#applyDefaults} at the earliest possible moment.
- *
- * Content providers are created right after {@code Application.attachBaseContext()}
- * and just before {@code Application.onCreate()}, so the extra values are in place
- * before the app reads them.
+ * Earliest startup hook: applies Pdb's mirrored preferences and publishes the
+ * launcher long-press "Morphe settings" shortcut. No floating menu controller
+ * or FAB is registered for Pdb.
  */
 public final class PdbInitProvider extends ContentProvider {
 
@@ -20,7 +18,7 @@ public final class PdbInitProvider extends ContentProvider {
     public boolean onCreate() {
         PdbStartup.applyDefaults(getContext());
         try {
-            MorpheShortcut.ensure(getContext(), PdbExtrasActivity.class);
+            MorpheShortcut.ensure(getContext(), PdbSettingsActivity.class);
         } catch (Throwable ignored) {
         }
         return true;

@@ -33,7 +33,7 @@ val posterRoundedGlowPatch = patch(
     description = "Adds frosted two-pass glass edge glow (PosterGlowDrawer + clipPoster) and standardizes 18dp rounded corners across Home, Continue Watching, Browse, Watchlist, Downloads, History, Manga, and Search cards while keeping hero banners untouched.",
     default = true
 ) {
-    category(Constants.CATEGORY_UI)
+    category(Constants.CATEGORY_HOME)
     compatibleWith(Constants.COMPATIBILITY_CRUNCHYROLL)
     dependsOn(liquidGlassExtensionPatch, removePosterClasses)
     extendWith("extensions/ov_posters.mpe")

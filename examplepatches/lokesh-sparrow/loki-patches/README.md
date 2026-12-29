@@ -45,17 +45,17 @@ Every app with its highlights, the version it is built for, and which file to do
 for its features, patches and FAQ.
 
 <!-- APPS_START -->
-> **[v3.12.0](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.12.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**14** apps&nbsp;&nbsp;•&nbsp;&nbsp;**89** patches
+> **[v3.12.2](https://github.com/lokesh-sparrow/loki-patches/releases/tag/v3.12.2)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**14** apps&nbsp;&nbsp;•&nbsp;&nbsp;**89** patches
 
 ### Featured
 
 <table>
 <tr>
 <td align="center" width="170"><a href="docs/apps/linkedin.md"><img src="assets/icons/com.linkedin.android.svg" width="44" height="44" alt=""><br><b>LinkedIn</b></a><br><sub>25 patches</sub><br><sub>Copy text, downloads, ad-free feed, ghost chat</sub></td>
-<td align="center" width="170"><a href="docs/apps/splitwise.md"><img src="assets/icons/com.Splitwise.SplitwiseMobile.png" width="44" height="44" alt=""><br><b>Splitwise</b></a><br><sub>6 patches</sub><br><sub>Pro features, no upsells, AMOLED black</sub></td>
+<td align="center" width="170"><a href="docs/apps/google-photos.md"><img src="assets/icons/com.google.android.apps.photos.png" width="44" height="44" alt=""><br><b>Google Photos</b></a><br><sub>8 patches</sub><br><sub>Unlimited backup, free up storage</sub></td>
+<td align="center" width="170"><a href="docs/apps/chatgpt.md"><img src="assets/icons/com.openai.chatgpt.png" width="44" height="44" alt=""><br><b>ChatGPT</b></a><br><sub>11 patches</sub><br><sub>No sponsored cards, tracking or upgrade nags</sub></td>
 <td align="center" width="170"><a href="docs/apps/truecaller.md"><img src="assets/icons/com.truecaller.png" width="44" height="44" alt=""><br><b>Truecaller</b></a><br><sub>6 patches</sub><br><sub>Premium features, no after-call screen</sub></td>
-<td align="center" width="170"><a href="docs/apps/doc-scanner.md"><img src="assets/icons/com.cv.docscanner.png" width="44" height="44" alt=""><br><b>Doc Scanner</b></a><br><sub>5 patches</sub><br><sub>Full version, no clutter, clone</sub></td>
-<td align="center" width="170"><a href="docs/apps/mx-player-pro.md"><img src="assets/icons/com.mxtech.videoplayer.pro.png" width="44" height="44" alt=""><br><b>MX Player Pro</b></a><br><sub>3 patches</sub><br><sub>Pro unlocked, every audio codec built in</sub></td>
+<td align="center" width="170"><a href="docs/apps/gboard.md"><img src="assets/icons/com.google.android.inputmethod.latin.png" width="44" height="44" alt=""><br><b>Gboard</b></a><br><sub>7 patches</sub><br><sub>Pixel features on any phone</sub></td>
 </tr>
 </table>
 

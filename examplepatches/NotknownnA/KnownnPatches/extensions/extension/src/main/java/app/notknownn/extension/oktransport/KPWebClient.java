@@ -2,19 +2,18 @@ package app.notknownn.extension.oktransport;
 
 import android.graphics.Bitmap;
 import android.util.Log;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 /**
  * WebViewClient installed by {@link KPHook#install}.
  *
- * <p>The app sets {@code consent_sdk.r(3, activity)} at MainActivity.smali:2546; for mode 3 every
- * callback falls through to {@code invoke-super}, so the original client is a no-op. This class
- * delegates {@code onPageStarted}/{@code onPageFinished} to that client when it could be captured
- * (API 26+) and always calls through to {@code super}, then injects the token and the bootstrap.</p>
- *
- * <p>Other callbacks are intentionally not overridden: they reach the same {@link WebViewClient}
- * defaults the original client used.</p>
+ * <p>1.51 installed a no-op client ({@code consent_sdk.r(3, activity)}); 1.53 installs a real
+ * client ({@code LP4/v} variant 0) whose {@code shouldOverrideUrlLoading} handles external
+ * http(s), mailto:, tel:, sms:, geo: and social-app links. This class delegates both
+ * {@code shouldOverrideUrlLoading} overloads (plus page callbacks) to the captured original when
+ * available, always calls through to {@code super}, then injects the token and the bootstrap.</p>
  */
 public final class KPWebClient extends WebViewClient {
 
@@ -52,6 +51,30 @@ public final class KPWebClient extends WebViewClient {
         }
         super.onPageFinished(view, url);
         inject(view, url);
+    }
+
+    @Override
+    public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+        if (delegate != null) {
+            try {
+                return delegate.shouldOverrideUrlLoading(view, request);
+            } catch (Throwable t) {
+                Log.e(KPConstants.TAG, "delegate.shouldOverrideUrlLoading failed", t);
+            }
+        }
+        return super.shouldOverrideUrlLoading(view, request);
+    }
+
+    @Override
+    public boolean shouldOverrideUrlLoading(WebView view, String url) {
+        if (delegate != null) {
+            try {
+                return delegate.shouldOverrideUrlLoading(view, url);
+            } catch (Throwable t) {
+                Log.e(KPConstants.TAG, "delegate.shouldOverrideUrlLoading failed", t);
+            }
+        }
+        return super.shouldOverrideUrlLoading(view, url);
     }
 
     private void inject(WebView view, String url) {

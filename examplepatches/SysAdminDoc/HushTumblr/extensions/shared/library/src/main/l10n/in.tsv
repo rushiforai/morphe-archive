@@ -265,7 +265,6 @@ Leaves the badges out after blog names in posts, replies and messages. A blog's 
 Text size	Ukuran teks
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Membuat teks Tumblr lebih besar atau lebih kecil dari ukuran font ponselmu. Pilih ukurannya di bawah.
 Size	Ukuran
-%1$s of your phone's text size. Tap to change.	%1$s dari ukuran teks ponselmu. Ketuk untuk mengubah.
 Couldn't save the size. Try again.	Tidak dapat menyimpan ukuran. Coba lagi.
 # context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
 More images per post	Lebih banyak gambar per postingan
@@ -637,7 +636,6 @@ About 10 lines	Sekitar 10 baris
 About half a screen	Sekitar setengah layar
 About a screen	Sekitar satu layar
 About two screens	Sekitar dua layar
-%1$s. Tap to change.	%1$s. Ketuk untuk mengubah.
 Couldn't save the length. Try again.	Panjang tidak bisa disimpan. Coba lagi.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	Buka teks panjang
@@ -793,14 +791,18 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	Sembunyikan tombol Gabung
 Takes the Join button out of the header of community posts in your feeds.	Menghapus tombol Gabung dari bagian atas postingan komunitas di feed kamu.
-# context: title of the notice card at the top of the settings main page
+# context: title of the notice card at the top of the settings main page, of the row under About that opens the whole note, and of that note's dialog
 About your Tumblr account	Tentang akun Tumblr-mu
-# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+# context: the whole note in the dialog the About your Tumblr account row under About opens; Automattic is the company that runs Tumblr; the red ! is the mark on some switches
 Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Ketentuan Tumblr tidak mengizinkan versi aplikasi yang diubah seperti ini, tetapi sejauh ini kami belum melihat laporan akun Tumblr yang ditangguhkan atau diblokir karena memakai HushTumblr. Sakelar dengan ! merah mengubah apa yang diberitahukan aplikasi kepada Automattic, perusahaan di balik Tumblr, jadi Automattic bisa melihat saat sakelar itu aktif.
 # context: button on the warning card and in a setting's help sheet; one tap closes it
 Got it	Mengerti
-# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
-Version %1$s for Tumblr %2$s	Versi %1$s untuk Tumblr %2$s
+# context: the one-line text of the notice card at the top of the settings main page, under its title About your Tumblr account; the red ! is the mark on switches Tumblr's servers can see
+Tumblr can see the switches with a red !, so leave those off if you'd rather keep that private.	Tumblr bisa melihat sakelar dengan ! merah, jadi biarkan sakelar itu mati kalau kamu ingin merahasiakannya.
+# context: button on the notice card beside Got it; a tap opens Search listing every switch with the red !
+See them	Lihat
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	Nyalakan %s terlebih dahulu.
 # context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
 Content	Konten
 # context: name of a group of categories on the settings main page: how Tumblr looks
@@ -835,7 +837,7 @@ Everything here is already at its default.	Semua di sini sudah menggunakan nilai
 Tap to apply changes	Ketuk untuk menerapkan perubahan
 # context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
 Coffee Ko-fi donate	Kopi Ko-fi donasi
-# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+# context: red line under a switch whose change Tumblr's servers can see, led by a small red !; See them on the notice card searches for this exact line
 Tumblr can see this.	Tumblr bisa melihat ini.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Gambar: %1$s, %2$s, lalu %3$s
@@ -870,3 +872,9 @@ Enter valid Tumblr blog names, one a line.	Masukkan nama blog Tumblr yang valid,
 Blogs saved	Blog disimpan
 The list is empty. Tap to add blog names.	Daftar kosong. Ketuk untuk menambahkan nama blog.
 Always shows reblogs from: %1$s	Selalu menampilkan reblog dari: %1$s
+# context: the Footer buttons on the right switch on the Posts page, and its summary. The footer is the row of buttons under each post (reply, reblog, like, save, share); keep Tumblr's own words for those buttons, as the other footer switches do.
+Footer buttons on the right	Tombol bawah postingan di kanan
+Groups the reply, reblog and like buttons together at the right of the footer under posts, the way older Tumblr versions did, instead of spreading them across it.	Mengelompokkan tombol balas, reblog, dan suka di sisi kanan bagian bawah postingan, seperti di versi Tumblr lama, alih-alih menyebarkannya di sepanjang baris.
+# context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
+Hide asks	Sembunyikan pertanyaan
+Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	Menghapus pertanyaan yang sudah dijawab, beserta reblog-nya, dari dasbor Anda. Blog, tag, pencarian, dan kotak masuk Anda tetap menampilkannya.

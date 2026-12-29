@@ -219,11 +219,12 @@ public class SettingsAccessibilityTest {
         assertTrue(info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
         assertNotNull("the back icon is missing", back.getDrawable());
 
-        // The bar names the app, as on the other Hush packages, and never repeats a Settings eyebrow.
-        View title = dialog.getView().findViewWithTag("hushthreads_page_title");
+        // The bar names the app beside its logo, as on the other Hush packages, and never repeats a
+        // Settings eyebrow.
+        View title = dialog.getView().findViewWithTag(SettingsHeader.NAME);
         assertEquals("HushThreads", String.valueOf(((TextView) title).getText()));
         assertTrue("the screen's title isn't a heading", node(title).isHeading());
-        assertTrue("Back and the title share one toolbar", back.getParent() == title.getParent());
+        assertTrue("Back and the title share one toolbar", back.getParent() == title.getParent().getParent());
         List<View> views = new ArrayList<>();
         views.add(dialog.getView());
         for (int index = 0; index < views.size(); index++) {
@@ -266,7 +267,7 @@ public class SettingsAccessibilityTest {
             assertEquals(L10n.t(back.getContext(), "Back"), String.valueOf(node(back).getContentDescription()));
             assertTrue(back.getDrawable().isAutoMirrored());
             assertEquals(View.LAYOUT_DIRECTION_RTL, back.getDrawable().getLayoutDirection());
-            View title = dialog.getView().findViewWithTag("hushthreads_page_title");
+            View title = dialog.getView().findViewWithTag(SettingsHeader.NAME);
             assertTrue(node(title).isHeading());
 
             int headings = 0;

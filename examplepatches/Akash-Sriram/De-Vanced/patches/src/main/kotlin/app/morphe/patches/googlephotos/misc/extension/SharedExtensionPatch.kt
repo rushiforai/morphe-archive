@@ -5,21 +5,8 @@
 package app.morphe.patches.googlephotos.misc.extension
 
 import app.morphe.patches.googlephotos.misc.gms.HomeActivityOnCreateFingerprint
-import app.morphe.patches.googlephotos.misc.gms.PhotosApplicationOnCreateFingerprint
 import app.morphe.patches.shared.misc.extension.ExtensionHook
 import app.morphe.patches.shared.misc.extension.sharedExtensionPatch
-import app.morphe.util.getReference
-import app.morphe.util.indexOfFirstInstructionOrThrow
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-
-private class PhotosApplicationInitHook : ExtensionHook(
-    fingerprint = PhotosApplicationOnCreateFingerprint,
-    insertIndexResolver = { 0 },
-    contextRegisterResolver = { "p0" },
-)
 
 private class HomeActivityInitHook : ExtensionHook(
     fingerprint = HomeActivityOnCreateFingerprint,
@@ -27,12 +14,10 @@ private class HomeActivityInitHook : ExtensionHook(
     contextRegisterResolver = { "p0" },
 )
 
-internal val photosApplicationInitHook: ExtensionHook = PhotosApplicationInitHook()
 internal val homeActivityInitHook: ExtensionHook = HomeActivityInitHook()
 
 val sharedExtensionPatch = sharedExtensionPatch(
-    isYouTubeOrYouTubeMusic = false,
-    photosApplicationInitHook,
+    isGmsCorePatch = true,
     homeActivityInitHook,
 )
 

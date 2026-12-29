@@ -5,19 +5,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
-import dev.jason.gboardpatches.patches.gboard.shared.isReference
 import java.io.File
 
 private const val IOS_EMOJI_RUNTIME = "Ldev/electroundead/gboardvoice/iosemoji/GboardIosEmojiRuntime;"
@@ -42,11 +38,16 @@ internal val iosEmojiBytecodePatch = bytecodePatch(
 @Suppress("unused")
 val gboardIosEmojiPatch = resourcePatch(
     name = "iOS Emoji",
-    description = "Replaces Gboard's emoji rendering (emoji picker, popups, keys, and suggestions) with Apple Color Emoji.",
+    description = "Replaces Gboard's emoji rendering (emoji picker, popups, keys, and suggestions) with Apple Color Emoji (toggleable in settings).",
     default = true,
 ) {
     compatibleWith(VoiceConstants.STOCK)
-    dependsOn(iosEmojiBytecodePatch)
+    category(VoiceConstants.CATEGORY_GBOARD_ASR)
+    dependsOn(
+        iosEmojiBytecodePatch,
+        voiceSignatureBypassPatch,
+        voiceSettingsHubPatch,
+    )
 
     finalize {
         val cl = VoiceConstants::class.java.classLoader
@@ -57,6 +58,7 @@ val gboardIosEmojiPatch = resourcePatch(
         stream.use { input ->
             target.outputStream().use { output -> input.copyTo(output) }
         }
+        applyFeatureMarker(this, VoiceConstants.FEATURE_IOS_EMOJI)
     }
 }
 
@@ -148,7 +150,7 @@ private fun BytecodePatchContext.hookEmojiCompatSpanDraw() {
             method.returnType == "V"
     } ?: error("iOS Emoji: EmojiSpan.draw method not found in ${spanClass.type}")
 
-    checkLocalRegisters(drawMethod)
+    checkLocalRegisters(drawMethod, "iOS Emoji")
     drawMethod.addInstructionsWithLabels(
         0,
         """
@@ -165,6 +167,7 @@ private fun BytecodePatchContext.hookEmojiCompatSpanDraw() {
 private fun BytecodePatchContext.hookTransformationTextViewHelper() {
     val helperClass = findClassByLogTag(
         "com/google/android/libraries/inputmethod/widgets/text/TransformationTextViewHelper",
+        prefix = "iOS Emoji",
     )
     val methodImplClass = mutableClassDefByOrNull { classDef ->
         "Landroid/text/method/TransformationMethod;" in classDef.interfaces &&
@@ -180,7 +183,7 @@ private fun BytecodePatchContext.hookTransformationTextViewHelper() {
             method.returnType == "Ljava/lang/CharSequence;"
     } ?: error("iOS Emoji: getTransformation not found in ${methodImplClass.type}")
 
-    checkLocalRegisters(getTransformation)
+    checkLocalRegisters(getTransformation, "iOS Emoji")
     getTransformation.addInstructionsWithLabels(
         0,
         """
@@ -201,6 +204,7 @@ private fun BytecodePatchContext.hookAutoCenterScaleTextView() {
 
     val emojiCompatManager = findClassByLogTag(
         "com/google/android/libraries/inputmethod/emoji/renderer/EmojiCompatManager",
+        prefix = "iOS Emoji",
     )
 
     val setText = acstv.methods.firstOrNull { method ->
@@ -246,6 +250,7 @@ private fun BytecodePatchContext.hookAutoCenterScaleTextView() {
 private fun BytecodePatchContext.hookUnicodeRenderableChecker() {
     val checkerClass = findClassByLogTag(
         "com/google/android/libraries/inputmethod/emoji/renderer/UnicodeRenderableChecker",
+        prefix = "iOS Emoji",
     )
 
     val singleArg = checkerClass.methods.firstOrNull { method ->
@@ -259,7 +264,7 @@ private fun BytecodePatchContext.hookUnicodeRenderableChecker() {
     } ?: error("iOS Emoji: UnicodeRenderableChecker.hasGlyph(String, CompatMetaData) not found")
 
     for (method in listOf(singleArg, twoArg)) {
-        checkLocalRegisters(method)
+        checkLocalRegisters(method, "iOS Emoji")
         method.addInstructionsWithLabels(
             0,
             """
@@ -271,23 +276,5 @@ private fun BytecodePatchContext.hookUnicodeRenderableChecker() {
                 nop
             """.trimIndent(),
         )
-    }
-}
-
-private fun BytecodePatchContext.findClassByLogTag(tag: String): MutableClass =
-    mutableClassDefByOrNull { classDef ->
-        classDef.methods.any { method ->
-            method.name == "<clinit>" &&
-                method.implementation?.instructions?.any { it.isReference(tag) } == true
-        }
-    } ?: error("iOS Emoji: class with log tag '$tag' not found")
-
-private fun checkLocalRegisters(method: MutableMethod) {
-    val impl = checkNotNull(method.implementation) {
-        "iOS Emoji: missing implementation in ${method.definingClass}->${method.name}"
-    }
-    val paramWords = 1 + method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 }
-    check(impl.registerCount - paramWords >= 1) {
-        "iOS Emoji: need at least 1 local register in ${method.definingClass}->${method.name}"
     }
 }

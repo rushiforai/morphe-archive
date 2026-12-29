@@ -4,11 +4,13 @@ import app.aapam.patches.zee5.shared.AnalyticsTrackEventFingerprint
 import app.aapam.patches.zee5.shared.CleverTapInitFingerprint
 import app.aapam.patches.zee5.shared.Constants
 import app.aapam.patches.zee5.shared.FirebaseInitFingerprint
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.findInstructionIndicesReversedOrThrow
 import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
 
 @Suppress("unused")
 val disableAnalyticsPatch = patch(
@@ -35,6 +37,6 @@ val disableAnalyticsPatch = patch(
         val superCallIndex = firebaseInit
             .findInstructionIndicesReversedOrThrow(methodCall(name = "<init>"))
             .last()
-        firebaseInit.addInstructions(superCallIndex + 1, "return-void\n")
+        firebaseInit.addInstruction(superCallIndex + 1, BuilderInstruction10x(Opcode.RETURN_VOID))
     }
 }

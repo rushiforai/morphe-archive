@@ -27,10 +27,10 @@ import dev.jason.gboardpatches.extension.shiftdelete.GboardShiftDeleteEventBindi
 public final class GboardSpaceSwipeLanguageRuntime {
     private static final String TAG = "GboardSpaceSwipe";
     public static final String PREF_ENABLED = "pref_space_swipe_language_enabled";
-    static final int SCRUB_MOVE = -10053;
-    static final int SCRUB_MOVE_FINISH = -10054;
-    static final int SCRUB_MOVE_START = -10061;
-    static final int SCRUB_MOVE_CANCEL = -10062;
+    static final int SCRUB_MOVE_START = -10053;
+    static final int SCRUB_MOVE = -10054;
+    static final int SCRUB_MOVE_FINISH = -10055;
+    static final int SCRUB_MOVE_CANCEL = -10061;
     /** Steps a swipe must travel, so a slightly moving tap does not change the language. */
     static final int MIN_STEPS = 2;
 
@@ -45,7 +45,7 @@ public final class GboardSpaceSwipeLanguageRuntime {
     private GboardSpaceSwipeLanguageRuntime() { }
 
     public static boolean enabled(SharedPreferences preferences) {
-        return preferences != null && preferences.getBoolean(PREF_ENABLED, true);
+        return preferences != null && preferences.getBoolean(PREF_ENABLED, false);
     }
 
     /** Returns true when the event was handled here and Gboard must not process it. */

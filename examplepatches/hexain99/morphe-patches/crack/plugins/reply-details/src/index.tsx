@@ -4,7 +4,7 @@
 // Turn N is the story's Nth reply since the chat started. A reply answers the turn named by its
 // parentTurnId: regenerated replies share it, so they keep the number of the reply they replace, and a
 // pull-to-continue reply has a new one, so it is a new turn. The opening message has no parentTurnId
-// and is not a turn. Neither are a Plot event's direction and entry messages, which are no replies.
+// and is not a turn. A turn the player deletes no longer counts. Neither are a Plot event's direction and entry messages, which are no replies.
 // Character chats are left alone.
 //
 // In Crack:
@@ -51,13 +51,20 @@ import {
   STORY_ADVANCED_SETTINGS_TITLE,
 } from '../../lib/chat-screen.ts';
 import { crackIcon, findDesignSystem } from '../../lib/crack.ts';
-import { createCrackChat, isReply, nativeCrackRequest } from '../../lib/crack-chat.ts';
+import {
+  createCrackChat,
+  isReply,
+  nativeCrackRequest,
+  storyTurns,
+  watchDeletions,
+} from '../../lib/crack-chat.ts';
 import type { GetChatMessageList, StoryMessage as Message } from '../../lib/crack-chat.ts';
 import { openDatabase } from '../../lib/database.ts';
 import { pluginDocuments } from '../../lib/documents.ts';
 import { createSettingsStore } from '../../lib/settings.ts';
 import { cursorTrail, errorMessage, formatCount, isFunction, isRecord } from '../../lib/util.ts';
-import { costFinder, pricedReplies, startedAt, usageHistory } from './costs.ts';
+import { startedAt } from '../../lib/usage-history.ts';
+import { costFinder, pricedReplies, usageHistory } from './costs.ts';
 import { migrations } from './migrations.ts';
 import { replyCost } from './schema.ts';
 import { eq } from 'drizzle-orm/sql';
@@ -68,7 +75,7 @@ const SWITCH = '이 채팅에서 답변 정보 보기';
 const SwitchIcon = crackIcon('informationCircleStroke');
 
 /** Crack's hook for a story chat's messages. */
-type UseMessageList = (chatId?: string) => UseInfiniteQueryResult<Array<Message | null>>;
+type UseMessageList = (chatId?: string) => UseInfiniteQueryResult<Array<Message>>;
 
 /** What Crack's hook for the message being drawn gives. */
 interface MessageState {
@@ -88,6 +95,8 @@ interface ChatState {
   /** Newest first. */
   messages: Array<Message>;
   ids: Set<string>;
+  /** The messages the player deleted, which count as no turn. */
+  deleted: Set<string>;
   synced: boolean;
   syncing: boolean;
   failedAt: number;
@@ -98,7 +107,7 @@ interface ChatState {
   /** The story's name, which the usage history lists its charges under. */
   title: string;
   /** The messages Crack has loaded. */
-  loaded: Array<Message | null>;
+  loaded: Array<Message>;
   /** What each reply that is not looked up again cost, null without a charge. Undefined until it is read. */
   settled: Map<string, number | null> | undefined;
   /** How often each other reply's charge was looked for. */
@@ -231,6 +240,7 @@ palace.plugin({
         chat = {
           messages: [],
           ids: new Set(),
+          deleted: new Set(),
           synced: false,
           syncing: false,
           failedAt: 0,
@@ -249,21 +259,22 @@ palace.plugin({
     }
 
     function renumber(chatId: string, chat: ChatState) {
-      let turn = 0;
+      const messages = chat.messages.filter(({ _id }) => !chat.deleted.has(_id)).reverse();
+      const turns = storyTurns(messages);
+      let count = 0;
       let changed = false;
-      const seen = new Set<string>();
-      for (const message of chat.messages.slice().reverse()) {
-        if (!isReply(message) || seen.has(message.parentTurnId)) {
+      for (const [index, message] of messages.entries()) {
+        if (!isReply(message)) {
           continue;
         }
-        seen.add(message.parentTurnId);
-        turn++;
+        const turn = turns[index];
+        count = Math.max(count, turn);
         if (turnNumbers.get(message.parentTurnId) !== turn) {
           turnNumbers.set(message.parentTurnId, turn);
           changed = true;
         }
       }
-      logger.log(`Chat ${chatId}: ${chat.messages.length} messages, ${turn} turns`);
+      logger.log(`Chat ${chatId}: ${chat.messages.length} messages, ${count} turns`);
       if (changed) {
         notify();
       }
@@ -283,27 +294,22 @@ palace.plugin({
       const follow = cursorTrail();
 
       const next = (cursor: string | undefined): Promise<void> =>
-        Promise.resolve(fetchPage({ chatId, cursor, limit: PAGE_SIZE, sortOrder: 'desc' })).then(
-          (response) => {
-            let reachedSeen = false;
-            for (const message of (response && response.messages) || []) {
-              if (!message) {
-                continue;
-              }
-              if (chat.ids.has(message._id)) {
-                reachedSeen = true;
-              } else {
-                fresh.push(message);
-              }
+        fetchPage({ chatId, cursor, limit: PAGE_SIZE, sortOrder: 'desc' }).then((response) => {
+          let reachedSeen = false;
+          for (const message of response.messages) {
+            if (chat.ids.has(message._id)) {
+              reachedSeen = true;
+            } else {
+              fresh.push(message);
             }
-            const nextCursor = response && response.nextCursor;
-            if (reachedSeen || !nextCursor) {
-              return;
-            }
-            follow(nextCursor);
-            return next(nextCursor);
-          },
-        );
+          }
+          const { nextCursor } = response;
+          if (reachedSeen || !nextCursor) {
+            return;
+          }
+          follow(nextCursor);
+          return next(nextCursor);
+        });
 
       void next(undefined)
         .then(() => {
@@ -457,6 +463,22 @@ palace.plugin({
       }
     }
 
+    onCleanup(
+      watchDeletions(
+        (message) => logger.warn(message),
+        (chatId, messageId) => {
+          const chat = chats.get(chatId);
+          if (!chat) {
+            return;
+          }
+          chat.deleted.add(messageId);
+          if (chat.synced) {
+            renumber(chatId, chat);
+          }
+        },
+      ),
+    );
+
     hookFunction<{ useGetEpisodeChatMessageList: UseMessageList }>(
       { onCleanup },
       'useGetEpisodeChatMessageList',
@@ -465,7 +487,7 @@ palace.plugin({
         return after(exports, 'useGetEpisodeChatMessageList', (result, args) => {
           const chatId = args[0];
           const { data } = result;
-          if (typeof chatId !== 'string' || !chatId || !Array.isArray(data)) {
+          if (!chatId || !data) {
             return;
           }
           const chat = chatState(chatId);

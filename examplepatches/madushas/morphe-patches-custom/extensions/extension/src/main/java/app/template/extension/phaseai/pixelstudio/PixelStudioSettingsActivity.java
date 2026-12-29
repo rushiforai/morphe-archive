@@ -23,6 +23,8 @@ public final class PixelStudioSettingsActivity extends PhaseAiSettingsActivity {
         backupControls();
         storageControls();
         aboutControls("Morphe patches are community work. Pixel Studio sign-in requires MicroG support " +
-                "for the GoogleAuth (AANG) API; server-side checks still apply.");
+                "for the GoogleAuth (AANG) API; server-side checks still apply. Pixel Studio 2.3 is " +
+                "Google's sunset build: its home screen intentionally shows the Open Gemini page " +
+                "instead of the image feed.");
     }
 }

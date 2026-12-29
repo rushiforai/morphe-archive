@@ -1,6 +1,7 @@
 # Car Scanner 2.2.52
 
-The latest reviewed target is **2.2.52 / arm64-v8a only**. `com.ovz.carscanner`,
+This is the retained **2.2.52 / arm64-v8a only** implementation (superseded as the
+latest target by [CarScanner264.md](CarScanner264.md)). `com.ovz.carscanner`,
 versionName `2.2.52`, minSdk 23, targetSdk 36. Original APK
 `../OriginalApps/Car_Scanner-2.2.52.apk`, SHA-256
 `b41220218c83e213152e74ca7e512ac901418973e81e03c89a3e27b1f8667350`. Evidence and

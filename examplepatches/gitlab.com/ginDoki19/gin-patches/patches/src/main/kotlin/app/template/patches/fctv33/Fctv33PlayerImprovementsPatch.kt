@@ -51,7 +51,7 @@ val fctv33SwipeControlsPatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_FCTV33)
     dependsOn(fctv33BrightnessInsetPatch)
     execute {
-        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.324" && packageMetadata.versionCode == "324") { "Unsupported FCTV33 version." }
+        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.325" && packageMetadata.versionCode == "325") { "Unsupported FCTV33 version." }
         // Brightness uses END gravity with an absolute screen X offset. Match the working
         // volume dialog's START gravity so both dialogs use the same origin.
         val brightness = BrightnessDialogMethod.method
@@ -101,7 +101,7 @@ val fctv33FitVideoPatch = bytecodePatch(
 ) {
     compatibleWith(COMPATIBILITY_FCTV33)
     execute {
-        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.324" && packageMetadata.versionCode == "324") { "Unsupported FCTV33 version." }
+        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.325" && packageMetadata.versionCode == "325") { "Unsupported FCTV33 version." }
         val method = AspectMethod.method
         val ins = method.instructions.toList()
         check(method.implementation?.registerCount == 2 && method.implementation?.tryBlocks?.isEmpty() == true) { "Unexpected aspect method frame." }

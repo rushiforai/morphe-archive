@@ -1,0 +1,25 @@
+{
+  "bundle_name": "VibeGram Patches",
+  "version": "1.2.0",
+  "generated_at": "2026-12-28T04:28:21Z",
+  "sha256": "674aa7ac1d6ea8d9bc74016eba63e0fddb7124a9610ab65807ca4bd14372762d",
+  "target": {
+    "package": "org.telegram.messenger",
+    "version": "13.4.6",
+    "build": 74211
+  },
+  "patch_modules": [
+    "app.vibegram.patches.auth.CustomApiCredentialsPatchKt",
+    "app.vibegram.patches.buildcheck.BuildCheckPatchKt",
+    "app.vibegram.patches.chats.AntiDeletePatchKt",
+    "app.vibegram.patches.chats.EditHistoryPatchKt",
+    "app.vibegram.patches.chats.HideSponsoredMessagesPatchKt",
+    "app.vibegram.patches.chats.HideStoriesPatchKt",
+    "app.vibegram.patches.chats.UnlockContentRestrictionsPatchKt",
+    "app.vibegram.patches.privacy.GhostModeIndicatorPatchKt",
+    "app.vibegram.patches.privacy.GhostModePatchKt",
+    "app.vibegram.patches.settings.VibeGramSettingsPatchKt",
+    "app.vibegram.patches.theme.AmoledThemePatchKt"
+  ],
+  "extension_class_count": 132
+}

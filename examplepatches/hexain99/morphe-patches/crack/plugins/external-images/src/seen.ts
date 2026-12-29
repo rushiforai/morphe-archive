@@ -20,9 +20,9 @@
 // account's story chats, those in folders too, 40 to a page at most, and takes no story to filter
 // by, so every page is read, once per visit from the page.
 import type { ScreenChat } from '../../lib/chat-screen.ts';
-import { cursorTrail, isRecord } from '../../lib/util.ts';
-import { BASES, idOf, markdownOf, payload, withDirections } from '../../lib/crack-chat.ts';
-import type { CrackRequest } from '../../lib/crack-chat.ts';
+import { cursorTrail } from '../../lib/util.ts';
+import { BASES, markdownOf, withDirections } from '../../lib/crack-chat.ts';
+import type { CrackRequest, CrackRoom, MessagePage, StoryMessage } from '../../lib/crack-chat.ts';
 import { urlsIn } from './comments.ts';
 import type { GalleryRoom, StoryRoom } from './store.ts';
 
@@ -30,7 +30,7 @@ import type { GalleryRoom, StoryRoom } from './store.ts';
 export type Shown = (url: string) => boolean;
 
 export interface Seen {
-  /** Rejects when Crack's API fails or answers a page this cannot read: a missing page is never an image unseen. */
+  /** Rejects when Crack's API fails: a missing page is never an image unseen. */
   read(room: GalleryRoom): Promise<Shown>;
   /** A stored message was edited or deleted, or may have been: the chat's next read reads it again. */
   changed(chatId: string, messageId: string): void;
@@ -42,11 +42,11 @@ interface Message {
   urls: Array<string>;
 }
 
-const MESSAGES = { name: 'messages', limit: 20 };
-const CHATS = { name: 'chats', limit: 40 };
+const MESSAGES_LIMIT = 20;
+const CHATS_LIMIT = 40;
 
 /** An address the same whether a message wrote it percent-encoded or not. */
-function keyOf(url: string): string {
+export function keyOf(url: string): string {
   try {
     return decodeURI(url);
   } catch {
@@ -54,8 +54,8 @@ function keyOf(url: string): string {
   }
 }
 
-const toMessage = (row: Record<string, unknown>): Message => ({
-  id: idOf(row),
+const toMessage = (row: StoryMessage): Message => ({
+  id: row._id,
   urls: urlsIn(markdownOf(row)).map(keyOf),
 });
 
@@ -101,28 +101,19 @@ export function createSeen(request: CrackRequest): Seen {
   const storyChats = new WeakMap<StoryRoom, Promise<Array<ScreenChat>>>();
 
   /** Visits a list page by page, saying whether more pages follow, until `visit` returns true. */
-  async function eachPage(
+  async function eachPage<Page extends { nextCursor?: string | null }>(
     path: string,
-    list: { name: string; limit: number },
     params: Record<string, unknown>,
-    visit: (rows: Array<Record<string, unknown>>, more: boolean) => boolean,
+    visit: (page: Page) => boolean,
   ): Promise<void> {
     const follow = cursorTrail();
-    let cursor: unknown;
+    let cursor: string | undefined;
     for (;;) {
-      const page = payload(
-        await request('CrackGen', 'get', path, {
-          ...params,
-          limit: list.limit,
-          ...(cursor === undefined ? null : { cursor }),
-        }),
-        (value): value is Record<string, unknown> => Array.isArray(value[list.name]),
-      );
-      const rows = page?.[list.name];
-      if (!page || !Array.isArray(rows)) {
-        throw new Error('크랙이 채팅 기록을 알 수 없는 형식으로 보냈습니다.');
-      }
-      if (visit(rows.filter(isRecord), Boolean(page.nextCursor)) || !page.nextCursor) {
+      const page = await request<Page>('CrackGen', 'get', path, {
+        ...params,
+        ...(cursor === undefined ? null : { cursor }),
+      });
+      if (visit(page) || !page.nextCursor) {
         return;
       }
       follow(page.nextCursor);
@@ -138,15 +129,14 @@ export function createSeen(request: CrackRequest): Seen {
   ): Promise<Array<Message>> {
     const read: Array<Message> = [];
     let older: Array<Message> = [];
-    await eachPage(
+    await eachPage<MessagePage>(
       `${BASES[chat.kind](chat.chatId)}/messages`,
-      MESSAGES,
-      { sortOrder: 'desc' },
-      (rows, more) => {
-        read.push(...withDirections(rows).filter(isRecord).map(toMessage));
+      { limit: MESSAGES_LIMIT, sortOrder: 'desc' },
+      ({ messages, nextCursor }) => {
+        read.push(...withDirections(messages).map(toMessage));
         const last = read[read.length - 1]?.id;
         const at = last ? known.findIndex(({ id }) => id === last) : -1;
-        older = more && at >= 0 ? known.slice(at + 1) : [];
+        older = nextCursor && at >= 0 ? known.slice(at + 1) : [];
         return at >= 0 && !older.some(({ id }) => changed.has(id));
       },
     );
@@ -187,14 +177,18 @@ export function createSeen(request: CrackRequest): Seen {
 
   async function listChats(storyId: string): Promise<Array<ScreenChat>> {
     const found: Array<ScreenChat> = [];
-    await eachPage('/v3/chats', CHATS, {}, (rows) => {
-      for (const chat of rows) {
-        if (isRecord(chat.story) && chat.story._id === storyId) {
-          found.push({ kind: 'episode', chatId: idOf(chat), storyId });
+    await eachPage<{ chats: Array<CrackRoom>; nextCursor?: string | null }>(
+      '/v3/chats',
+      { limit: CHATS_LIMIT },
+      ({ chats: listed }) => {
+        for (const { _id: chatId, story } of listed) {
+          if (story?._id === storyId) {
+            found.push({ kind: 'episode', chatId, storyId });
+          }
         }
-      }
-      return false;
-    });
+        return false;
+      },
+    );
     return found;
   }
 

@@ -1,0 +1,33 @@
+--- base.smali
++++ current.smali
+@@ -39,7 +39,7 @@
+ 
+ .field top:F
+ 
+-.field final waitOrigin:F
++.field waitOrigin:F
+ 
+ .field width:F
+ 
+@@ -150,3 +150,21 @@
+ 
+     return p1
+ .end method
++
++.method shiftClock(F)V
++    .registers 3
++
++    iget v0, p0, Le/e/a/ScrollingTimeline267$Entry;->start:F
++
++    sub-float/2addr v0, p1
++
++    iput v0, p0, Le/e/a/ScrollingTimeline267$Entry;->start:F
++
++    iget v0, p0, Le/e/a/ScrollingTimeline267$Entry;->waitOrigin:F
++
++    sub-float/2addr v0, p1
++
++    iput v0, p0, Le/e/a/ScrollingTimeline267$Entry;->waitOrigin:F
++
++    return-void
++.end method

@@ -71,15 +71,6 @@ final class SettingsText {
 
     String get(String id, Object... arguments) { return display(format(id, arguments)); }
 
-    /**
-     * A section heading in capitals. A translated heading takes its own language's capitals (a Turkish "Gizlilik" is
-     * "GİZLİLİK"), and English keeps English ones on every phone, so a Turkish or Azerbaijani phone never dots its I.
-     */
-    String heading(String id) {
-        String shown = get(id);
-        return shown.toUpperCase(translated.containsKey(id) ? locale : Locale.ROOT);
-    }
-
     /** The id's text with its arguments, without the pseudo-locale markers, for text placed inside other text. */
     String format(String id, Object... arguments) {
         try {
@@ -813,7 +804,6 @@ final class SettingsText {
         ENGLISH.put("theme_change", "theme change");
         ENGLISH.put("theme_file_help", "A theme is a bit of text like {\"name\": \"Sunset\", \"accent\": \"#E1306C\", \"neutral\": \"#1A1418\", \"pure_black\": true}. Accent tints Messenger's blues and neutral tints its grays. Both keep Messenger's own brightness, so text stays easy to read. Copy theme gives you the colors in use to edit or share. Save theme to a file keeps it as a .json file, and Open a theme file uses one.");
         ENGLISH.put("about", "About HushMessenger");
-        ENGLISH.put("version", "Version");
         ENGLISH.put("installed", "Installed controls");
         ENGLISH.put("screen_art_blurry", "This Messenger download only has icons for %1$s dpi screens, and this phone's is %2$s dpi, so they look blurry. To fix it, patch an APKMirror build marked nodpi or one made for your screen.");
         ENGLISH.put("copy", "Copy setup");
@@ -960,8 +950,11 @@ final class SettingsText {
         // What a changed Messenger means for an account. No Messenger account has been reported banned for these patches.
         ENGLISH.put("risk_title", "About your account");
         ENGLISH.put("risk_summary", "Meta doesn't allow changed versions of Messenger like this one. So far we haven't seen any reports of Messenger accounts being banned for using these patches. Switches with a red ! change what Messenger tells Meta, so Meta can see when they're on.");
+        // The main page's card, cut to one sentence; the whole warning above sits under About.
+        ENGLISH.put("risk_short", "Meta can see the switches with a red !, so leave those off if you're worried.");
+        ENGLISH.put("see_them", "See them");
         ENGLISH.put("got_it", "Got it");
-        ENGLISH.put("suspended", "If your account gets suspended");
+        ENGLISH.put("suspended","If your account gets suspended");
         ENGLISH.put("suspended_step_appeal", "Open Messenger, Facebook or facebook.com in a browser, sign in and follow the steps on the suspension screen. The notice says how long you have to appeal.");
         ENGLISH.put("suspended_step_check", "It may ask for a video selfie or a photo of your ID. That's Meta's normal check.");
         ENGLISH.put("suspended_step_wait", "Don't make a new account while you wait, and ignore anyone who offers to get your account back for money.");

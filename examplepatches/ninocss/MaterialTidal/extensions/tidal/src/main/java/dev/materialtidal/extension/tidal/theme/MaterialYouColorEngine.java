@@ -3613,6 +3613,85 @@ public final class MaterialYouColorEngine {
         }
     }
 
+    /**
+     * Applies the active Material You / Light / Dark / AMOLED palette directly to
+     * {@code LauncherActivity} and customizes the Android 12+ {@code SplashScreen} exit animation
+     * so both cold-start handoff and live theme changes look seamless.
+     */
+    public static void applySplashTheme(Activity activity) {
+        if (activity == null || !MaterialYouConfig.isMaterialYouEnabled()) {
+            return;
+        }
+        try {
+            captureContext(activity);
+            invalidatePaletteCache();
+            final int bgColor = getSurfaceBase();
+            final int accentColor = getPrimaryAccent();
+            final boolean light = isLightMode();
+
+            Window window = activity.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawable(new ColorDrawable(bgColor));
+                applySystemBarAppearance(window, light);
+                View decor = window.getDecorView();
+                if (decor != null) {
+                    disableForceDark(decor);
+                    decor.setBackgroundColor(bgColor);
+                }
+                View content = window.findViewById(android.R.id.content);
+                if (content != null) {
+                    content.setBackgroundColor(bgColor);
+                    if (content instanceof ViewGroup) {
+                        ViewGroup vg = (ViewGroup) content;
+                        if (vg.getChildCount() > 0 && vg.getChildAt(0) != null) {
+                            vg.getChildAt(0).setBackgroundColor(bgColor);
+                        }
+                    }
+                }
+            }
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                activity.getSplashScreen().setOnExitAnimationListener(splashView -> {
+                    try {
+                        splashView.setBackgroundColor(bgColor);
+                        View iconView = splashView.getIconView();
+                        if (iconView instanceof ImageView) {
+                            ((ImageView) iconView).setColorFilter(accentColor, PorterDuff.Mode.SRC_IN);
+                        } else if (iconView != null && iconView.getBackground() != null) {
+                            iconView.getBackground().mutate().setTint(accentColor);
+                        }
+                        if (iconView != null) {
+                            iconView.animate()
+                                    .scaleX(1.06f)
+                                    .scaleY(1.06f)
+                                    .alpha(0f)
+                                    .setDuration(240L)
+                                    .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                                    .start();
+                        }
+                        splashView.animate()
+                                .alpha(0f)
+                                .setDuration(240L)
+                                .setInterpolator(new android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
+                                .withEndAction(() -> {
+                                    try {
+                                        splashView.remove();
+                                    } catch (Throwable ignored) {
+                                    }
+                                })
+                                .start();
+                    } catch (Throwable ignored) {
+                        try {
+                            splashView.remove();
+                        } catch (Throwable ignored2) {
+                        }
+                    }
+                });
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void recordLastTouchScreenPoint(float rawX, float rawY) {
         lastTouchRawX = rawX;
         lastTouchRawY = rawY;
@@ -3908,6 +3987,10 @@ public final class MaterialYouColorEngine {
             return;
         }
         try {
+            View existingDecor = window.getDecorView();
+            if (existingDecor != null && Boolean.TRUE.equals(existingDecor.getTag(TAG_EXPRESSIVE_STYLED))) {
+                return;
+            }
             int bg = getSurfaceBase();
             applyWindowSurface(window, bg);
             View decor = window.getDecorView();
@@ -3956,6 +4039,12 @@ public final class MaterialYouColorEngine {
                 public void onFragmentStarted(FragmentManager manager, Fragment fragment) {
                     try {
                         if (fragment instanceof DialogFragment) {
+                            String fragCls = fragment.getClass().getName();
+                            if (MaterialYouConfig.isExpressivePlayQueueEnabled()
+                                    && (fragCls.startsWith("com.aspiro.wamp.nowplaying.view.playqueue.")
+                                    || fragCls.startsWith("com.aspiro.wamp.nowplaying.view.suggestions."))) {
+                                return;
+                            }
                             Dialog d = ((DialogFragment) fragment).getDialog();
                             if (d != null && d.getWindow() != null
                                     && !d.getClass().getName().contains("BottomSheet")

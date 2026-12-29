@@ -51,6 +51,7 @@ import app.hushgram.extension.instagram.misc.SettingsRows;
 import app.hushgram.extension.instagram.misc.SpoofLocation;
 import app.hushgram.extension.instagram.misc.AppProxy;
 import app.hushgram.extension.instagram.misc.CustomAccent;
+import app.hushgram.extension.instagram.reels.TabBadges;
 import app.hushgram.extension.instagram.reels.TabOrder;
 import app.hushgram.extension.instagram.share.ShareSheetActions;
 import app.hushgram.extension.instagram.share.SharingDomain;
@@ -75,9 +76,9 @@ public final class ConfigurationBackup {
     public static final int MAX_BYTES = 1024 * 1024;
     /**
      * Bounds a file's entries, well past the settings a build with every patch has, which passed 512 as
-     * the settings grew and made every export from such a build fail.
+     * the settings grew and made every export from such a build fail, and neared 1024 by 0.0.28.
      */
-    public static final int MAX_ENTRIES = 1024;
+    public static final int MAX_ENTRIES = 2048;
     static final String PROFILES = "profiles";
     static final String COMMENTS = "comments";
     public static final long UNDO_WINDOW_MS = 10_000;
@@ -209,7 +210,10 @@ public final class ConfigurationBackup {
         }
         // Speed button on feed videos: its row shows only when the feed player's speed setter was found (#976).
         if (PatchFamily.feedSpeedButtonInBuild()) settings.put(Settings.FEED_SPEED_BUTTON.key, Settings.FEED_SPEED_BUTTON);
-        if (PatchFamily.ROUNDED_POST_CORNERS.inBuild()) settings.put(Settings.ROUNDED_CORNER_SIZE.key, Settings.ROUNDED_CORNER_SIZE);
+        if (PatchFamily.ROUNDED_POST_CORNERS.inBuild()) {
+            settings.put(Settings.ROUNDED_CORNER_SIZE.key, Settings.ROUNDED_CORNER_SIZE);
+            settings.put(Settings.INSET_ROUNDED_MEDIA.key, Settings.INSET_ROUNDED_MEDIA);
+        }
         if (PatchFamily.PROFILE_REEL_SORT.inBuild()) settings.put(Settings.PROFILE_LOADED_ORDER.key, Settings.PROFILE_LOADED_ORDER);
         if (PatchFamily.AMBIENT_LIGHT.inBuild()) {
             settings.put(Settings.AMBIENT_LIGHT_SPREAD.key, Settings.AMBIENT_LIGHT_SPREAD);
@@ -261,6 +265,7 @@ public final class ConfigurationBackup {
             if (PatchFamily.feedTypesInBuild()) settings.put(Settings.HIDE_LOW_VIEW_HOME.key, Settings.HIDE_LOW_VIEW_HOME);
         }
         if (PatchFamily.STORY_PRIORITY.inBuild()) settings.put(Settings.STORY_PRIORITY_ACCOUNTS.key, Settings.STORY_PRIORITY_ACCOUNTS);
+        if (PatchFamily.POST_PRIORITY.inBuild()) settings.put(Settings.POST_PRIORITY_ACCOUNTS.key, Settings.POST_PRIORITY_ACCOUNTS);
         if (PatchFamily.STORY_DOWNLOAD.inBuild() && PatchFamily.FULL_SCREEN_BARS.inBuild()) {
             settings.put(Settings.WHOLE_STORY_IN_STORY_MENU.key, Settings.WHOLE_STORY_IN_STORY_MENU);
         }
@@ -272,6 +277,7 @@ public final class ConfigurationBackup {
         if (PatchFamily.SANITIZE_SHARING_LINKS.inBuild()) settings.put(Settings.SHARING_DOMAIN.key, Settings.SHARING_DOMAIN);
         if (PatchFamily.LIKE_ANIMATION.inBuild()) settings.put(Settings.LIKE_ANIMATION.key, Settings.LIKE_ANIMATION);
         if (PatchFamily.LIKE_ANIMATION.inBuild()) settings.put(Settings.GROW_LIKE_HEART.key, Settings.GROW_LIKE_HEART);
+        if (PatchFamily.LIKE_ANIMATION.inBuild()) settings.put(Settings.FLY_LIKE_HEART.key, Settings.FLY_LIKE_HEART);
         if (PatchFamily.HEADER_TEXT.inBuild()) {
             settings.put(Settings.HEADER_TEXT.key, Settings.HEADER_TEXT);
             settings.put(Settings.HEADER_TEXT_FONT.key, Settings.HEADER_TEXT_FONT);
@@ -412,6 +418,7 @@ public final class ConfigurationBackup {
         if (PatchFamily.REELS_TAB.inBuild()) {
             settings.put(Settings.START_TAB.key, Settings.START_TAB);
             settings.put(Settings.TAB_ORDER.key, Settings.TAB_ORDER);
+            settings.put(Settings.HIDDEN_TAB_BADGES.key, Settings.HIDDEN_TAB_BADGES);
             settings.put(Settings.TAB_ICON_SIZE.key, Settings.TAB_ICON_SIZE);
             settings.put(Settings.HOME_HEADER_BUTTONS_SIDE.key, Settings.HOME_HEADER_BUTTONS_SIDE);
         }
@@ -522,6 +529,7 @@ public final class ConfigurationBackup {
             settings.put(Settings.DOWNLOAD_SKIP_SAVED.key, Settings.DOWNLOAD_SKIP_SAVED);
             settings.put(Settings.DOWNLOAD_SAVED_MARK.key, Settings.DOWNLOAD_SAVED_MARK);
             settings.put(Settings.DOWNLOAD_BUTTON_TICK.key, Settings.DOWNLOAD_BUTTON_TICK);
+            settings.put(Settings.DOWNLOAD_PROGRESS_RING.key, Settings.DOWNLOAD_PROGRESS_RING);
             // The switch only, like the one above. The list itself stays on the phone and is never exported.
             settings.put(Settings.VIEWING_HISTORY.key, Settings.VIEWING_HISTORY);
             settings.put(Settings.VIEWING_HISTORY_DAYS.key, Settings.VIEWING_HISTORY_DAYS);
@@ -870,6 +878,7 @@ public final class ConfigurationBackup {
         }
         int longest = setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
+                || setting == Settings.POST_PRIORITY_ACCOUNTS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
                 || setting == Settings.STORY_VIEWS_HIDDEN_FROM
                 || setting == Settings.HIDDEN_SETTINGS_ROWS
@@ -976,6 +985,8 @@ public final class ConfigurationBackup {
         // And the glass tab bar's custom tint (#875).
         if (setting == Settings.GLASS_TAB_BAR_TINT_CUSTOM) return text.isEmpty() || text.equals(CustomAccent.normalize(text));
         if (setting == Settings.TAB_ORDER) return text.equals(TabOrder.join(TabOrder.parse(text)));
+        // The tabs whose badge stays off, as the tab enum's names with commas between.
+        if (setting == Settings.HIDDEN_TAB_BADGES) return text.equals(TabBadges.join(TabBadges.parse(text)));
         // The share sheet buttons to leave out, as Instagram's names for them with commas between.
         if (setting == Settings.HIDDEN_SHARE_SHEET_BUTTONS) {
             return text.equals(ShareSheetActions.join(ShareSheetActions.hidden(text)));
@@ -1021,6 +1032,7 @@ public final class ConfigurationBackup {
         if (setting == Settings.REELS_BLOCKED_WORDS || setting == Settings.REELS_KEPT_LANGUAGES
                 || setting == Settings.AUTO_TRANSLATE_SKIP_LANGUAGES
                 || setting == Settings.STORY_PRIORITY_ACCOUNTS || setting == Settings.FRIENDS_TAB_PICKS
+                || setting == Settings.POST_PRIORITY_ACCOUNTS
                 || setting == Settings.CALL_BLOCK_ACCOUNTS || setting == Settings.PROFILE_HISTORY_ACCOUNTS
                 || setting == Settings.STORY_VIEWS_HIDDEN_FROM) {
             return blockedWordsAllowed(text);

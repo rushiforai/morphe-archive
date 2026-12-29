@@ -329,6 +329,39 @@ public final class HookStatus {
         }
     }
 
+    /**
+     * A line that says what a hook is doing right now, asked for each time a diagnostic report is
+     * built. A family only shows once something touched it, and some hooks have a state worth
+     * reporting before then: Look like the store app is bound from the start and says so until
+     * PineDrama first asks. Null leaves the line out.
+     */
+    public interface StateLine {
+        @Nullable
+        String line();
+    }
+
+    private static final List<StateLine> STATE_LINES = new CopyOnWriteArrayList<>();
+
+    /** Adds a state line once. Clearing the diagnostic data keeps it, since it holds no record. */
+    public static void addStateLine(StateLine line) {
+        if (line != null && !STATE_LINES.contains(line)) STATE_LINES.add(line);
+    }
+
+    /** The state lines, in the order they were added, each as it reads right now. */
+    public static List<String> stateLines() {
+        List<String> lines = new ArrayList<>();
+        for (StateLine state : STATE_LINES) {
+            String line;
+            try {
+                line = state.line();
+            } catch (Throwable failure) {
+                line = "a state line could not be read: " + failure;
+            }
+            if (line != null && !line.isEmpty()) lines.add(line);
+        }
+        return lines;
+    }
+
     /** Families whose hooks read no setting, so a pause changes nothing for them. */
     private static final Set<String> RUNS_WHILE_PAUSED = Collections.newSetFromMap(new ConcurrentHashMap<>());
 

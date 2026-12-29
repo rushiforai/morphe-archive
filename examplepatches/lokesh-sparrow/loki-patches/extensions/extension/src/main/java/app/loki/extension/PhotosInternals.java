@@ -32,6 +32,7 @@ public final class PhotosInternals {
 
     static final String UPLOAD_TASK =
             "com.google.android.apps.photos.upload.background.full.UploadInBackgroundManagerImpl$StartBackgroundUpload";
+    static final String SYNC_TASK = "com.google.android.apps.photos.metasync.async.GetAllPhotosTask";
     static final String TRASH_TASK = "com.google.android.apps.photos.trash.MoveToTrashActionWrapper";
 
     /** Why the last call failed, for the report. */
@@ -228,6 +229,23 @@ public final class PhotosInternals {
             lastError = "Back up now failed: " + root(error);
             LokiLog.note("photos: " + lastError);
             return -1;
+        }
+    }
+
+    /** Photos' own library refresh, so an upload Google has finished shows up now and not at the next periodic sync. */
+    static void refreshLibrary(Context context, int account) {
+        try {
+            for (Constructor<?> c : Class.forName(SYNC_TASK).getDeclaredConstructors()) {
+                Class<?>[] p = c.getParameterTypes();
+                if (p.length != 2 || p[0] != int.class || !p[1].isEnum()) continue;
+                c.setAccessible(true);
+                boolean ok = run(context.getApplicationContext(), c.newInstance(account, enumValue(p[1], "BACKUP_COMPLETE")));
+                LokiLog.debug("photos: library refresh -> " + ok);
+                return;
+            }
+        } catch (Throwable error) {
+            // Photos still syncs by itself, only later.
+            LokiLog.note("photos: library refresh failed: " + root(error));
         }
     }
 

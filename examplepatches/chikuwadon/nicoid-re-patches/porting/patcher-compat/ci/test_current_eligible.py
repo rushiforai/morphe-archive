@@ -9,7 +9,7 @@ class ScopeTests(unittest.TestCase):
         oldcwd=os.getcwd()
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp); repo=root/'repo'; repo.mkdir(); cache=root/'cache';cache.mkdir()
-            old='2.6.5-dev.11';new='2.6.5-dev.12'
+            old='13.4.203-dev.11';new='13.4.203-dev.12'
             oldm=cache/('verified-'+old+'.mpp');newm=root/'new.mpp'
             def make(p,v,**overrides):
                 vals={'META-INF/MANIFEST.MF':('Manifest-Version: 1.0\r\nVersion: '+v+'\r\nPatcher-Version: 2.5.0\r\n').encode(),

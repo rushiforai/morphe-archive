@@ -8627,7 +8627,7 @@
         },
         {
             "name": "Stop analytics uploads",
-            "description": "Stops the background services Messenger uses to upload usage statistics. It still records them on your phone, and they can upload after you turn this off. Starts off. Turn it on in HushMessenger settings > Controls.",
+            "description": "Stops the background services Messenger uses to upload usage statistics. It still records them on your phone, keeping the newest 16 MB, and those can upload after you turn this off. Starts off. Turn it on in HushMessenger settings > Controls.",
             "default": true,
             "category": "Tracking",
             "dependencies": [

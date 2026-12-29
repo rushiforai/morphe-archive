@@ -134,7 +134,7 @@ public final class LocationKeeper {
     }
 
     /** Maps' navigation notification for guidance (ongoing, with an action), as the Floating window reads it. */
-    private static boolean guidance(Context context) {
+    static boolean guidance(Context context) {
         try {
             NotificationManager notifications = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
             if (notifications == null) return false;
@@ -252,6 +252,8 @@ public final class LocationKeeper {
     private static final class Callbacks implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityStarted(Activity activity) {
+            // The map on the instrument cluster is no screen to the system.
+            if (ClusterMap.hosts(activity)) return;
             started++;
             try {
                 if (MAPS_ACTIVITY.equals(activity.getClass().getName())) {
@@ -265,6 +267,7 @@ public final class LocationKeeper {
 
         @Override
         public void onActivityStopped(Activity activity) {
+            if (ClusterMap.hosts(activity)) return;
             if (started > 0) started--;
             update();
         }

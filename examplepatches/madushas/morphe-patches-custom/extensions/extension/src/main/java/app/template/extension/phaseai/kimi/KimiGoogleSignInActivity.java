@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.util.Log;
 import app.template.extension.extension.GmsCoreSupportPatch;
 import java.lang.reflect.Constructor;
 import java.util.ArrayList;
@@ -12,15 +13,24 @@ import java.util.HashMap;
 
 /** Private transparent activity that launches MicroG's classic account UI for Kimi. */
 public class KimiGoogleSignInActivity extends Activity {
+    private static final String TAG = "MorpheKimiAuth";
     private static final int REQUEST_SIGN_IN = 41023;
-    private static final String CLIENT_ID =
-            "626581754197-v82pavblj7tgk6ap9ouqbi9lv821l6qo.apps.googleusercontent.com";
+    private String clientId;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        clientId = KimiHooks.readPendingClientId();
+        if (clientId == null || clientId.isEmpty()) {
+            KimiHooks.deliverNativeSignInResult(RESULT_CANCELED, null,
+                    "Google sign-in request has no server client id");
+            finish();
+            return;
+        }
         try {
             startActivityForResult(createSignInIntent(), REQUEST_SIGN_IN);
         } catch (Exception failure) {
+            Log.e(TAG, "Unable to launch MicroG sign-in ("
+                    + GmsCoreSupportPatch.getGmsCorePackageName() + ")", failure);
             KimiHooks.deliverNativeSignInResult(RESULT_CANCELED, null, failure.getMessage());
             finish();
         }
@@ -56,7 +66,7 @@ public class KimiGoogleSignInActivity extends Activity {
         Object options = chosen.newInstance(
                 1, scopes, null,
                 true, true, false,
-                CLIENT_ID, null, new HashMap<>(), null
+                clientId, null, new HashMap<>(), null
         );
         Object configuration = Class.forName(
                 "com.google.android.gms.auth.api.signin.internal.SignInConfiguration")
@@ -98,6 +108,8 @@ public class KimiGoogleSignInActivity extends Activity {
                         .tokenNonce(idToken);
                 if (!expectedNonce.equals(tokenNonce)) {
                     nonceRetries++;
+                    Log.w(TAG, "MicroG returned a token without the requested nonce; retry "
+                            + nonceRetries);
                     android.accounts.AccountManager.get(this)
                             .invalidateAuthToken("com.google", idToken);
                     startActivityForResult(createSignInIntent(), REQUEST_SIGN_IN);
@@ -106,6 +118,9 @@ public class KimiGoogleSignInActivity extends Activity {
             } catch (Throwable nonceCheckFailure) {
                 // Deliver the result as-is when the nonce cannot be inspected.
             }
+        }
+        if (expectedNonce != null && nonceRetries >= 2) {
+            Log.w(TAG, "Delivering last MicroG sign-in result after nonce retries");
         }
         KimiHooks.deliverNativeSignInResult(resultCode, data, null);
         finish();

@@ -60,9 +60,10 @@ private fun actionNameToCode(name: String?): Int = when (name) {
 @Suppress("unused")
 val trackSwipeGesturesPatch = patch(
     name = "Track swipe gestures",
-    description = "Adds spring-back left and right swipe actions to track rows across playlists, albums, search, and your library (Add to Queue, Play Next, Favorite, or Add to Playlist).",
+    description = "Adds spring-back left/right swipe actions to track rows in playlists, albums, search, and library.",
     default = true,
 ) {
+    category("Gestures")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -72,7 +73,7 @@ val trackSwipeGesturesPatch = patch(
         default = "Add to Queue",
         values = ACTION_CHOICES,
         title = "Swipe right action",
-        description = "Action triggered when swiping a track row to the right (also adjustable live in Settings → MaterialTidal).",
+        description = "Action when swiping a track row right.",
         required = true,
     )
 
@@ -81,7 +82,7 @@ val trackSwipeGesturesPatch = patch(
         default = "Toggle Favorite",
         values = ACTION_CHOICES,
         title = "Swipe left action",
-        description = "Action triggered when swiping a track row to the left (also adjustable live in Settings → MaterialTidal).",
+        description = "Action when swiping a track row left.",
         required = true,
     )
 
@@ -89,7 +90,7 @@ val trackSwipeGesturesPatch = patch(
         key = "hapticFeedback",
         default = true,
         title = "Haptic feedback",
-        description = "Vibrate subtly when crossing the swipe threshold and triggering an action (also adjustable live in Settings → MaterialTidal).",
+        description = "Vibrate subtly when a swipe action triggers.",
         required = true,
     )
 
@@ -97,7 +98,7 @@ val trackSwipeGesturesPatch = patch(
         key = "swipeThresholdDp",
         default = 72,
         title = "Swipe threshold (dp)",
-        description = "Horizontal drag distance in dp required to trigger a swipe action (36–160; also adjustable live via slider in Settings → MaterialTidal).",
+        description = "Horizontal swipe distance in dp needed to trigger an action (36–160).",
         required = true,
         validator = { it != null && it in 36..160 },
     )

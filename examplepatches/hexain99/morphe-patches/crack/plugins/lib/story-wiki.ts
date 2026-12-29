@@ -7,8 +7,7 @@
 // links. Read whole, it comes without what the author hid as a spoiler: Crack keeps that from the
 // story's AI, so nothing a plugin adds to a message may tell it.
 import { statusOf } from './crack-chat.ts';
-import type { CrackRequest } from './crack-chat.ts';
-import { isRecord, text } from './util.ts';
+import type { CrackRequest, CrackRoom } from './crack-chat.ts';
 
 export interface WikiPage {
   id: string;
@@ -19,27 +18,29 @@ export interface WikiPage {
   spoiler: boolean;
 }
 
-/** A response's body, which Crack wraps as {result, data} unless its client already unwrapped it. */
-export function dataOf(body: unknown): Record<string, unknown> | null {
-  let value = body;
-  while (isRecord(value) && isRecord(value.data)) {
-    value = value.data;
-  }
-  return isRecord(value) ? value : null;
+/** A page as Crack's API gives it. */
+interface WikiDocument {
+  documentId: string;
+  title: string;
+  content: string;
+  isSpoilerPage?: boolean;
 }
 
-/** The page a wiki request answered with, or null when it holds none. */
-export function wikiPageOf(body: unknown): WikiPage | null {
-  const page = dataOf(body)?.document;
-  return isRecord(page)
-    ? {
-        id: text(page.documentId),
-        title: text(page.title),
-        content: text(page.content),
-        spoiler: page.isSpoilerPage === true,
-      }
-    : null;
+/** What the request for a story's wiki answers. */
+export interface WikiAnswer {
+  document?: WikiDocument | null;
 }
+
+const pageOf = ({ documentId, title, content, isSpoilerPage }: WikiDocument): WikiPage => ({
+  id: documentId,
+  title,
+  content,
+  spoiler: !!isSpoilerPage,
+});
+
+/** The main page of a story's wiki, or null when it has none. */
+export const wikiPageOf = ({ document }: WikiAnswer): WikiPage | null =>
+  document ? pageOf(document) : null;
 
 /** The IDs of the wiki pages a text links to. */
 export const wikiLinks = (markdown: string): Array<string> =>
@@ -47,14 +48,10 @@ export const wikiLinks = (markdown: string): Array<string> =>
 
 /** One page of a story's wiki. Rejects when it cannot be read. */
 export async function readWikiPage(
-  get: (path: string) => Promise<unknown>,
+  get: <Answer>(path: string) => Promise<Answer>,
   id: string,
 ): Promise<WikiPage> {
-  const page = wikiPageOf(await get(`/wiki/documents/${id}`));
-  if (!page) {
-    throw new Error('크랙이 위키 문서를 알 수 없는 형식으로 보냈습니다.');
-  }
-  return page;
+  return pageOf((await get<{ document: WikiDocument }>(`/wiki/documents/${id}`)).document);
 }
 
 export interface StoryWiki {
@@ -103,29 +100,30 @@ export function withoutSpoilers(markdown: string): string {
 }
 
 export function createWikiReader(request: CrackRequest): WikiReader {
-  const get = (path: string) => request('Crack', 'get', path);
+  const get = <Answer>(path: string) => request<Answer>('Crack', 'get', path);
 
   /** The chat's story and its wiki's main page, or null when it has no wiki or the page shows nothing. */
   async function start(
     chatId: string,
   ): Promise<{ story: StoryWiki['story']; main: WikiPage } | null> {
-    const story = dataOf(await request('CrackGen', 'get', `/v3/chats/${chatId}`))?.story;
-    if (!isRecord(story) || typeof story._id !== 'string') {
+    const { story } = await request<CrackRoom>('CrackGen', 'get', `/v3/chats/${chatId}`);
+    if (!story) {
       throw new Error('이 채팅의 스토리를 찾지 못했습니다.');
     }
-    const main = wikiPageOf(
-      await get(`/stories/${story._id}/wiki`).catch((error: unknown) => {
+    const main = await get<WikiAnswer>(`/stories/${story._id}/wiki`).then(
+      wikiPageOf,
+      (error: unknown) => {
         if (statusOf(error) === 404) {
           return null;
         }
         throw error;
-      }),
+      },
     );
     if (!main || main.spoiler || !withoutSpoilers(main.content).trim()) {
       return null;
     }
-    const name = typeof story.name === 'string' ? story.name.trim() : '';
-    return { story: { id: story._id, name: name || main.title.trim() || '스토리 위키' }, main };
+    const name = story.name.trim() || main.title.trim() || '스토리 위키';
+    return { story: { id: story._id, name }, main };
   }
 
   return {

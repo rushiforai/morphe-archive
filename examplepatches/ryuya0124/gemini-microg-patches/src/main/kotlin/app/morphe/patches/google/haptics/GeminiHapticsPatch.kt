@@ -8,6 +8,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefByStrings
 import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patches.google.common.GOOGLE_LAUNCHER_ALIAS
 import app.morphe.patches.google.common.editManifest
 import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patches.google.common.HookId
@@ -27,8 +28,8 @@ private const val PREFERENCE = "Landroidx/preference/Preference;"
 private const val VELVET_APPLICATION = "Lcom/google/android/apps/gsa/binaries/velvet/app/VelvetMultiprocessRoot_Application;"
 private const val WAVEFORM_ARGS = "(Landroid/os/Vibrator;Landroid/os/VibrationEffect;)V"
 
-// Preserve the original SearchActivity for explicit intents and CATEGORY_INFO.
-// A switchable shortcut belongs to a dedicated alias, separate from the Gemini launcher.
+// Keep SearchActivity launchable unless Automatic Clone Setup actually builds a clone.
+// Only the clone can enable this alias and manage its visibility at runtime.
 private val googleLauncherAlias = rawResourcePatch {
     execute {
         editManifest { doc ->
@@ -37,12 +38,8 @@ private val googleLauncherAlias = rawResourcePatch {
             }
             val target = search.android("targetActivity")
             check(target == "com.google.android.apps.search.googleapp.activity.GoogleAppActivity")
-            val main = search.children("intent-filter").single { filter ->
-                filter.children("action").any { it.android("name") == "android.intent.action.MAIN" }
-            }
-            main.children("category").single { it.android("name") == "android.intent.category.LAUNCHER" }.remove()
             doc.elements("application").single().addChild("activity-alias").apply {
-                setAndroid("name", "app.geminipatch.extension.GoogleLauncher")
+                setAndroid("name", GOOGLE_LAUNCHER_ALIAS)
                 setAndroid("targetActivity", target)
                 copyLabelFrom(search)
                 setAndroidBoolean("exported", true)

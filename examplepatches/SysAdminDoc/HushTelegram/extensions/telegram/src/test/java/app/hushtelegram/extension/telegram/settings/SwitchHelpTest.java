@@ -30,7 +30,6 @@ import android.text.style.ImageSpan;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.ImageView;
 import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.Switch;
@@ -86,8 +85,8 @@ public class SwitchHelpTest {
     }
 
     /**
-     * The switches that change what the app tells Telegram end with a red "Telegram can see this."
-     * and wear the red ! for their icon. No other switch says it.
+     * The switches that change what the app tells Telegram end with a red "! Telegram can see this.",
+     * the ! drawn inline, and no icon. No other switch says it.
      */
     @Test public void theSwitchesTelegramCanSeeEndWithTheRedLine() {
         // Each of these holds back, fakes or changes something the servers are sent.
@@ -111,16 +110,21 @@ public class SwitchHelpTest {
             assertEquals(row.getKey(), View.VISIBLE, summary.getVisibility());
             assertTrue(row.getKey() + ": " + words, words.endsWith(LINE));
             if (DescriptionInfo.behindInfo(row) && row.isEnabled()) {
-                assertEquals(row.getKey() + " shows its description beside the ?", LINE, words);
+                assertEquals(row.getKey() + " shows its description beside the ?", "! " + LINE, words);
             }
             Spanned spans = (Spanned) text;
             ForegroundColorSpan[] red = spans.getSpans(words.length() - 1, words.length(), ForegroundColorSpan.class);
             assertEquals(row.getKey(), 1, red.length);
             assertEquals(row.getKey(), ScreenColors.DEFAULT.danger, red[0].getForegroundColor());
-            assertEquals("only the line is red on " + row.getKey(), words.length() - LINE.length(), spans.getSpanStart(red[0]));
-            ImageView icon = view.findViewById(android.R.id.icon);
-            assertTrue(row.getKey() + " has no red !", icon.getDrawable() instanceof TelegramSees.Bang);
-            assertEquals(ScreenColors.DEFAULT.danger, ((TelegramSees.Bang) icon.getDrawable()).color);
+            int start = words.length() - LINE.length() - 2;
+            assertEquals("only the line is red on " + row.getKey(), start, spans.getSpanStart(red[0]));
+            TelegramSees.BangSpan[] bang = spans.getSpans(start, start + 1, TelegramSees.BangSpan.class);
+            assertEquals(row.getKey() + " has no red ! leading its line", 1, bang.length);
+            assertEquals(ScreenColors.DEFAULT.danger, bang[0].color);
+            View icon = view.findViewById(android.R.id.icon);
+            boolean iconShows = icon != null;
+            for (View at = icon; iconShows && at != view; at = (View) at.getParent()) iconShows = at.getVisibility() == View.VISIBLE;
+            assertFalse(row.getKey() + " still shows an icon", iconShows);
         }
         assertEquals("a switch Telegram can see is missing from the full build", 22, marked);
     }
@@ -186,7 +190,7 @@ public class SwitchHelpTest {
 
         Preference analytics = page.findPreference(Settings.DISABLE_ANALYTICS.key);
         String words = ((TextView) bound(analytics).findViewById(android.R.id.summary)).getText().toString();
-        assertEquals(analytics.getSummary() + "\n" + LINE, words);
+        assertEquals(analytics.getSummary() + "\n! " + LINE, words);
     }
 
     /** The sheet fills a phone's width, and stops where the dialogs do on a tablet or an unfolded phone. */
@@ -251,7 +255,7 @@ public class SwitchHelpTest {
             off.recycle();
             on.recycle();
         }
-        assertEquals(89, count);
+        assertEquals(90, count);
         assertNull(SettingPictures.view(controller.get(), Settings.HIDE_ADS.key, "Hide ads"));
         assertNull(SettingPictures.view(controller.get(), null, "Nothing"));
     }

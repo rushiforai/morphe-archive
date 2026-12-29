@@ -7,24 +7,31 @@ import java.util.List;
 /**
  * Runtime half of the OLX India "remove Elite promotions" patch.
  *
- * <p>OLX India 20.07.001 renders the placements its own monetisation programme pushes into every
- * feed — the oversized ELITE seller cards with the inline Chat/Call buttons — from the same widget
- * list as the ordinary listings:
+ * <p>OLX India renders the placements its own monetisation programme pushes into every feed — the
+ * oversized ELITE seller cards with the inline Chat/Call buttons — from the same widget list as the
+ * ordinary listings:
  *
  * <ul>
- *   <li>{@code com.olxgroup.panamera.app.buyers.common.adapters.f.getItemViewType(int)} switches an
- *       ad widget to {@code SearchExperienceWidget$Type.AD_ELITE_LIST_TILE} whenever the ad item's
+ *   <li>the listing adapter's {@code getItemViewType(int)} (20.07.001: {@code adapters.f};
+ *       20.12.005: its results subclass {@code h3e}) switches an ad widget to
+ *       {@code SearchExperienceWidget$Type.AD_ELITE_LIST_TILE} whenever the ad item's
  *       {@code getEliteSeller()} is true, ahead of the normal {@code AD} tile;</li>
  *   <li>the buyer matchmaking slot ({@code LISTING_ELITE_BUYER_RECOMMENDATION}) is a second,
  *       separate promotion widget inserted into the listing page.</li>
  * </ul>
  *
- * <p>This class drops both, at the two points where the adapter's list is handed over (the listing
- * adapter's {@code p(List)} = first page / refresh and {@code b(List)} = appended page). Filtering
- * there rather than in the render path is what keeps the adapter's own index bookkeeping
- * consistent: {@code h(int, widget)}, {@code n(type)} and the results fragments all read the same
- * filtered list, and {@code h} already bounds-checks its index, so a shorter list degrades to a
- * no-op rather than an {@code IndexOutOfBoundsException}.
+ * <p>This class drops both, at the two points where the adapter's list is handed over: the whole-list
+ * setter (first page / refresh; 20.07.001 {@code f.p(List)}, 20.12.005 {@code a.r(List)}) and the
+ * append setter (next page; {@code b(List)} in both). Filtering there rather than in the render path
+ * is what keeps the adapter's own index bookkeeping consistent: the indexed insert, the by-type
+ * removal and the results fragments all read the same filtered list, and the indexed insert
+ * bounds-checks its index, so a shorter list degrades to a no-op rather than an
+ * {@code IndexOutOfBoundsException}.
+ *
+ * <p>The domain types and accessors read below are unobfuscated; written against 20.07.001 and
+ * re-checked present, with the same names, in 20.12.005:{@code SearchExperienceWidget.getWidgetType()}, {@code AdWidget.getAdItem()},
+ * {@code AdItem.getEliteSeller()} / {@code isEliteSeller()}, and the enum constant
+ * {@code LISTING_ELITE_BUYER_RECOMMENDATION}, whose {@code name()} string is unchanged.
  *
  * <p>Reflection is deliberate: this class is compiled by the repository's extension subproject,
  * which has no OLX classes on its classpath. Every lookup is cached, and every failure path

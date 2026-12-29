@@ -17,6 +17,8 @@ import android.util.Log;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import app.mapsvoice.extension.maps.byd.GpsCounter;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -60,12 +62,13 @@ public final class PatchLog {
 
     // Recording.
 
-    static boolean isOn(Context context) {
+    public static boolean isOn(Context context) {
         return prefs(context).getBoolean(KEY_ON, false);
     }
 
     static void setOn(Context context, boolean on) {
         prefs(context).edit().putBoolean(KEY_ON, on).commit();
+        GpsCounter.recording(on);
         if (on) {
             start(context);
         } else {

@@ -1,6 +1,7 @@
 import { and, eq, gte } from 'drizzle-orm/sql';
-import { CHARGE_WINDOW_MS, statusOf } from '../../lib/crack-chat.ts';
+import { statusOf } from '../../lib/crack-chat.ts';
 import type { Orm } from '../../lib/database.ts';
+import { CHARGE_WINDOW_MS } from '../../lib/usage-history.ts';
 import type { SpendingApi, StoryChat } from './api.ts';
 import { chatRead, reply } from './schema.ts';
 

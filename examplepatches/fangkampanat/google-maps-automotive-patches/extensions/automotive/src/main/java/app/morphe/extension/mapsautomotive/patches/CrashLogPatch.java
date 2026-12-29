@@ -165,6 +165,7 @@ public final class CrashLogPatch {
                         // the report screen's own process, which cannot reopen itself.
                         try {
                             if (!SafeMode.isReportProcess()) {
+                                HudCluster.onCrash(appContext);
                                 boolean safeModeStarts = !notCounted && SafeMode.recordCrash(appContext);
                                 ReportNotice.crash(appContext, safeModeStarts);
                             }

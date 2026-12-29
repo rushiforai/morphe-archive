@@ -66,7 +66,7 @@ private fun profileCallbackEffects(method: com.android.tools.smali.dexlib2.iface
 }
 
 /**
- * Applies every selection to an original 0.6.27 or 0.6.30 base (args[3], default 0.6.27)
+ * Applies every selection to an original 0.6.27, 0.6.30 or 0.6.31 base (args[3], default 0.6.27)
  * and audits the serialized result.
  */
 fun main(args: Array<String>) = runBlocking {
@@ -89,6 +89,9 @@ fun main(args: Array<String>) = runBlocking {
     }
     Pillo627Contracts.summary(originals)
     Pillo627Contracts.progress(originals)
+    // The premium patch is not extended past the releases it already supported.
+    val withPremium = version in PilloPremiumPatch.VERSIONS
+    if (withPremium) {
     val premium = PilloPremiumPatch.validate(originals)
     val profileCallback = PilloPremiumPatch.validateProfileCallback(originals)
     check(profileCallbackEffects(profileCallback, false, false) == listOf("resetDailyInterruptSetting", "setWatchNotificationEnabled"))
@@ -127,6 +130,7 @@ fun main(args: Array<String>) = runBlocking {
         val changed = MutableMethod(setter).apply { implementation!!.removeInstruction(3) }
         check(runCatching { PilloPremiumPatch.apply(changed) }.isFailure)
     }
+    }
     val alarm = Pillo627Alarm.findUnique(originals)
     val mutable = MutableMethod(alarm.method)
     Pillo627Alarm.apply(mutable, alarm)
@@ -151,10 +155,15 @@ fun main(args: Array<String>) = runBlocking {
     ambiguous.implementation!!.addInstruction(index, BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, call.startRegister, call.registerCount, reference))
     check(runCatching { Pillo627.redirect(ambiguous, "Lz0/l;", "c", Pillo627.PROGRESS, "progress") }.isFailure)
     println("PASS: original $version native contracts, unique alarm match, missing/ambiguous/already-patched rejection")
-    val names = listOf(PilloHybridNotificationPatch.NAME, PilloLocalBackupPatch.NAME,
-        PilloWeightImportPatch.NAME, PilloWeightSummaryPatch.NAME, PilloProgressWeightPatch.NAME, PilloPremiumPatch.NAME,
+    val names = listOfNotNull(PilloHybridNotificationPatch.NAME, PilloLocalBackupPatch.NAME,
+        PilloWeightImportPatch.NAME, PilloWeightSummaryPatch.NAME, PilloProgressWeightPatch.NAME, PilloPremiumPatch.NAME.takeIf { withPremium },
         PilloWeightExportPatch.NAME)
     val bundle = loadPatchesFromJar(setOf(File(args[1])))
+    for (patch in bundle.filter { it.name?.startsWith("Pillo") == true }) {
+        val declared = patch.compatibility.orEmpty().flatMap { it.targets }.map { it.version }
+        if (patch.name in names) check(version in declared) { "${patch.name} does not declare $version" }
+        else check(version !in declared) { "${patch.name} unexpectedly declares $version" }
+    }
     for (selection in names.map { setOf(it) } + listOf(names.toSet())) {
         val selected = bundle.filter { it.name in selection }.toSet()
         check(selected.size == selection.size)
@@ -202,6 +211,8 @@ fun main(args: Array<String>) = runBlocking {
             check(exportHooks.size == if (PilloWeightExportPatch.NAME in selection) 2 else 0) { "Unexpected export hooks: $exportHooks" }
             if (PilloPremiumPatch.NAME in selection) {
                 val provider = definitions.single { it.type == PilloPremiumPatch.OWNER }
+                val premium = PilloPremiumPatch.validate(originals)
+                val profileCallback = PilloPremiumPatch.validateProfileCallback(originals)
                 for (name in PilloPremiumPatch.SETTERS) {
                     val method = provider.methods.single { it.name == name }
                     val ins = PilloHybridNotificationPatch.instructions(method)

@@ -15,8 +15,8 @@ import org.junit.Test;
 public class MyDialogEntryTest {
 
     @Test
-    public void matchesTheSettingsLauncherRow() {
-        assertTrue(MyDialogEntry.isFooterMarker("Settings"));
+    public void ignoresGenericMainScreenSettingsLabel() {
+        assertFalse(MyDialogEntry.isFooterMarker("Settings"));
     }
 
     @Test

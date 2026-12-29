@@ -1,5 +1,6 @@
 package tw.maps;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
@@ -57,6 +58,8 @@ public class CameraAheadViewTest {
         final LinearLayout box;
         final FrameLayout card;
         final CameraAheadView view;
+        /** Only the last is on a screen, as in the car. */
+        private static FrameLayout before;
 
         Car(int width, int height, float density, int left, int top, int right, int bottom, int cardRight, int cardBottom, boolean dark, String kmh, Typeface face) {
             RuntimeEnvironment.setQualifiers("w" + Math.round(width / density) + "dp-h" + Math.round(height / density) + "dp-" + Math.round(160 * density) + "dpi");
@@ -96,6 +99,8 @@ public class CameraAheadViewTest {
             where.leftMargin = left;
             where.topMargin = top;
             root.addView(part, where);
+            if (before != null) before.removeAllViews();
+            before = root;
             activity.setContentView(root, new FrameLayout.LayoutParams(width, height));
             settle();
         }
@@ -172,6 +177,7 @@ public class CameraAheadViewTest {
 
     @Before public void still() {
         Settings.Global.putFloat(RuntimeEnvironment.getApplication().getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 0);
+        CameraAheadView.signed = 0;
         CameraAheadView.show(null, null, null, new int[2], new int[2]);
     }
 
@@ -196,6 +202,51 @@ public class CameraAheadViewTest {
         return Bitmap.createBitmap(picture, 827 - 42 - 28, 681 - 42 - 28, 56, 56);
     }
 
+    /** The first row with letters in it and the one after the last, from the top of the circle. */
+    private static int[] rows(Car car) {
+        Bitmap picture = car.draw(Bitmap.createBitmap(1280, 720, Bitmap.Config.ARGB_8888));
+        int[] rows = {84, 0};
+        for (int y = 6; y < 78; y++) for (int x = 827 - 42 - 20; x < 827 - 42 + 20; x++) {
+            int pixel = picture.getPixel(x, 681 - 84 + y);
+            if (((pixel >> 16) & 255) > 110 || ((pixel >> 8) & 255) > 110) continue;
+            rows[0] = Math.min(rows[0], y);
+            rows[1] = y + 1;
+        }
+        return rows;
+    }
+
+    @Test public void inTheMiddleOfTheCircleAndUpInTheCapsule() {
+        for (String kmh : new String[] {"km/h", "mph"}) {
+            Car car = new Car(1280, 720, 1, 80, 12, 850, 708, 827, 681, false, kmh, Typeface.DEFAULT);
+            int[] alone = rows(car);
+            assertEquals("as far from the top as from the bottom", alone[0], 84 - alone[1], kmh.equals("mph") ? 5 : 2);
+            car.show(badge(false, "90", false), null, 90);
+            int[] capsule = rows(car);
+            assertTrue(alone[0] + " to " + capsule[0], capsule[0] <= alone[0] - 3);
+            assertEquals("where it has always been, but for whole pixels made 1.5 times larger", 84 * (0.217 - 0.085), capsule[0], 2.5);
+            car.show(null, null, 0);
+            assertArrayEquals("and back", alone, rows(car));
+        }
+    }
+
+    /** Maps asks for the limit before the view is told what there is to show. */
+    @Test public void noSignOfMapsBeforeTheCapsule() {
+        Car car = new Car(1280, 720, 1, 80, 12, 850, 708, 827, 681, false, "km/h", Typeface.DEFAULT);
+        assertTrue("nothing near", !CameraAheadView.signsInCar(-1));
+        assertTrue("about to be shown", CameraAheadView.signsInCar(90));
+        car.show(badge(false, "90", false), null, 90);
+        assertTrue("shown", CameraAheadView.signsInCar(90));
+    }
+
+    /** Without room for the capsule the limit is on Maps' sign, from the start. */
+    @Test public void theSignOfMapsWhereTheCapsuleHasNoRoom() {
+        Car car = new Car(1280, 720, 1, 80, 12, 850, 708, 827, 681, false, "km/h", Typeface.DEFAULT);
+        car.card(700, 20, 850, 610);
+        assertTrue("nothing near", !CameraAheadView.signsInCar(90));
+        car.show(badge(false, "90", false), null, 90);
+        assertTrue("a camera near", !CameraAheadView.signsInCar(90));
+    }
+
     @Test public void theSpeedIsTheSameWithAndWithoutACamera() {
         Car car = new Car(1280, 720, 1, 80, 12, 850, 708, 827, 681, false, "km/h", Typeface.DEFAULT);
         int[] ends = ends(car, 1280, 720);
@@ -206,9 +257,9 @@ public class CameraAheadViewTest {
         Bitmap alone = speed(car);
         car.show(badge(false, "90", false), null, 90);
         assertTrue("with the sign", ends(car, 1280, 720)[1] < 681 - 200);
-        assertTrue(alone.sameAs(speed(car)));
+        Bitmap capsule = speed(car);
         car.show(badge(false, "2.6", true), average(false), 90);
-        assertTrue("with the average", alone.sameAs(speed(car)));
+        assertTrue("with the average", capsule.sameAs(speed(car)));
         car.show(badge(false, "90", false), null, 0);
         assertTrue("with a badge alone", alone.sameAs(speed(car)));
         car.show(null, null, 0);

@@ -3,6 +3,7 @@ package dev.jason.gboardpatches.extension.accesspointvisibility;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.util.Log;
+import android.view.View;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -22,11 +23,37 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
 public final class GboardAccessPointVisibilityRuntime {
     public static final String PREF_KEY_HIDDEN_TOKENS = "pref_access_point_hidden_tokens";
     private static final String TAG = "GboardPatches";
+    private static final int ACCESS_POINTS_PANEL_EDIT_BUTTON_ID = 0x7f0b0089;
     private static volatile Field cachedTokenField;
     private static volatile Class<?> cachedTokenOwner;
     private static volatile Context applicationContext;
 
     private GboardAccessPointVisibilityRuntime() { }
+
+    /**
+     * Keeps the toolbar panel edit button only when the panel has items to edit.
+     *
+     * Gboard's AccessPointsPanelV2 keeps showing the pencil (field j) after the controller
+     * removes every overflow item. {@code o()} is the stock method that reconciles the bottom
+     * bar, so this hook runs before it and removes the pencil when field {@code a} is empty.
+     */
+    public static void onAccessPointsPanelLayout(Object panel) {
+        if (!(panel instanceof View view)) return;
+        try {
+            Object rawItems = GboardReflect.getField(view, "a");
+            if (!(rawItems instanceof List<?> items)) return;
+            View editButton = view.findViewById(ACCESS_POINTS_PANEL_EDIT_BUTTON_ID);
+            if (editButton == null) return;
+            boolean visible = !items.isEmpty();
+            if (visible) {
+                Object requested = GboardReflect.getField(view, "j");
+                if (!(requested instanceof Boolean editButtonRequested)) return;
+                visible = editButtonRequested;
+            }
+            int visibility = visible ? View.VISIBLE : View.GONE;
+            if (editButton.getVisibility() != visibility) editButton.setVisibility(visibility);
+        } catch (Throwable ignored) { }
+    }
 
     public static void attachContext(Context context) {
         try {

@@ -43,21 +43,27 @@ class SettingsProvider : ContentProvider() {
                 PointsContract.COLUMN_LAYER, PointsContract.COLUMN_VERSION, PointsContract.COLUMN_MADE,
                 PointsContract.COLUMN_HASH, PointsContract.COLUMN_BYTES, PointsContract.COLUMN_COUNT,
             ),
-            1,
+            2,
         ).apply {
-            addRow(arrayOf<Any>(PointsContract.LAYER_OFFICIAL, PointFile.VERSION, held.made, held.hash, held.bytes.size, held.count))
+            for ((layer, file) in listOf(PointsContract.LAYER_OFFICIAL to held, PointsContract.LAYER_COMMUNITY to store.community)) {
+                if (file != null) addRow(arrayOf<Any>(layer, PointFile.VERSION, file.made, file.hash, file.bytes.size, file.count))
+            }
             setNotificationUri(context!!.contentResolver, PointsContract.URI.toUri())
         }
     }
 
     /**
-     * The file of a layer. Everything in the official one is public, so whoever asks gets it. A layer with the user's
+     * The file of a layer. Everything in these two is public, so whoever asks gets it. A layer with the user's
      * own points must not be served like this: its check belongs here and in [points], and has to compare the signing
      * certificate of [getCallingPackage] with the one Maps was patched with, since any app can take that name.
      */
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         if (mode != "r") readOnly()
-        val held = if (uri.path == "${PointsContract.URI.toUri().path}/${PointsContract.LAYER_OFFICIAL}") context!!.graph.points.held() else null
+        val held = when (uri.path) {
+            "${PointsContract.URI.toUri().path}/${PointsContract.LAYER_OFFICIAL}" -> context!!.graph.points.held()
+            "${PointsContract.URI.toUri().path}/${PointsContract.LAYER_COMMUNITY}" -> context!!.graph.points.community
+            else -> null
+        }
         if (held == null) throw FileNotFoundException(uri.path)
         return openPipeHelper(uri, "application/octet-stream", null, held.bytes) { out, _, _, _, bytes ->
             // A reader that has had enough closes its end.

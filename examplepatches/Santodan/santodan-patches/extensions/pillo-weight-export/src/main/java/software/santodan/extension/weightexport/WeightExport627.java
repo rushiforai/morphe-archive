@@ -66,7 +66,7 @@ public final class WeightExport627 {
     public static void logButton(boolean b0, String label, Object onClick, Object modifier,
             boolean b4, boolean b5, Object composer, int changed, int defaults) {
         try {
-            Method logFab = method(Class.forName("s"), "a", 9);
+            Method logFab = logFab();
             if (!isWeightScreen()) {
                 logFab.invoke(null, b0, label, onClick, modifier, b4, b5, composer, changed, defaults);
                 return;
@@ -96,16 +96,21 @@ public final class WeightExport627 {
                 });
             // Stack them where the FAB sat: the column carries the native positioning modifier (so clear the
             // SpacedColumn "modifier defaulted" bit 0x01, keeping only the alignment-defaulted bit 0x04).
-            method(Class.forName("xyz.rtrvr.pillo.ui.components.layout.SpacedColumnKt"), "SpacedColumn-DzVHIIc", 7)
+            method(Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.components.layout.SpacedColumnKt")), "SpacedColumn-DzVHIIc", 7)
                 .invoke(null, modifier, 8f, null, content, composer, 0, 4);
         } catch (Throwable t) {
             Log.e(TAG, "logButton", t);
             // Never lose the native button: fall back to the original render.
             try {
-                method(Class.forName("s"), "a", 9)
+                logFab()
                     .invoke(null, b0, label, onClick, modifier, b4, b5, composer, changed, defaults);
             } catch (Throwable ignored) { /* nothing more we can do */ }
         }
+    }
+
+    /** The native "Log" button component. */
+    private static Method logFab() throws Exception {
+        return method(Class.forName(NativeNames.type("s")), NativeNames.member("s", "a"), 9);
     }
 
     /** True when the current reading list is the WEIGHT tracker. */
@@ -114,7 +119,7 @@ public final class WeightExport627 {
             Activity activity = host.get();
             if (activity == null) return false;
             Object type = call(call(activity, "getVm"), "getLoggableTrackerType");
-            Object weight = Class.forName("xyz.rtrvr.pillo.models.entities.tracker.TrackerType")
+            Object weight = Class.forName(NativeNames.type("xyz.rtrvr.pillo.models.entities.tracker.TrackerType"))
                 .getField("WEIGHT").get(null);
             return type == weight;
         } catch (Throwable t) { return false; }
@@ -225,13 +230,12 @@ public final class WeightExport627 {
      * Pillo's native pounds.
      */
     static List<double[]> read(String profileId, boolean kilograms) throws Exception {
-        Class<?> managerClass = Class.forName("xyz.rtrvr.pillo.data.persistence.database.AppDatabaseManager");
+        Class<?> managerClass = Class.forName(NativeNames.type("xyz.rtrvr.pillo.data.persistence.database.AppDatabaseManager"));
         Object manager = call(managerClass.getField("Companion").get(null), "getInstance");
         Object repository = call(manager, "getTrackerEventRepository");
-        Object type = Class.forName("xyz.rtrvr.pillo.models.entities.tracker.TrackerType").getField("WEIGHT").get(null);
+        Object type = Class.forName(NativeNames.type("xyz.rtrvr.pillo.models.entities.tracker.TrackerType")).getField("WEIGHT").get(null);
         Object flow = call(repository, "findTrackedEventsByUserProfileIdAndTrackerType", profileId, type);
-        Class<?> flowClass = Class.forName("xyz.rtrvr.pillo.shared.coroutine.FlowExtensionsKt");
-        Object events = suspend(method(flowClass, "firstOnIO", 2), null, flow);
+        Object events = first(flow);
 
         List<double[]> rows = new ArrayList<>();
         if (events instanceof List) {
@@ -293,7 +297,48 @@ public final class WeightExport627 {
         throw new NoSuchFieldException(name);
     }
 
-    private static Object unit() throws Exception { return Class.forName("kotlin.Unit").getField("a").get(null); }
+    /**
+     * Reads one value of a Room flow on Dispatchers.IO. Up to 0.6.30 the app has a helper for it; 0.6.31
+     * has none, so call what it wrapped: {@code flow.flowOn(IO).first()}.
+     */
+    private static Object first(Object flow) throws Exception {
+        if (NativeNames.resolved()) {
+            // "owner#member" of first(), and of flowOn()/Dispatchers.IO when the app has no combined helper.
+            String[] first = NativeNames.fact("flow.first", "").split("#");
+            if (!NativeNames.fact("flow.flowOn", "").isEmpty()) {
+                String[] flowOn = NativeNames.fact("flow.flowOn", "").split("#"), io = NativeNames.fact("flow.io", "").split("#");
+                java.lang.reflect.Field dispatcher = Class.forName(io[0]).getDeclaredField(io[1]);
+                dispatcher.setAccessible(true);
+                flow = flowOperator(flowOn, "kotlin.coroutines.CoroutineContext", flow).invoke(null, flow, dispatcher.get(null));
+            }
+            return suspend(flowOperator(first, "kotlin.coroutines.Continuation", flow), null, flow);
+        }
+        Class<?> helper;
+        try {
+            helper = Class.forName("xyz.rtrvr.pillo.shared.coroutine.FlowExtensionsKt");
+        } catch (ClassNotFoundException inlined) {
+            Class<?> flows = Class.forName("iw.z");
+            java.lang.reflect.Field io = Class.forName("nw.d").getDeclaredField("c");
+            io.setAccessible(true);
+            return suspend(method(flows, "t", 2), null, method(flows, "y", 2).invoke(null, flow, io.get(null)));
+        }
+        return suspend(method(helper, "firstOnIO", 2), null, flow);
+    }
+
+    /** A static (Flow, second) function; R8 merges unrelated two-argument functions under the same name. */
+    private static Method flowOperator(String[] name, String second, Object flow) throws Exception {
+        Class<?> type = Class.forName(second);
+        for (Method m : Class.forName(name[0]).getDeclaredMethods())
+            if (m.getName().equals(name[1]) && m.getParameterTypes().length == 2 && m.getParameterTypes()[1] == type
+                && m.getParameterTypes()[0].isInstance(flow)
+                && java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                m.setAccessible(true);
+                return m;
+            }
+        throw new NoSuchMethodException(name[0] + "." + name[1]);
+    }
+
+    private static Object unit() throws Exception { return Class.forName("kotlin.Unit").getField(NativeNames.member("kotlin.Unit", "a")).get(null); }
 
     private static Object proxyObject(Object proxy, String name, Object[] args) {
         if (name.equals("toString")) return "WeightExport627Action";
@@ -305,7 +350,8 @@ public final class WeightExport627 {
     /** Runs a Kotlin suspend function and blocks this worker thread until it resumes. */
     private static Object suspend(Method method, Object receiver, Object... args) throws Exception {
         Class<?> continuation = Class.forName("kotlin.coroutines.Continuation");
-        Object context = Class.forName("kotlin.coroutines.EmptyCoroutineContext").getField("a").get(null);
+        Object context = Class.forName("kotlin.coroutines.EmptyCoroutineContext")
+            .getField(NativeNames.member("kotlin.coroutines.EmptyCoroutineContext", "a")).get(null);
         CountDownLatch done = new CountDownLatch(1);
         Object[] result = new Object[1];
         Object callback = Proxy.newProxyInstance(continuation.getClassLoader(), new Class<?>[]{continuation},
@@ -321,10 +367,10 @@ public final class WeightExport627 {
         System.arraycopy(args, 0, parameters, 0, args.length);
         parameters[args.length] = callback;
         Object immediate = method.invoke(receiver, parameters);
-        Object suspended = Class.forName("kotlin.coroutines.intrinsics.CoroutineSingletons").getField("a").get(null);
+        Object suspended = Class.forName("kotlin.coroutines.intrinsics.CoroutineSingletons").getField(NativeNames.member("kotlin.coroutines.intrinsics.CoroutineSingletons", "a")).get(null);
         if (immediate != suspended) return immediate;
         done.await();
-        Class.forName("kotlin.ResultKt").getMethod("b", Object.class).invoke(null, result[0]);
+        Class.forName("kotlin.ResultKt").getMethod(NativeNames.member("kotlin.ResultKt", "b"), Object.class).invoke(null, result[0]);
         return result[0];
     }
 

@@ -13,11 +13,13 @@ import java.util.Locale;
 
 public class NetflixDialogRegressionTest {
     @Test
-    public void nativeStartupSkipsIsolatedServicesAndAndroid15OrLater() {
+    public void nativeStartupSkipsIsolatedServices() {
         assertTrue(NetflixRuntime.supportsNativeStartup(34, false));
         assertFalse(NetflixRuntime.supportsNativeStartup(34, true));
-        assertFalse(NetflixRuntime.supportsNativeStartup(35, false));
-        assertFalse(NetflixRuntime.supportsNativeStartup(36, false));
+        assertTrue(NetflixRuntime.supportsNativeStartup(35, false));
+        assertTrue(NetflixRuntime.supportsNativeStartup(36, false));
+        assertTrue(NetflixRuntime.supportsNativeStartup(37, false));
+        assertFalse(NetflixRuntime.supportsNativeStartup(37, true));
         NetflixRuntime.onAttachBaseContext(null);
         NetflixRuntime.onApplicationCreate(null);
         NetflixSettings.clearTestState();

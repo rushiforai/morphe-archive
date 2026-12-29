@@ -93,6 +93,11 @@ public final class LocalArchive {
     public static JSONObject extract(File archive, File stage, Collection<String> appVersions) throws Exception {
         return extractVersions(archive, stage, new HashSet<>(appVersions));
     }
+    /** Accept every Pillo version; the caller must judge the staged database by its own schema. */
+    static JSONObject extractAny(File archive, File stage) throws Exception {
+        return extractVersions(archive, stage, null);
+    }
+    /** @param appVersions accepted source versions, or null for any */
     private static JSONObject extractVersions(File archive, File stage, Set<String> appVersions) throws Exception {
         if (stage.exists()) throw new IOException("Restore staging directory already exists.");
         if (!stage.mkdirs()) throw new IOException("Cannot create restore staging directory.");
@@ -111,7 +116,8 @@ public final class LocalArchive {
             try (InputStream input = zip.getInputStream(metadata)) { transfer(input, bytes, 8 * 1024 * 1024); }
             JSONObject manifest = new JSONObject(new String(bytes.toByteArray(), StandardCharsets.UTF_8));
             if (!manifest.getString("format").equals("santodan-pillo-local-backup") || manifest.getInt("version") != 1
-                || !manifest.getString("package").equals("xyz.rtrvr.pillo") || !appVersions.contains(manifest.getString("appVersion")))
+                || !manifest.getString("package").equals("xyz.rtrvr.pillo") || manifest.getString("appVersion").isEmpty()
+                || appVersions != null && !appVersions.contains(manifest.getString("appVersion")))
                 throw new IOException("Backup format or Pillo version is incompatible.");
             Set<String> roots = new HashSet<>();
             JSONArray rootList = manifest.getJSONArray("roots");

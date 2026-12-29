@@ -1,0 +1,28 @@
+{
+ "source": {
+  "agency": "網友回報",
+  "title": "Pamogug 使用者回報的執法點",
+  "url": "https://github.com/shuili1013/Pamogug",
+  "licence": "使用者回報的事實，不是政府開放資料"
+ },
+ "reports": [
+  {
+   "id": "c-5ay2jesv",
+   "status": "confirmed",
+   "county": "高雄市",
+   "town": "鳳山區",
+   "road": "維武路",
+   "place": "維武路（近黃埔新村東六巷）",
+   "items": ["speed"],
+   "limit": 40,
+   "to": [180],
+   "lat": 22.617986,
+   "lng": 120.365352,
+   "position": "approximate",
+   "accuracy": 80,
+   "reported": "2026-12-27",
+   "seen": "當地網友回報，附街景：拍往南車流的測速照相，速限 40",
+   "sure": "座標是拍街景的車所在的位置，不是桿子。離維武路與黃埔新村東五巷的路口約 14 公尺、東六巷的路口約 78 公尺，桿子的準確位置待補"
+  }
+ ]
+}

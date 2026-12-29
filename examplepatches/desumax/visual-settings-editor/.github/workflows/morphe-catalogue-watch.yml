@@ -92,6 +92,11 @@ jobs:
           }
           # what the editor's previews name that this release renamed or removed (a report, never a failure)
           python3 tools/check_drift.py web/catalogue.json > "$RUNNER_TEMP/drift.txt" 2>&1 || true
+          # Morphe's Liquid glass is drawn again by hand in the live preview (web/js/stage-glass.js, scenes/nav.js): say when its
+          # code changed since the catalogue's commit, so the preview can be compared again
+          old=$(python3 -c "import json; print(json.load(open('$RUNNER_TEMP/before.json'))['source'])" | sed -n 's/.*@\([0-9a-f]\{7,40\}\).*/\1/p')
+          y=extensions/youtube/src/main/java/app/morphe/extension/youtube/patches
+          git -C "$RUNNER_TEMP/morphe" diff --stat "$old" HEAD -- "$y/liquidglass" "$y/YouTubeGlassNavigationBar.java" > "$RUNNER_TEMP/glass.txt" 2>/dev/null || true
 
       - name: Open the pull request
         if: steps.need.outputs.run == 'true'
@@ -113,6 +118,12 @@ jobs:
             echo
             cat "$RUNNER_TEMP/losses.md"
             echo
+            if [ -s "$RUNNER_TEMP/glass.txt" ]; then
+              echo "**Morphe's Liquid glass changed its code:** compare the live preview's navigation bar with it (\`editor/web/js/stage-glass.js\`)."
+              echo
+              echo '```'; head -c 5000 "$RUNNER_TEMP/glass.txt"; echo '```'
+              echo
+            fi
             echo "<details><summary>Preview hints this release renamed or removed (check_drift.py)</summary>"
             echo
             echo '```'

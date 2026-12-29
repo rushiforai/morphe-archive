@@ -28,6 +28,7 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -497,7 +498,7 @@ public final class IgnoredUsers {
                 LocalIds.nativeDismiss(menu);
                 Context context = clicked.getContext();
                 String said = toggle(context, userId);
-                if (said != null) Toast.makeText(context, said, Toast.LENGTH_SHORT).show();
+                if (said != null) ToastText.show(context, said, Toast.LENGTH_SHORT);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "ignore toggle", failure);
             }

@@ -1,0 +1,12 @@
+*.apk
+*.apks
+*.apkm
+*.keystore
+*.jks
+.env
+*.log
+__pycache__/
+*.pyc
+.gradle/
+.vscode/
+patches/bin/

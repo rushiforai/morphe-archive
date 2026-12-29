@@ -55,13 +55,15 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
         try {
             Context hostContext = host == null ? null : host.getContext();
             if (hostContext == null) return ui.errorScreen();
-            GboardCustomStickersStore.Pack pack =
+            GboardCustomStickersStore.Pack stored =
                     GboardCustomStickersStore.findPack(hostContext, packId);
-            if (pack == null) {
+            if (stored == null) {
                 return ui.statusScreen(ui.entryTitle, ui.text(
                         R.string.gboard_patches_custom_stickers_pack_missing,
                         "This sticker pack no longer exists."));
             }
+            GboardCustomStickersStore.Pack pack =
+                    GboardCustomStickersStore.sorted(hostContext, stored);
             if (selection != null) selection.retainAll(pack.stickers);
             List<GboardPatchesSettingsContract.Section> sections = new ArrayList<>();
             List<GboardPatchesSettingsContract.Row> stickerRows = new ArrayList<>();
@@ -169,6 +171,28 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                                 () -> GboardPatchesSettingsContract.openFeature(host,
                                         new GboardCustomStickersTagListFeature(ui, packId)))));
             }
+            if (pack.stickers.size() > 1) {
+                packRows.add(new GboardPatchesSettingsContract.SelectorRow(
+                        ui.text(R.string.gboard_patches_custom_stickers_sort, "Sort stickers"),
+                        "", sortLabel(pack.sort), true,
+                        () -> runSafely("choose sticker order",
+                                () -> chooseSort(host, hostContext, pack.sort))));
+            }
+            packRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    ui.text(R.string.gboard_patches_custom_stickers_import_file,
+                            "Import from file"),
+                    ui.text(R.string.gboard_patches_custom_stickers_import_pack_summary, ""),
+                    busy == null,
+                    () -> runSafely("import stickers from file",
+                            () -> ui.importArchive(host, hostContext, packId))));
+            packRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    ui.text(R.string.gboard_patches_custom_stickers_web_import,
+                            "Import from web page"),
+                    ui.text(R.string.gboard_patches_custom_stickers_web_import_summary, ""),
+                    busy == null,
+                    () -> runSafely("import web page images",
+                            () -> GboardCustomStickersWebImportFeature.askLink(
+                                    ui, host, hostContext, packId))));
             packRows.add(new GboardPatchesSettingsContract.ActionRow(
                     ui.text(R.string.gboard_patches_custom_stickers_rename, "Rename pack"),
                     "", true,
@@ -221,6 +245,47 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                 GboardPatchesSettingsContract.PanelStyle.FLAT, primaryAction);
     }
 
+    private String sortLabel(GboardCustomStickersStore.Sort sort) {
+        switch (sort) {
+            case NEWEST:
+                return ui.text(R.string.gboard_patches_custom_stickers_sort_newest,
+                        "Newest first");
+            case OLDEST:
+                return ui.text(R.string.gboard_patches_custom_stickers_sort_oldest,
+                        "Oldest first");
+            case USED:
+                return ui.text(R.string.gboard_patches_custom_stickers_sort_used,
+                        "Most used first");
+            default:
+                return ui.text(R.string.gboard_patches_custom_stickers_sort_manual,
+                        "My own order");
+        }
+    }
+
+    private void chooseSort(GboardPatchesSettingsContract.FeatureHost host, Context hostContext,
+            GboardCustomStickersStore.Sort current) {
+        GboardCustomStickersStore.Sort[] sorts = GboardCustomStickersStore.Sort.values();
+        String[] labels = new String[sorts.length];
+        String[] values = new String[sorts.length];
+        for (int i = 0; i < sorts.length; i++) {
+            labels[i] = sortLabel(sorts[i]);
+            values[i] = sorts[i].name();
+        }
+        GboardPatchesSettingsContract.showChoiceDialog(host,
+                ui.text(R.string.gboard_patches_custom_stickers_sort, "Sort stickers"),
+                labels, values, current.name(), null, null,
+                value -> runSafely("save sticker order", () -> {
+                    try {
+                        GboardCustomStickersStore.setSort(hostContext, packId,
+                                GboardCustomStickersStore.Sort.valueOf(value));
+                    } catch (Throwable failure) {
+                        Log.w(TAG, "Failed to save sticker order", failure);
+                        ui.showSaveFailed(host);
+                    }
+                    GboardPatchesSettingsContract.refresh(host);
+                }));
+    }
+
     private List<String> picked(GboardCustomStickersStore.Pack pack) {
         List<String> picked = new ArrayList<>(pack.stickers);
         picked.retainAll(selection);
@@ -255,6 +320,15 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                     if (all) selection.clear(); else selection.addAll(pack.stickers);
                     GboardPatchesSettingsContract.refresh(host);
                 })));
+        List<GboardCustomStickersStore.Pack> others =
+                new ArrayList<>(GboardCustomStickersStore.load(hostContext));
+        others.removeIf(other -> other.id.equals(packId));
+        String title = ui.text(R.string.gboard_patches_custom_stickers_move_selected,
+                "Move selected to another pack");
+        rows.add(new GboardPatchesSettingsContract.ActionRow(title, "", any,
+                () -> runSafely("choose target pack", () -> ui.choosePack(host, title, others,
+                        () -> moveToNewPack(host, hostContext, picked),
+                        targetId -> moveSelected(host, hostContext, targetId, null, picked)))));
         rows.add(new GboardPatchesSettingsContract.DangerRow(
                 ui.text(R.string.gboard_patches_custom_stickers_delete_selected,
                         "Delete selected"),
@@ -282,6 +356,61 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                 rows);
     }
 
+    private void moveToNewPack(GboardPatchesSettingsContract.FeatureHost host,
+            Context hostContext, List<String> picked) {
+        GboardPatchesSettingsContract.showTextInputDialog(host,
+                ui.text(R.string.gboard_patches_custom_stickers_create, "Create sticker pack"),
+                ui.text(R.string.gboard_patches_custom_stickers_name_hint, "Pack name"), "",
+                name -> {
+                    // Keep the selection, so a blank name can be corrected.
+                    if (GboardCustomStickersStore.cleanName(name).isEmpty()) {
+                        ui.showSaveFailed(host);
+                        return;
+                    }
+                    moveSelected(host, hostContext, null, name, picked);
+                });
+    }
+
+    /** Moves to {@code targetId}, or to a new pack called {@code newName} when it is null. */
+    private void moveSelected(GboardPatchesSettingsContract.FeatureHost host,
+            Context hostContext, String targetId, String newName, List<String> picked) {
+        selection = null;
+        GboardPatchesSettingsContract.refresh(host);
+        // Copies image files, so off the UI thread.
+        GboardCustomStickersUi.background(() -> {
+            String createdId = null;
+            try {
+                if (targetId == null) {
+                    createdId = GboardCustomStickersStore.createPack(hostContext, newName).id;
+                }
+                GboardCustomStickersStore.moveToPack(hostContext, packId, picked,
+                        createdId == null ? targetId : createdId);
+                if (createdId != null) {
+                    GboardCustomStickersRuntime.setShownInKeyboard(hostContext, createdId, true);
+                }
+            } catch (Throwable failure) {
+                Log.w(TAG, "Failed to move stickers to another pack", failure);
+                if (createdId != null) deleteEmptyPack(hostContext, createdId);
+                ui.showSaveFailed(host);
+            }
+            GboardPatchesSettingsContract.refresh(host);
+        });
+    }
+
+    /** Never deletes a pack that got its stickers. */
+    private static void deleteEmptyPack(Context context, String createdId) {
+        runSafely("delete empty sticker pack", () -> {
+            GboardCustomStickersStore.Pack pack =
+                    GboardCustomStickersStore.findPack(context, createdId);
+            if (pack == null || !pack.stickers.isEmpty()) return;
+            try {
+                GboardCustomStickersStore.deletePack(context, createdId);
+            } catch (java.io.IOException failure) {
+                Log.w(TAG, "Failed to delete empty sticker pack", failure);
+            }
+        });
+    }
+
     void addStickers(GboardPatchesSettingsContract.FeatureHost host, Context hostContext) {
         // Documents arrive one by one on a single worker thread, then completion runs there.
         int[] counts = new int[2];
@@ -301,15 +430,8 @@ final class GboardCustomStickersPackFeature implements GboardPatchesSettingsCont
                     }
                 }, () -> {
                     busy = null;
-                    String message = counts[1] == 0
-                            ? String.format(Locale.ROOT, ui.text(
-                                    R.string.gboard_patches_custom_stickers_added,
-                                    "%1$d stickers added."), counts[0])
-                            : String.format(Locale.ROOT, ui.text(
-                                    R.string.gboard_patches_custom_stickers_add_failed,
-                                    "%1$d added, %2$d could not be added."),
-                                    counts[0], counts[1]);
-                    GboardPatchesSettingsContract.showMessage(host, message);
+                    GboardPatchesSettingsContract.showMessage(
+                            host, ui.addedMessage(counts[0], counts[1], 0));
                     GboardPatchesSettingsContract.refresh(host);
                 });
     }

@@ -10,6 +10,10 @@ export interface PackFile {
   sha256: string;
 }
 
+/** How close a memory must be to a text to be recalled for it, from the least to the most. */
+export const STRICTNESSES = ['loosest', 'looser', 'standard', 'stricter', 'strictest'] as const;
+export type Strictness = (typeof STRICTNESSES)[number];
+
 export interface Pack {
   id: string;
   title: string;
@@ -19,9 +23,12 @@ export interface Pack {
   passagePrefix: string;
   /**
    * How alike a draft and a memory must be, as cosine, for the memory to be recalled by semantic search
-   * alone: above the most any everyday line with nothing to recall reached on the test drafts.
+   * alone. Each model spreads its scores its own way, so every strictness has a value per pack, chosen
+   * for a like effect on the test drafts. `standard` is above the most any everyday line with nothing
+   * to recall reached. `looser` lets at most 3 of those 30 lines through and `loosest` at most 9, while
+   * `stricter` keeps at least three quarters and `strictest` half of what `standard` recalls rightly.
    */
-  cutoff: number;
+  cutoffs: Record<Strictness, number>;
   files: ReadonlyArray<PackFile>;
   /** The provider's model that encodes the pack's texts, for a cloud pack. */
   cloud?: CloudModel;
@@ -34,7 +41,7 @@ export const PACKS: ReadonlyArray<Pack> = [
     note: '가장 잘 찾습니다. 한국어 전용이고 가장 느립니다.',
     queryPrefix: '',
     passagePrefix: '',
-    cutoff: 0.37,
+    cutoffs: { loosest: 0.29, looser: 0.32, standard: 0.37, stricter: 0.45, strictest: 0.53 },
     files: [
       {
         name: 'model.nnef.tar',
@@ -54,7 +61,7 @@ export const PACKS: ReadonlyArray<Pack> = [
     note: '빠르고 고르게 찾습니다. 한국어 외의 글도 다룹니다.',
     queryPrefix: 'query: ',
     passagePrefix: 'passage: ',
-    cutoff: 0.46,
+    cutoffs: { loosest: 0.39, looser: 0.41, standard: 0.46, stricter: 0.51, strictest: 0.57 },
     files: [
       {
         name: 'model.nnef.tar',
@@ -74,7 +81,7 @@ export const PACKS: ReadonlyArray<Pack> = [
     note: '가장 작습니다. 뜻이 가까운 기억을 잘 고르지만 스스로 떠올리는 일은 드뭅니다.',
     queryPrefix: '',
     passagePrefix: '',
-    cutoff: 0.59,
+    cutoffs: { loosest: 0.46, looser: 0.53, standard: 0.59, stricter: 0.63, strictest: 0.69 },
     files: [
       {
         name: 'model.nnef.tar',
@@ -94,7 +101,7 @@ export const PACKS: ReadonlyArray<Pack> = [
     note: '뜻이 가까운 기억을 가장 잘 고릅니다. 여러 언어를 다루고 가장 큽니다.',
     queryPrefix: 'task: sentence similarity | query: ',
     passagePrefix: 'task: sentence similarity | query: ',
-    cutoff: 0.85,
+    cutoffs: { loosest: 0.82, looser: 0.83, standard: 0.85, stricter: 0.86, strictest: 0.87 },
     files: [
       {
         name: 'model.nnef.tar',
@@ -114,7 +121,7 @@ export const PACKS: ReadonlyArray<Pack> = [
     note: '가장 잘 찾습니다. 내려받지 않고 AI 설정의 Gemini 연결로 Google에 보냅니다.',
     queryPrefix: 'task: sentence similarity | query: ',
     passagePrefix: 'task: sentence similarity | query: ',
-    cutoff: 0.8,
+    cutoffs: { loosest: 0.78, looser: 0.79, standard: 0.8, stricter: 0.85, strictest: 0.87 },
     files: [],
     cloud: { providers: ['gemini'], model: 'gemini-embedding-2', dimensions: 768 },
   },
@@ -124,7 +131,7 @@ export const PACKS: ReadonlyArray<Pack> = [
     note: '한국어에서는 가장 덜 정확합니다. 내려받지 않고 AI 설정의 OpenAI API나 OpenAI 호환 연결로 보냅니다.',
     queryPrefix: '',
     passagePrefix: '',
-    cutoff: 0.39,
+    cutoffs: { loosest: 0.35, looser: 0.37, standard: 0.39, stricter: 0.44, strictest: 0.52 },
     files: [],
     cloud: {
       providers: ['openai-api', 'openai'],

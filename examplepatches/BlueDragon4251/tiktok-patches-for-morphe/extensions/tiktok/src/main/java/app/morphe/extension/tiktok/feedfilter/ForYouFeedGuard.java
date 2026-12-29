@@ -1,5 +1,6 @@
 package app.morphe.extension.tiktok.feedfilter;
 
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.FeedItemList;
 
@@ -52,6 +53,7 @@ public final class ForYouFeedGuard {
     }
 
     private static void filterMarked(FeedItemList feedItemList) {
+        if (Utils.getContext() == null) return;
         // TikTok can keep ad candidates outside items and inject them after the API/cache
         // response. Remove the exact 46.4.3 preloadAds source before those insertions.
         if (Settings.REMOVE_ADS.get()) {

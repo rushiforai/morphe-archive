@@ -46,7 +46,7 @@ private fun Instruction.isBooleanValue() = opcode == Opcode.INVOKE_VIRTUAL && me
 } == true
 
 // Key content that stacks a top label (the long-press symbol) over a bottom one (the letter).
-private object HintContentToString : Fingerprint(
+internal object HintContentToString : Fingerprint(
     name = "toString",
     returnType = "Ljava/lang/String;",
     strings = listOf("{Bottom: ", ", Top: "),
@@ -105,7 +105,7 @@ private fun Method.findFieldFromToString(fieldName: String): FieldReference {
 @Suppress("unused")
 val watermarkKeyHintsPatch = bytecodePatch(
     name = "Hint watermarks",
-    description = "Draws each key's long-press symbol as a large translucent watermark behind the letter, clipped to the key, instead of a small corner hint. Works with any theme and replaces the Long-press symbols setting.",
+    description = "Draws each key's long-press symbol as a large translucent watermark behind the letter, clipped to the key, instead of a small corner hint. Works with any theme; SwiftKey's Long-press symbols switch stays the master toggle.",
     default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)
@@ -118,26 +118,9 @@ val watermarkKeyHintsPatch = bytecodePatch(
             ?.replaceInstructions(0, "const/4 v0, 0x1\nreturn v0")
             ?: throw PatchException("Could not find KeyHintWatermark.isPatchEnabled()")
 
-        // With the setting off, the layout drops each key's top label before the key is built,
-        // so there would be nothing to draw. The stock hint is hidden below instead. With the
-        // watermark switched off in Mods, the user's own setting applies again.
-        val alwaysShowTopText = mutableClassDefBy(AlwaysShowTopTextPreference.method.definingClass)
-            .methods.single { it.toString() == AlwaysShowTopTextPreference.method.toString() }
-        if (alwaysShowTopText.implementation!!.registerCount <=
-            alwaysShowTopText.parameterTypes.size + 1) {
-            throw PatchException("No free register in the long-press symbols setting getter")
-        }
-        alwaysShowTopText.addInstructionsWithLabels(
-            0,
-            """
-                invoke-static { }, $SETTINGS_CLASS_DESCRIPTOR->watermarkHints()Z
-                move-result v0
-                if-eqz v0, :stock_setting
-                const/4 v0, 0x1
-                return v0
-            """.trimIndent(),
-            ExternalLabel("stock_setting", alwaysShowTopText.getInstruction(0)),
-        )
+        // SwiftKey's own "Long-press symbols" setting stays in charge: when it is off the layout
+        // drops every key's top label and there is nothing to draw. When it is on, the stock corner
+        // hint is hidden below and, if watermarks are enabled in Mods, the top label is drawn big.
 
         // Letter keys with a long-press symbol have content that stacks a top label over the letter.
         val hintContentToString = HintContentToString.method

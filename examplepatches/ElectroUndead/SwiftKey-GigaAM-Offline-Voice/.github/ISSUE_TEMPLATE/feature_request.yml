@@ -1,0 +1,17 @@
+name: Feature request / Предложить идею
+description: Suggest a new mod, voice engine, layout, or Theme/Layout Studio improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to improve? / Что хочется добавить или улучшить?
+      placeholder: Describe the use case and expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context / Примеры или скриншоты
+      placeholder: Links, screenshots, or references from other keyboards

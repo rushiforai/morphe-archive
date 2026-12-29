@@ -1,0 +1,144 @@
+--- base.smali
++++ current.smali
+@@ -2597,13 +2597,13 @@
+ 
+     const/4 v3, 0x0
+ 
+-    if-eqz v2, :cond_5d
++    if-eqz v2, :cond_76
+ 
+     .line 27
+     check-cast v1, Landroid/preference/ListPreference;
+ 
+     .line 28
+-    const/4 v2, 0x5
++    const/4 v2, 0x6
+ 
+     new-array v4, v2, [Ljava/lang/CharSequence;
+ 
+@@ -2634,6 +2634,24 @@
+     const/4 v9, 0x4
+ 
+     aput-object v5, v4, v9
++
++    const-string/jumbo v5, "\u7121\u5236\u9650"
++
++    const-string v6, "Unlimited"
++
++    const-string/jumbo v7, "\u7121\u9650\u5236"
++
++    invoke-static {p0, v5, v6, v7}, Le/e/a/Review181;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
++
++    move-result-object v5
++
++    const/4 v6, 0x5
++
++    aput-object v5, v4, v6
++
++    const/4 v6, 0x1
++
++    const/4 v7, 0x2
+ 
+     invoke-virtual {v1, v4}, Landroid/preference/ListPreference;->setEntries([Ljava/lang/CharSequence;)V
+ 
+@@ -2660,14 +2678,22 @@
+ 
+     aput-object v4, v2, v9
+ 
++    const-string v4, "0"
++
++    const/4 v5, 0x5
++
++    aput-object v4, v2, v5
++
+     invoke-virtual {v1, v2}, Landroid/preference/ListPreference;->setEntryValues([Ljava/lang/CharSequence;)V
+ 
++    invoke-static {}, Le/e/a/SettingsBackupData;->registerCommentFps()V
++
+     .line 30
+-    const-string v2, "Set the comment-rendering frame-rate limit. Actual performance depends on the device and display refresh rate."
+-
+-    const-string/jumbo v4, "\u8a2d\u5b9a\u7559\u8a00\u7e6a\u88fd\u7684\u5e40\u7387\u4e0a\u9650\u3002\u5be6\u969b\u5e40\u7387\u53d6\u6c7a\u65bc\u88dd\u7f6e\u6548\u80fd\u8207\u87a2\u5e55\u66f4\u65b0\u7387\u3002"
+-
+-    const-string/jumbo v5, "\u30b3\u30e1\u30f3\u30c8\u63cf\u753b\u306e\u4e0a\u9650\u3092\u9078\u629e\u3057\u307e\u3059\u3002\u5b9f\u969b\u306e\u30d5\u30ec\u30fc\u30e0\u30ec\u30fc\u30c8\u306f\u7aef\u672b\u6027\u80fd\u3068\u753b\u9762\u306e\u66f4\u65b0\u983b\u5ea6\u306b\u4f9d\u5b58\u3057\u307e\u3059\u3002"
++    const-string v2, "Choose comment FPS. Unlimited draws at the display refresh rate. Actual performance depends on the device."
++
++    const-string/jumbo v4, "\u8a2d\u5b9a\u7559\u8a00\u7e6a\u88fd\u7684\u5e40\u7387\u4e0a\u9650\u3002\u7121\u9650\u5236: \u914d\u5408\u87a2\u5e55\u66f4\u65b0\u7387\u7e6a\u88fd\u3002\u5be6\u969b\u5e40\u7387\u53d6\u6c7a\u65bc\u88dd\u7f6e\u6548\u80fd\u3002"
++
++    const-string/jumbo v5, "\u30b3\u30e1\u30f3\u30c8\u306e\u63cf\u753b\u30d5\u30ec\u30fc\u30e0\u30ec\u30fc\u30c8\u3092\u9078\u629e\u3057\u307e\u3059\u3002\u7121\u5236\u9650\u306e\u5834\u5408\u306f\u3001\u30c7\u30a3\u30b9\u30d7\u30ec\u30a4\u306e\u30ea\u30d5\u30ec\u30c3\u30b7\u30e5\u30ec\u30fc\u30c8\u306b\u5408\u308f\u305b\u3066\u63cf\u753b\u3057\u307e\u3059\u3002"
+ 
+     invoke-static {p0, v5, v2, v4}, Le/e/a/Review181;->tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+ 
+@@ -2676,7 +2702,7 @@
+     invoke-static {v1, v2}, Le/e/a/CommentFpsSummary211;->set(Landroid/preference/ListPreference;Ljava/lang/CharSequence;)V
+ 
+     .line 32
+-    :cond_5d
++    :cond_76
+     const-string v1, "gesture_volume"
+ 
+     invoke-virtual {p0, v1}, Landroid/preference/PreferenceActivity;->findPreference(Ljava/lang/CharSequence;)Landroid/preference/Preference;
+@@ -2684,18 +2710,18 @@
+     move-result-object v1
+ 
+     .line 33
+-    if-eqz v1, :cond_6c
++    if-eqz v1, :cond_85
+ 
+     invoke-static {v0, v1}, Le/e/a/Review181;->parent(Landroid/preference/PreferenceGroup;Landroid/preference/Preference;)Landroid/preference/PreferenceGroup;
+ 
+     move-result-object v1
+ 
+-    if-eqz v1, :cond_6c
++    if-eqz v1, :cond_85
+ 
+     move-object v0, v1
+ 
+     .line 34
+-    :cond_6c
++    :cond_85
+     const-string v1, "double_tap_seek_seconds"
+ 
+     invoke-virtual {p0, v1}, Landroid/preference/PreferenceActivity;->findPreference(Ljava/lang/CharSequence;)Landroid/preference/Preference;
+@@ -2703,7 +2729,7 @@
+     move-result-object v2
+ 
+     .line 35
+-    if-eqz v2, :cond_81
++    if-eqz v2, :cond_9a
+ 
+     invoke-virtual {p0}, Landroid/preference/PreferenceActivity;->getPreferenceScreen()Landroid/preference/PreferenceScreen;
+ 
+@@ -2713,12 +2739,12 @@
+ 
+     move-result-object v4
+ 
+-    if-eqz v4, :cond_81
++    if-eqz v4, :cond_9a
+ 
+     invoke-virtual {v4, v2}, Landroid/preference/PreferenceGroup;->removePreference(Landroid/preference/Preference;)Z
+ 
+     .line 36
+-    :cond_81
++    :cond_9a
+     new-instance v2, Landroid/preference/Preference;
+ 
+     invoke-direct {v2, p0}, Landroid/preference/Preference;-><init>(Landroid/content/Context;)V
+@@ -2781,7 +2807,7 @@
+     invoke-virtual {v3, v2}, Landroid/content/Intent;->removeExtra(Ljava/lang/String;)V
+ 
+     .line 42
+-    if-ltz v0, :cond_d0
++    if-ltz v0, :cond_e9
+ 
+     invoke-virtual {p0}, Landroid/preference/PreferenceActivity;->getListView()Landroid/widget/ListView;
+ 
+@@ -2794,7 +2820,7 @@
+     invoke-virtual {v2, v3}, Landroid/view/View;->post(Ljava/lang/Runnable;)Z
+ 
+     .line 43
+-    :cond_d0
++    :cond_e9
+     invoke-static {p0}, Le/e/a/TapRegionSettings141;->install(Landroid/preference/PreferenceActivity;)V
+ 
+     invoke-static {p0}, Le/e/a/AmbientSettings;->install(Landroid/preference/PreferenceActivity;)V

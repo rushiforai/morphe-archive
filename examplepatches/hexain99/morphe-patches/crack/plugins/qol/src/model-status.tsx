@@ -12,14 +12,16 @@
 //     Modes whose description names none, such as 파워챗, show no status.
 //
 // Radiosonde calls the providers' own APIs every five minutes and grades their speed and failures. It
-// asks its users to call it at most about once a minute.
+// asks its users to call it at most about once a minute. The states are read when the player sends a
+// message, so a picker opened later in the chat has recent ones, and when a picker opens.
 import { RadiosondeApi } from '@team-igx/radiosonde-api';
+import { getChat } from '../../chat/src/api.ts';
 import { crack } from '../../lib/crack.ts';
 import type { Color } from '../../lib/crack.ts';
 import { Fragment, h, useEffect, useSyncExternalStore } from '../../lib/react.ts';
 import type { Component, Node } from '../../lib/react.ts';
 import { errorMessage } from '../../lib/util.ts';
-import { useOn } from './settings.ts';
+import { isOn, useOn } from './settings.ts';
 
 interface ModeRowProps {
   item: { description?: Node };
@@ -78,7 +80,7 @@ async function fetchStates(): Promise<Map<string, string>> {
 }
 
 export function installModelStatus({ onCleanup, logger }: PalacePluginApi) {
-  /** The state of each model by its Radiosonde ID. Empty while unknown. */
+  /** The last state read of each model by its Radiosonde ID. Empty while unknown. */
   let states: ReadonlyMap<string, string> = new Map();
   let askedAt = 0;
   const listeners = new Set<() => void>();
@@ -88,14 +90,16 @@ export function installModelStatus({ onCleanup, logger }: PalacePluginApi) {
     listeners.forEach((listener) => listener());
   }
 
-  /** Asks again when the last answer is over a minute old, and forgets that answer, which may be hours old. */
+  /**
+   * Asks again when it last asked over a minute ago. The last answer stays until a new one comes, so
+   * it may be hours old when Radiosonde cannot be reached.
+   */
   async function refresh() {
     const now = Date.now();
     if (now - askedAt < REFRESH_MS) {
       return;
     }
     askedAt = now;
-    setStates(new Map());
     try {
       const next = await fetchStates();
       // Crack's fetch has no time limit, so a request may end after a later one.
@@ -139,6 +143,15 @@ export function installModelStatus({ onCleanup, logger }: PalacePluginApi) {
       </Fragment>
     );
   }
+
+  onCleanup(
+    getChat().onSend(() => {
+      // Not returned, since the message would wait for it.
+      if (isOn('modelStatus')) {
+        void refresh();
+      }
+    }),
+  );
 
   ROWS.forEach((name) =>
     onCleanup(

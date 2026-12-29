@@ -1,0 +1,12 @@
+# Local Gradle configuration. DO NOT COMMIT real credentials.
+# Copy to gradle.properties (untracked) and fill in, or export GPR_USER / GPR_KEY.
+
+# GitHub Packages credentials for Morphe Patcher (maven.pkg.github.com/MorpheApp/registry)
+# Only needed for Morphe Patcher versions older than the move to Maven Central.
+# gpr.user=
+# gpr.key=
+
+# Point at your Android SDK installation:
+# android.sdk=/path/to/Android/Sdk
+
+# org.gradle.jvmargs=-Xmx2048m

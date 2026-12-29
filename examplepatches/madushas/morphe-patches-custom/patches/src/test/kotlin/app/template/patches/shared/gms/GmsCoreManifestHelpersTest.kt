@@ -5,8 +5,32 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.w3c.dom.Element
+import java.io.ByteArrayInputStream
+import javax.xml.parsers.DocumentBuilderFactory
 
 class GmsCoreManifestHelpersTest {
+
+    @Test
+    fun `startup provider is injected once and reuses the existing declaration`() {
+        val xml = """
+            <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.strava">
+                <application />
+            </manifest>
+        """.trimIndent()
+        val document = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+            .parse(ByteArrayInputStream(xml.toByteArray()))
+
+        installGmsCoreStartupProvider(document)
+        installGmsCoreStartupProvider(document)
+
+        val providers = document.getElementsByTagName("provider")
+        assertEquals(1, providers.length)
+        val provider = providers.item(0) as Element
+        assertEquals(GMS_CORE_INIT_PROVIDER, provider.getAttribute("android:name"))
+        assertEquals("com.strava.morphe.gmscore.init", provider.getAttribute("android:authorities"))
+        assertEquals("false", provider.getAttribute("android:exported"))
+    }
 
     @Test
     fun `default vendor targets Morphe MicroG 8_0`() {

@@ -403,16 +403,24 @@ public class SupportedLinksTest {
     /**
      * The last row says why Android won't verify a patched build, what selecting the addresses does
      * instead, and that the other link settings stay (theLinkSwitchesStayAsTheyAre holds it to that).
+     * Its title reads like a way to choose them, so a tap opens Open by default like Supported links
+     * does, never nothing (#792).
      */
     @Test
     public void theScreenExplainsWhyAndroidWontVerifyThisBuild() throws Exception {
         answer = state(true, hosts(NONE, NONE));
         PreferenceGroup links = show(true).findPreference(KEY).getParent();
         Preference explanation = links.getPreference(links.getPreferenceCount() - 1);
-        assertFalse(explanation.isSelectable());
         assertEquals("Choose which links open here", String.valueOf(explanation.getTitle()));
         assertEquals("Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself "
                 + "sends those links here. Your other link settings stay.", String.valueOf(explanation.getSummary()));
+        assertTrue(explanation.isSelectable());
+        assertNotNull(explanation.getOnPreferenceClickListener());
+        assertTrue(explanation.getOnPreferenceClickListener().onPreferenceClick(explanation));
+        Intent started = shadowOf(controller.get()).getNextStartedActivity();
+        assertNotNull(started);
+        assertEquals(android.provider.Settings.ACTION_APP_OPEN_BY_DEFAULT_SETTINGS, started.getAction());
+        assertEquals("package:" + RuntimeEnvironment.getApplication().getPackageName(), started.getDataString());
     }
 
     /**
@@ -859,6 +867,27 @@ public class SupportedLinksTest {
         assertFalse("opening isn't hiding", hiddenForGood());
     }
 
+    /**
+     * The card's how-to waits behind its "?" while descriptions do, so the card is its title and
+     * its two buttons and the categories start right under it.
+     */
+    @Test
+    public void theCardKeepsItsHowToBehindItsQuestionMark() throws Exception {
+        Settings.DESCRIPTIONS_BEHIND_INFO.save(true);
+        try {
+            showDialog(state(true, hosts(NONE, NONE)));
+            View row = list().getAdapter().getView(position(CARD), null, list());
+            android.widget.TextView title = row.findViewById(android.R.id.title);
+            android.widget.TextView summary = row.findViewById(android.R.id.summary);
+            assertEquals("the how-to is under the title", View.GONE, summary.getVisibility());
+            assertEquals("the card's title has no \"?\"", DescriptionInfo.TAG, title.getTag());
+            assertNotNull(title.getCompoundDrawablesRelative()[2]);
+            assertNotNull("Open left the card", cardButton("Open"));
+        } finally {
+            Settings.DESCRIPTIONS_BEHIND_INFO.resetToDefault();
+        }
+    }
+
     /** Link handling off for the app opens none of them, whatever is selected. */
     @Test
     public void linkHandlingOffGetsTheCardToo() throws Exception {
@@ -917,6 +946,40 @@ public class SupportedLinksTest {
         showDialog(state(true, hosts(NONE, NONE)));
         assertEquals(-1, position(CARD));
         assertNull(SettingsL10nTest.pageOf(dialog).findPreference(CARD));
+    }
+
+    /**
+     * In a row too narrow for its text beside Open and Hide, the buttons go under the text, which
+     * gets the row's whole width; in a normal one they stay beside it. Polish at the largest font
+     * left the text a column so narrow that words broke in the middle (#775).
+     */
+    @Test
+    public void theCardsButtonsGoUnderItsTextWhenTheRowIsNarrow() throws Exception {
+        showDialog(state(true, hosts(NONE, NONE)));
+        int at = position(CARD);
+        assertTrue("no card on the main page", at >= 0);
+        View row = list().getAdapter().getView(at, null, list());
+        View frame = row.findViewById(android.R.id.widget_frame);
+        View text = (View) row.findViewById(android.R.id.summary).getParent();
+        assertTrue("the text and the buttons share a parent", frame.getParent() == text.getParent());
+        View parts = (View) frame.getParent();
+
+        layOutRow(row, 220);
+        assertTrue("buttons under the text: text ends " + text.getBottom() + ", buttons start " + frame.getTop(),
+                frame.getTop() >= text.getBottom());
+        assertEquals("the text gets the whole row", parts.getWidth() - parts.getPaddingLeft() - parts.getPaddingRight(),
+                text.getWidth());
+
+        layOutRow(row, 1080);
+        assertTrue("buttons beside the text: text ends at " + text.getRight() + ", buttons start at " + frame.getLeft(),
+                frame.getLeft() >= text.getRight());
+        assertTrue("on the text's line", frame.getTop() < text.getBottom());
+    }
+
+    private static void layOutRow(View row, int width) {
+        row.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        row.layout(0, 0, width, row.getMeasuredHeight());
     }
 
     /** Android 11 doesn't say which addresses open here, so nothing shows. */

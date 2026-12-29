@@ -1,388 +1,267 @@
 # Pdb (`pdb.app`)
 
-Morphe patches for **Pdb: Personality & Friends** — the MBTI / Enneagram pen-pal
-social app.
+From-scratch Morphe patch set for **Pdb: Personality & Friends** — the MBTI /
+Enneagram pen-pal social app.
 
-Verified targets: **2.144.0** (versionCode **2793**), **2.143.0** (versionCode **2785**) and **2.135.1**
-(versionCode **2709**). See *2.143.0 re-anchor* below for the anchor audit; 2.144.0 moves the app-scoped base activity to `Lje1;`.
+## Verified target
 
-## Patches
+Only **2.145.0** (versionCode **2800**) is targeted now. Previous targets
+(2.135.1, 2.143.0, 2.144.0) were dropped as part of the rebuild.
+
+| Field | Value |
+|---|---|
+| Package | `pdb.app` |
+| Label | Pdb: Personality & Friends |
+| Version | 2.145.0 (versionCode 2800) |
+| minSdk / targetSdk | 29 / 37 |
+| Input | APKS: `base.apk` + `split_config.arm64_v8a.apk` + density/locale splits |
+| Signer SHA-256 | `1343aefb759cd892c9c84523d34544cae6881e6c01d2f7b162837b43c73723df` (`CN=pdb, OU=16songs`) |
+| Signer SHA-1 | `C2E08ED0BC51BAFE0576E317336F2C244335577E` (used by MicroG identity metadata) |
+| Source of the target | Local APKS fixture (verified against the metadata above; not in git) |
+
+## Fresh 2.145.0 analysis
+
+### Stack, obfuscation, native code, protections
+
+* Kotlin/Java Android app, R8-obfuscated except kept `pdb.app.*` classes (for
+  example `pdb.app.App`, `pdb.app.LauncherActivity`,
+  `pdb.app.user.appsetting.AppSettingActivity`, `pdb.app.tweak.*`) and
+  `com.pairip.*`. Pdb's own profile/repo models (for example
+  `pdb.app.repo.user.BasicUser`) stay named.
+* PairIP is the **license-check-only (lite)** variant: the manifest Application is
+  `com.pairip.application.Application` extending `pdb.app.App`, with
+  `LicenseActivity`, `CHECK_LICENSE`, and `LicenseClient.checkLicense()` at startup.
+  There is no PairIP DEX VM/VMRunner or native PairIP library.
+* No certificate pinning was found in the app's networking stack (plain OkHttp/
+  Retrofit); common Morphe certificate-pinning patches remain available from the
+  shared catalogue if a future build changes that.
+* Root/emulator/hook checks are not a primary gate. The visible anti-tamper is the
+  app's own `LocalSecurityManager` (obfuscated class found by its log-tag string):
+  it checks the installer package (`getInstallSourceInfo`/
+  `getInstallerPackageName`) and apk contents signers (`getApkContentsSigners`) and
+  raises "Unauthorized install"/"Invalid Device" / `BannedAlert` on a re-signed
+  standalone build. Server `/api/v2/integrity` with Play Integrity attestation
+  still exists and stays server-authoritative.
+* Backend hosts: `api.personality-database.com` / `personality-database.com` and
+  `metrics.personality-database.com`; realtime chat uses Centrifugo WebSocket
+  (`chatCentrifugoWsUrl`), push via Firebase Messaging. Auth is classic Google
+  Sign-In (`GoogleSignInOptions` with `requestIdToken` for server client
+  `525360879715-3kfn0tge3t1nouvk9ol5jgaiv2rtp0s9.apps.googleusercontent.com`,
+  launching `SignInHubActivity` through `GoogleSignInClient.getSignInIntent`)
+  plus **email verification** (available behind the login screen's *More* button).
+* Native code: base APK bundles MMKV as `assets/libmmkv_32.so` / `assets/libmmkv_64.so`
+  (ARM32/AArch64) and copies `libmmkv_64.so` to `files/mmkv_1_3_14_64.so` at startup;
+  the `arm64-v8a` split also carries `lib/arm64-v8a/libmmkv.so`, Crashlytics, PGL,
+  TensorFlow Lite, etc. Other splits carry density/resources only. The base
+  manifest has `android:requiredSplitTypes="base__abi,base__density"`.
+
+### Auth (honest limits)
+
+Pdb uses classic Play Services Google Sign-In (`GoogleSignInOptions` +
+`SignInHubActivity`), not Android 14 Credential Manager. The patched build includes
+the default-on **Google Sign-In support** patch, which composes the shared
+`GmsCore support (MicroG)` patch (original-certificate SHA-1 metadata
+`C2E08ED0BC51BAFE0576E317336F2C244335577E`, package visibility, account permissions
+and GMS package/action rewrites) and returns success from Pdb's bundled Play
+Services availability check so `GoogleSignInClient.getSignInIntent()` opens MicroG's
+account picker.
+
+Requirements and limits:
+
+* Install a MicroG/gmsCore fork (`app.morphe.android.gms` by default) with a
+  signed-in Google account and grant the requested account permissions. Without
+  MicroG, *Continue with Google* still fails after re-signing because real GMS
+  rejects the new signing identity.
+* Google and Pdb server-side token/account checks still apply; no server-side unlock
+  or account bypass is shipped.
+* **Email verification** remains an independent fallback and works without MicroG.
+
+### Monetization / premium boundary
+
+Pdb's `isProUser()` is located by its developer backdoor preference
+`mockIsProUser`; the local `ProStatus` model is located by its generated
+`toString()` literal `ProStatus(isPro=`. With **Mock Pro (client-side)**:
+
+* Client-side UI gates, pro badges and client-gated perks follow the forced flag.
+* **Server-authoritative checks do not:** premium Soul filters
+  (`PUT /api/v2/irl/feeds/filters` can answer "need to be pro user"), coins/boosts,
+  personality type unlock (`POST /api/v2/profiles/{id}/type_unlock`), some AI/usage
+  limits and Google Play Billing subscription state remain on the server. A fake
+  client response would only desync state; no server-side bypass is shipped or
+  claimed.
+* The app's own hidden offers/flags (for example `forceShowOffer`) can still show
+  Pdb's real trial/paywall sheet; a trial completed through Play Billing confirms
+  Pro on the server for real.
+
+### Ads, telemetry, and trackers
+
+* Ads: Google Mobile Ads (`MobileAdsInitProvider` + `AdService`), AppLovin
+  (`AppLovinInitProvider`), Vungle (`VungleProvider`), Yandex Ads
+  (`YandexAdsInitializeProvider`), Unity Ads `AdsSdkInitializer` via
+  `androidx.startup`, and Pdb's own `yads` module (`isADLibDisabled` preference).
+  **Remove ads** disables the providers/service/startup entry and writes
+  `isADLibDisabled=true` only while the patch is installed and Pdb is not paused.
+* Third-party telemetry: Firebase Analytics measurement components, Yandex
+  AppMetrica provider/service (the `com.google.android.gms`-backed provider uses
+  the Yandex attribution id), Firebase Crashlytics/Performance/In-App Messaging.
+  Components that Pdb calls at startup (Crashlytics) are kept loadable and opted out
+  through official meta-data; Firebase Messaging/push stays enabled.
+  Ad-identifier permissions (`AD_ID`, `ACCESS_ADSERVICES_*`,
+  `BIND_GET_INSTALL_REFERRER_SERVICE`, `com.amazon.privacypass.ATTEST`) are removed.
+* First-party analytics: `https://metrics.personality-database.com/metrics/ab`
+  (A/B) and `/metrics/user_events/batch/v2` (user events). **Disable first-party
+  analytics** short-circuits the two suspend call sites (replacing their bodies with
+  an immediate `kotlin.Unit` return using the app's own Unit singleton field), so no
+  upload request is executed. Account/chat/Soul/premium endpoints are untouched.
+  Server-side A/B assignment may differ while uploads are stopped.
+
+### Hidden features and QoL opportunities found
+
+Pdb has a native hidden **Tweaks** screen (tapping the version row 4× in Settings)
+and its own developer preferences in `<pkg>_preferences`: `mockIsProUser`,
+`isADLibDisabled`, `disableIRLMarkRead`, `ignoreIRLMore`, `rememberGoogleAuth`,
+`forceShowOffer`, `apiIsStaging`, `showFullError`, `imConnectToast`, `forceEnglish`,
+`fileLogLevel`, `mockFeedCountryCode`, `whiteListHost`, `mockBubbleEntranceURL`,
+`mockLatLng`, `debugInstantChatUserId`. The new **Morphe settings** screen exposes
+the useful ones as typed switches/text overrides and writes them through
+`PdbStartup` only when the patch is installed and not paused. Client-side visitor
+throttle (`visitsViewCount`/`visitsCardClickCount`, 3/hour, with
+`visitPopupDate`/`visitPopupCount`) and daily IRL/Soul counters in MMKV are covered
+by **No profile-visitor limit** and the Limits tools. Soul feed likes (`irlTotalLiked`
++ `vote`) feed a local on-device **Soul history** (useful because Pdb's server feed
+window is short).
+
+## Patch set (2.145.0)
+
+All default patches are selected by default; the optional ones are off by default.
 
 | Patch | Default | What it does |
 |---|---|---|
-| **Mock Pro (client-side)** | ✅ | Forces `isProUser()` true + local `ProStatus` → client-gated perks open. Server-validated entitlements still refuse (honest limitation). |
-| **Bypass PairIP license check** | ✅ | Pdb uses the *license-check-only* PairIP variant. Replaces `com.pairip.application.Application` with the real `pdb.app.App`, removes `LicenseActivity` + `CHECK_LICENSE`, and no-ops `LicenseClient`. |
-| **Remove ads** | ✅ | Disables the ad SDK init providers (GMS, AppLovin, Vungle, Yandex) and, via the feature menu, sets the app's own `isADLibDisabled`. |
-| **Allow standalone install (split-less APK)** | ✅ | `pdb_original.apk` is the App Bundle's **base** APK (`requiredSplitTypes="base__abi,base__density"`), which cannot install alone. This removes the split requirement so the single patched APK installs. |
-| **Pdb Extras feature menu** | ✅ | Injects a **“Morphe — Pdb Extras”** section into Pdb's built-in Tweaks screen (Settings → tap the version row 4×) — 10 switches + 5 text overrides plus an *Extras tools* screen (JSON export / import, diagnostics, presets, any-preference writer, chat data, MMKV identity controls). |
+| **Allow standalone install (split-less APK)** | ✅ | Removes `android:requiredSplitTypes="base__abi,base__density"` from the base manifest so the single rebuilt base APK installs without the Play split bundle. Fails closed if the attribute is absent. |
+| **Bypass PairIP license check** | ✅ | Restores `pdb.app.App` as the manifest Application, removes `LicenseActivity`/`CHECK_LICENSE`, and neuters `LicenseClient` local/binder checks through the shared `pairIPManifestPatch`/`killPairIpFull` path. |
+| **Disable first-party analytics** | ✅ | Stops Pdb's metrics `/metrics/ab` and `/metrics/user_events/batch/v2` uploads by short-circuiting the two suspend call sites to immediate `Unit`. |
+| **Disable local install & signature gate** | ✅ | Neutralises `LocalSecurityManager`'s install-source and `getApkContentsSigners` probes so re-signed builds do not self-flag as tampered. Server `/api/v2/integrity` is untouched. |
+| **Disable third-party trackers** | ✅ | Disables Google Analytics measurement and AppMetrica components, applies Firebase analytics/perf/Crashlytics/IAM opt-out meta-data, and removes ad-identifier/attribution permissions. Keeps Firebase Messaging/FirebaseInitProvider. |
+| **Fix app icon** | ✅ | Restores a visible adaptive icon: the base ships `<foreground android:drawable="@null">`; points `ic_logo`/`ic_logo_round` at Pdb's own `@drawable/img_big_logo`. |
+| **Google Sign-In support** | ✅ | Composes shared `GmsCore support (MicroG)` (original cert SHA-1, package visibility, account permissions, GMS rewrites, startup check) and forces Pdb's Play Services availability check to return success so classic `SignInHubActivity` opens MicroG's account picker. Requires MicroG with a signed-in Google account; server-side account checks still apply. |
+| **Mock Pro (client-side)** | ✅ | Forces `isProUser()` true, all zero-arg boolean `ProStatus` getters true, and writes `mockIsProUser=true` at startup only while installed/unpaused. Client-side only; server entitlements still refuse. |
+| **Morphe settings** | ✅ | Injects a native `Morphe settings` `ActionCell` row at the top of `fragment_app_setting.xml`, registers `PdbSettingsActivity`/`SoulHistoryActivity`/`PdbInitProvider` only (no main-screen FAB, no FAB controller), and publishes the launcher long-press shortcut. |
+| **No profile-visitor limit** | ✅ | Swaps Pdb's `viewCount >= 3 \|\| clickCount >= 3` visitor comparison for `PdbLimits.visitorLimitReached`, controlled by the default-off Morphe switch. Client-side only. |
+| **Remove ads** | ✅ | Disables GMS/AppLovin/Vungle/Yandex ad init providers, GMS `AdService`, Unity Ads startup meta-data and `AD_MANAGER_APP`; writes `isADLibDisabled` at startup while installed/unpaused. |
+| **Show profile IDs on names** | ✅ | Wraps every concrete implementor of Pdb's `name()`/`getId()` profile interfaces (two interfaces, ten implementors in 2.145.0) to append badges and `#id`; controlled by the default-on switch. |
+| **Soul history** | ✅ | Hooks the Soul vote path (`irlTotalLiked` + `vote`) and the profile-name wrapper to record seen/liked Soul profiles in a capped local history; controlled by the default-on switch. Local only. |
+| **Relocate runtime MMKV copy** | ❌ optional | Renames the extracted MMKV copy prefix (`mmkv_1_3_14_` → `mmkv_1_3_14x`) so a stale ABI copy cannot be loaded after an emulator/device switch. Harmless on clean devices. |
 
-Optional (shown for all apps, disabled by default): **Spoof app signature**,
-**Spoof install source**, **Spoof Widevine / DRM**. Enable if a future build adds
-a tamper check.
+Removed legacy Pdb files: the old `PdbExtrasActivity` / injected preference-screen
+menu, `PdbBubble`/`PdbMenu`/`PdbNav` floating FAB and tools screen, `PdbIcons` alias
+switcher, old profile-chat entry anchor patch, old `PdbFingerprints` and old
+multi-version anchors/tests. None of those are carried forward blindly.
 
-## Verified build
+## Settings entry points
 
-`pdb_original.apk` → `pdb_patched.apk` (the 5 patches above, no optional ones):
+Following `docs/SETTINGS-ENTRY-POINTS.md`:
 
-```
-size    45,639,072 bytes
-sha256  64112bfb774cb829ed0461cda7621a315aaaf6a8f15f1b879a828e997d56960b
-```
+* **In-app:** a native `Morphe settings` row (`@+id/morphe_settings_entry`) at the
+  top of Pdb's own Settings layout, wired from the settings fragment's
+  `onViewCreated(View, Bundle)` (class found by the ViewBinding debug literal
+  `getBinding()Lpdb/app/user/databinding/FragmentAppSettingBinding;`, method by
+  framework signature).
+* **Launcher:** dynamic long-press shortcut `morphe_settings` published by
+  `PdbInitProvider` (verified via `cmd shortcut get-shortcuts`), opening
+  `app.template.extension.pdb.PdbSettingsActivity`. The shared `MorpheShortcut`
+  compares an existing `morphe_settings` shortcut's action/component against the
+  current target and republishes it (and best-effort updates a pinned copy) when the
+  activity changes, so upgraded installs no longer keep the removed
+  `PdbExtrasActivity` target.
+* **No FAB on Pdb's main/home/login screen.** The shared FAB controller/provider is
+  deliberately not registered for Pdb.
 
-`pdbverify pdb_patched.apk` → `RESULT: PASS` (manifest, injected preferences, DEX,
-4 ad providers off, no PairIP left), and on device the app installs, launches with
-`I/PdbExtras: extras applied: mockPro=true adOff=true …` and shows the injected
-menu in Pdb's own Tweaks screen.
+`PdbSettingsActivity` uses the shared `MorpheSettingsActivity` grouped-card chrome
+with a Pdb-aware light/dark palette (derived from Pdb's MMKV `dark_mode` and the host
+configuration). It provides Everyday/Privacy, Hidden app options, Limits, Always-on
+build notes, Pause (persisted; static patch-time changes remain installed),
+Backup/restore (JSON via the shared settings API), Diagnostics (installed status +
+Pdb app preferences) and About/Telegram. `PdbSettingsStatus` records which patches
+were actually installed; unselected patches never present as active.
+
+## Anchors / why they are stable
+
+Anchors are structural or app-owned strings; no obfuscated fixture class names are
+compiled into patches.
+
+* `pdb.app.App` is kept; PairIP uses `pdb.app.App` as the real application base.
+* `mockIsProUser` is Pdb's own developer backdoor preference; the single `Z` method
+  containing it is `isProUser()`.
+* `ProStatus(isPro=` is generated Kotlin `toString()` output.
+* `getBinding()Lpdb/app/user/databinding/FragmentAppSettingBinding;` is a generated
+  ViewBinding debug literal in the settings fragment; the hook method is matched by
+  framework signature `onViewCreated(View, Bundle)`.
+* `visitPopupDate` + `visitPopupCount` uniquely identify the visitor-throttle
+  lambda; the comparison is the `const/4 3; if-ge; if-lt` triple, replaced with a
+  call to `PdbLimits.visitorLimitReached`.
+* `irlTotalLiked` + `vote` uniquely identify the Soul like coroutine.
+* `mmkv_1_3_14_` uniquely identifies the MMKV extractor.
+* Analytics endpoints are matched by their URL string literals; the Unit singleton
+  field is read from the original method's own return tail.
+* `LocalSecurityManager` is the app's own log-tag string in the obfuscated security
+  helper; the two probes are identified by their framework method references.
+* Google Sign-In availability is matched by method shape `(int, Context) -> int`
+  plus GMS metadata literals (`com.google.app.id`,
+  `com.google.android.gms.version`, `This should never happen.`,
+  `MetadataValueReader`) rather than the R8-renamed class/method name; the literals
+  survive the shared GmsCore DEX rewrite.
 
 ## Signing in
 
-Pdb offers two ways in: **Continue with Google** and **Continue with email
-verification** (hidden behind the *More* button on the login screen).
-
-* **Use email verification on a patched install.** Google binds an OAuth client to
-  the app's `packageName` + **signing-certificate SHA-1**, and Morphe has to re-sign
-  the APK with a different key. Google's servers therefore reject *Continue with
-  Google* with:
-
-  ```
-  This android application is not registered to use OAuth2.0, please confirm the
-  package name and SHA-1 certificate fingerprint match what you registered ...
-  ```
-
-  This check runs **inside Google Play services** (a different process), so it cannot
-  be fixed by the shared *Spoof app signature* patch, which only affects signature
-  reads inside the app's own process. Making Google sign-in work would require the
-  original signing key, or a ROM-level / MicroG signature-spoofing setup.
-
-* Email verification is unaffected, so use it. The security code is sent to the
-  address you enter.
+With **Google Sign-In support** installed and MicroG/gmsCore signed in, *Continue with
+Google* goes through MicroG's account picker. Google and Pdb server-side account
+checks still apply. Without MicroG, use **email verification** (More on the login
+screen); Google OAuth fails on a re-signed build because Google checks the package +
+certificate SHA-1, and the shared signature spoof only affects reads inside Pdb's
+process, not Google's servers.
 
 ## Device notes
 
-Pdb is an **ARM-only** app. Its only native libraries are the MMKV binaries bundled
-inside `assets/` (`libmmkv_32.so`, `libmmkv_64.so` — ARM32 / AArch64). At startup the
-app extracts the 64-bit one and `System.load()`s it, so:
+Pdb is **ARM-only**: MMKV is bundled in `assets/libmmkv_32.so` /
+`assets/libmmkv_64.so` and copied to `files/mmkv_1_3_14_64.so` before
+`System.load()`. On a real ARM device the standalone patched base works as-is (the
+arm64 split is not required for MMKV). On an x86_64 emulator (even one that reports
+`ro.product.cpu.abilist=x86_64,arm64-v8a` and has `libndk_translation.so`):
 
-* On a real ARM device it works as-is.
-* On an **x86_64 emulator** it only works when the image provides ARM64 translation
-  (`ro.dalvik.vm.native.bridge=libndk_translation.so`) **and** Android assigns the app
-  `primaryCpuAbi=arm64-v8a`. That is achieved by adding `lib/arm64-v8a/libmmkv.so` to
-  the APK. The `pdbdevice` test script does this automatically; it is not part of the
-  shipped patch (real devices do not need it).
+* Installing only the patched base crashes at startup with `UnsatisfiedLinkError:
+  "/data/data/pdb.app/files/mmkv_1_3_14_64.so" is for EM_AARCH64 ... instead of
+  EM_X86_64` because the emulator process is x86_64. This is the stock Pdb behavior,
+  not a patch failure.
+* Installing the patched base **together with the original `split_config.arm64_v8a`
+  (re-signed with the same test key)** makes the emulator select `arm64-v8a` via
+  native bridge (`libndk_translation.so`); `libmmkv.so` then loads from the split and
+  Pdb reaches `LoginActivity`. This split is only an emulator workaround and is not
+  part of the shipped patch. The optional `Relocate runtime MMKV copy` patch helps
+  when a stale extracted copy from another ABI is left behind.
 
-## How it works
+## Verification (2.145.0)
 
-Pdb's own code is R8-obfuscated on every release, so the patches anchor on stable
-signal instead of class names:
-
-* `isProUser()` (obfuscated `zdf.V()Z`) is found by the developer backdoor string
-  **`mockIsProUser`** it reads. Returning `true` covers all 17 premium call sites.
-* `ProStatus` (obfuscated `l5b`) is found by its `toString()` literal
-  **`ProStatus(isPro=`**; its boolean getters are forced true.
-* `pdb.app.App`, `pdb.app.tweak.*`, `pdb.app.billing.*` and `com.pairip.*` are
-  **kept** (non-obfuscated) class names and are used where possible.
-
-## Feature menu
-
-The menu reuses Pdb's **existing** Tweaks screen (a standard
-`PreferenceFragmentCompat` backed by `res/xml/root_preferences.xml`, reachable from
-Settings). We append a `Morphe — Pdb Extras` category and register a startup content
-provider **and** an `attachBaseContext` hook in `pdb.app.App` that apply the switches
-to the app's own preference store (`<pkg>_preferences`).
-
-The extension lives in `extensions/extension/src/main/java/app/template/extension/pdb/`:
-
-* `PdbInitProvider` / `PdbStartup` — apply defaults early.
-* `PdbSettings` — key constants + prefs helper.
-* `PdbTools` — the actions (JSON export/import, diagnostics, preset, reset).
-* `PdbExtrasActivity` — the tools screen (plain framework widgets).
-
-### Why the menu is flat
-
-Pdb's Tweaks host fragment (`pdb.app.tweak.TweaksActivity$a`) implements neither
-`OnPreferenceStartScreenCallback` (nested screens) nor
-`OnPreferenceStartFragmentCallback` (`android:fragment` rows), and it does not
-override `onPreferenceTreeClick`. Verified on device: tapping such a row only logs
-`onPreferenceStartFragment is not implemented in the parent activity …` and nothing
-opens. So the menu is built from the two row types that do work:
-
-* **Switches are injected directly into the `PreferenceCategory`** — a
-  `SwitchPreference` toggles inside `Preference.onClick()`, before the host is
-  consulted, so it never needs host support.
-* **The tools row is a plain `Preference` carrying an `<intent>`** to
-  `app.template.extension.pdb.PdbExtrasActivity`, which the platform handles inside
-  `Preference.performClick()`. The activity builds its screen from plain framework
-  widgets, so the extension stays free of any AndroidX dependency. (An
-  `AlertDialog.Builder#setItems` list is *also* inert here: the app's
-  `alertDialogTheme` layout has no list panel, so only the title and message draw.)
-
-### Opening the Extras screen
-
-1. Sign in (email-verification flow — see below).
-2. Open **Settings** (gear icon on the profile screen).
-3. The **“Pdb Extras — settings, tools & unlocks”** row is at the **very top** of the
-   list. Tap it: that is the whole extras screen (toggles, text overrides, tools,
-   identity controls).
-4. The bottom of that screen has **“Open native dev screen (Tweaks)”** — a plain
-   button into Pdb's own hidden developer menu, which the stock app only reaches by
-   tapping the version row 4 times (that gesture still works too).
-
-### Always-on unlocks (no switch)
-
-Premium and ad removal are **patch-time, always on** — they are forced by the
-bytecode patches (`Unlock Pro`, `Remove ads`) plus two unconditional startup
-writes, so there is nothing to toggle and nothing to forget:
-
-| Unlock | How |
-|---|---|
-| All Pro entitlements | `zdf.V()` + the `ProStatus` getters forced `true` at patch time; `mockIsProUser` written on every start |
-| No ads | Ad-SDK init providers disabled in the manifest at patch time; `isADLibDisabled` written on every start |
-
-**What cannot be unlocked client-side.** A few flows stay locked with a server
-*unauthorized* error — notably **changing the preferred personality types**
-(`POST /api/v2/profiles/{id}/type_unlock`) and **region / virtual travel** feeds.
-Those screens pass the client gate (the app really sends the request), but the
-Pdb **server** checks the account's subscription record and answers 401/403. The
-local `ProStatus.subscriptionBackendConfirmed` flag is already forced `true`, yet
-the server only trusts its own billing record. No client patch can change that
-answer; faking the response would only desync (the server-side state never
-changes). The one honest lever is the app's own **free-trial offer** — the
-*Force offer sheet (dev)* toggle makes Pdb show its offer/paywall sheet, and a
-trial that completes through Google Play Billing makes the backend confirm Pro
-for real (`kzd` then sets `subscriptionBackendConfirmed` from the purchase).
-
-### Trackers
-
-The *Disable trackers* patch (default-on) removes third-party telemetry at the
-manifest level:
-
-| Tracker | What happens |
-|---|---|
-| Google Analytics measurement (receiver, service, job service) | `android:enabled="false"` — no usage events or install pings |
-| Yandex AppMetrica (preload provider, services) | disabled — the telemetry service cannot run |
-| Firebase Crashlytics (3 registrars) | registered (the app calls `getInstance()` at startup — removing them crashes the app), but data collection is switched off via the official `firebase_crashlytics_collection_enabled=false` opt-out |
-
-Kept on purpose: `FirebaseInitProvider` and the Firebase messaging receiver, so
-sign-in and push notifications keep working. Remaining first-party telemetry: the
-app's own A/B metrics endpoint (`metrics.personality-database.com/metrics/ab`)
-is called from four obfuscated suspend functions; it is app-owned analytics, not
-a third-party tracker, and is not touched.
-
-### Switches
-
-Every switch writes an explicit `true`/`false` to a preference **the app itself
-reads**, so switching one off really reverts it on the next launch. Only things
-you may want to change later are switches.
-
-| Menu switch | Pdb preference |
-|---|---|
-| Read receipts off | `disableIRLMarkRead` |
-| Ignore IRL “see more” | `ignoreIRLMore` |
-| Stay signed in | `rememberGoogleAuth` |
-| Force offer sheet (dev) | `forceShowOffer` |
-| Use staging backend (dev) | `apiIsStaging` |
-| Show full error messages | `showFullError` |
-| Stream connect toast | `imConnectToast` |
-| Force English | `forceEnglish` |
-| Verbose file logging | `fileLogLevel` (`4` = info) |
-| Pause Morphe Extras | *(extension-only)* |
-
-Text fields (cleared = off): `morphe_geo_country` → `mockFeedCountryCode`,
-`morphe_whitelist_host` → `whiteListHost`, `morphe_bubble_url` →
-`mockBubbleEntranceURL`, `morphe_mock_latlng` → `mockLatLng`,
-`morphe_instant_chat_user` → `debugInstantChatUserId`.
-
-The values are written to the same `<pkg>_preferences` file the app's own Tweaks
-screen edits, so Pdb's own switches mirror them 1:1 — e.g. `mockIsProUser` shows as
-Pdb's *“Mock you as pro user”* toggle switched **on** at runtime.
-
-“Extras tools” opens a screen with JSON export/import through the clipboard, a full
-diagnostics report, a maximum-privacy preset, a reset, an any-preference writer,
-read-only chat/visitor data from Pdb's SQLite files, and the MMKV identity /
-realtime-socket controls.
-
-## Rebuilding for a new Pdb version
-
-1. Update `PDB_COMPATIBILITY` targets in `shared/Constants.kt`.
-2. Re-verify the string anchors (`mockIsProUser`, `ProStatus(isPro=`,
-   `irlTotalLiked` + `vote`, `visitPopupDate` + `visitPopupCount`), the kept
-   classes (`pdb.app.App`, `pdb.app.HomeActivity`, `pdb.app.tweak.TweaksActivity$a`,
-   `pdb.app.user.UserProfileActivity`, `pdb.app.user.appsetting.AppSettingActivity`)
-   and the resource ids (`ic_menu_group_chat`, `gray_01`, `img_big_logo`,
-   `fragment_app_setting.xml` + `@id/contentLayout`).
-3. Census `.super` over `pdb/app/**` for the base activity
-   (`ui/HomeBubblePatch.kt` → `BASE_ACTIVITY_TYPE`) — it is R8-renamed every release.
-4. Rebuild the bundle and test the launches + premium toggles.
-
-Run `./scripts/verify-bundle.sh` (tests + check + `buildAndroid` + `verifyBundle`),
-then patch the fixture with the built MPP. `patches/src/test/.../pdb/PdbReanchorTest.kt`
-pins every anchor token and re-resolves the row/host/capture chain against a decoded
-fixture, so a silent drift breaks the build instead of shipping.
-
-## 2.143.0 re-anchor (2026-12-18)
-
-Fixture: `pdbee-mbti-friends-chat-2-143-0.xapk` → base APK `pdb.app.apk`,
-versionName **2.143.0**, versionCode **2785**, 5 dex (was 6 in 2.135.1).
-Registered as `AppTarget("2.143.0", 2785)`; 2.135.1 kept.
-
-### Anchor audit
-
-| Anchor | 2.135.1 | 2.143.0 | Verdict |
-|---|---|---|---|
-| `isProUser()` | `dqg`/`zdf` family, `mockIsProUser` | `smali_classes5/dqg.smali` `→ U0/V` … `V()Z` reads `mockIsProUser` | **held** (string filter) |
-| `ProStatus` `toString()` | `l5b` | `p9c.smali` — `ProStatus(isPro=` | **held** |
-| Application hook | `Lpdb/app/App;` `attachBaseContext(Context)` `.locals 0` | same class, `.locals 0`, `invoke-super` then `sput-object … Ljg0;->a` | **held** |
-| Tweaks fragment | `Lpdb/app/tweak/TweaksActivity$a;` `onSharedPreferenceChanged` | same | **held** |
-| Settings fragment | `getBinding()Lpdb/app/user/databinding/FragmentAppSettingBinding;` | `pi0.smali`; the only `V(View,Bundle)` there is `W(...)` | **held** |
-| Soul like path | `V` method with `irlTotalLiked` + `vote` | `zg7.o(Lqdc;Lwue;)V` holds both | **held** |
-| Visitor limit | `invoke()Ljava/lang/Object;` with `visitPopupDate` + `visitPopupCount`, then `const/4 3 + if-ge + if-lt` | `rvg.invoke()Ljava/lang/Object;` (both literals) keeps `const/4 v3,0x3 / if-ge / if-lt`; `vvg` is the host fragment | **held** |
-| MMKV relocate | `mmkv_1_3_14_` in a `V` method | `su8.smali` | **held** |
-| Profile-id interface | abstract `name()`+`getId()` | 2 interfaces (`Lnqg;`, `Lvn1;`) — the patch unions all implementors | **held** (widened to 2 interfaces) |
-| Manifest: PairIP app class, `LicenseActivity`, `CHECK_LICENSE` | present | present; all 4 ad-init providers, all 6 tracker components, `requiredSplitTypes`, `gray_04`, `content_bg_r8`, `@id/contentLayout` present | **held** |
-| Extension prefs | 22 keys | all 22 resolve (`root_preferences.xml` / smali literals) | **held** |
-| Base activity | `Lez0;` | **`Ljd1;`** — `Lez0;` no longer declares `onCreate(Bundle)V` and has no subclass; 32 `pdb.app` activities extend `Ljd1;` | **drifted → fixed** |
-| Profile ⋮ menu row model | `Lcra;` | **`Lqzb;`** (`<init>(ILjava/lang/String;Ljava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Integer;II)V`, unique) | **drifted → fixed** |
-| Profile menu click dispatcher | `Lm9f;` | **`Ljpg;`** | **drifted → fixed** |
-| Profile screen | `Lscf;` (now an unrelated `PixelCopy` callback) | **`Lssg;`** — instantiated by the kept `pdb.app.user.UserProfileActivity` | **drifted → fixed** |
-| Chat menu icon | `0x7f0803a5` = `ic_menu_group_chat` | `0x7f0803a5` = `ic_link_new`; `ic_menu_group_chat` is now **`0x7f0803bd`** | **drifted → fixed** |
-| `gray_01` colour id | `0x7f0600c4` | `0x7f0600c4` | **held** |
-
-### What was rebuilt
-
-**`soul/ProfileChatEntryPatch.kt`** no longer pins any obfuscated class name. It
-walks a chain of stable signals (`soul/ProfileChatAnchors.kt`):
-
-```
-pdb.app.user.UserProfileActivity          (kept class — /user/profile/detail route target)
- └─ new-instance → Lssg;                  (the profile fragment; verified to build rows)
-      ├─ new-instance Lqzb;               (row model — unique 8-arg constructor)
-      └─ Lrzb;->a(List, I, OnClickListener)   (menu host)
-           └─ new-instance → Ljpg;        (click capture: case 3, screen in field `d`,
-                                            profile id in Lssg;->r0:Ljava/lang/String;)
-```
-
-The old 2.135.1 names (`Lscf;` / `Lm9f;` / `Lcra;` / `Ldra;` / `Lfaf;`) are **all
-dead** in 2.143.0 — `Lcra;` has no row constructor and `Lm9f;` has no
-`onClick(View)`. That is precisely the silent retarget that produced the
-v0.5.7 "blank + ANR" bug, so every step now fails closed with a named re-audit
-message and the resolved chain is pinned by `PdbReanchorTest`, which re-resolves
-it against a decoded fixture.
-
-The patch stays **expert-only** (`default = false`), so it is not in the default
-patch run and cannot affect the shipped set.
-
-### Build / patch verification
-
-| Check | Result |
-|---|---|
-| `:patches:test` | **134 tests, 0 failures, 0 skipped in PdbReanchorTest** (16 new pins, incl. fixture resolution) |
-| `:patches:check` | pass |
-| `./scripts/verify-bundle.sh` | `Verified patches-1.1.0.mpp: 118 patches, payloads, catalogue and SHA-256` |
-| Fixture patch | **12 patches applied, 0 failures** → `pdb_out.apk` (100,648,621 bytes) |
-| Patched manifest | `android:name="pdb.app.App"` (PairIP Application replaced), no `com.pairip.*`, no `LicenseActivity`, no `CHECK_LICENSE`, `requiredSplitTypes` removed |
-| Ad providers | `MobileAdsInitProvider`, `AppLovinInitProvider` (+ Vungle, Yandex) `android:enabled="false"` |
-| Extension | `PdbInitProvider`, `PdbExtrasActivity`, `SoulHistoryActivity` registered; `morphe_extras_entry` present in `fragment_app_setting.xml` |
-| Trackers | measurement + AppMetrica components disabled; `firebase_crashlytics_collection_enabled="false"` |
-| Device | **skipped — `pdb.app` is already installed on the test device**, and uninstalling the user's app is not allowed |
-
-`killPairIpFull` reports `callerMethods=0` on 2.143.0 — expected: this build ships
-the *license-check-only* PairIP variant (no `VMRunner` / `SignatureCheck` /
-`StartupLauncher`), and the manifest swap of `com.pairip.application.Application`
-→ `pdb.app.App` is what removes the `attachBaseContext` licence call. In the
-patched APK `LicenseClient.initializeLicenseCheck` is forced `LOCAL_CHECK_OK` and
-`performLocalInstallerCheck` returns `true`; the one rename to note is
-`connectToLicensingService` → `bindToLicensingService`, which the pdb patch now
-passes as an extra no-op (shared `PairIp.kt` is unchanged).
-
-<!-- FINGERPRINT_HEALTH_GENERATED -->
-## Generated fingerprint health — Pdb 2.135.1
-
-Fixture: `Pdb 2.135.1` (`pdb.app`) — matched against the 71 fingerprints registered by bundle class initialisation (fingerprints built lazily inside patch execute bodies are not enumerable without running each app's patches) on 2026-12-19. Generated by `tools/fingerprint-health --format markdown <fixture>`; rerun after re-anchoring. Historical re-anchor notes above remain version-specific prose.
-
-<details>
-<summary>Totals: 71 fingerprints — 0 matches: 58, 1 match: 12, 2+ matches: 1, renamed-name anchors: 19</summary>
-
-| Fingerprint | Matches | Renamed-name anchor | Anchor kind |
-|---|---:|---|---|
-| `Fingerprint(definingClass=LE4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LF4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LG4/a;, name=c, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LH4/a;, name=a, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LI4/c;, name=b, returnType=Ljava/util/Map;, parameters=[])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=LI4/c;, name=c, returnType=Z, parameters=[])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/ActivityLifecycleCallback;, name=b, returnType=V, parameters=[Landroid/app/Application;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/network/api/CtApi;, name=h, returnType=Ljava/lang/String;, parameters=[Z])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/clevertap/react/CleverTapRnAPI;, name=a, returnType=V, parameters=[Landroid/content/Context;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/facebook/appevents/AppEventQueue;, name=h, returnType=V, parameters=[Lcom/facebook/appevents/AccessTokenAppIdPair;, Lcom/facebook` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/facebook/internal/FetchedAppSettingsManager;, name=i, returnType=V, parameters=[Landroid/content/Context;, Ljava/lang/String;, Lj` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/application/FirebaseUserUpdater;, name=a, returnType=V, parameters=[Lcom/skillshare/skillshareapi/api/model` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/skillshare/Skillshare/util/analytics/mixpanel/MixpanelTracker;, name=a, returnType=V, parameters=[Lcom/skillshare/Skillshare/util` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lcom/toyberman/RNSslPinningModule$2;, name=c, returnType=V, parameters=[Lcom/facebook/react/bridge/WritableMap;, Ljava/lang/String;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lio/sentry/android/core/SentryAndroid;, name=b, returnType=V, parameters=[Landroid/content/Context;, Lio/sentry/android/core/AndroidLo` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=a2, returnType=V, parameters=[Z])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=c2, returnType=V, parameters=[])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/CustomCertificatePinner;, name=d, returnType=V, parameters=[[Ljava/security/cert/X509Certificate;])` | 0 | yes | renamed-name |
-| `Fingerprint(definingClass=Lpa1;, name=a, returnType=V, parameters=[Ljava/lang/String;, Ljava/util/Map;])` | 0 | yes | renamed-name |
-| `EntitlementInfosMapperFingerprint` | 0 | no | class-name |
-| `ExpoFetchTextResponseFingerprint` | 0 | no | behavioural/other |
-| `ExpoUpdatesEnabledFingerprint` | 0 | no | strings |
-| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[This should never happen., MetadataValueReader, com.google.android.gms])` | 0 | no | strings |
-| `Fingerprint(accessFlags=public static, returnType=I, parameters=[L, I], strings=[com.google.android.gms.version, com.google.app.id])` | 0 | no | strings |
-| `Fingerprint(accessFlags=public static, returnType=V, parameters=[L, I], strings=[Google Play Services not available])` | 0 | no | strings |
-| `Fingerprint(accessFlags=public, returnType=V, parameters=[], custom)` | 0 | no | behavioural/other |
-| `Fingerprint(accessFlags=static constructor, parameters=[], custom)` | 0 | no | behavioural/other |
-| `Fingerprint(custom)` | 0 | no | behavioural/other |
-| `Fingerprint(custom) (#2)` | 0 | no | behavioural/other |
-| `Fingerprint(custom) (#3)` | 0 | no | behavioural/other |
-| `Fingerprint(definingClass=Lcom/adobe/marketing/mobile/MobileCore;, name=registerExtensions, returnType=V, parameters=[Ljava/util/List;, Lcom/adobe/marketing/mob` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/appsflyer/reactnative/RNAppsFlyerModule;, name=callSdkInternal, returnType=Ljava/lang/String;, parameters=[Lcom/facebook/react/br` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=initialize, returnType=V, parameters=[Lcom/blueshift/model/Configuration;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/blueshift/Blueshift;, name=trackAppOpen, returnType=V, parameters=[Z])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/clevertap/android/sdk/CleverTapAPI;, name=H2, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDebuggedMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/gantix/JailMonkey/JailMonkeyModule;, name=isDevelopmentSettingsMode, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/google/firebase/installations/remote/FirebaseInstallationServiceClient;, name=getFingerprintHashForPackage, accessFlags=private, ` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/learnium/RNDeviceInfo/RNDeviceModule;, name=isEmulatorSync, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/nike/mpe/capability/design/implementation/internal/DefaultDesignManager;, name=useDarkMode, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/singular/sdk/Singular;, name=init, returnType=Z, parameters=[Landroid/content/Context;, Lcom/singular/sdk/SingularConfig;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/VideoMetadata;, name=isLocked, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/skillshare/skillshareapi/api/models/user/AppUser;, name=isMember, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lcom/sslpublickeypinning/SslPublicKeyPinningModule;, name=initializeCertificatePinner, returnType=V, parameters=[Lcom/facebook/react/b` | 0 | no | class-name |
-| `Fingerprint(definingClass=Ljd1;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=A1, returnType=V, parameters=[I])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=B1, returnType=V, parameters=[I, Z])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/MainActivity;, name=Z1, returnType=V, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=isSSLPinningBypassed, returnType=Z, parameters=[])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=performComprehensiveSecurityCheck, returnType=Z, parameters=[Landroid/content/Con` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityManager;, name=verifyAppSignature, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/security/SecurityValidator;, name=isSecure, returnType=Z, parameters=[Landroid/content/Context;])` | 0 | no | class-name |
-| `Fingerprint(definingClass=Lnet/omobio/dialogsc/utils/NativeUtilsModule;, name=verifyInstallerId, returnType=V, parameters=[Lcom/facebook/react/bridge/Promise;])` | 0 | no | class-name |
-| `Fingerprint(filters=[StringFilter, StringFilter])` | 0 | no | filters |
-| `Fingerprint(returnType=Ljava/lang/String;, custom)` | 0 | no | behavioural/other |
-| `Fingerprint(returnType=Ljava/lang/String;, parameters=[Ljava/lang/String;, Ljavax/crypto/SecretKey;], filters=[StringFilter])` | 0 | no | filters |
-| `Fingerprint(returnType=Ljava/lang/String;, strings=[securityLevel])` | 0 | no | strings |
-| `Fingerprint(strings=[edef8ba9-79d6-4ace-a3c8-27dcd51d21ed])` | 0 | no | strings |
-| `Fingerprint(returnType=V, parameters=[Landroid/os/Bundle;], custom)` | 43 | no | behavioural/other |
-| `Fingerprint(custom) (#4)` | 1 | no | behavioural/other |
-| `Fingerprint(definingClass=Lcom/google/firebase/perf/network/FirebasePerfUrlConnection;, name=instrument, returnType=Ljava/lang/Object;, parameters=[Ljava/lang/O` | 1 | no | class-name |
-| `Fingerprint(definingClass=Lpdb/app/App;, name=attachBaseContext, returnType=V, parameters=[Landroid/content/Context;])` | 1 | no | class-name |
-| `Fingerprint(definingClass=Lpdb/app/HomeActivity;, name=onCreate, returnType=V, parameters=[Landroid/os/Bundle;])` | 1 | no | class-name |
-| `Fingerprint(definingClass=Lpdb/app/tweak/TweaksActivity$a;, name=onSharedPreferenceChanged, returnType=V, parameters=[Landroid/content/SharedPreferences;, Ljava` | 1 | no | class-name |
-| `Fingerprint(filters=[StringFilter])` | 1 | no | filters |
-| `Fingerprint(filters=[StringFilter]) (#2)` | 1 | no | filters |
-| `Fingerprint(name=invoke, returnType=Ljava/lang/Object;, parameters=[], strings=[visitPopupDate, visitPopupCount])` | 1 | no | strings |
-| `Fingerprint(returnType=Ljava/net/HttpURLConnection;, parameters=[Ljava/net/URL;, Ljava/lang/String;], strings=[X-Android-Cert, Firebase Installations Service is` | 1 | no | strings |
-| `Fingerprint(returnType=V, filters=[StringFilter, StringFilter])` | 1 | no | filters |
-| `Fingerprint(returnType=V, filters=[StringFilter])` | 1 | no | filters |
-| `Fingerprint(returnType=Z, filters=[StringFilter])` | 1 | no | filters |
-
-Totals: 71 fingerprints — 0 matches: 58, 1 match: 12, 2+ matches: 1, renamed-name anchors: 19
-
-</details>
-
-
-## Morphe settings surface
-
-The Pdb Extras screen is Pdb's Morphe settings menu. It uses Pdb's own palette,
-a native-style top app bar and system-bar insets, and includes the shared
-**Telegram updates & discussions** link (`https://t.me/+jbEWbaDZjNhmYzJl`).
+* `morphe-desktop patch --unsigned --validate` on the base APK: **13/13 default
+  patches applied, 0 failed**; result JSON has `failedPatches: []`. Patched manifest
+  has no `pairip`/`CHECK_LICENSE`/`requiredSplitTypes`, restores `pdb.app.App`,
+  registers `PdbSettingsActivity`/`SoulHistoryActivity`/`PdbInitProvider`, no
+  `MorpheMenuProvider`, adds `GmsCoreInitProvider`
+  (`pdb.app.morphe.gmscore.init`), `app.morphe.android.gms` package visibility,
+  `app.morphe.android.gms.SPOOFED_PACKAGE_NAME=pdb.app`,
+  `app.morphe.android.gms.SPOOFED_PACKAGE_SIGNATURE=C2E08ED0BC51BAFE0576E317336F2C244335577E`,
+  `app.morphe.MICROG_PACKAGE_NAME=app.morphe.android.gms` and the MicroG account/GSF
+  permissions; `res/layout/fragment_app_setting.xml` contains the injected
+  `Morphe settings` row; adaptive icon foreground points at `@drawable/img_big_logo`.
+  Patched DEX returns `0` from Pdb's availability check, rewrites GMS actions to
+  `app.morphe.android.gms`, and embeds the shortcut migration (`needsPublish`,
+  `replaceExisting`, `morphe_phaseai_settings` cleanup, `requestPinShortcut`).
+* Static apply covers the new Google Sign-In patch and shortcut migration only;
+  Google Sign-In through MicroG is not yet exercised on-device with an account.
+* Previous baseline local Android 16/API 36 x86_64 emulator (native bridge enabled)
+  run before the new patch: installed the signed patched base + re-signed arm64
+  split, cold launch reached `pdb.app/.login.LoginActivity` with no FATAL/ANR;
+  `PdbStartup` applied preferences; `cmd shortcut get-shortcuts --user 0 pdb.app`
+  publishes `morphe_settings`; long-press Pdb icon exposes
+  `Morphe settings`, which opens `PdbSettingsActivity` and renders the settings rows
+  with no crash. Not verified: authenticated flows, IAP, push, or server-side
+  entitlements (no account used).

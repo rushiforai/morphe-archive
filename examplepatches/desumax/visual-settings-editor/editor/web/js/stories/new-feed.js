@@ -63,7 +63,6 @@ scen("feed", "show_full_feed_titles", (box, on) => {
   box.innerHTML = device("port", pageRows(feed7(`<div><div style="height:34px;border-radius:3px;background:${ART[3]}"></div><div style="display:flex;gap:3px;margin-top:3px;align-items:flex-start"><span style="width:9px;height:9px;border-radius:50%;background:${AV[3]};flex:none"></span>${long("I spent 100 days building a tiny cabin in the Norwegian forest with only hand tools", "flex:1;min-width:0")}</div></div>`
     + row(4, "Night train from Oslo to Bodø: 18 hours north") + row(2, "Lo-fi beats for late night coding and rainy days"))));
   const dev = box.querySelector(".dev");
-  at(0, KEEP);
   if (on) at(900, () => dev.querySelectorAll(".ft8").forEach(t => {
     const h = t.offsetHeight; t.style.webkitLineClamp = "none"; t.style.display = "block"; const full = t.offsetHeight;
     t.animate([{ height: h + "px" }, { height: full + "px" }], { duration: 400 * scStretch, easing: "cubic-bezier(.2,.8,.2,1)" });
@@ -163,11 +162,12 @@ scen("look", "music_playlist_words", (box, v, other) => {
 
 // ------------------------------------------------------------------ DeArrow
 // Icon to show original title & thumbnail (DeArrowTitleIcon): Morphe's DeArrow icon before a title that came from DeArrow, a
-// title whose thumbnail was replaced, or both. A tap on it shows the video's own title and thumbnail, the icon faded.
+// title whose thumbnail was replaced, or both: the icon of its settings row (morphe_settings_screen_dearrow_bold), .85 of
+// the title's size, in its colour at half strength, a fifth once tapped. A tap on it shows the video's own title and thumbnail, the icon faded.
 SCN_HOLD.morphe_dearrow_icon = 4200;
 scen("dearrow", "dearrow_icon", (box, v, other) => {
   const all = "TITLES_AND_THUMBNAILS", onTitle = v === "TITLES" || v === all, onPic = v === "THUMBNAILS" || v === all;
-  const icon = has => (has ? `<span class="di8" style="display:inline-block;width:0;height:7px;vertical-align:-1px;opacity:0;transition:opacity ${250 * scStretch}ms,width ${250 * scStretch}ms var(--ease)">${ico7("dearrow", 7)}</span>` : "");
+  const icon = has => (has ? `<span class="di8" style="display:inline-block;width:0;height:5.5px;vertical-align:-.5px;opacity:0;transition:opacity ${250 * scStretch}ms,width ${250 * scStretch}ms var(--ease)">${ico7("dearrow", 5.5)}</span>` : "");
   const bait = `<span class="bt8" style="position:absolute;inset:0;display:grid;place-items:center;background:${ART[4]};font:900 13px/1 Roboto,sans-serif;color:#ffeb3b;text-shadow:0 1px 2px #000,0 0 5px #e53935;transition:opacity ${300 * scStretch}ms">WOW?!</span>`;
   const card = (cls, i, title, has, over) => `<div class="${cls}"><div style="height:36px;border-radius:3px;overflow:hidden;position:relative;background:${ART[i]}">${over}</div><div style="display:flex;gap:3px;margin-top:3px;align-items:flex-start"><span style="width:9px;height:9px;border-radius:50%;background:${AV[i]};flex:none"></span><div style="flex:1;min-width:0;font-size:6.5px;line-height:1.25;min-height:16.3px">${icon(has)}<span class="tt8">${title}</span></div></div></div>`;
   const own = "I BUILT A HOUSE IN 24 HOURS!!!";
@@ -178,12 +178,12 @@ scen("dearrow", "dearrow_icon", (box, v, other) => {
   const words = t => { const e = q(".ca8 .tt8"); fade(e, 1, 0); later(() => { e.textContent = t; fade(e, 0, 1); }, 200 * scStretch); };
   at(0, KEEP);
   // DeArrow's title and the replaced thumbnail come in
-  at(800, () => { words("Building a tiny house in one day"); fade(q(".bt8"), 1, 0, 300); dev.querySelectorAll(".di8").forEach(e => { e.style.opacity = .6; e.style.width = "9px"; }); });
+  at(500, () => { words("Building a tiny house in one day"); fade(q(".bt8"), 1, 0, 300); dev.querySelectorAll(".di8").forEach(e => { e.style.opacity = .5; e.style.width = "7px"; }); });
   const pic = [v, other].includes("THUMBNAILS"), ic = q((pic ? ".cb8" : ".ca8") + " .di8");
   if (!ic) return "";
   at(2000, () => fingerOn(dev, f, ic));
   at(2350, () => tapF(f));
-  at(2500, () => { f.classList.remove("show"); ic.style.opacity = .25; if (pic) fade(q(".bt8"), 0, 1, 300); else words(own); });
+  at(2500, () => { f.classList.remove("show"); ic.style.opacity = .2; if (pic) fade(q(".bt8"), 0, 1, 300); else words(own); });
   return "";
 });
 

@@ -2,15 +2,26 @@
 // Download folder. The picker is the one Crack ships, @react-native-documents/picker, called through
 // its native module, which works before any of Crack's screens that use it have loaded. Not the
 // SQLite documents of documents.ts, which a plugin keeps in its own database.
-import { isRecord, text } from './util.ts';
+import { isRecord } from './util.ts';
+import type { TurboModule } from 'react-native';
 import { native } from './react.ts';
 
 export interface UserFiles {
-  /** Lets the user pick a file, and resolves to its name and text, or to null when they back out. */
+  /** Lets the user pick a file, and resolves to its name and text without a byte order mark, or to null when they back out. */
   openText(): Promise<{ name: string; text: string } | null>;
   /** Saves text to the Download folder, and resolves to where it is, which has another name when `name` was taken. */
   saveText(name: string, text: string, mimeType: string): Promise<string>;
 }
+
+interface PickedFile {
+  uri: string;
+  /** Null when the file's provider names none. */
+  name: string | null;
+  /** Why the file's name and type could not be read. */
+  error: string | null;
+}
+
+type LocalCopy = { status: 'success'; localUri: string } | { status: 'error'; copyError: string };
 
 /** RNDocumentPicker's native methods, as @react-native-documents/picker 10 calls them. */
 interface DocumentPicker {
@@ -21,32 +32,23 @@ interface DocumentPicker {
     allowMultiSelection: false;
     allowVirtualFiles: false;
     requestLongTermAccess: false;
-  }): Promise<Array<unknown>>;
+  }): Promise<[PickedFile]>;
   /** Copies picked files into the app's cache, where they can be read as files. */
   keepLocalCopy(options: {
     files: Array<{ uri: string; fileName: string }>;
     destination: 'cachesDirectory';
-  }): Promise<Array<unknown>>;
-}
-
-function isDocumentPicker(module: unknown): module is DocumentPicker {
-  return (
-    isRecord(module) &&
-    typeof module.pick === 'function' &&
-    typeof module.keepLocalCopy === 'function'
-  );
+  }): Promise<[LocalCopy]>;
 }
 
 export function nativeUserFiles(): UserFiles {
   return {
     async openText() {
-      const picker = native().TurboModuleRegistry.get('RNDocumentPicker');
-      if (!isDocumentPicker(picker)) {
-        throw new Error('이 앱 버전에서는 파일을 열 수 없음. JSON 직접 입력을 사용해 주세요.');
-      }
-      let picked: Array<unknown>;
+      const picker = native().TurboModuleRegistry.getEnforcing<DocumentPicker & TurboModule>(
+        'RNDocumentPicker',
+      );
+      let file: PickedFile;
       try {
-        picked = await picker.pick({
+        [file] = await picker.pick({
           mode: 'import',
           type: ['*/*'],
           allowMultiSelection: false,
@@ -59,30 +61,20 @@ export function nativeUserFiles(): UserFiles {
         }
         throw error;
       }
-      const file = picked.find(isRecord);
-      if (!file) {
-        return null;
+      if (file.error) {
+        throw new Error(file.error);
       }
-      if (text(file.error)) {
-        throw new Error(text(file.error));
-      }
-      const name = text(file.name) || 'lore.json';
+      const name = file.name || 'lore.json';
       const [copy] = await picker.keepLocalCopy({
-        files: [{ uri: text(file.uri), fileName: name }],
+        files: [{ uri: file.uri, fileName: name }],
         destination: 'cachesDirectory',
       });
-      if (
-        !isRecord(copy) ||
-        copy.status !== 'success' ||
-        !text(copy.localUri).startsWith('file://')
-      ) {
-        throw new Error(
-          isRecord(copy) && text(copy.copyError) ? text(copy.copyError) : '파일을 읽을 수 없음',
-        );
+      if (copy.status === 'error') {
+        throw new Error(copy.copyError);
       }
-      const path = decodeURIComponent(text(copy.localUri).slice('file://'.length));
+      const path = decodeURIComponent(copy.localUri.slice('file://'.length));
       try {
-        return { name, text: await palace.native.readFile(path) };
+        return { name, text: (await palace.native.readFile(path)).replace(/^\uFEFF/, '') };
       } finally {
         await palace.native.deleteFile(path).catch(() => false);
       }

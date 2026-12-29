@@ -48,6 +48,16 @@ source, then repatch and reinstall your app. Refreshing a source alone does not 
 For a local import in Morphe Manager, open **Sources → + → Select patch source files** and choose the `.mpp`.
 Local sources must be updated manually.
 
+### Try RVX GmsCore without root
+
+[RVX GmsCore](https://github.com/lavinhoque33/rvx-gmscore/releases/latest) is an optional companion for YouTube
+and YouTube Music. We recommend **Lite for ARM** for most phones and tablets. Install it and open it once,
+then repatch each app with **GmsCore support → GmsCore vendor group ID → RVX GmsCore** (`app.rvx`).
+
+Sign in separately after switching. Installing the companion alone won't redirect an existing app or move
+its accounts. ReVanced MicroG is still the default. Keep it if other apps use it.
+[Setup and verification guide](https://github.com/lavinhoque33/rvx-gmscore#connect-a-client)
+
 ### Optional runtime for root installations
 
 If your Manager mounts YouTube or Music, you can keep your patch selection and flash the

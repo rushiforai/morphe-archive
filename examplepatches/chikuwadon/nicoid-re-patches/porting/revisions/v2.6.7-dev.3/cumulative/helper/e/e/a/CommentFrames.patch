@@ -1,0 +1,72 @@
+--- base.smali
++++ current.smali
+@@ -92,6 +92,13 @@
+     iput-object p2, p0, Le/e/a/CommentFrames;->draw:Ljava/lang/Runnable;
+ 
+     .line 26
++    if-nez p3, :cond_c
++
++    const-wide/16 v0, 0x0
++
++    goto :goto_1c
++
++    :cond_c
+     const/16 p1, 0x78
+ 
+     invoke-static {p1, p3}, Ljava/lang/Math;->min(II)I
+@@ -110,6 +117,7 @@
+ 
+     div-long/2addr v0, p1
+ 
++    :goto_1c
+     iput-wide v0, p0, Le/e/a/CommentFrames;->periodNs:J
+ 
+     .line 27
+@@ -441,16 +449,20 @@
+     .line 114
+     const-wide/16 v0, 0x0
+ 
++    cmp-long v2, p4, v0
++
++    if-lez v2, :cond_20
++
+     cmp-long v2, p0, v0
+ 
+-    if-nez v2, :cond_8
++    if-nez v2, :cond_c
+ 
+     add-long/2addr p2, p4
+ 
+     return-wide p2
+ 
+     .line 115
+-    :cond_8
++    :cond_c
+     sub-long v2, p2, p0
+ 
+     div-long/2addr v2, p4
+@@ -471,15 +483,18 @@
+     .line 117
+     cmp-long v0, p0, p2
+ 
+-    if-lez v0, :cond_19
+-
+-    goto :goto_1b
+-
+-    :cond_19
++    if-lez v0, :cond_1d
++
++    goto :goto_1f
++
++    :cond_1d
+     add-long p0, p2, p4
+ 
+-    :goto_1b
++    :goto_1f
+     return-wide p0
++
++    :cond_20
++    return-wide v0
+ .end method
+ 
+ .method private static nextDeadline279(JJJLe/e/a/CommentFrames;)J

@@ -877,6 +877,11 @@ public class HushPinterestPreferenceFragmentTest {
             assertEquals("Messages tab", String.valueOf(messages.getTitle()));
             assertFalse("Messages tab starts off", messages.isChecked());
             assertEquals(indexOfKey(rows, Settings.HIDE_NAV_SEARCH.key) + 1, indexOfKey(rows, Settings.MESSAGES_TAB.key));
+            // Hide bottom bar names follows Messages tab and starts off (#67).
+            SwitchPreference names = (SwitchPreference) page.findPreference(Settings.HIDE_BAR_NAMES.key);
+            assertEquals("Hide bottom bar names", String.valueOf(names.getTitle()));
+            assertFalse("Hide bottom bar names starts off", names.isChecked());
+            assertEquals(indexOfKey(rows, Settings.MESSAGES_TAB.key) + 1, indexOfKey(rows, Settings.HIDE_BAR_NAMES.key));
             assertEquals(keyboard + 2, indexOfKey(rows, "action_nav_badge_color"));
             assertEquals("Notifications dot color", String.valueOf(page.findPreference("action_nav_badge_color").getTitle()));
             SwitchPreference tips = (SwitchPreference) page.findPreference(Settings.HIDE_TIPS.key);
@@ -900,6 +905,7 @@ public class HushPinterestPreferenceFragmentTest {
         Set<PatchFamily.Capability> without = EnumSet.allOf(PatchFamily.Capability.class);
         without.remove(PatchFamily.Capability.NAV_BADGE);
         without.remove(PatchFamily.Capability.MESSAGES_TAB);
+        without.remove(PatchFamily.Capability.BAR_NAMES);
         without.remove(PatchFamily.Capability.TIPS);
         without.remove(PatchFamily.Capability.SAVE_BUTTON_HINT);
         PatchFamily.capabilitiesForTests = without;
@@ -907,6 +913,7 @@ public class HushPinterestPreferenceFragmentTest {
             HushPinterestPreferenceFragment page = pageOf(controller);
             assertNull(page.findPreference(Settings.HIDE_NAV_BADGE.key));
             assertNull(page.findPreference(Settings.MESSAGES_TAB.key));
+            assertNull(page.findPreference(Settings.HIDE_BAR_NAMES.key));
             assertNull(page.findPreference("action_nav_badge_color"));
             assertNull(page.findPreference(Settings.HIDE_TIPS.key));
             assertNull(page.findPreference(Settings.HIDE_SAVE_BUTTON_HINT.key));

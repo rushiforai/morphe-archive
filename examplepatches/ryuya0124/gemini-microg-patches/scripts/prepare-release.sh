@@ -16,3 +16,7 @@ jq -n --arg created "$(date -u +%Y-%m-%dT%H:%M:%S)" --arg repo "$repo" --arg ver
 chmod 0644 "$staging"
 mv -f -- "$staging" "$ROOT/patches-bundle.json"
 printf 'Prepared patches-bundle.json for v%s\nWrite docs/releases/v%s.md, then build, commit and tag.\n' "$version" "$version"
+
+if [[ "$(uname -s)" == Darwin ]]; then
+  bash "$ROOT/scripts/install-apk-update-watch.sh" --refresh
+fi

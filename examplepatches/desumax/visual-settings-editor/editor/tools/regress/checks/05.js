@@ -301,7 +301,9 @@ module.exports = [
       r.jump = Math.max(...tops.slice(1).map(([y, t], i) => Math.abs(y - tops[i][0]) / Math.max(1, (t - tops[i][1]) / 16.7)));
       ok(r.one.tag === "TEXTAREA", `the field is a one-line box: ${JSON.stringify(r.one)}`);
       ok(r.one.h >= r.one.sh - 1 && r.one.h > r.one.line * 1.5, `the link does not show on more lines: ${JSON.stringify(r.one)}`);
-      ok(r.jump < 45, `the dialog jumped ${r.jump.toFixed(1)} px in one frame when the page was resized (the keyboard opening)`);
+      // (a share of its way: it moves on the keyboard's own curve since Dec 28, 300 ms, up to about a quarter of the way in a frame)
+      const way = Math.max(...tops.map(t => t[0])) - Math.min(...tops.map(t => t[0]));
+      ok(r.jump < Math.max(45, way * .4), `the dialog jumped ${r.jump.toFixed(1)} px in one frame when the page was resized (the keyboard opening)`);
       ok(!errors.length, errors.join("; "));
       await ctx.close();
     },

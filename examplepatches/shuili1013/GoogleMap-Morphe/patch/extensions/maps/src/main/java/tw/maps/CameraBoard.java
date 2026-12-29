@@ -24,7 +24,7 @@ final class CameraBoard {
         boolean start = next != null && next.place.kind == CameraPlace.Kind.ZONE;
         // One zone after another: that begins where this one ends, which is shown.
         if (in != null && start) next = null;
-        Badge at = next == null ? null : away(next.place.kind, next.place.title(chinese), ahead.distance, chinese);
+        Badge at = next == null ? null : away(next.place.kind, next.place.spoken(chinese), ahead.distance, chinese);
         if (in != null) zone = away(CameraPlace.Kind.ZONE, chinese ? "區間測速終點" : "End of the average speed check", in.remaining, chinese);
         else if (ended != null) zone = chinese ? new Badge(CameraPlace.Kind.ZONE, "區間", "結束", true, "區間測速結束") : new Badge(CameraPlace.Kind.ZONE, "Zone", "end", true, "Average speed check ended");
         else zone = start ? at : null;

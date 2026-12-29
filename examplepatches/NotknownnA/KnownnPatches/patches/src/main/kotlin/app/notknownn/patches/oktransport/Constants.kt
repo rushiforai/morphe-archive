@@ -5,20 +5,28 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 object Constants {
+    // Exact versionName values this bundle supports, newest first (Compatibility documents
+    // "newest to oldest"; AppTarget.version has no ranges). Add a build only after validating
+    // every locator against its pristine decompile.
+    val SUPPORTED_VERSIONS = listOf(
+        "1.53",
+        "1.51"
+    )
+
     val COMPATIBILITY_OKTRANSPORT = Compatibility(
         name = "Madrid Transit Planner & Times",
         packageName = "com.oktransportemadrid",
-        // Base + config.en + config.es + config.xxhdpi split set
-        // (com.oktransportemadrid-51.apks).
+        // Base + config splits. 1.51: config.en, config.es, config.xxhdpi.
+        // 1.53 adds config.arm64_v8a (AndroidX DataStore stub .so); APKS layout unchanged.
         apkFileType = ApkFileType.APKS,
         // res/values/colors.xml: colorPrimary = #000000 (colorPrimaryDark is also #000000).
         appIconColor = 0x000000,
-        targets = listOf(
+        targets = SUPPORTED_VERSIONS.map { version ->
             AppTarget(
-                version = "1.51",
-                // apktool.yml declares minSdkVersion 24, so this matches the APK.
+                version = version,
+                // apktool.yml declares minSdkVersion 24 in both supported builds.
                 minSdk = 24
             )
-        )
+        }
     )
 }

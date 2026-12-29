@@ -92,7 +92,7 @@ fun SettingsScreen(store: SettingsStore, look: AppearanceStore, points: PointSto
         Note(stringResource(R.string.alerts_note), Modifier.padding(horizontal = 8.dp))
         held?.let {
             val taken = stringResource(if (it.taken) R.string.points_taken else R.string.points_not_taken)
-            Note(stringResource(R.string.points_held, it.count, it.pending, it.day(), taken), Modifier.padding(horizontal = 8.dp))
+            Note(stringResource(R.string.points_held, it.count, it.reported, it.pending, it.day(), taken), Modifier.padding(horizontal = 8.dp))
         }
 
         Divided(R.string.look_title)

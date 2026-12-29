@@ -1,3 +1,33 @@
+# [1.0.14](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.14) (2026-12-28)
+
+### Bug Fixes
+
+* **Warung Life Simulator:** the account screen no longer shows “Warung ini belum bisa diperiksa. Cek internet lalu coba lagi.” when Disable analytics is on. That warning came from the cloud-package check (`periksa_isi_paket` → server RPC `rk_n7c6`), whose RPC URL Disable analytics clears; the check now passes locally instead, so Google cloud save keeps working with analytics off.
+
+# [1.0.13](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.13) (2026-12-28)
+
+### Bug Fixes
+
+* **Warung Life Simulator:** Google sign-in (“Tautkan akun”) no longer crashes the game with a `VerifyError`. The Play-services availability check compared the `Context` register instead of the version `int` (`p1` → `p2` on the instance methods; the static `GooglePlayServicesUtil` checks keep `p1`).
+
+# [1.0.12](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.12) (2026-12-28)
+
+### Features
+
+* **Warung Life Simulator:** new patches — Skip intro (goes straight to the menu, skipping the studio-logo cat video, the intro video, and the tap-to-skip delay) and Warga Peduli status (local) (turns on the local supporter status: gold shop name and supporter-code features; the Warga Peduli title on the online board is decided by the game server and is not changed by this patch).
+
+# [1.0.11](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.11) (2026-12-28)
+
+### Bug Fixes
+
+* **Warung Life Simulator:** Legendary fish chance percent can now be cleared and retyped — the option is a text field validated at patch time (1-100), instead of a required numeric field that Morphe Manager kept restoring to the default (75).
+
+# [1.0.10](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.10) (2026-12-28)
+
+### Features
+
+* **Warung Life Simulator:** new patch set — Clone, Instant ad rewards, Legendary fish chance (configurable 1-100%), Google login via MicroG-RE (supports both MicroG-RE 7.x and 8.x), and Disable analytics. Adapted from amfakh/fakh-patches (GPL-3.0) with runtime MicroG package detection.
+
 # [1.0.9](https://github.com/binolus/bino-morphe-patch/releases/tag/v1.0.9) (2026-12-26)
 
 ### Features

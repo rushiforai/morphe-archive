@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "version": "2.6.7-dev.4",
+  "approved_parent": "b375fdb3010ef9040e85f4c5bb114d6cf6ea13291e7c1fa8ff23a6d786da096c",
+  "public_parent": "e16c11e0c0f24728af828e295d265ae5c584ddf6afe7d4ab9606f0035b9d2063",
+  "raw": "e6c449b9d245303a6afd43a7d3c5a40c6ffe2249a40c6d08a3b332d5f502a832",
+  "mpp": "492f61dbfc34b86d054884e24dcf2af7602a19322aa36243ee7c6e4af2bbc8ad",
+  "bytes": 11504341,
+  "changed_members": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/MaterialPilotExtension.class",
+    "classes.dex",
+    "nicoid/helpers.mpe",
+    "nicoid/material-slider.mpe",
+    "nicoid/method-delta.dex",
+    "nicoid/resources.zip"
+  ]
+}

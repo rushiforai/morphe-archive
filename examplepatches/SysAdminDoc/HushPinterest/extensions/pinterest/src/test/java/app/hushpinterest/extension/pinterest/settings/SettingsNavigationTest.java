@@ -263,8 +263,9 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * About your account sits under the header on the main page only, says what's been seen
-     * happen to accounts so far, and has a Got it that takes it away for good.
+     * About your account sits at the top of the main page only, says in one line what the red !
+     * means, and has a Got it that takes it away for good. See them lists the red ! switches, and
+     * the whole note, with what's been seen happen to accounts so far, is under About.
      */
     @Test public void theRiskNoticeStaysOnTheMainPageUntilGotIt() {
         View notice = dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE);
@@ -272,8 +273,31 @@ public class SettingsNavigationTest {
         assertEquals(View.VISIBLE, notice.getVisibility());
         String text = allText(notice);
         assertTrue(text, text.contains("About your account"));
-        assertTrue(text, text.contains("So far we haven't seen any reports of Pinterest accounts being banned"));
+        assertTrue(text, text.contains("Pinterest can see the switches with a red !, so leave those off if you're worried."));
+        assertFalse("the card still holds the whole note", text.contains("So far we haven't seen"));
         assertFalse("the notice claims bans nobody reported", text.toLowerCase(java.util.Locale.US).contains("can get banned"));
+
+        TextView seeThem = dialog.getView().findViewWithTag(SettingsDialog.RISK_SEE_THEM);
+        assertEquals(View.VISIBLE, seeThem.getVisibility());
+        assertEquals(android.widget.Button.class.getName(), String.valueOf(seeThem.createAccessibilityNodeInfo().getClassName()));
+        assertTrue(seeThem.performClick());
+        ShadowLooper.idleMainLooper();
+        android.app.AlertDialog marked = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertNotNull("See them opened nothing", marked);
+        assertTrue(marked.isShowing());
+        assertTrue("See them didn't list the red ! switches", marked.getListView().getCount() > 0);
+        marked.dismiss();
+        ShadowLooper.idleMainLooper();
+
+        page.navigation.navigate("About");
+        tap(HushPinterestPreferenceFragment.ABOUT_ACCOUNT);
+        ShadowLooper.idleMainLooper();
+        android.app.AlertDialog note = (android.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        assertTrue(note.isShowing());
+        TextView message = note.findViewById(android.R.id.message);
+        assertEquals(SettingsDialog.riskText(), message.getText().toString());
+        assertTrue(message.getText().toString().contains("So far we haven't seen any reports of Pinterest accounts being banned"));
+        note.dismiss();
         page.navigation.navigate("Privacy");
         assertEquals("the notice showed on a category page", View.GONE, notice.getVisibility());
         page.navigation.navigate("");
@@ -478,8 +502,8 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * A link at the foot of the categories opens its page at its top, name first, with the main
-     * page's header out of the way. Back comes back to the link where the main page was.
+     * A link at the foot of the categories opens its page at its top, named in the bar beside Back
+     * with no header row on the page. Back comes back to the link where the main page was.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void aLinkLowOnTheMainPageOpensItsPageAtTheTop() {
@@ -494,9 +518,12 @@ public class SettingsNavigationTest {
         assertEquals("About", page.navigation.route());
         assertEquals(0, list().getFirstVisiblePosition());
         assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.Hero);
+        assertTrue("the page starts with a header row", list().getChildAt(0).getHeight()
+                <= Math.round(PageHero.HEIGHT_DP * list().getResources().getDisplayMetrics().density));
         assertEquals(0, column.getScrollY());
-        TextView name = list().getChildAt(0).findViewWithTag(PageHero.NAME);
+        TextView name = dialog.getView().findViewWithTag(SettingsDialog.PAGE_NAME);
         assertEquals("About", name.getText().toString());
+        assertEquals(View.VISIBLE, name.getVisibility());
         assertTrue(name.isAccessibilityHeading());
 
         assertTrue(page.navigation.back());
@@ -921,32 +948,39 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * Rows line up down their card: an icon sits halfway down its row, one line of text or five,
-     * and the name is in the medium weight.
+     * Rows line up down their card: a main page glyph sits halfway down its row, and every name is
+     * in the one regular weight. A category's rows start with their names, with no icon at all.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void everyIconSitsHalfwayDownItsRowBesideAMediumName() {
-        int tall = 0;
+    public void everyIconSitsHalfwayDownItsRowBesideARegularName() {
         for (String route : new String[] {"", "Interface", "Pause, backup and diagnostics"}) {
             page.navigation.navigate(route);
             int icons = 0;
+            int names = 0;
             for (int i = 0; i < list().getCount(); i++) {
                 Preference item = (Preference) list().getItemAtPosition(i);
                 View row = drawn(i);
                 View icon = row.findViewById(android.R.id.icon);
                 android.widget.TextView name = row.findViewById(android.R.id.title);
-                if (item.getIcon() == null || icon == null || name == null) continue;
-                icons++;
+                if (name == null || item instanceof SettingsNavigation.GroupLabel) continue;
                 String which = route + ": " + item.getTitle();
+                assertEquals(which + "'s name isn't regular", 400, name.getTypeface().getWeight());
+                names++;
+                boolean shown = icon != null && icon.getVisibility() == View.VISIBLE
+                        && ((View) icon.getParent()).getVisibility() == View.VISIBLE;
+                if (!route.isEmpty()) {
+                    assertFalse(which + " starts with an icon", shown);
+                    continue;
+                }
+                if (item.getIcon() == null || !shown) continue;
+                icons++;
                 assertEquals(which + "'s icon isn't halfway down",
                         (row.getHeight() + row.getPaddingTop() - row.getPaddingBottom()) / 2f,
                         topIn(icon, row) + icon.getHeight() / 2f, 3f);
-                assertEquals(which + "'s name isn't medium", 500, name.getTypeface().getWeight());
-                if (row.getHeight() > 2 * 80) tall++;
             }
-            assertTrue(route + " has " + icons + " icons", icons >= 5);
+            assertTrue(route + " has " + names + " names", names >= 3);
+            if (route.isEmpty()) assertTrue("the main page has " + icons + " glyphs", icons >= 5);
         }
-        assertTrue("no row takes more than two lines, so this proves nothing", tall > 0);
     }
 
     /** A group's name takes a line and a little room, not a whole row's height. */
@@ -976,39 +1010,45 @@ public class SettingsNavigationTest {
         assertNull(((Preference) list().getItemAtPosition(position(SettingsNavigation.RESET))).getIcon());
     }
 
-    /** The page shows through a closed chip's outline, and the open one is filled in the accent. */
+    /**
+     * The tabs are names alone: the open one in the title color over a blue underline, the rest
+     * grey with the page showing under them, no outline or fill on any.
+     */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void onlyTheOpenChipIsFilled() {
+    public void onlyTheOpenTabIsUnderlined() {
         page.navigation.navigate("Privacy");
         layout(dialog.getView());
         ScreenColors colors = ScreenColors.DEFAULT;
-        assertEquals("the open chip's edge", colors.accent, chipPixel("Privacy", true));
-        assertEquals("the open chip's fill", CategoryStrip.blend(colors.accent, colors.background, 0.15f),
-                chipPixel("Privacy", false));
-        assertEquals("a closed chip's edge", colors.outline, chipPixel("Links", true));
-        assertEquals("a closed chip is filled", colors.background, chipPixel("Links", false));
+        View open = dialog.getView().findViewWithTag(CategoryStrip.CHIP + "Privacy");
+        View closed = dialog.getView().findViewWithTag(CategoryStrip.CHIP + "Links");
+        assertEquals(colors.title, ((TextView) ((android.view.ViewGroup) open).getChildAt(0)).getCurrentTextColor());
+        assertEquals(colors.summary, ((TextView) ((android.view.ViewGroup) closed).getChildAt(0)).getCurrentTextColor());
+        assertEquals("the open tab's underline", colors.heading, tabPixel(open, true));
+        assertEquals("the open tab has a fill", 0, tabPixel(open, false) >>> 24);
+        assertEquals("a closed tab has an underline", 0, tabPixel(closed, true) >>> 24);
+        assertEquals("a closed tab has an edge", 0, tabPixel(closed, false) >>> 24);
     }
 
-    /** The color of [id]'s chip at the middle of its top edge, or between that edge and its name. */
-    private int chipPixel(String id, boolean edge) {
-        View chip = dialog.getView().findViewWithTag(CategoryStrip.CHIP + id);
-        android.graphics.Bitmap pixels = android.graphics.Bitmap.createBitmap(chip.getWidth(), chip.getHeight(),
+    /** The color of [tab] at the middle of its bottom edge, or at its top. */
+    private static int tabPixel(View tab, boolean bottom) {
+        android.graphics.Bitmap pixels = android.graphics.Bitmap.createBitmap(tab.getWidth(), tab.getHeight(),
                 android.graphics.Bitmap.Config.ARGB_8888);
-        chip.draw(new android.graphics.Canvas(pixels));
-        int color = pixels.getPixel(chip.getWidth() / 2, edge ? 0 : 10);
+        tab.draw(new android.graphics.Canvas(pixels));
+        int color = pixels.getPixel(tab.getWidth() / 2, bottom ? tab.getHeight() - 1 : 0);
         pixels.recycle();
         return color;
     }
 
-    /** Every category's name fits on one line of its page's header at the usual text size. */
+    /** Every category's name fits whole on the bar's one line at the usual text size. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void aPagesNameTakesOneLineInItsHeader() {
+    public void aPagesNameTakesOneLineInTheBar() {
         for (String id : PAGES) {
             page.navigation.navigate(id);
-            View header = drawn(0);
-            android.widget.TextView name = header.findViewWithTag(PageHero.NAME);
+            layout(dialog.getView());
+            TextView name = dialog.getView().findViewWithTag(SettingsDialog.PAGE_NAME);
             assertEquals(id, name.getText().toString());
-            assertEquals(id + " wraps in its header", 1, name.getLineCount());
+            assertEquals(id + " wraps in the bar", 1, name.getLineCount());
+            assertEquals(id + " lost its end", name.getText().length(), name.getLayout().getLineEnd(0));
         }
     }
 
@@ -1240,7 +1280,9 @@ public class SettingsNavigationTest {
         page = page(dialog);
         assertTrue(contains(Settings.EXTERNAL_BROWSER.key));
         assertEquals(1 + categoryCount("Links") + resetRow(), list().getCount());
-        assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+        // The field is folded under the bar's search button until that opens it.
+        assertTrue(dialog.searchFolded());
+        assertEquals(View.VISIBLE, dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).getVisibility());
         assertEquals("", findSearch(dialog.getView()).getText().toString());
         assertTrue(page.navigation.back());
         assertTrue("Back from Links didn't go home", contains(SettingsNavigation.REPORT) && contains("section_Links"));
@@ -1258,7 +1300,8 @@ public class SettingsNavigationTest {
             page = page(dialog);
             assertEquals(gone, HOME_ROWS, list().getCount());
             assertEquals(gone, "HushPinterest", screenTitle());
-            assertEquals(gone, View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+            assertTrue(gone, dialog.searchFolded());
+            assertEquals(gone, View.VISIBLE, dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).getVisibility());
             assertFalse(gone, page.navigation.back());
         }
     }
@@ -1537,16 +1580,19 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * The search box is on every page and searches all of them from there. Clearing it, or Back,
-     * goes back to the page it started on, even after the screen is recreated mid-search, and Back
-     * from that page goes home.
+     * The search button is on every page and searches all of them from there. Clearing the field,
+     * or Back, goes back to the page it started on, even after the screen is recreated mid-search;
+     * Back folds the field too, and Back from that page goes home.
      */
     @Test public void aSearchFromAPageFindsAnySettingAndGoesBackToThatPage() {
         page.navigation.navigate("Interface");
         assertEquals("Interface", screenTitle());
         int interfaceRows = list().getCount();
         EditText search = findSearch(dialog.getView());
+        assertTrue("the field shows before the button opens it", dialog.searchFolded());
+        assertTrue(dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).performClick());
         assertEquals(View.VISIBLE, ((View) search.getParent()).getVisibility());
+        assertTrue(search.hasFocus());
         search.setText("ai-labeled");
         ShadowLooper.idleMainLooper();
         assertTrue("a Feed switch found from Interface", contains(Settings.HIDE_AI_PINS.key));
@@ -1563,7 +1609,7 @@ public class SettingsNavigationTest {
         assertEquals("", search.getText().toString());
         assertEquals("Interface", screenTitle());
         assertEquals(interfaceRows, list().getCount());
-        assertEquals(View.VISIBLE, ((View) search.getParent()).getVisibility());
+        assertTrue("Back left the field open", dialog.searchFolded());
         assertTrue(page.navigation.back());
         assertEquals("HushPinterest", screenTitle());
         assertEquals(HOME_ROWS, list().getCount());
@@ -1765,6 +1811,7 @@ public class SettingsNavigationTest {
         summaryContains(Settings.HIDE_NAV_BADGE.key, "red dot on Notifications", "top of Home",
                 "notifications still come in", "next time the dot updates");
         summaryContains(Settings.MESSAGES_TAB.key, "end of the bottom bar", "unread messages", "next time the bar updates");
+        summaryContains(Settings.HIDE_BAR_NAMES.key, "names out from under the icons", "icons only", "Restart Pinterest");
         summaryContains(Settings.BLANK_SEARCH_PAGE.key, "only the search bar", "Searching works as usual", "next time the page updates");
         summaryContains(Settings.HIDE_SEARCH_SUGGESTIONS.key, "colored searches under the search bar", "filter button stays", "next time you search");
         summaryContains(Settings.HIDE_HOME_TABS.key, "row of tabs", "top of Home", "next time Home updates");
@@ -2151,6 +2198,9 @@ public class SettingsNavigationTest {
         recreate();
         HeaderColumn column = SettingsL10nTest.columnOf(dialog);
         EditText search = findSearch(dialog.getView());
+        // A top taller than the results the screen shows under it, as the notice is in a long
+        // language or at a large text size, so the first switch starts below the screen.
+        dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE).setMinimumHeight(Math.round(360 * 2.75f));
         touchMode(true);
         search.requestFocus();
         touchMode(false);
@@ -2209,6 +2259,8 @@ public class SettingsNavigationTest {
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void aShortPagesHiddenRowsCanBeReachedByAReader() {
         page.navigation.navigate("Updates");
+        // The open search field sits over the list; folded, nothing but the tabs would.
+        dialog.openSearch();
         HeaderColumn column = SettingsL10nTest.columnOf(dialog);
         int height = 400;
         do layout(dialog.getView(), height += 20);
@@ -2884,9 +2936,9 @@ public class SettingsNavigationTest {
         page = drawn;
     }
 
+    /** The name the bar shows: HushPinterest's beside its logo, a category's, or the search's title. */
     private String screenTitle() {
-        android.view.ViewGroup bar = (android.view.ViewGroup) SettingsL10nTest.backOf(dialog).getParent();
-        return String.valueOf(((TextView) bar.getChildAt(1)).getText());
+        return String.valueOf(((TextView) dialog.barName()).getText());
     }
 
     /** The title of a row in view, or of one on another page. Some rows only the navigation holds. */

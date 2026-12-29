@@ -42,7 +42,11 @@ function SettingsScreen(props: ScreenProps<Params>) {
     app,
     chat,
     open: (next) => settingsScreen.open({ app, chat, screen: next }),
-    back: () => navigation.goBack(),
+    back() {
+      if (navigation.isFocused()) {
+        navigation.goBack();
+      }
+    },
     refresh,
     change(change) {
       change(app.store.settings.config);

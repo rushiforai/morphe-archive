@@ -55,6 +55,16 @@ module.exports = [
     await p.evaluate(k => window.morpheAvailability({ [k]: true }), NEW);
     ok(!(await card(p, NEW)).locked, "an answer without reasons still unlocks it");
   }),
+  ...[{ morphe_liquid_glass: null, morphe_glass_player_control_buttons: null }, { morphe_glass_player_control_buttons: true }].map((why, i) =>
+  on("a-switch-that-is-on-is-not-what-it-needs" + (i ? "-exact" : ""), "Dec 28 (Max, on his phone): \"'player and miniplayer buttons' is locked but does not offer a 'take me' button\" and \"'this setting needs liquid glass on' ... with a 'turn on' button ... it's already on and pressing 'turn on' anyway does nothing\".", "app/index.html",
+    (() => { const L = "morphe_liquid_glass", B = L + "_player_buttons", nav = (title, extra) => row(title, { screenTitle: "General", subScreenTitle: "Navigation bar", ...extra });
+      return { ...APP, ...fakeApp({ version: "21.47.483", values: { [L]: true, [B]: true, morphe_glass_player_control_buttons: false }, meta: {
+        [L]: nav("Liquid glass"), [B]: nav("Player and miniplayer buttons", { default: true, available: false, blockedBy: why }), morphe_glass_player_control_buttons: row("Glass player controls background") } }) }; })(), async p => {
+    const B = "morphe_liquid_glass_player_buttons"; await p.evaluate(k => { setPicker(false); goToSetting(k); }, B);
+    const a = await card(p, B), note = await p.evaluate(() => [...document.querySelectorAll("#list .kidnote")].filter(e => e.offsetParent).map(e => e.innerText).join(" "));
+    ok(a.locked && a.takeMe && a.blocker === "morphe_glass_player_control_buttons" && /Glass player controls/.test(a.text), `the card names what is off and leads there: ${JSON.stringify(a)}`);
+    ok(!note, `no notice asks for a setting that is on: ${note}`);
+  })),
   // The class: whatever a catalogue update brings, a setting locked by another setting says which one and leads there.
   { name: "new-setting-lock-every-lock-of-the-catalogue-names-what-it-needs", limit: 300000,
     report: SAID + "\"adapt future automatic patching compatibility logic for simile cases\": every setting of the catalogue that another setting can lock must name that setting and offer the way to it, never \"Not available with the current settings\".",

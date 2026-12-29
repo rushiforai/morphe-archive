@@ -138,7 +138,7 @@ module.exports = [
       const before = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
       const aim = await p.evaluate(([K, xy]) => { const h = document.elementFromPoint(xy[0], xy[1]); return h ? h.tagName + " " + h.className + " " + h.id + " " + (h.closest(".lt7") ? h.closest("[data-row]")?.dataset.row : "-") + " " + h.outerHTML.slice(0, 80) : null; }, [K, xy]);
       ok(aim && aim.includes(` ${K} `), `setup: the press would miss the toggle: ${aim}`);
-      await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => { __lq.t0 = performance.now(); }); await sleep(80); await p.mouse.up();
+      await p.mouse.move(xy[0], xy[1]); await p.mouse.down(); await p.evaluate(() => addEventListener("pointerup", () => { __lq.t0 = performance.now(); }, { once: true, capture: true })); await sleep(80); await p.mouse.up(); // (timed from the lift: how long the press itself lasts is up to this machine, and took 80 to 170 of the 900 ms)
       const atLift = await p.evaluate(K => ({ val: document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, glass: liquidSessions.size }), K);
       await sleep(1200);
       const r = await p.evaluate(() => __lq.land), end = await p.evaluate(K => document.querySelector(`#list [data-row="${K}"] .lt7`).dataset.at, K);
@@ -222,7 +222,7 @@ module.exports = [
       const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 412, height: 915 }, touch: true });
       const cdp = await ctx.newCDPSession(p);
       const at = sel => p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel);
-      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), G = s.gl; let d = null; if (G) { const w = G.draw; G.draw = u => { d = u.spread / (s.p * devicePixelRatio * lzoom(s.box)); w(u); }; lqDraw(s); G.draw = w; }
+      const glass = () => p.evaluate(() => { const s = [...liquidSessions][0]; if (!s) return null; const bb = s.bub.getBoundingClientRect(), xb = s.box.getBoundingClientRect(), G = s.gl; let d = null; if (G) { const w = G.draw; G.draw = u => { d = u.spread * u.warp[0] / (s.p * devicePixelRatio * lzoom(s.box)); w(u); }; lqDraw(s); G.draw = w; }
         return { kind: s.kind.name, p: s.p, fill: +getComputedStyle(s.bub.firstChild).opacity, grow: bb.width - xb.width, hgrow: bb.height - xb.height, d }; });
       await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); quickSection("player"); await new Promise(r => setTimeout(r, 1800)); });
       // the tab pill, held
@@ -232,7 +232,7 @@ module.exports = [
       await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await sleep(1200);
       ok(tab && tab.kind === "tabs" && tab.p > .9, `setup: no pressed glass on the tabs: ${JSON.stringify(tab)}`);
       ok(tab.fill <= .3, `the moving tab pill is still mostly white (${tab.fill.toFixed(2)} of its fill)`);
-      ok(tab.d > 1 && tab.d < 2, `the words' red and blue are not about 1.6 px apart at the glass's ends: ${JSON.stringify(tab.d)}`);
+      ok(tab.d > 2 && tab.d < 3.5, `the words' red and blue are not each about 2.8 px off, as before Dec 27, at the glass's ends: ${JSON.stringify(tab.d)}`);
       // a dropdown pill, held: the glass, swelling a little (it spans the row)
       await p.evaluate(async () => { goToSetting("morphe_post_translate_language"); await new Promise(r => setTimeout(r, 1500)); });
       const d = await at('#list .selbtn[data-selbtn="morphe_post_translate_language"]'); ok(d, "setup: no dropdown pill");

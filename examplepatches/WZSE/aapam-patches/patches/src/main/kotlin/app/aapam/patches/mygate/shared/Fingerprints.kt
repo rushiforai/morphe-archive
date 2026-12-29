@@ -227,6 +227,32 @@ internal object MethodChannelUpdateUserInfoFingerprint : Fingerprint(
 )
 
 /**
+ * Fingerprint for MethodChannelHelper.c(eventName, param1, param2) (handleUIEvents).
+ */
+internal object MethodChannelHandleUIEventsFingerprint : Fingerprint(
+    definingClass = "Lcom/mygate/user/utilities/flutterUtils/MethodChannelHelper;",
+    name = "c",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "Ljava/lang/String;"),
+)
+
+/**
+ * Fingerprint for the MethodChannel handler that serves initial "userInfoParams" to Flutter.
+ */
+internal object UserInfoParamsHandlerFingerprint : Fingerprint(
+    name = "onMethodCall",
+    returnType = "V",
+    parameters = listOf(
+        "Lio/flutter/plugin/common/MethodCall;",
+        "Lio/flutter/plugin/common/MethodChannel\$Result;",
+    ),
+    filters = listOf(
+        string("userInfoParams"),
+        string("MethodChannelHelper"),
+    ),
+)
+
+/**
  * Fingerprint for Flat.getHomePageEnableAdSdk().
  */
 internal object FlatGetHomePageEnableAdSdkFingerprint : Fingerprint(
@@ -243,6 +269,26 @@ internal object FlatGetNotificationEnableAdSdkFingerprint : Fingerprint(
     definingClass = "Lcom/mygate/user/modules/flats/entity/Flat;",
     name = "getNotificationEnableAdSdk",
     returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+)
+
+/**
+ * Fingerprint for Flat.getUnreadNotices() returning the combined unread notice count (includes MyPulse ads).
+ */
+internal object FlatGetUnreadNoticesFingerprint : Fingerprint(
+    definingClass = "Lcom/mygate/user/modules/flats/entity/Flat;",
+    name = "getUnreadNotices",
+    returnType = "J",
+    parameters = emptyList(),
+)
+
+/**
+ * Fingerprint for FlatNotification.getUnreadNotices() returning the unread notice count (includes MyPulse ads).
+ */
+internal object FlatNotificationGetUnreadNoticesFingerprint : Fingerprint(
+    definingClass = "Lcom/mygate/user/modules/flats/entity/FlatNotification;",
+    name = "getUnreadNotices",
+    returnType = "Ljava/lang/Long;",
     parameters = emptyList(),
 )
 

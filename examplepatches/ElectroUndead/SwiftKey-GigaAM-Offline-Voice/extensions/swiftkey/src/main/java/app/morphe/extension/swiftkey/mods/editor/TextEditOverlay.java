@@ -37,6 +37,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import app.morphe.extension.swiftkey.I18n;
 import app.morphe.extension.swiftkey.mods.settings.ModSettings;
 
 import java.lang.ref.WeakReference;
@@ -351,7 +352,7 @@ public final class TextEditOverlay {
 
         // Row 4: ABC, Case Toggle (Aa), Select Word | Left, Select Toggle (<···>), Right
         LinearLayout r4 = makeRow(ctx);
-        r4.addView(makeKey(ctx, "АБВ", 1f, false, false, null, () -> hide(ims)));
+        r4.addView(makeKey(ctx, I18n.tr("АБВ", "ABC", "ABC"), 1f, false, false, null, () -> hide(ims)));
         r4.addView(makeKey(ctx, "Aa", 1f, false, false, null, () -> toggleCase(ims)));
         r4.addView(makeKey(ctx, "", 1f, false, false, icon(ctx, IconType.SELECT_WORD), () -> selectCurrentWord(ims)));
         r4.addView(makeKey(ctx, "", 1f, true, false, icon(ctx, IconType.LEFT), () -> moveHorizontal(ims, -1, false)));
@@ -570,7 +571,7 @@ public final class TextEditOverlay {
         }
     }
 
-    private static void performSelectAll(InputMethodService ims) {
+    public static void performSelectAll(InputMethodService ims) {
         InputConnection c = ic(ims);
         if (c == null) return;
         if (!c.performContextMenuAction(android.R.id.selectAll)) {
@@ -578,7 +579,7 @@ public final class TextEditOverlay {
         }
     }
 
-    private static void performCopy(InputMethodService ims) {
+    public static void performCopy(InputMethodService ims) {
         InputConnection c = ic(ims);
         if (c == null) return;
         if (!c.performContextMenuAction(android.R.id.copy)) {
@@ -592,7 +593,7 @@ public final class TextEditOverlay {
         }
     }
 
-    private static void performCut(InputMethodService ims) {
+    public static void performCut(InputMethodService ims) {
         InputConnection c = ic(ims);
         if (c == null) return;
         if (!c.performContextMenuAction(android.R.id.cut)) {
@@ -607,7 +608,7 @@ public final class TextEditOverlay {
         }
     }
 
-    private static void performPaste(InputMethodService ims) {
+    public static void performPaste(InputMethodService ims) {
         InputConnection c = ic(ims);
         if (c == null) return;
         if (!c.performContextMenuAction(android.R.id.paste)) {
@@ -621,7 +622,7 @@ public final class TextEditOverlay {
         }
     }
 
-    private static void openClipboard(InputMethodService ims) {
+    public static void openClipboard(InputMethodService ims) {
         if (ims == null) return;
         try {
             Dialog dlg = ims.getWindow();
@@ -692,7 +693,7 @@ public final class TextEditOverlay {
         return null;
     }
 
-    private static void performUndo(InputMethodService ims) {
+    public static void performUndo(InputMethodService ims) {
         InputConnection c = ic(ims);
         if (c == null) return;
         if (!c.performContextMenuAction(android.R.id.undo)) {
@@ -700,7 +701,7 @@ public final class TextEditOverlay {
         }
     }
 
-    private static void performRedo(InputMethodService ims) {
+    public static void performRedo(InputMethodService ims) {
         InputConnection c = ic(ims);
         if (c == null) return;
         if (!c.performContextMenuAction(android.R.id.redo)) {

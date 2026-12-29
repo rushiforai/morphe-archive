@@ -157,25 +157,104 @@ final class TurnPreviewData {
         return EARTH_CIRCUMFERENCE_M * Math.max(0.05, Math.cos(worldYToLatRad(y)));
     }
 
-    static boolean estimateRoundaboutCenter(double[] xs, double[] ys, int count,
-            boolean leftHand, double[] outCenterDiam) {
-        if (xs == null || ys == null || count < 3 || outCenterDiam == null || outCenterDiam.length < 3) {
-            return false;
+    private static int compactRingPoints(double[] xs, double[] ys, int count,
+            double[] outXs, double[] outYs) {
+        int limit = Math.min(count, Math.min(xs.length, ys.length));
+        int n = 0;
+        for (int i = 0; i < limit; i++) {
+            double x = xs[i];
+            double y = ys[i];
+            if (!Double.isFinite(x) || !Double.isFinite(y)) continue;
+            if (n == 0 || Math.hypot(x - outXs[n - 1], y - outYs[n - 1]) >= 0.5) {
+                outXs[n] = x;
+                outYs[n] = y;
+                n++;
+            }
         }
-        int i0 = 0;
-        int i1 = count / 2;
-        int i2 = count - 1;
-        if (Math.hypot(xs[i2] - xs[i0], ys[i2] - ys[i0]) < 1.0) {
-            i1 = count / 3;
-            i2 = (2 * count) / 3;
+        return n;
+    }
+
+    // Isolates the contiguous ring sub-arc curving in the expected roundabout direction so
+    // straight approach legs or opposite-curving splitter-island flares don't skew circle fitting.
+    private static void trimRingSubarc(double[] xs, double[] ys, int n,
+            boolean leftHand, int[] outBounds) {
+        // A three-point arc needs both endpoints to fit a circle, even on a large ring.
+        if (n <= 3) {
+            outBounds[0] = 0;
+            outBounds[1] = Math.max(0, n - 1);
+            return;
         }
-        if (i1 <= i0 || i2 <= i1) return false;
-        double ax = xs[i0];
-        double ay = ys[i0];
-        double bx = xs[i1];
-        double by = ys[i1];
-        double cx = xs[i2];
-        double cy = ys[i2];
+        double ringSign = leftHand ? -1.0 : 1.0;
+        int segCount = n - 1;
+        double[] segDx = new double[segCount];
+        double[] segDy = new double[segCount];
+        double[] segLen = new double[segCount];
+        for (int k = 0; k < segCount; k++) {
+            segDx[k] = xs[k + 1] - xs[k];
+            segDy[k] = ys[k + 1] - ys[k];
+            segLen[k] = Math.hypot(segDx[k], segDy[k]);
+        }
+        double[] turns = new double[n];
+        for (int i = 1; i < n - 1; i++) {
+            if (segLen[i - 1] < 1e-6 || segLen[i] < 1e-6) continue;
+            double cr = segDx[i - 1] * segDy[i] - segDy[i - 1] * segDx[i];
+            double dt = segDx[i - 1] * segDx[i] + segDy[i - 1] * segDy[i];
+            turns[i] = ringSign * Math.atan2(cr, dt);
+        }
+
+        double eps = 0.03;
+        double bestSum = 0.0;
+        int bestStart = -1;
+        int bestEnd = -1;
+        double curSum = 0.0;
+        int curStart = 1;
+        for (int i = 1; i < n - 1; i++) {
+            double val = turns[i] - eps;
+            if (curSum + val <= 0.0) {
+                curSum = 0.0;
+                curStart = i + 1;
+            } else {
+                curSum += val;
+                if (curSum > bestSum) {
+                    bestSum = curSum;
+                    bestStart = curStart;
+                    bestEnd = i;
+                }
+            }
+        }
+        if (bestStart < 0 || bestSum < 0.15) {
+            outBounds[0] = 0;
+            outBounds[1] = n - 1;
+            return;
+        }
+        while (bestStart < bestEnd && turns[bestStart] <= eps) bestStart++;
+        while (bestEnd > bestStart && turns[bestEnd] <= eps) bestEnd--;
+
+        double medSeg = 12.0;
+        int innerSegs = bestEnd - bestStart;
+        if (innerSegs > 0) {
+            double[] lens = new double[innerSegs];
+            System.arraycopy(segLen, bestStart, lens, 0, innerSegs);
+            Arrays.sort(lens);
+            medSeg = lens[innerSegs / 2];
+        }
+        double maxFlank = Math.max(18.0, medSeg * 2.2);
+        // Include the rim boundary vertex unless its flanking segment is a long straight leg.
+        int lo = (bestStart - 1 >= 0 && segLen[bestStart - 1] <= maxFlank) ? bestStart - 1 : bestStart;
+        int hi = (bestEnd + 1 < n && segLen[bestEnd] <= maxFlank) ? bestEnd + 1 : bestEnd;
+        if (hi - lo + 1 < 3) {
+            if (lo > 0 && (hi == n - 1 || segLen[lo - 1] <= segLen[hi])) {
+                lo--;
+            } else if (hi < n - 1) {
+                hi++;
+            }
+        }
+        outBounds[0] = lo;
+        outBounds[1] = hi;
+    }
+
+    private static boolean computeCircumcircle(double ax, double ay, double bx, double by,
+            double cx, double cy, boolean leftHand, double[] outUxr) {
         double cross = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
         if (!Double.isFinite(cross) || cross == 0.0) return false;
         if (leftHand ? cross > 0.0 : cross < 0.0) return false;
@@ -188,13 +267,206 @@ final class TurnPreviewData {
         double uy = (a2 * (cx - bx) + b2 * (ax - cx) + c2 * (bx - ax)) / d;
         if (!Double.isFinite(ux) || !Double.isFinite(uy)) return false;
         double r = Math.hypot(ax - ux, ay - uy);
-        if (!Double.isFinite(r) || r < 6.0 || r > 120.0) return false;
-        double maxDev = 0.0;
-        for (int i = 0; i < count; i++) {
-            double dev = Math.abs(Math.hypot(xs[i] - ux, ys[i] - uy) - r);
-            if (dev > maxDev) maxDev = dev;
+        if (!Double.isFinite(r) || r < 3.5 || r > 120.0) return false;
+        outUxr[0] = ux;
+        outUxr[1] = uy;
+        outUxr[2] = r;
+        return true;
+    }
+
+    private static boolean kasaCircleFit(double[] xs, double[] ys, int n, double[] outUxr) {
+        if (n < 3) return false;
+        double mx = 0.0;
+        double my = 0.0;
+        for (int i = 0; i < n; i++) {
+            mx += xs[i];
+            my += ys[i];
         }
-        if (maxDev > Math.max(4.5, r * 0.38)) return false;
+        mx /= n;
+        my /= n;
+        double suu = 0.0, svv = 0.0, suv = 0.0;
+        double suuu = 0.0, svvv = 0.0, suvv = 0.0, svuu = 0.0;
+        for (int i = 0; i < n; i++) {
+            double u = xs[i] - mx;
+            double v = ys[i] - my;
+            double uu = u * u;
+            double vv = v * v;
+            suu += uu;
+            svv += vv;
+            suv += u * v;
+            suuu += uu * u;
+            svvv += vv * v;
+            suvv += u * vv;
+            svuu += v * uu;
+        }
+        double det = suu * svv - suv * suv;
+        if (!Double.isFinite(det) || Math.abs(det) < 1e-9) return false;
+        double rhs1 = 0.5 * (suuu + suvv);
+        double rhs2 = 0.5 * (svvv + svuu);
+        double ux = mx + (rhs1 * svv - rhs2 * suv) / det;
+        double uy = my + (suu * rhs2 - suv * rhs1) / det;
+        if (!Double.isFinite(ux) || !Double.isFinite(uy)) return false;
+        double rSum = 0.0;
+        for (int i = 0; i < n; i++) {
+            rSum += Math.hypot(xs[i] - ux, ys[i] - uy);
+        }
+        double r = rSum / n;
+        if (!Double.isFinite(r) || r < 3.5 || r > 120.0) return false;
+        outUxr[0] = ux;
+        outUxr[1] = uy;
+        outUxr[2] = r;
+        return true;
+    }
+
+    private static double arcSweepAroundCenter(double[] xs, double[] ys, int n,
+            double ux, double uy, boolean leftHand) {
+        double ringSign = leftHand ? -1.0 : 1.0;
+        double total = 0.0;
+        for (int i = 0; i < n - 1; i++) {
+            double a0 = Math.atan2(ys[i] - uy, xs[i] - ux);
+            double a1 = Math.atan2(ys[i + 1] - uy, xs[i + 1] - ux);
+            double da = wrap180Rad(a1 - a0);
+            if (Math.abs(Math.abs(da) - Math.PI) < 1e-4) {
+                da = ringSign * Math.PI;
+            }
+            total += ringSign * da;
+        }
+        return total;
+    }
+
+    private static double wrap180Rad(double rad) {
+        double d = rad;
+        while (d > Math.PI) d -= 2.0 * Math.PI;
+        while (d <= -Math.PI) d += 2.0 * Math.PI;
+        return d;
+    }
+
+    static boolean estimateRoundaboutCenter(double[] xs, double[] ys, int count,
+            boolean leftHand, double[] outCenterDiam) {
+        if (xs == null || ys == null || count < 3 || outCenterDiam == null || outCenterDiam.length < 3) {
+            return false;
+        }
+        int limit = Math.min(count, Math.min(xs.length, ys.length));
+        if (limit < 3) return false;
+        double[] cxs = new double[limit];
+        double[] cys = new double[limit];
+        int cn = compactRingPoints(xs, ys, limit, cxs, cys);
+        if (cn < 3) return false;
+
+        int[] bounds = new int[2];
+        trimRingSubarc(cxs, cys, cn, leftHand, bounds);
+        int lo = bounds[0];
+        int m = bounds[1] - lo + 1;
+        if (m < 3) return false;
+        double[] rx = new double[m];
+        double[] ry = new double[m];
+        System.arraycopy(cxs, lo, rx, 0, m);
+        System.arraycopy(cys, lo, ry, 0, m);
+
+        int kCount = Math.min(m, 12);
+        int[] idxs = new int[kCount];
+        if (m <= 12) {
+            for (int k = 0; k < m; k++) idxs[k] = k;
+        } else {
+            for (int k = 0; k < 12; k++) {
+                idxs[k] = (int) Math.round(k * (m - 1) / 11.0);
+            }
+        }
+
+        double[] cand = new double[3];
+        boolean hasBest = false;
+        double bestUx = 0.0, bestUy = 0.0, bestR = 0.0, bestTol = 0.0;
+        int bestInliers = 0;
+        double bestErrSum = Double.MAX_VALUE;
+        double bestScore = -Double.MAX_VALUE;
+
+        for (int a = 0; a < kCount; a++) {
+            for (int b = a + 1; b < kCount; b++) {
+                for (int c = b + 1; c < kCount; c++) {
+                    int i0 = idxs[a];
+                    int i1 = idxs[b];
+                    int i2 = idxs[c];
+                    if (!computeCircumcircle(rx[i0], ry[i0], rx[i1], ry[i1], rx[i2], ry[i2],
+                            leftHand, cand)) {
+                        continue;
+                    }
+                    double ux = cand[0];
+                    double uy = cand[1];
+                    double r = cand[2];
+                    double tol = Math.max(2.2, Math.min(5.5, r * 0.25));
+                    int inliers = 0;
+                    double errSum = 0.0;
+                    for (int k = 0; k < m; k++) {
+                        double dev = Math.abs(Math.hypot(rx[k] - ux, ry[k] - uy) - r);
+                        if (dev <= tol) {
+                            inliers++;
+                            errSum += dev;
+                        }
+                    }
+                    if (inliers < 3) continue;
+                    double score = inliers * 100.0 - errSum / inliers;
+                    if (score > bestScore) {
+                        hasBest = true;
+                        bestScore = score;
+                        bestUx = ux;
+                        bestUy = uy;
+                        bestR = r;
+                        bestTol = tol;
+                        bestInliers = inliers;
+                        bestErrSum = errSum;
+                    }
+                }
+            }
+        }
+        if (!hasBest) return false;
+
+        double[] inXs = new double[m];
+        double[] inYs = new double[m];
+        int inCount = 0;
+        for (int k = 0; k < m; k++) {
+            if (Math.abs(Math.hypot(rx[k] - bestUx, ry[k] - bestUy) - bestR) <= bestTol) {
+                inXs[inCount] = rx[k];
+                inYs[inCount] = ry[k];
+                inCount++;
+            }
+        }
+        double ux = bestUx;
+        double uy = bestUy;
+        double r = bestR;
+        double[] ref = new double[3];
+        if (kasaCircleFit(inXs, inYs, inCount, ref)) {
+            double refTol = Math.max(2.2, Math.min(5.5, ref[2] * 0.25));
+            int refInliers = 0;
+            double refErrSum = 0.0;
+            for (int k = 0; k < m; k++) {
+                double dev = Math.abs(Math.hypot(rx[k] - ref[0], ry[k] - ref[1]) - ref[2]);
+                if (dev <= refTol) {
+                    refInliers++;
+                    refErrSum += dev;
+                }
+            }
+            if (refInliers > bestInliers || (refInliers == bestInliers && refErrSum <= bestErrSum)) {
+                ux = ref[0];
+                uy = ref[1];
+                r = ref[2];
+            }
+        }
+
+        double finalTol = Math.max(2.8, Math.min(6.5, r * 0.30));
+        int validCount = 0;
+        for (int k = 0; k < m; k++) {
+            if (Math.abs(Math.hypot(rx[k] - ux, ry[k] - uy) - r) <= finalTol) {
+                inXs[validCount] = rx[k];
+                inYs[validCount] = ry[k];
+                validCount++;
+            }
+        }
+        if (validCount < Math.max(3, (m * 3 + 4) / 5)) return false;
+
+        double sweep = arcSweepAroundCenter(inXs, inYs, validCount, ux, uy, leftHand);
+        double minSweep = Math.toRadians(r <= 25.0 ? 35.0 : 45.0);
+        if (sweep < minSweep) return false;
+
         outCenterDiam[0] = ux;
         outCenterDiam[1] = uy;
         outCenterDiam[2] = r * 2.0;
@@ -203,31 +475,136 @@ final class TurnPreviewData {
 
     static void estimateRoundaboutCenterFallback(double[] xs, double[] ys, int count,
             boolean leftHand, double[] outCenterDiam) {
-        double minX = xs[0], maxX = xs[0], minY = ys[0], maxY = ys[0];
-        for (int i = 1; i < count; i++) {
-            if (xs[i] < minX) minX = xs[i];
-            if (xs[i] > maxX) maxX = xs[i];
-            if (ys[i] < minY) minY = ys[i];
-            if (ys[i] > maxY) maxY = ys[i];
+        computeRoundaboutCenterFallback(xs, ys, count, leftHand, outCenterDiam);
+    }
+
+    private static boolean computeRoundaboutCenterFallback(double[] xs, double[] ys, int count,
+            boolean leftHand, double[] outCenterDiam) {
+        if (xs == null || ys == null || count <= 0 || outCenterDiam == null || outCenterDiam.length < 3) {
+            return false;
         }
-        double dx = xs[count - 1] - xs[0];
-        double dy = ys[count - 1] - ys[0];
-        double chord = Math.hypot(dx, dy);
-        if (chord >= 2.0) {
-            // RHT circles CCW -> interior is to the left (-dy, dx); LHT circles CW -> right (dy, -dx).
-            double nx = leftHand ? (dy / chord) : (-dy / chord);
-            double ny = leftHand ? (-dx / chord) : (dx / chord);
-            double mx = (xs[0] + xs[count - 1]) * 0.5;
-            double my = (ys[0] + ys[count - 1]) * 0.5;
-            double offset = Math.max(10.0, Math.min(28.0, chord * 0.42));
-            outCenterDiam[0] = mx + nx * offset;
-            outCenterDiam[1] = my + ny * offset;
-            outCenterDiam[2] = Math.max(chord, offset * 2.0);
+        int limit = Math.min(count, Math.min(xs.length, ys.length));
+        if (limit <= 0) return false;
+        double[] cxs = new double[limit];
+        double[] cys = new double[limit];
+        int cn = compactRingPoints(xs, ys, limit, cxs, cys);
+        if (cn == 0) return false;
+        if (cn == 1) {
+            outCenterDiam[0] = cxs[0];
+            outCenterDiam[1] = cys[0];
+            outCenterDiam[2] = 0.0;
+            return false;
+        }
+
+        int[] bounds = new int[2];
+        trimRingSubarc(cxs, cys, cn, leftHand, bounds);
+        int lo = bounds[0];
+        int m = bounds[1] - lo + 1;
+        double[] rx;
+        double[] ry;
+        if (m >= 2) {
+            rx = new double[m];
+            ry = new double[m];
+            System.arraycopy(cxs, lo, rx, 0, m);
+            System.arraycopy(cys, lo, ry, 0, m);
         } else {
+            rx = cxs;
+            ry = cys;
+            m = cn;
+        }
+
+        double minX = rx[0], maxX = rx[0], minY = ry[0], maxY = ry[0];
+        for (int i = 1; i < m; i++) {
+            if (rx[i] < minX) minX = rx[i];
+            if (rx[i] > maxX) maxX = rx[i];
+            if (ry[i] < minY) minY = ry[i];
+            if (ry[i] > maxY) maxY = ry[i];
+        }
+        double bboxSpan = Math.max(maxX - minX, maxY - minY);
+        double bboxDiag = Math.hypot(maxX - minX, maxY - minY);
+
+        int segCount = m - 1;
+        double[] mxs = new double[segCount];
+        double[] mys = new double[segCount];
+        double[] nxs = new double[segCount];
+        double[] nys = new double[segCount];
+        double[] ws = new double[segCount];
+        double sumW = 0.0;
+        double mx = 0.0;
+        double my = 0.0;
+        double nxBar = 0.0;
+        double nyBar = 0.0;
+        for (int k = 0; k < segCount; k++) {
+            double dx = rx[k + 1] - rx[k];
+            double dy = ry[k + 1] - ry[k];
+            double len = Math.hypot(dx, dy);
+            if (len < 1e-6) continue;
+            // RHT circles CCW -> inward normal is left (-dy, dx); LHT circles CW -> right (dy, -dx).
+            double nx = leftHand ? (dy / len) : (-dy / len);
+            double ny = leftHand ? (-dx / len) : (dx / len);
+            double smx = 0.5 * (rx[k] + rx[k + 1]);
+            double smy = 0.5 * (ry[k] + ry[k + 1]);
+            mxs[k] = smx;
+            mys[k] = smy;
+            nxs[k] = nx;
+            nys[k] = ny;
+            ws[k] = len;
+            sumW += len;
+            mx += len * smx;
+            my += len * smy;
+            nxBar += len * nx;
+            nyBar += len * ny;
+        }
+        if (sumW < 1e-6) {
             outCenterDiam[0] = (minX + maxX) * 0.5;
             outCenterDiam[1] = (minY + maxY) * 0.5;
-            outCenterDiam[2] = Math.hypot(maxX - minX, maxY - minY);
+            outCenterDiam[2] = bboxDiag;
+            return false;
         }
+        mx /= sumW;
+        my /= sumW;
+        nxBar /= sumW;
+        nyBar /= sumW;
+
+        // Solve C = P + R*(-n) in least-squares form so the center stays exact across 90..360 deg arcs
+        // instead of pushing along the entry->exit chord normal (which inverts when sweep > 180 deg).
+        double num = 0.0;
+        double den = 0.0;
+        for (int k = 0; k < segCount; k++) {
+            if (ws[k] <= 0.0) continue;
+            double wn = ws[k] / sumW;
+            double dmx = mxs[k] - mx;
+            double dmy = mys[k] - my;
+            double dnx = nxs[k] - nxBar;
+            double dny = nys[k] - nyBar;
+            num += wn * (dmx * dnx + dmy * dny);
+            den += wn * (dnx * dnx + dny * dny);
+        }
+        if (den >= 0.06) {
+            double rEst = -num / den;
+            if (Double.isFinite(rEst) && rEst >= 1.5) {
+                double rUse = Math.min(120.0, Math.max(1.5,
+                        Math.min(rEst, Math.max(28.0, bboxSpan * 1.2))));
+                outCenterDiam[0] = mx + rUse * nxBar;
+                outCenterDiam[1] = my + rUse * nyBar;
+                outCenterDiam[2] = Math.max(bboxSpan, rUse * 2.0);
+                return true;
+            }
+        }
+
+        double nMag = Math.hypot(nxBar, nyBar);
+        double chord = Math.hypot(rx[m - 1] - rx[0], ry[m - 1] - ry[0]);
+        if (nMag >= 0.25 && chord >= 2.0) {
+            double offset = Math.max(10.0, Math.min(28.0, chord * 0.42));
+            outCenterDiam[0] = mx + (nxBar / nMag) * offset;
+            outCenterDiam[1] = my + (nyBar / nMag) * offset;
+            outCenterDiam[2] = Math.max(chord, offset * 2.0);
+            return false;
+        }
+        outCenterDiam[0] = (minX + maxX) * 0.5;
+        outCenterDiam[1] = (minY + maxY) * 0.5;
+        outCenterDiam[2] = bboxDiag;
+        return false;
     }
 
     private static final double MAP_WINDOW_HALF_M = 240.0;
@@ -308,6 +685,7 @@ final class TurnPreviewData {
         final int entryVertex;
         final int exitVertex;
         final boolean isRoundabout;
+        final boolean roundaboutCenterResolved;
         final String roundaboutExit;
         final boolean hasPin;
         final int pinX;
@@ -319,6 +697,17 @@ final class TurnPreviewData {
                 int[] polyX, int[] polyY, float[] polyCumM, int polyCount,
                 int anchorIdx, int exitIdx, int entryVertex, int exitVertex,
                 boolean isRoundabout, String roundaboutExit,
+                boolean hasPin, int pinX, int pinY, long key) {
+            this(maneuver, focusX, focusY, anchorX, anchorY, bearingDeg, spanMeters, anchorYFrac,
+                    polyX, polyY, polyCumM, polyCount, anchorIdx, exitIdx, entryVertex, exitVertex,
+                    isRoundabout, false, roundaboutExit, hasPin, pinX, pinY, key);
+        }
+
+        MapPreview(int maneuver, int focusX, int focusY, int anchorX, int anchorY,
+                float bearingDeg, float spanMeters, float anchorYFrac,
+                int[] polyX, int[] polyY, float[] polyCumM, int polyCount,
+                int anchorIdx, int exitIdx, int entryVertex, int exitVertex,
+                boolean isRoundabout, boolean roundaboutCenterResolved, String roundaboutExit,
                 boolean hasPin, int pinX, int pinY, long key) {
             this.maneuver = maneuver;
             this.focusX = focusX;
@@ -337,6 +726,7 @@ final class TurnPreviewData {
             this.entryVertex = entryVertex;
             this.exitVertex = exitVertex;
             this.isRoundabout = isRoundabout;
+            this.roundaboutCenterResolved = roundaboutCenterResolved;
             this.roundaboutExit = roundaboutExit;
             this.hasPin = hasPin;
             this.pinX = pinX;
@@ -1207,6 +1597,8 @@ final class TurnPreviewData {
         boolean hasPin = false;
         int[] pinBuf = new int[2];
 
+        boolean roundaboutCenterResolved = false;
+
         if (m == M_ROUNDABOUT) {
             int ringCount = exitIdx - entryIdx + 1;
             if (ringCount >= 3) {
@@ -1217,19 +1609,15 @@ final class TurnPreviewData {
                     ys[i] = ((long) polyY[entryIdx + i] - (long) entryY) / anchorUpm;
                 }
                 double[] center = new double[3];
-                double diam;
                 if (estimateRoundaboutCenter(xs, ys, ringCount, leftHand, center)) {
-                    double upm = WORLD_SIZE / metersPerWorld(entryY);
-                    focusX = entryX + (int) Math.round(center[0] * upm);
-                    focusY = entryY + (int) Math.round(center[1] * upm);
-                    diam = center[2];
+                    roundaboutCenterResolved = true;
                 } else {
-                    estimateRoundaboutCenterFallback(xs, ys, ringCount, leftHand, center);
-                    double upm = WORLD_SIZE / metersPerWorld(entryY);
-                    focusX = entryX + (int) Math.round(center[0] * upm);
-                    focusY = entryY + (int) Math.round(center[1] * upm);
-                    diam = center[2];
+                    roundaboutCenterResolved = computeRoundaboutCenterFallback(xs, ys, ringCount, leftHand, center);
                 }
+                double upm = WORLD_SIZE / metersPerWorld(entryY);
+                focusX = entryX + (int) Math.round(center[0] * upm);
+                focusY = entryY + (int) Math.round(center[1] * upm);
+                double diam = center[2];
                 spanMeters = clampFloat((float) (diam * 3.2), 140f, 260f);
             } else {
                 spanMeters = 165f;
@@ -1365,7 +1753,8 @@ final class TurnPreviewData {
         boolean isRb = m == M_ROUNDABOUT;
         return new MapPreview(m, focusX, focusY, anchorX, anchorY, bearingDeg,
                 spanMeters, anchorYFrac, polyX, polyY, polyCumM, count,
-                anchorIdx, exitIdx, entryV, exitV, isRb, rbExit, hasPin, pinX, pinY, key);
+                anchorIdx, exitIdx, entryV, exitV, isRb, roundaboutCenterResolved,
+                rbExit, hasPin, pinX, pinY, key);
     }
 
     private static boolean isRoundaboutEntry(String type) {

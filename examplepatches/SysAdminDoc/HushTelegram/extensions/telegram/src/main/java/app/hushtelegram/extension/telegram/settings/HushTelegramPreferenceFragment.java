@@ -169,6 +169,8 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     static final String SUPPORT_ADDRESS = SUPPORT_URL.substring(SUPPORT_URL.indexOf("://") + 3);
     /** The key of Support HushTelegram, the settings home page's last row. It stores nothing. */
     static final String SUPPORT = "action_support_hushtelegram";
+    /** About your account under About, which opens the whole warning. It stores nothing. */
+    static final String ABOUT_ACCOUNT = "action_about_your_account";
     /** Telegram's own page on limited and banned accounts, which If your account gets suspended links. */
     static final String SUSPENDED_HELP_URL = "https://telegram.org/faq_spam";
     static final String SUSPENDED_HELP_ADDRESS = SUSPENDED_HELP_URL.substring(SUSPENDED_HELP_URL.indexOf("://") + 3);
@@ -1391,6 +1393,13 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                                 + "messages. From a group or channel that doesn't allow saving, only a link is sent. Secret chats "
                                 + "don't have it.")));
             }
+            if (PatchFamily.Capability.MESSAGE_HISTORY.installed()) {
+                on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(toggle(context, Settings.MESSAGE_MENU_HISTORY,
+                        L10n.t("Add Message history to the message menu"),
+                        L10n.t("Opens Telegram's search in the chat with the message's sender already picked, so you see "
+                                + "everything they sent there. Works on your own messages and on posts sent as a channel. "
+                                + "Secret chats, Saved Messages and channel posts don't have it.")));
+            }
             if (PatchFamily.Capability.PHOTO_EDIT.installed()) {
                 on(pages, PatchFamily.MESSAGE_MENU_REPEAT).addPreference(toggle(context, Settings.MESSAGE_MENU_EDIT_COPY,
                         L10n.t("Add Edit a copy to the message menu"),
@@ -1690,6 +1699,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                         L10n.t("Audio track and subtitles"), L10n.t("A video's settings menu gets Audio track when the"
                                 + " video has more than one, and Subtitles when it has any. The subtitles you pick show over"
                                 + " the video.")));
+            }
+            if (PatchFamily.Capability.VIDEO_MUTE_BUTTON.installed()) {
+                on(pages, PatchFamily.KEEP_VIDEOS_MUTED).addPreference(toggle(context, Settings.VIDEO_MUTE_BUTTON,
+                        L10n.t("Mute button for videos"), L10n.t("A speaker button sits beside a video's settings button"
+                                + " at the top while it plays. One tap mutes or unmutes that video without changing the"
+                                + " phone's volume. The next video plays as usual, and a volume key brings the sound back.")));
             }
             if (PatchFamily.Capability.EXTERNAL_PLAYER.installed()) {
                 on(pages, PatchFamily.KEEP_VIDEOS_MUTED).addPreference(toggle(context, Settings.EXTERNAL_PLAYER,
@@ -2317,6 +2332,12 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                                 + "rate. It uses less battery, and scrolling looks less smooth. Restart Telegram to see the "
                                 + "change.")));
             }
+            if (PatchFamily.Capability.PHONE_LAYOUT.installed()) {
+                on(pages, PatchFamily.ALLOW_CHAT_BLUR).addPreference(toggle(context, Settings.PHONE_LAYOUT,
+                        L10n.t("Use the phone layout on a tablet"), L10n.t("On a tablet, Telegram shows one screen at a "
+                                + "time like it does on a phone, instead of the chat list beside the open chat. Phones "
+                                + "don't change. Restart Telegram to see the change.")));
+            }
         }
         if (build.contains(PatchFamily.NO_HAPTICS)) {
             on(pages, PatchFamily.NO_HAPTICS).addPreference(toggle(context, Settings.NO_HAPTICS, L10n.t("Stop vibrations on taps"),
@@ -2918,6 +2939,20 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
                 + "accounts in this Telegram app, not only the one you have open.") + " "
                 + L10n.t("A few things belong to the account you have open instead, and their descriptions say so.")),
                 SettingsIcons.ABOUT));
+
+        // The whole warning the main page's notice puts in one line, here for good, Got it or not.
+        Preference account = new Row(context);
+        account.setKey(ABOUT_ACCOUNT);
+        account.setTitle(L10n.t("About your account"));
+        account.setPersistent(false);
+        account.setOnPreferenceClickListener(p -> {
+            show(new AlertDialog.Builder(context)
+                    .setTitle(L10n.t("About your account"))
+                    .setMessage(SettingsDialog.riskText())
+                    .setPositiveButton(L10n.t("OK"), null));
+            return true;
+        });
+        about.addPreference(mark(account, SettingsIcons.ABOUT));
 
         Preference source = new Row(context);
         source.setTitle(L10n.t("Source code and issues"));
@@ -3612,6 +3647,7 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         row.setTitle(title);
         row.setPersistent(false);
         row.setSummary(summary);
+        row.holdsValue = true;
         row.setOnPreferenceClickListener(p -> {
             list.accept(context, p);
             return true;
@@ -6928,11 +6964,7 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         preference.setKey(setting.key);
         preference.setTitle(title);
         preference.setSummary(summary);
-        // A switch Telegram can see wears the red ! where an icon goes ({@link TelegramSees}).
-        if (TelegramSees.marked(preference)) {
-            preference.setIcon(new TelegramSees.Bang(ScreenColors.DEFAULT.danger,
-                    context.getResources().getDisplayMetrics().density));
-        }
+        // A switch Telegram can see leads its red line with a red ! when bound ({@link TelegramSees}).
         return preference;
     }
 
@@ -7002,6 +7034,14 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
     static class Row extends Preference implements ImmediateAction {
         /** Set on a row whose tap does what it says at once, which then goes without a chevron. */
         boolean actsAtOnce;
+        /** Set on a row whose line is the choice it holds, shown at the end of the title's line when short. */
+        boolean holdsValue;
+        /**
+         * What the row is for, on the main page's rows under the categories (Report a problem). While
+         * it's the summary it goes behind the row's "?", so the row is its title alone (the 2026-12-28
+         * review). A line put there later shows as before.
+         */
+        @Nullable CharSequence explained;
 
         Row(Context context) {
             super(context);
@@ -7017,7 +7057,10 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
+            boolean behind = explained != null && TextUtils.equals(explained, getSummary());
+            if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
+            view.setAccessibilityDelegate(!isSelectable() ? null
+                    : behind ? new DescribedSemantics(this, Button.class) : new RowSemantics(this, Button.class));
         }
     }
 
@@ -7099,7 +7142,11 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
         private final Preference row;
 
         DescribedSemantics(Preference row) {
-            super(row, Switch.class);
+            this(row, Switch.class);
+        }
+
+        DescribedSemantics(Preference row, Class<? extends View> role) {
+            super(row, role);
             this.row = row;
         }
 
@@ -7223,12 +7270,20 @@ public final class HushTelegramPreferenceFragment extends AbstractPreferenceFrag
             super(page, context, action, title, summary);
         }
 
+        /**
+         * What Export or Import does goes behind the row's "?" while it's the whole line, so the
+         * main page's bottom rows are their names alone (the 2026-12-28 review). A run's result put
+         * above it shows the line again.
+         */
         @Override
         protected void onBindView(View view) {
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+            boolean behind = isEnabled() && TextUtils.equals(restingSummary(), getSummary());
+            if (behind) DescriptionInfo.bind(view, this, ScreenColors.DEFAULT);
+            view.setAccessibilityDelegate(behind ? new DescribedSemantics(this, Button.class)
+                    : new RowSemantics(this, Button.class));
         }
     }
 

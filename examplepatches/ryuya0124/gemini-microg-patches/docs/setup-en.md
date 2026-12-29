@@ -23,8 +23,8 @@ Use **Gemini 1.0.411.1041356000.0-release (444)** with a Google APK listed for y
 | Gemini 444, Android 12L+ | Play Store base used for the initial 444 tests | API 32 |
 | Gemini launcher, default input | `1.0.995038376` / versionCode `345` | API 32 (Android 12L) |
 | Gemini launcher, arm64/arm variant | Same version; [Android 10+ download](https://www.apkmirror.com/apk/google-inc/google-gemini/google-gemini-1-0-995038376-release/google-gemini-1-0-995038376-3-android-apk-download/) | API 29 |
-| Morphe MicroG 8.x (recommended) | [Latest stable release](https://github.com/MorpheApp/MicroG-RE/releases/latest), package `app.morphe.android.gms` | Check microG's own requirements |
-| microG RE 7.x (supported, not recommended) | [7.x releases](https://github.com/MorpheApp/MicroG-RE/releases), package `app.revanced.android.gms` | Check microG's own requirements |
+| Morphe MicroG 8.x (recommended) | [Latest stable release](https://github.com/MorpheApp/morphe-microg/releases/latest), package `app.morphe.android.gms` | Check microG's own requirements |
+| microG RE 7.x (supported, not recommended) | [7.x releases](https://github.com/MorpheApp/morphe-microg/releases), package `app.revanced.android.gms` | Check microG's own requirements |
 
 The default Gemini build input requires Android 12L or later. For Android 12, choose one of the compatible variants above. [Signed-in tests](testing/google-17.86.10.md#signed-in-tests)
 
@@ -67,7 +67,7 @@ The default GmsCore redirect selects Morphe MicroG 8.x (`app.morphe.android.gms`
 
 If the selected microG is missing from the current profile, its download prompt opens the official release page. In Secure Folder, install it inside the folder too. If it is disabled, **Open App info** takes you to its settings. Some devices require using the same tool you used to disable it. These checks run locally. Dismissing the prompt mutes that condition for 24 hours.
 
-In builds with the update check, the default **MicroG Account Permissions** patch checks the public GitHub Releases API for MorpheApp/MicroG-RE in the background when Gemini starts. It caches a successful response for 24 hours. If the check fails, Gemini can still open and it retries on a later launch. The request does not include your Google account or installed version. GitHub receives the normal network request, including your IP address.
+In builds with the update check, the default **MicroG Account Permissions** patch checks the public GitHub Releases API for MorpheApp/morphe-microg in the background when Gemini starts. It caches a successful response for 24 hours. If the check fails, Gemini can still open and it retries on a later launch after at least one hour. The request does not include your Google account or installed version. GitHub receives the normal network request, including your IP address.
 
 If an update is available for your installed series, **View update** opens the official release page. **Not now** dismisses that version. No APK is downloaded or installed automatically. If the account permission dialog is open, the update prompt waits until a later launch.
 

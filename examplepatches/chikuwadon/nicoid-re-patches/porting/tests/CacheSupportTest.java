@@ -13,18 +13,21 @@ public final class CacheSupportTest {
         if (!expected.equals(actual)) throw new AssertionError(expected + " != " + actual);
     }
     public static void main(String[] args) throws Exception {
+        // The original reference source predates scoped CDN cookies. The current
+        // bundle must never forward the account cookie to media or external hosts.
+        boolean currentBundle = Boolean.getBoolean("nicoid.test.current");
         String media = "https://delivery.domand.nicovideo.jp/secret/master.m3u8?token=private";
-        equal("user_session=login; domand_bid=new", CacheSupport.mergeCookie(media,
+        equal(currentBundle ? "domand_bid=new" : "user_session=login; domand_bid=new", CacheSupport.mergeCookie(media,
             "user_session=login; domand_bid=old", "domand_bid=new; Path=/; Secure"));
         equal("domand_bid=new", CacheSupport.mergeCookie(media, null, "domand_bid=new"));
-        equal("user_session=login", CacheSupport.mergeCookie(media, "user_session=login", null));
-        equal("original", CacheSupport.mergeCookie("https://other.example/test.m3u8", "original", "domand_bid=new"));
-        equal("original", CacheSupport.mergeCookie("https://delivery.domand.nicovideo.jp.evil.example/a", "original", "domand_bid=new"));
-        equal("original", CacheSupport.mergeCookie("invalid", "original", "domand_bid=new"));
+        equal(currentBundle ? "" : "user_session=login", CacheSupport.mergeCookie(media, "user_session=login", null));
+        equal(currentBundle ? "" : "original", CacheSupport.mergeCookie("https://other.example/test.m3u8", "original", "domand_bid=new"));
+        equal(currentBundle ? "" : "original", CacheSupport.mergeCookie("https://delivery.domand.nicovideo.jp.evil.example/a", "original", "domand_bid=new"));
+        equal(currentBundle ? "" : "original", CacheSupport.mergeCookie("invalid", "original", "domand_bid=new"));
         ModernPlayback.domandCookie = "domand_bid=first";
         String snapshot = CacheSupport.cookieFor(media, "user_session=login");
         ModernPlayback.domandCookie = "domand_bid=second";
-        equal("user_session=login; domand_bid=first", snapshot);
+        equal(currentBundle ? "domand_bid=first" : "user_session=login; domand_bid=first", snapshot);
         HttpURLConnection connection = new HttpURLConnection(new URL(media)) {
             public void disconnect() { }
             public boolean usingProxy() { return false; }

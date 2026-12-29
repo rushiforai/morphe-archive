@@ -68,7 +68,10 @@ public final class PopupLabelCatalog {
             String label = PopupLabels.clean(line);
             String key = PopupLabels.key(label);
             // A line the deny-list would refuse today is dropped, so an older list can't show one.
-            if (!key.isEmpty() && !PopupLabels.isSafety(label) && result.size() < PopupLabels.MAX_LABELS) {
+            // So is a name that says nothing, such as a bare number or "unknown": earlier builds
+            // listed those, and the popup now goes by what raised it, or isn't listed at all.
+            if (!key.isEmpty() && !PopupLabels.isSafety(label) && PopupLabels.namesAPopup(label)
+                    && result.size() < PopupLabels.MAX_LABELS) {
                 result.put(key, label);
             }
         }

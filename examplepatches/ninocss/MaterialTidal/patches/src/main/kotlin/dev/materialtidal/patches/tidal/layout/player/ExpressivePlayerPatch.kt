@@ -45,9 +45,10 @@ private val PLAYER_STYLE_CHOICES = mapOf(
 @Suppress("unused")
 val expressivePlayerPatch = patch(
     name = "M3 full player",
-    description = "Redesigns the Now Playing screen with a blurred cover-art backdrop, adaptive Monet colors, animated squiggly seekbar, expressive transport controls, responsive tablet two-pane layout, full-screen lyrics, and a refreshed Play Queue.",
+    description = "Redesigns Now Playing with cover-art blur, Monet colors, wave seekbar, and a refreshed queue.",
     default = true,
 ) {
+    category("Layout")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -57,7 +58,7 @@ val expressivePlayerPatch = patch(
         default = 0,
         values = PLAYER_STYLE_CHOICES,
         title = "Player backdrop style",
-        description = "Controls how the blurred album-art background and tonal accents are rendered (also adjustable live in Settings → MaterialTidal).",
+        description = "Style of the blurred album-art background and tonal accents.",
         required = true,
     )
 
@@ -65,7 +66,7 @@ val expressivePlayerPatch = patch(
         key = "playerCoverSwipeToSkip",
         default = true,
         title = "Swipe cover art to skip tracks",
-        description = "Swipe the album cover horizontally with spring tilt physics to skip to the next or previous track (also adjustable live in Settings → MaterialTidal).",
+        description = "Swipe the album cover left or right to change tracks.",
         required = true,
     )
 
@@ -73,7 +74,7 @@ val expressivePlayerPatch = patch(
         key = "playerSquigglySeekbar",
         default = true,
         title = "Squiggly sine-wave seekbar",
-        description = "Animates the active progress line as a Material 3 wave while playing; automatically replaced when 'Song waveform seekbar' is active (also adjustable live in Settings → MaterialTidal).",
+        description = "Animates the progress line as a Material 3 wave; replaced when waveform seekbar is enabled.",
         required = true,
     )
 
@@ -81,7 +82,7 @@ val expressivePlayerPatch = patch(
         key = "expressivePlayQueue",
         default = true,
         title = "Expressive Play Queue",
-        description = "Redesigns the Play Queue and Suggested Tracks view with cover-adaptive backdrops, pill tabs, a spotlight active track card, and rounded rows (also adjustable live in Settings → MaterialTidal).",
+        description = "M3 Expressive styling for Play Queue and Suggested Tracks.",
         required = true,
     )
 
@@ -89,7 +90,7 @@ val expressivePlayerPatch = patch(
         key = "tabletDesktopLayout",
         default = true,
         title = "Desktop-style tablet layout",
-        description = "Uses a two-pane layout with side-by-side Play Queue & Lyrics, a three-zone bottom playback dock, and volume slider on tablets and wide screens (also adjustable live in Settings → MaterialTidal).",
+        description = "Two-pane layout with queue and lyrics side by side on tablets and wide screens.",
         required = true,
     )
 
@@ -1112,6 +1113,14 @@ val expressivePlayerPatch = patch(
             PlayQueueSuggestionsOnViewCreatedFingerprint.matchSingle().method,
             "$EXPRESSIVE_PLAYER_BRIDGE_CLASS->onPlayQueueSuggestionsViewCreated(Ljava/lang/Object;Landroid/view/View;)V",
         )
+        hookAfterDelegateBindLastReturn(
+            PlayQueueSuggestionsTrackBindFingerprint.matchSingle().method,
+            "$EXPRESSIVE_PLAYER_BRIDGE_CLASS->onPlayQueueSuggestionBound(Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;)V",
+        )
+        hookAfterDelegateBindLastReturn(
+            PlayQueueSuggestionsVideoBindFingerprint.matchSingle().method,
+            "$EXPRESSIVE_PLAYER_BRIDGE_CLASS->onPlayQueueSuggestionBound(Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;)V",
+        )
         hookAfterConstructorVoid(
             PlayQueueTouchCallbackInitFingerprint.matchSingle().method,
             "Landroidx/recyclerview/widget/ItemTouchHelper\$Callback;",
@@ -1120,6 +1129,7 @@ val expressivePlayerPatch = patch(
         hookPlayQueueTouchCallbackDrag(
             PlayQueueTouchCallbackOnMoveFingerprint.matchSingle().method,
             PlayQueueTouchCallbackClearViewFingerprint.matchSingle().method,
+            PlayQueueTouchCallbackOnChildDrawFingerprint.matchSingle().method,
             mutableClassDefBy(PlayQueueTouchCallbackInitFingerprint.matchSingle().classDef.type),
         )
         hookAfterConstructorVoid(
@@ -1264,6 +1274,7 @@ private fun replaceBridgeMethod(
 private fun hookPlayQueueTouchCallbackDrag(
     onMoveMethod: MutableMethod,
     clearViewMethod: MutableMethod,
+    onChildDrawMethod: MutableMethod,
     mutableCb: MutableClass,
 ) {
     // 1. Replace async ListAdapter.submitList inside onMove with synchronous notifyItemMoved.
@@ -1376,7 +1387,32 @@ private fun hookPlayQueueTouchCallbackDrag(
         mutableCb.methods.add(onSelMethod)
     }
 
-    // 4. Lower the swap threshold so rows trade places earlier while dragging (feels responsive).
+    // 4. Replace onChildDraw so swipe-to-remove renders a rounded M3 Expressive reveal slot
+    //    with an animated trash/delete icon instead of TIDAL's flat unrounded red rectangle.
+    run {
+        val newOnChildDraw = ImmutableMethod(
+            mutableCb.type,
+            onChildDrawMethod.name,
+            onChildDrawMethod.parameters.map { ImmutableMethodParameter(it.type, it.annotations, it.name) },
+            onChildDrawMethod.returnType,
+            onChildDrawMethod.accessFlags,
+            onChildDrawMethod.annotations,
+            onChildDrawMethod.hiddenApiRestrictions,
+            MutableMethodImplementation(8),
+        ).toMutable()
+        newOnChildDraw.addInstructionsWithLabels(
+            0,
+            """
+                invoke-super/range { p0 .. p7 }, Landroidx/recyclerview/widget/ItemTouchHelper${'$'}Callback;->onChildDraw(Landroid/graphics/Canvas;Landroidx/recyclerview/widget/RecyclerView;Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;FFIZ)V
+                invoke-static/range { p1 .. p7 }, $EXPRESSIVE_PLAYER_BRIDGE_CLASS->onPlayQueueChildDraw(Landroid/graphics/Canvas;Landroidx/recyclerview/widget/RecyclerView;Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;FFIZ)V
+                return-void
+            """.trimIndent(),
+        )
+        mutableCb.methods.remove(onChildDrawMethod)
+        mutableCb.methods.add(newOnChildDraw)
+    }
+
+    // 5. Use slightly above 0.5f hysteresis so dragging near the top never ping-pongs rows up/down.
     if (mutableCb.methods.none { it.name == "getMoveThreshold" }) {
         val thresholdMethod = ImmutableMethod(
             mutableCb.type,
@@ -1393,7 +1429,7 @@ private fun hookPlayQueueTouchCallbackDrag(
         thresholdMethod.addInstructionsWithLabels(
             0,
             """
-                const v0, 0x3eb33333    # 0.35f
+                const v0, 0x3f0ccccd    # 0.55f
                 return v0
             """.trimIndent(),
         )

@@ -48,7 +48,6 @@ import androidx.annotation.Nullable;
 
 import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
-import app.hushtelegram.extension.shared.ui.ShimmerTitle;
 import app.hushtelegram.extension.telegram.misc.MainTabs;
 import app.hushtelegram.extension.telegram.misc.PinnedSearch;
 import app.hushtelegram.extension.telegram.misc.TranslateBar;
@@ -87,6 +86,7 @@ public final class SettingsDialog extends DialogFragment {
      */
     static final int CONTAINER_ID = 0x48464301;
     static final String PAGE_TITLE = "hushtelegram_page_title";
+    static final String SEARCH_BUTTON = "hushtelegram_search_button";
     /** The argument naming the page the screen opens on: a route of {@link SettingsNavigation}. */
     static final String START_PAGE = "hushtelegram_start_page";
 
@@ -95,6 +95,7 @@ public final class SettingsDialog extends DialogFragment {
     /** Tags of the screen's own parts, for the tests. */
     static final String RISK_NOTICE = "hushtelegram_risk_notice";
     static final String RISK_GOT_IT = "hushtelegram_risk_got_it";
+    static final String RISK_SEE_THEM = "hushtelegram_risk_see_them";
     static final String RESTART_BAR = "hushtelegram_restart_bar";
     static final String RESTART_STATUS = "hushtelegram_restart_status";
     static final String UNDO_BAR = "hushtelegram_undo_bar";
@@ -105,12 +106,22 @@ public final class SettingsDialog extends DialogFragment {
     static final int RESTART_GREEN = 0xFF2E7D32;
     /** The restart glyph's tile and the press ripple on the green. */
     static final int RESTART_TINT = 0x40FFFFFF;
+    /** The green button's corners, rounder than the 12 dp cards it floats over. */
+    static final int RESTART_RADIUS_DP = 14;
     static final int UNDO_SHOWN_MS = 8000;
 
     private HeaderColumn column;
-    private View header;
     private View riskNotice;
+    /** The notice's See them, while the build has a switch with a red ! for it to find. */
+    private TextView seeThem;
+    /** The bar's name for the page on show: HushTelegram's, a category's, or the search's. */
     private TextView pageTitle;
+    /** HushTelegram's logo before its name in the bar, on the main page. */
+    private ImageView logo;
+    /** At the bar's end on every page: opens the search field, which folds away until then. */
+    private android.widget.ImageButton searchButton;
+    /** Whether the bar's search button opened the field, which stays open while it has words. */
+    private boolean searchOpened;
     /** Pause, Resume or Undo, which {@link SettingsNavigation} labels and shows on the main page. */
     Button pauseAction;
     private LinearLayout searchBox;
@@ -211,7 +222,7 @@ public final class SettingsDialog extends DialogFragment {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         // Start and end, not left and right: in a right-to-left language the bar is mirrored.
-        bar.setPaddingRelative(dp(4), dp(4), dp(12), dp(4));
+        bar.setPaddingRelative(dp(4), dp(4), dp(4), dp(4));
 
         android.widget.ImageButton back = new android.widget.ImageButton(getContext());
         android.graphics.drawable.Drawable arrow = SettingsIcons.icon(getContext(), SettingsIcons.BACK, palette.title);
@@ -238,13 +249,24 @@ public final class SettingsDialog extends DialogFragment {
             dismissAllowingStateLoss();
         });
         bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        // HushTelegram's logo before its name on the main page (the 2026-12-28 redesign).
+        logo = SettingsHeader.logo(getContext(), palette);
+        LinearLayout.LayoutParams logoSpace = new LinearLayout.LayoutParams(
+                dp(SettingsHeader.LOGO_DP + 4), dp(SettingsHeader.LOGO_DP));
+        logoSpace.setMarginEnd(dp(SettingsHeader.LOGO_GAP_DP - 8));
+        bar.addView(logo, logoSpace);
 
+        // The bar names what's on show: HushTelegram beside its logo on the main page, a category's
+        // name on its page, and "Search settings" while a search is typed. Plain, in the title
+        // colour on one line: the gradient it wore drew the eye from the settings under it.
         pageTitle = new TextView(getContext());
         pageTitle.setTag(PAGE_TITLE);
         pageTitle.setText("HushTelegram");
-        ShimmerTitle.wear(pageTitle);
+        pageTitle.setTextColor(palette.title);
         pageTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        pageTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, SettingsHeader.NAME_SP);
+        pageTitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        pageTitle.setIncludeFontPadding(false);
         pageTitle.setMaxLines(1);
         pageTitle.setAccessibilityHeading(true);
         pageTitle.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
@@ -254,7 +276,8 @@ public final class SettingsDialog extends DialogFragment {
         pageTitle.measure(View.MeasureSpec.UNSPECIFIED, View.MeasureSpec.UNSPECIFIED);
         pageTitle.setMinHeight(pageTitle.getMeasuredHeight());
         pageTitle.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        pageTitle.setAutoSizeTextTypeUniformWithConfiguration(12, 22, 1, TypedValue.COMPLEX_UNIT_SP);
+        // A long name shrinks to fit rather than lose its end.
+        SettingsHeader.fitName(pageTitle);
 
         pauseAction = new Button(getContext());
         pauseAction.setTag(PAUSE_ACTION);
@@ -284,15 +307,16 @@ public final class SettingsDialog extends DialogFragment {
             bar.addView(pauseAction, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
+        searchButton = searchButton(palette);
+        bar.addView(searchButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(bar);
         View divider = new View(getContext());
         divider.setBackgroundColor(palette.outline);
         divider.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         root.addView(divider, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
-        // The bar and its line stay put while the header, the search and the list scroll under them.
+        // The bar and its line stay put while the notice, the search and the list scroll under them.
         root.pin(2);
 
-        header = SettingsHeader.addTo(root, palette);
         riskNotice = buildRiskNotice(root, palette);
         buildSearch(root);
         restartStatus = liveStatus(root, RESTART_STATUS);
@@ -341,9 +365,10 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * About your account, under the header on the main page until Got it: Telegram doesn't allow
-     * changed apps, nobody has reported a ban for these patches so far, and the switches with a
-     * red ! are the ones Telegram can see. Got it takes it off for good.
+     * About your account, under the bar on the main page until Got it: one line on what the red !
+     * means (the 2026-12-28 redesign, so the settings start higher on the page), See them, which
+     * lists those switches, and Got it, which takes the card off for good. The whole warning is
+     * under About.
      */
     private View buildRiskNotice(LinearLayout root, ScreenColors palette) {
         Context context = getContext();
@@ -354,7 +379,7 @@ public final class SettingsDialog extends DialogFragment {
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(palette.card);
         surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS));
-        surface.setStroke(dp(1), palette.outline);
+        // Borderless, like the groups under it.
         card.setBackground(surface);
         ImageView bang = new ImageView(context);
         bang.setImageDrawable(new TelegramSees.Bang(palette.danger, getResources().getDisplayMetrics().density));
@@ -374,7 +399,7 @@ public final class SettingsDialog extends DialogFragment {
         title.setAccessibilityHeading(true);
         texts.addView(title);
         TextView text = new TextView(context);
-        text.setText(riskText());
+        text.setText(shortRiskText());
         text.setTextColor(palette.summary);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         text.setLineSpacing(dp(2), 1);
@@ -382,38 +407,19 @@ public final class SettingsDialog extends DialogFragment {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         textSpace.topMargin = dp(4);
         texts.addView(text, textSpace);
-        TextView gotIt = new TextView(context);
-        gotIt.setTag(RISK_GOT_IT);
-        gotIt.setText(L10n.t(context, "Got it"));
-        // The heading blue reads at 7:1 on the card.
-        gotIt.setTextColor(palette.heading);
-        gotIt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        gotIt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        gotIt.setGravity(Gravity.CENTER);
-        gotIt.setMinWidth(dp(64));
-        gotIt.setMinimumWidth(dp(64));
-        gotIt.setMinHeight(dp(48));
-        gotIt.setMinimumHeight(dp(48));
-        gotIt.setPaddingRelative(dp(12), 0, dp(12), 0);
-        gotIt.setFocusable(true);
-        gotIt.setClickable(true);
-        GradientDrawable focus = new GradientDrawable();
-        focus.setColor(android.graphics.Color.TRANSPARENT);
-        focus.setCornerRadius(dp(12));
-        focus.setStroke(dp(2), palette.interactionOutline(android.graphics.Color.TRANSPARENT));
-        gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), focus, null));
-        gotIt.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-            }
-        });
+        // Side by side at the card's end; stacked when large text leaves no room for both.
+        LinearLayout actions = new LinearLayout(context);
+        boolean largeText = getResources().getConfiguration().fontScale >= 1.5f;
+        actions.setOrientation(largeText ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END);
+        seeThem = noticeAction(palette, RISK_SEE_THEM, L10n.t(context, "See them"));
+        seeThem.setOnClickListener(tapped -> seeMarkedSwitches());
+        actions.addView(seeThem);
+        TextView gotIt = noticeAction(palette, RISK_GOT_IT, L10n.t(context, "Got it"));
         gotIt.setOnClickListener(tapped -> dismissRiskNotice());
-        LinearLayout.LayoutParams gotItSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        gotItSpace.gravity = Gravity.END;
-        texts.addView(gotIt, gotItSpace);
+        actions.addView(gotIt);
+        texts.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         place.setMargins(dp(ScreenColors.CARD_INSET), dp(4), dp(ScreenColors.CARD_INSET), dp(10));
@@ -422,9 +428,67 @@ public final class SettingsDialog extends DialogFragment {
         return card;
     }
 
+    /** One of the notice's text buttons, read as a button by TalkBack. */
+    private TextView noticeAction(ScreenColors palette, String tag, String label) {
+        TextView action = new TextView(getContext());
+        action.setTag(tag);
+        action.setText(label);
+        // The heading blue reads at 7:1 on the card.
+        action.setTextColor(palette.heading);
+        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        action.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        action.setGravity(Gravity.CENTER);
+        action.setMinWidth(dp(64));
+        action.setMinimumWidth(dp(64));
+        action.setMinHeight(dp(48));
+        action.setMinimumHeight(dp(48));
+        action.setPaddingRelative(dp(12), 0, dp(12), 0);
+        action.setFocusable(true);
+        action.setClickable(true);
+        GradientDrawable focus = new GradientDrawable();
+        focus.setColor(android.graphics.Color.TRANSPARENT);
+        focus.setCornerRadius(dp(12));
+        focus.setStroke(dp(2), palette.interactionOutline(android.graphics.Color.TRANSPARENT));
+        action.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), focus, null));
+        action.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        return action;
+    }
+
+    /** The notice's one line under its title: what the red ! means, with no claim about bans. */
+    static String shortRiskText() {
+        return L10n.t("Telegram can see the switches with a red !, so leave those off if you'd rather keep that private.");
+    }
+
     /**
-     * The notice's words. Nobody has reported a Telegram ban for these patches, so it says so, and
-     * it claims no rule of Telegram's it can't point to.
+     * See them: Search opens with the red line in it, which every switch Telegram can see carries,
+     * so the list shows those switches. There's no page of them to open instead.
+     */
+    private void seeMarkedSwitches() {
+        searchOpened = true;
+        search.setText(TelegramSees.line());
+        search.setSelection(search.length());
+        showSearchBox();
+        showBarTitle();
+    }
+
+    /** Whether the build has a switch with a red ! for See them to find. */
+    private boolean marksInBuild() {
+        HushTelegramPreferenceFragment page = page();
+        if (page == null) return false;
+        for (String key : TelegramSees.KEYS) if (page.findPreference(key) != null) return true;
+        return false;
+    }
+
+    /**
+     * The whole warning, in the dialog About your account under About opens. Nobody has reported a
+     * Telegram ban for these patches, so it says so, and it claims no rule of Telegram's it can't
+     * point to.
      */
     static String riskText() {
         return L10n.t("HushTelegram is a changed version of Telegram's app. So far we haven't seen any reports of "
@@ -441,8 +505,11 @@ public final class SettingsDialog extends DialogFragment {
     private void dismissRiskNotice() {
         SettingsNavigation.RISK_NOTICE_DISMISSED.save(true);
         riskNotice.setVisibility(View.GONE);
-        // Focus was on Got it, which is gone: the search under it is next in line.
-        searchBox.sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_FOCUSED);
+        // Focus was on Got it, which is gone: the first row under it is next in line, the search
+        // field being folded away.
+        ListView list = getView() == null ? null : getView().findViewById(android.R.id.list);
+        View next = list == null ? null : list.getChildAt(0);
+        if (next != null) next.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
     }
 
     /**
@@ -477,7 +544,7 @@ public final class SettingsDialog extends DialogFragment {
         bar.setCompoundDrawablesRelative(tile, null, chevron, null);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(RESTART_GREEN);
-        surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS));
+        surface.setCornerRadius(dp(RESTART_RADIUS_DP));
         bar.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(RESTART_TINT), surface, surface));
         bar.setElevation(dp(6));
         bar.setFocusable(true);
@@ -623,23 +690,88 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * The bar leaves the name off while the header under it shows it, and names the page again
-     * once the header has scrolled away. While a search is typed it says so. Invisible rather than
-     * gone, so the bar keeps its height and its buttons stay where they were.
+     * The bar names what's on show: "Search settings" while a search is typed, else a category's
+     * name beside Back on its page, or HushTelegram's logo and name on the main page. The search
+     * button stays at the bar's end on every page.
      */
     private void showBarTitle() {
-        if (pageTitle == null || column == null || header == null) return;
-        boolean searching = searchBox.getVisibility() == View.VISIBLE && search.length() > 0;
+        if (pageTitle == null || logo == null) return;
+        boolean searching = search.length() > 0;
         CharSequence text = searching ? L10n.t("Search settings") : pageName;
         if (!TextUtils.equals(text, pageTitle.getText())) pageTitle.setText(text);
-        // "Search settings" names what the screen is doing, not the page; the header's name, which
-        // stays during a search, is the page's heading then.
-        if (pageTitle.isAccessibilityHeading() == searching) pageTitle.setAccessibilityHeading(!searching);
-        // A section's page names itself in its own row at the top, so the bar keeps only Back.
-        boolean nameShows = !searching && (!onHome || header.getVisibility() == View.VISIBLE
-                && (!column.isLaidOut() || header.getBottom() > column.getScrollY() + column.pinnedBottom()));
-        int shown = nameShows ? View.INVISIBLE : View.VISIBLE;
-        if (pageTitle.getVisibility() != shown) pageTitle.setVisibility(shown);
+        if (pageTitle.getVisibility() != View.VISIBLE) pageTitle.setVisibility(View.VISIBLE);
+        showIfChanged(logo, onHome && !searching && !SettingsHeader.bigText(getContext()));
+    }
+
+    /** The name the bar shows now: HushTelegram's, a category's, or the search's title. */
+    @Nullable
+    View barName() {
+        return pageTitle;
+    }
+
+    private static void showIfChanged(View view, boolean shown) {
+        int visibility = shown ? View.VISIBLE : View.GONE;
+        if (view.getVisibility() != visibility) view.setVisibility(visibility);
+    }
+
+    /** The bar's search button, read as a button by TalkBack. */
+    private android.widget.ImageButton searchButton(ScreenColors palette) {
+        android.widget.ImageButton find = new android.widget.ImageButton(getContext());
+        find.setTag(SEARCH_BUTTON);
+        android.graphics.drawable.Drawable glass = SettingsIcons.icon(getContext(), SettingsIcons.SEARCH, palette.title);
+        glass.setBounds(0, 0, dp(24), dp(24));
+        find.setImageDrawable(glass);
+        find.setPadding(dp(12), dp(12), dp(12), dp(12));
+        find.setBackground(palette.control(find, palette.background, ScreenColors.BUTTON_RADIUS, false));
+        find.setMinimumWidth(dp(48));
+        find.setMinimumHeight(dp(48));
+        find.setContentDescription(L10n.t(getContext(), "Search settings"));
+        find.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        find.setOnClickListener(tapped -> openSearch());
+        return find;
+    }
+
+    /**
+     * The bar's search button: the field opens at the top of the page, with the focus and the
+     * keyboard in it.
+     */
+    void openSearch() {
+        searchOpened = true;
+        showSearchBox();
+        if (column != null) column.expand();
+        search.requestFocus();
+        android.view.inputmethod.InputMethodManager keyboard =
+                getContext().getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (keyboard != null) keyboard.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    /**
+     * Folds an opened search field with nothing typed in it away again. Answers whether one was
+     * open, so Back folds it before it leaves the page.
+     */
+    boolean foldSearch() {
+        if (!searchOpened || search.length() > 0) return false;
+        searchOpened = false;
+        search.clearFocus();
+        hideKeyboard();
+        showSearchBox();
+        return true;
+    }
+
+    /** Whether the search field is folded away, as it is until the bar's search button opens it. */
+    boolean searchFolded() {
+        return searchBox.getVisibility() != View.VISIBLE;
+    }
+
+    /** The field shows while it's open or holds words. */
+    private void showSearchBox() {
+        showIfChanged(searchBox, searchOpened || search.length() > 0);
     }
 
     private void buildSearch(LinearLayout root) {
@@ -653,6 +785,8 @@ public final class SettingsDialog extends DialogFragment {
         surface.setStroke(dp(1), palette.fieldBorder);
         searchBox.setBackground(surface);
         searchBox.setPaddingRelative(dp(16), 0, 0, 0);
+        // Folded away until the bar's search button opens it (the 2026-12-28 redesign).
+        searchBox.setVisibility(View.GONE);
         ImageView icon = new ImageView(getContext());
         icon.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.SEARCH, palette.summary));
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -668,7 +802,7 @@ public final class SettingsDialog extends DialogFragment {
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setBackground(null);
         search.setTextColor(palette.title);
-        search.setHintTextColor(palette.summary);
+        search.setHintTextColor(palette.hint);
         palette.paintSelection(search);
         search.setOnFocusChangeListener((view, focused) ->
                 surface.setStroke(dp(focused ? 2 : 1), focused ? palette.accent : palette.fieldBorder));
@@ -768,23 +902,21 @@ public final class SettingsDialog extends DialogFragment {
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(palette.card);
         surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS));
-        surface.setStroke(dp(1), palette.interactionOutline(palette.outline));
+        surface.setStroke(dp(1), palette.interactionOutline(palette.card));
         viewToggle.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), surface, null));
         viewToggle.setFocusable(true);
         viewToggle.setClickable(true);
         viewToggleIcon = new ImageView(getContext());
         viewToggleIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        viewToggleIcon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        int inset = dp(CategoryTiles.GLYPH_INSET_DP);
-        viewToggleIcon.setPadding(inset, inset, inset, inset);
-        viewToggleIcon.setBackground(CategoryTiles.tile(getContext(), CategoryTiles.GREY, CategoryTiles.RADIUS_DP));
-        LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(dp(CategoryTiles.TILE_DP), dp(CategoryTiles.TILE_DP));
-        iconSpace.setMarginEnd(dp(14));
+        // Its glyph alone in grey, as the main page's rows lead with theirs.
+        viewToggleIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(dp(ScreenColors.GLYPH_DP), dp(ScreenColors.GLYPH_DP));
+        iconSpace.setMarginEnd(dp(16));
         viewToggle.addView(viewToggleIcon, iconSpace);
         viewToggleLabel = new TextView(getContext());
         viewToggleLabel.setTextColor(palette.title);
-        viewToggleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        viewToggleLabel.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        viewToggleLabel.setTextSize(TypedValue.COMPLEX_UNIT_SP, ScreenColors.TITLE_SP);
+        viewToggleLabel.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         viewToggleLabel.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         viewToggle.addView(viewToggleLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         viewToggle.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -799,7 +931,7 @@ public final class SettingsDialog extends DialogFragment {
             if (page != null && page.navigation != null) page.navigation.showAsList(!page.navigation.listMode());
         });
         viewToggleLabel.setText(L10n.t("Show settings by category"));
-        viewToggleIcon.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.LAYOUT, android.graphics.Color.WHITE));
+        viewToggleIcon.setImageDrawable(SettingsIcons.icon(getContext(), SettingsIcons.LAYOUT, palette.summary));
         viewToggle.setVisibility(View.GONE);
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -839,24 +971,26 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * Shows the main page ([home]) with its header and notice, or a page, whose own row at the top
-     * names it, so the bar keeps only the back arrow. Both have the search.
+     * Shows the main page ([home]) with its notice, or a page, named in the bar beside Back. Both
+     * fold their search field away until the bar's search button opens it, and a new page folds it
+     * again.
      */
     void showPage(CharSequence title, boolean home, String query) {
+        boolean samePage = onHome == home && TextUtils.equals(pageName, title);
         pageName = title;
         onHome = home;
-        // The header belongs to the main page, and stays there while a search is typed.
-        int shown = home ? View.VISIBLE : View.GONE;
-        if (header.getVisibility() != shown) header.setVisibility(shown);
         int notice = home && riskNoticeDue() ? View.VISIBLE : View.GONE;
         if (riskNotice.getVisibility() != notice) riskNotice.setVisibility(notice);
-        searchBox.setVisibility(View.VISIBLE);
+        int see = notice == View.VISIBLE && marksInBuild() ? View.VISIBLE : View.GONE;
+        if (seeThem.getVisibility() != see) seeThem.setVisibility(see);
         if (!home) viewToggle.setVisibility(View.GONE);
         settingSearch = true;
         if (!search.getText().toString().equals(query)) search.setText(query);
         settingSearch = false;
+        if (query.isEmpty() && !samePage) searchOpened = false;
+        showSearchBox();
         showBarTitle();
-        if (query.isEmpty()) {
+        if (query.isEmpty() && !searchOpened) {
             search.clearFocus();
             hideKeyboard();
         }

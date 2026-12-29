@@ -13,6 +13,7 @@ import app.morphe.patches.instagram.direct.calls.callRecorderPatch
 import app.morphe.patches.instagram.direct.reminder.hideKindnessReminderPatch
 import app.morphe.patches.instagram.direct.calls.callBlockerPatch
 import app.morphe.patches.instagram.direct.messagebox.messageBoxPatch
+import app.morphe.patches.instagram.direct.keyboard.keyboardMediaPatch
 import app.morphe.patches.instagram.direct.glass.glassChatPatch
 import app.morphe.patches.instagram.direct.header.centerChatNamePatch
 import app.morphe.patches.instagram.direct.plusmenu.chatPlusMenuPatch
@@ -57,6 +58,7 @@ import app.morphe.patches.instagram.explore.recent.dontSaveRecentSearchesPatch
 import app.morphe.patches.instagram.explore.recent.showAllRecentSearchesPatch
 import app.morphe.patches.instagram.feed.back.backLeavesHomePatch
 import app.morphe.patches.instagram.feed.place.keepHomePlacePatch
+import app.morphe.patches.instagram.feed.postpriority.postPriorityPatch
 import app.morphe.patches.instagram.feed.commentkeyboard.commentKeyboardPatch
 import app.morphe.patches.instagram.feed.commentlinebreaks.commentLineBreaksPatch
 import app.morphe.patches.instagram.feed.commentphotoback.commentPhotoBackPatch
@@ -191,6 +193,7 @@ import app.morphe.patches.instagram.stories.opening.smoothStoryOpenPatch
 import app.morphe.patches.instagram.stories.zoom.keepStoriesPlayingOnZoomPatch
 import app.morphe.patches.instagram.stories.savedrings.savedStoryRingsPatch
 import app.morphe.patches.instagram.stories.priority.storiesPriorityPatch
+import app.morphe.patches.instagram.profile.switcheraccounts.switcherAccountsPatch
 import app.morphe.patches.instagram.stories.mentions.storyMentionsPatch
 import app.morphe.patches.instagram.stories.progressbar.storyProgressBarPatch
 import app.morphe.patches.instagram.stories.ring.storyRingSizePatch
@@ -307,6 +310,7 @@ class DefaultCatalogTest {
         hideProfileBannersPatch,
         hideProfileTabsPatch,
         messageBoxPatch,
+        keyboardMediaPatch,
         chatPlusMenuPatch,
         glassChatPatch,
         centerChatNamePatch,
@@ -358,6 +362,8 @@ class DefaultCatalogTest {
         keepStoriesPlayingOnZoomPatch,
         savedStoryRingsPatch,
         storiesPriorityPatch,
+        postPriorityPatch,
+        switcherAccountsPatch,
         spoofLocationPatch,
         appProxyPatch,
         skipSetupPopupsPatch,
@@ -470,7 +476,7 @@ class DefaultCatalogTest {
     }
 
     @Test fun initiallyNeutralControlsAreAvailableInSimpleMode() {
-        assertEquals(195, neutral.size)
+        assertEquals(198, neutral.size)
         neutral.forEach { assertEquals(it.name, true, it.default) }
     }
 
@@ -499,7 +505,7 @@ class DefaultCatalogTest {
     @Test fun generatedCatalogMatchesAllReviewedDeclarations() {
         val all = prior + neutral + optIn
         val declarations = all.associate { it.name!! to it.default }
-        assertEquals("every named patch needs one reviewed decision", 218, all.size)
+        assertEquals("every named patch needs one reviewed decision", 221, all.size)
         assertEquals("the review must not name a patch twice", all.size, declarations.size)
         val features = featurePatches() - declarations.keys
         val file = File("patches-list.json").takeIf(File::isFile) ?: File("../patches-list.json")

@@ -1,0 +1,48 @@
+--- base.smali
++++ current.smali
+@@ -168,6 +168,8 @@
+     invoke-interface {v0, v1}, Landroid/view/MenuItem;->setIcon(I)Landroid/view/MenuItem;
+ 
+     :cond_23
++    invoke-static {p0, p1}, Le/e/a/VideoLinks267;->prepare(Landroid/app/Activity;Landroid/view/Menu;)V
++
+     invoke-static {p0, p1}, Le/e/a/TabRecovery244;->menu(Landroid/app/Activity;Landroid/view/Menu;)V
+ 
+     const v0, 0x7f0f0120
+@@ -265,23 +267,28 @@
+ 
+     move-result v0
+ 
+-    if-eqz v0, :cond_14
+-
++    if-eqz v0, :cond_19
++
++    if-nez p1, :cond_b
++
++    invoke-static {p0, p2}, Le/e/a/VideoLinks267;->prepare(Landroid/app/Activity;Landroid/view/Menu;)V
++
++    :cond_b
+     const/16 v1, 0x8
+ 
+-    if-eq p1, v1, :cond_e
++    if-eq p1, v1, :cond_13
+ 
+     const/16 v1, 0x6c
+ 
+-    if-ne p1, v1, :cond_11
+-
+-    :cond_e
++    if-ne p1, v1, :cond_16
++
++    :cond_13
+     invoke-static {p0, p2}, Le/e/a/Dev113;->prepareRelatedMenu279(Landroid/app/Activity;Landroid/view/Menu;)V
+ 
+-    :cond_11
++    :cond_16
+     invoke-static {p0, p1}, Le/e/a/UiDialogs;->glassOverflow24(Landroid/app/Activity;I)V
+ 
+-    :cond_14
++    :cond_19
+     return v0
+ .end method
+ 

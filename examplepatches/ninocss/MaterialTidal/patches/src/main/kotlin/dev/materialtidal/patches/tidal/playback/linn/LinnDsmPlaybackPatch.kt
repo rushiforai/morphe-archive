@@ -63,10 +63,11 @@ private val LINN_STREAM_MODE_CHOICES = mapOf(
 
 @Suppress("unused")
 val linnDsmPlaybackPatch = patch(
-    name = "Linn Majik DSM Wi-Fi playback",
-    description = "Discovers Linn DS/DSM OpenHome speakers on your local Wi-Fi in TIDAL's Devices sheet and streams Lossless or Hi-Res FLAC audio with full transport, queue, hardware volume, and lockscreen controls.",
+    name = "Linn DSM Wi-Fi playback",
+    description = "Discovers Linn DS/DSM speakers on Wi-Fi and streams Lossless or Hi-Res FLAC with full controls.",
     default = false,
 ) {
+    category("Integrations")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -76,7 +77,7 @@ val linnDsmPlaybackPatch = patch(
         default = 0,
         values = LINN_AUDIO_QUALITY_CHOICES,
         title = "Preferred audio quality",
-        description = "Audio quality streamed to Linn Majik DSM over Wi-Fi; Hi-Res remuxes 24-bit/192 kHz lossless audio cleanly (also adjustable live in Settings → MaterialTidal).",
+        description = "Audio quality streamed to Linn DSM; Hi-Res uses 24-bit/192 kHz lossless.",
         required = true,
     )
 
@@ -85,7 +86,7 @@ val linnDsmPlaybackPatch = patch(
         default = 0,
         values = LINN_STREAM_MODE_CHOICES,
         title = "Stream delivery mode",
-        description = "Local HTTP Proxy supports all Linn DSM/1–5 generations including bit-perfect 24-bit/192 kHz FLAC (also adjustable live in Settings → MaterialTidal).",
+        description = "Local HTTP proxy supports all Linn DSM generations, including 24-bit/192 kHz.",
         required = true,
     )
 
@@ -93,7 +94,7 @@ val linnDsmPlaybackPatch = patch(
         key = "linnAutoWakeAndSwitch",
         default = true,
         title = "Auto-wake standby & switch input",
-        description = "Automatically wakes the Linn Majik DSM from standby and switches its source to Playlist when selected in TIDAL (also adjustable live in Settings → MaterialTidal).",
+        description = "Wake the Linn DSM from standby and switch it to Playlist when selected.",
         required = true,
     )
 
@@ -101,7 +102,7 @@ val linnDsmPlaybackPatch = patch(
         key = "linnManualDeviceIp",
         default = "",
         title = "Manual Linn DSM IP (optional fallback)",
-        description = "Optional LAN IP address (e.g. 192.168.1.50 or 192.168.1.50:55178) if automatic Wi-Fi discovery is blocked (also editable live in Settings → MaterialTidal).",
+        description = "Optional LAN IP (e.g. 192.168.1.50) if Wi-Fi discovery is blocked.",
         required = false,
     )
 

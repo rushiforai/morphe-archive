@@ -28,33 +28,36 @@ internal class ComposerControl(
 )
 
 internal val composerControls = listOf(
-    ComposerControl("${INPUT}misc/InputIconBtn;", "Dt", "icon"),
-    ComposerControl("Lcom/ss/android/ugc/aweme/input/DynamicCameraInputBtnAssem;", "Dt", "camera"),
+    ComposerControl("${INPUT}misc/InputIconBtn;", "Rt", "icon"),
+    ComposerControl("Lcom/ss/android/ugc/aweme/input/DynamicCameraInputBtnAssem;", "Rt", "camera"),
     ComposerControl("${INPUT}stickerbtn/InputEmojiButtonUIAssem;", "onViewCreated", "emoji"),
     ComposerControl("${INPUT}record/RecordBtnAssem;", "onViewCreated", "voice"),
     ComposerControl(
         "Lcom/ss/android/ugc/aweme/im/sdk/chat/feature/reaction/reactioncontainer/view/ReactionContainerFrameLayout;",
         "<init>", "reaction", listOf("Landroid/content/Context;", "Landroid/util/AttributeSet;", "I"),
     ),
-    ComposerControl("LX/13JV;", "LIZIZ", "effect", listOf("LX/02xe;", "LX/13JW;")),
+    ComposerControl("LX/0Ore;", "LIZIZ", "effect", listOf("Lcom/bytedance/tux/button/TuxButton;", "LX/0VkM;")),
 )
 
 private const val COMPOSER = "Lapp/morphe/extension/tiktok/inbox/ChatComposer;"
 private const val ICON_BASE = "Lcom/ss/android/ugc/aweme/im/marshal/UiStateViewAssem;"
 
-// 48.3.3. Both AwemeCardAssem and the other card holder pass this implementation into the
+/** The base's getter for the control's role (48.3.3's b8), read by the fingerprint and called by the hook. */
+private const val ICON_ROLE = "r8"
+
+// 48.4.2. Both AwemeCardAssem and the other card holder pass this implementation into the
 // shared button binder. The binder also handles unrelated actions on the very same view.
 internal object TryEffectButtonFingerprint : Fingerprint(
-    definingClass = "LX/13MX;",
-    name = "LIZJ",
-    parameters = listOf("LX/02xe;"),
+    definingClass = "LX/0aFu;",
+    name = "LJIIIZ",
+    parameters = listOf("Lcom/bytedance/tux/button/TuxButton;"),
     returnType = "V",
     strings = listOf("try_effect"),
 )
 
 internal object ComposerRoleFingerprint : Fingerprint(
     definingClass = ICON_BASE,
-    name = "b8",
+    name = ICON_ROLE,
     parameters = emptyList(),
     returnType = "Ljava/lang/String;",
 )
@@ -71,13 +74,13 @@ internal fun MutableMethod.bindComposerControl(control: ComposerControl) {
             if (code.registerCount > 16) throw PatchException("Hide inbox items: chat control registers moved.")
             if (control.callback == "icon") {
                 addInstructions(0, """
-                    invoke-virtual {p0}, $ICON_BASE->b8()Ljava/lang/String;
+                    invoke-virtual {p0}, $ICON_BASE->$ICON_ROLE()Ljava/lang/String;
                     move-result-object v0
                     invoke-static {v0, p1}, $callback(Ljava/lang/String;Landroid/view/View;)V
                 """)
             } else {
                 addInstructions(0, """
-                    instance-of v0, p1, LX/13MX;
+                    instance-of v0, p1, LX/0aFu;
                     invoke-static {p0, v0}, $callback(Landroid/view/View;Z)V
                 """)
             }

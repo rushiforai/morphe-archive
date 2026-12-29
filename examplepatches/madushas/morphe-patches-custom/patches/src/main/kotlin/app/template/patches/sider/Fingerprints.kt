@@ -2,7 +2,7 @@ package app.template.patches.sider
 
 import app.morphe.patcher.Fingerprint
 
-/** Verified anchors for Sider 4.1.0. */
+/** Verified anchors for Sider 4.1.0 and 4.2.1. */
 
 internal val siderMainActivityOnCreate = Fingerprint(
     definingClass = "Lai/sider/MainActivity;",
@@ -11,20 +11,60 @@ internal val siderMainActivityOnCreate = Fingerprint(
     parameters = listOf("Landroid/os/Bundle;"),
 )
 
-/** Sider navigation controller: selects the active bottom tab (Pro or Home, etc.). */
+/** Sider navigation controller: selects the active Home tab (Profile/Settings, etc.).
+ *  4.1.0: Lcza;.t(Ljm7;)V; 4.2.1: Lq1b;.t(Lfn7;)V. The 4.2.1 Profile route is
+ *  `La8d;` (class name reported to SiderHooks.onTab as `a8d`; 4.1.0 was `h5d`). */
+internal fun matchesSiderSelectTab(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean = methodName == "t" && returnType == "V" && (
+    (classType == "Lcza;" && parameters == listOf("Ljm7;")) ||
+        (classType == "Lq1b;" && parameters == listOf("Lfn7;"))
+    )
+
 internal val siderSelectTab = Fingerprint(
-    definingClass = "Lcza;",
-    name = "t",
-    returnType = "V",
-    parameters = listOf("Ljm7;"),
+    custom = { method, classDef ->
+        matchesSiderSelectTab(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
-/** AppsFlyer init + start orchestrator (called from MainActivity.onCreate). */
+/** AppsFlyer init + start orchestrator. 4.1.0: Lfa0;.a(Lue4;)V; 4.2.1 starts the
+ *  SDK through concrete AFa1tSDK.start()V (also covered by the init guard). */
+internal fun matchesSiderAppsFlyerStart(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean = returnType == "V" && (
+    (classType == "Lfa0;" && methodName == "a" && parameters == listOf("Lue4;")) ||
+        (classType == "Lcom/appsflyer/internal/AFa1tSDK;" &&
+            methodName == "start" && parameters.isEmpty())
+    )
+
 internal val siderAppsFlyerStart = Fingerprint(
-    definingClass = "Lfa0;",
-    name = "a",
+    custom = { method, classDef ->
+        matchesSiderAppsFlyerStart(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
+)
+
+/** AppsFlyer start overload that accepts a request listener (4.2.1+). */
+internal val siderAppsFlyerStartWithListener = Fingerprint(
+    definingClass = "Lcom/appsflyer/internal/AFa1tSDK;",
+    name = "start",
     returnType = "V",
-    parameters = listOf("Lue4;"),
+    parameters = listOf("Lcom/appsflyer/share/attribution/AppsFlyerRequestListener;"),
 )
 
 /** Concrete AppsFlyer SDK initialization; returning this when disabled avoids referrer/executor setup. */
@@ -64,50 +104,113 @@ internal val siderAppsFlyerLogEventWithListener = Fingerprint(
     ),
 )
 
-/** androidx.credentials framework provider (obfuscated). */
+/** androidx.credentials framework provider (obfuscated; 4.1.0: Ld15;, 4.2.1: Ld25;). */
+internal fun matchesSiderCredentialFramework(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean {
+    if (methodName != "onGetCredential" || returnType != "V") return false
+    val old = listOf(
+        "Landroid/content/Context;", "Lad7;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lp05;",
+    )
+    val new = listOf(
+        "Landroid/content/Context;", "Lyd7;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lp15;",
+    )
+    return (classType == "Ld15;" && parameters == old) ||
+        (classType == "Ld25;" && parameters == new)
+}
+
 internal val siderCredentialFrameworkGet = Fingerprint(
-    definingClass = "Ld15;",
-    name = "onGetCredential",
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Lad7;",
-        "Landroid/os/CancellationSignal;",
-        "Ljava/util/concurrent/Executor;",
-        "Lp05;",
-    ),
+    custom = { method, classDef ->
+        matchesSiderCredentialFramework(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
-/** androidx.credentials play-services provider (named). */
+/** androidx.credentials play-services provider (named; accepts old and new request/callback types). */
+internal fun matchesSiderCredentialPlayServices(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean {
+    if (classType != "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;" ||
+        methodName != "onGetCredential" || returnType != "V"
+    ) return false
+    val old = listOf(
+        "Landroid/content/Context;", "Lad7;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lp05;",
+    )
+    val new = listOf(
+        "Landroid/content/Context;", "Lyd7;", "Landroid/os/CancellationSignal;",
+        "Ljava/util/concurrent/Executor;", "Lp15;",
+    )
+    return parameters == old || parameters == new
+}
+
 internal val siderCredentialPlayServicesGet = Fingerprint(
-    definingClass = "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;",
-    name = "onGetCredential",
-    returnType = "V",
-    parameters = listOf(
-        "Landroid/content/Context;",
-        "Lad7;",
-        "Landroid/os/CancellationSignal;",
-        "Ljava/util/concurrent/Executor;",
-        "Lp05;",
-    ),
+    custom = { method, classDef ->
+        matchesSiderCredentialPlayServices(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
-/** Bundled play-services-base availability check (obfuscated); gates the
- *  play-services provider's isAvailableOnDevice under MicroG. */
+/** Bundled play-services-base availability check; gates the play-services
+ *  provider's isAvailableOnDevice under MicroG. 4.1.0: Lpe7;, 4.2.1: Lmf7;. */
+internal fun matchesSiderGmsAvailability(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean = methodName == "b" && returnType == "I" &&
+    parameters == listOf("Landroid/content/Context;", "I") &&
+    (classType == "Lpe7;" || classType == "Lmf7;")
+
 internal val siderGmsAvailability = Fingerprint(
-    definingClass = "Lpe7;",
-    name = "b",
-    returnType = "I",
-    parameters = listOf("Landroid/content/Context;", "I"),
+    custom = { method, classDef ->
+        matchesSiderGmsAvailability(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
 /** Firebase Analytics' Scion frontend task runner: every logEvent, user
- *  property and screen-view dispatch funnels through this single method. */
+ *  property and screen-view dispatch funnels through this single method.
+ *  4.1.0: Lzch;.a(Ltch;)V; 4.2.1: Lsfh;.a(Lmfh;)V. */
+internal fun matchesSiderFirebaseDispatch(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean = methodName == "a" && returnType == "V" && (
+    (classType == "Lzch;" && parameters == listOf("Ltch;")) ||
+        (classType == "Lsfh;" && parameters == listOf("Lmfh;"))
+    )
+
 internal val siderFirebaseDispatch = Fingerprint(
-    definingClass = "Lzch;",
-    name = "a",
-    returnType = "V",
-    parameters = listOf("Ltch;"),
+    custom = { method, classDef ->
+        matchesSiderFirebaseDispatch(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
 /** AWS Amplify/Clickstream initialization entry point. */
@@ -157,29 +260,72 @@ internal val siderAmplifyFlushEvents = Fingerprint(
 )
 
 /** Direct upgrade-screen intent factory: callers that bypass the navigation bus
- *  use btg.J(Context, qof) and immediately startActivity the returned Intent. */
+ *  build the Intent and immediately startActivity it. 4.1.0: btg.J(Context, qof);
+ *  4.2.1: rrh.U(Context, UpgradeRequest = Lkrf;). */
+internal fun matchesSiderUpgradeIntentFactory(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean = returnType == "Landroid/content/Intent;" && (
+    (classType == "Lbtg;" && methodName == "J" &&
+        parameters == listOf("Landroid/content/Context;", "Lqof;")) ||
+        (classType == "Lrrh;" && methodName == "U" &&
+            parameters == listOf("Landroid/content/Context;", "Lkrf;"))
+    )
+
 internal val siderUpgradeIntentFactory = Fingerprint(
-    definingClass = "Lbtg;",
-    name = "J",
-    returnType = "Landroid/content/Intent;",
-    parameters = listOf("Landroid/content/Context;", "Lqof;"),
+    custom = { method, classDef ->
+        matchesSiderUpgradeIntentFactory(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        )
+    },
 )
 
-/** Upgrade-screen navigation posts (UpgradeRequest) on the app's navigation
- *  bus: prompt sites build the request and these two functions emit it
- *  (R8-renamed single letters; jadx's deobf names were m15774G/m15777J). */
+/** Upgrade-screen navigation posts (UpgradeRequest) on the app's navigation bus:
+ *  prompt sites build the request and these two functions emit it.
+ *  4.1.0: Lq3a;.G(Lcza;Lqof;)V / J(Lqof;)V; 4.2.1: Lky9;.L(Lq1b;Lkrf;)V / R(Lkrf;)V. */
+internal fun matchesSiderUpgradeNavBus(
+    classType: String,
+    methodName: String,
+    returnType: String,
+    parameters: List<String>,
+): Boolean {
+    if (returnType != "V") return false
+    val old = classType == "Lq3a;" && (
+        (methodName == "G" && parameters == listOf("Lcza;", "Lqof;")) ||
+            (methodName == "J" && parameters == listOf("Lqof;"))
+        )
+    val new = classType == "Lky9;" && (
+        (methodName == "L" && parameters == listOf("Lq1b;", "Lkrf;")) ||
+            (methodName == "R" && parameters == listOf("Lkrf;"))
+        )
+    return old || new
+}
+
 internal val siderUpgradeNavBus = Fingerprint(
-    definingClass = "Lq3a;",
-    name = "G",
-    returnType = "V",
-    parameters = listOf("Lcza;", "Lqof;"),
+    custom = { method, classDef ->
+        matchesSiderUpgradeNavBus(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        ) && method.name in setOf("G", "L")
+    },
 )
 
 internal val siderUpgradeNavBusDirect = Fingerprint(
-    definingClass = "Lq3a;",
-    name = "J",
-    returnType = "V",
-    parameters = listOf("Lqof;"),
+    custom = { method, classDef ->
+        matchesSiderUpgradeNavBus(
+            classDef.type,
+            method.name,
+            method.returnType,
+            method.parameterTypes.map { it.toString() },
+        ) && method.name in setOf("J", "R")
+    },
 )
 
 /**

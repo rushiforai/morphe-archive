@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.tiktok.settings.AdvancedFeedSettings;
@@ -13,7 +14,6 @@ import app.morphe.extension.tiktok.settings.Settings;
 import com.ss.android.ugc.aweme.feed.model.Aweme;
 import com.ss.android.ugc.aweme.feed.model.AwemeStatistics;
 import com.ss.android.ugc.aweme.feed.model.FeedItemList;
-import com.ss.android.ugc.aweme.follow.presenter.FollowFeed;
 import com.ss.android.ugc.aweme.follow.presenter.FollowFeedList;
 
 /**
@@ -34,15 +34,19 @@ public final class AdvancedFeedFilter {
     }
 
     public static void filter(FeedItemList feedItemList) {
+        if (Utils.getContext() == null) return;
         if (feedItemList == null || feedItemList.items == null) return;
-        filterList(feedItemList.items, source -> source instanceof Aweme ? (Aweme) source : null);
+        filterList(feedItemList, feedItemList.items, source -> source instanceof Aweme ? (Aweme) source : null);
     }
 
     public static void filter(FollowFeedList followFeedList) {
-        if (followFeedList == null || followFeedList.mItems == null) return;
+        if (Utils.getContext() == null) return;
+        List<?> items = FollowingModels.items(followFeedList);
+        if (items == null) return;
         filterList(
-                followFeedList.mItems,
-                source -> source instanceof FollowFeed ? ((FollowFeed) source).aweme : null
+                followFeedList,
+                items,
+                FollowingModels::post
         );
     }
 
@@ -51,7 +55,7 @@ public final class AdvancedFeedFilter {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void filterList(List list, AwemeExtractor extractor) {
+    private static void filterList(Object batch, List list, AwemeExtractor extractor) {
         if (!hasActiveRule() || list.isEmpty()) return;
 
         List snapshot = new ArrayList(list);
@@ -118,8 +122,7 @@ public final class AdvancedFeedFilter {
         }
 
         if (removed > 0) {
-            list.clear();
-            list.addAll(kept);
+            FeedBatches.commit(batch, list, kept);
         }
     }
 

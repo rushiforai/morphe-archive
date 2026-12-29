@@ -3,8 +3,6 @@ package app.morphe.patches.music.layout.miniplayer.m3navigation
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
-import app.morphe.patches.music.misc.playservice.is_9_39_or_greater
-import app.morphe.patches.music.misc.playservice.versionCheckPatch
 import app.morphe.util.insertLiteralOverride
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
@@ -20,19 +18,18 @@ val m3NavigationPatch = patch(
     description = "Redesigns the miniplayer, navigation bar, and Now Playing screen into a customizable Material 3 Expressive layout with wave seekbar, rotating wavy search button, ambient glow, and dynamic album palette.",
     default = false
 ) {
-    dependsOn(versionCheckPatch)
     compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC_ANY)
     extendWith("extensions/m3navigation.mpe")
 
     execute {
-        if (is_9_39_or_greater) {
-            M3FloatingMiniplayerFeatureFlagFingerprint.matchAll().forEach {
+        runCatching { M3FloatingMiniplayerFeatureFlagFingerprint.matchAll() }
+            .getOrDefault(emptyList())
+            .forEach {
                 it.method.insertLiteralOverride(
                     it.instructionMatches.first().index,
                     "$EXTENSION_CLASS->useFloatingMiniplayer(Z)Z"
                 )
             }
-        }
 
         registerMusicStringArrays(
             entriesName = AUTO_HIDE_ENTRIES_ARRAY,

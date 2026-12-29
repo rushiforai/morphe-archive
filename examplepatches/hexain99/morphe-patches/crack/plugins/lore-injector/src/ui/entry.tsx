@@ -5,7 +5,6 @@ import { master as bookOpen } from '@master/icons/data/native/24/sharp/book-open
 import type { Navigation } from '../../../lib/screen.tsx';
 import type { App } from '../app.ts';
 import { EXTRACT_PAGE_PARAM } from '../lore/extract.ts';
-import { isRecord } from '../../../lib/util.ts';
 import {
   crackHook,
   MEMORY_SECTION_TITLE,
@@ -23,11 +22,8 @@ const ROW_TITLE = '로어 인젝터 설정';
 
 const RowIcon = masterIcon(bookOpen);
 
-const isNavigation = (value: unknown): value is Navigation =>
-  isRecord(value) && typeof value.setParams === 'function';
-
 /** React Navigation's hook for the screen's navigation, as Crack exports it, found when first needed. */
-let useNavigation: (() => object | undefined) | undefined;
+let useNavigation: (() => Navigation | undefined) | undefined;
 /** The route params whose request to open 로어 추출 was answered. */
 const answered = new WeakSet<object>();
 
@@ -38,21 +34,19 @@ const answered = new WeakSet<object>();
  */
 export function ExtractLinkOpener(props: { app: App }) {
   if (!useNavigation) {
-    useNavigation = crackHook<object>('useNavigation');
+    useNavigation = crackHook<Navigation>('useNavigation');
   }
   const route = useScreenRoute();
   const chat = useChatOfSettingsScreen();
   const navigation = useNavigation();
-  const params = isRecord(route) && isRecord(route.params) ? route.params : null;
+  const params: Record<string, unknown> | undefined = route?.params;
   useEffect(() => {
     if (!chat || !params || params[EXTRACT_PAGE_PARAM] !== 'extract' || answered.has(params)) {
       return;
     }
     answered.add(params);
     // The request is used up, so the screen's params changing later does not open the page again.
-    if (isNavigation(navigation)) {
-      navigation.setParams({ [EXTRACT_PAGE_PARAM]: undefined });
-    }
+    navigation?.setParams({ [EXTRACT_PAGE_PARAM]: undefined });
     if (!findDesignSystem()) {
       return;
     }

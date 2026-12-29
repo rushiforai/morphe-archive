@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "2.8.0",
+  "version": "2.8.1",
   "patches": [
     {
       "name": "A-B loop",
@@ -20959,7 +20959,7 @@
     },
     {
       "name": "WireGuard proxy (experimental)",
-      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Targets the YouTube Music versions listed in this bundle and requires a 64-bit APK. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
+      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Requires a listed YouTube Music version with arm64-v8a or x86_64 libraries and a 64-bit process. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -21017,7 +21017,7 @@
     },
     {
       "name": "WireGuard proxy (experimental)",
-      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Requires a 64-bit YouTube 20.47.62 or newer APK. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
+      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Requires YouTube 20.47.62 or newer with arm64-v8a or x86_64 libraries and a 64-bit process. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
       "default": true,
       "category": null,
       "compatiblePackages": [

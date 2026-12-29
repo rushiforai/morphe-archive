@@ -140,6 +140,7 @@ public final class GhostPlayPatch {
     private static void setSession(boolean active, int minutes) {
         if (!isEnabled()) return;
         Session.active();
+        GhostSave.reset();
         Settings.GHOST_PLAY_MODE_ACTIVE.save(active && minutes == 0);
         timedUntil = active && minutes > 0 ? SystemClock.elapsedRealtime() + minutes * MINUTE_MS : 0;
         MAIN.removeCallbacks(UPDATE_TIMER);

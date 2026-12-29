@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. Regenerate it on every release by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.0.9",
+  "version": "1.0.14",
   "patches": [
     {
       "name": "Bypass certificate checks",
@@ -111,6 +111,89 @@
       "options": []
     },
     {
+      "name": "Clone",
+      "description": "Installs the app as a separate app next to the Play Store version, under its own name. Progress is not shared between the two.",
+      "default": false,
+      "category": "Mods",
+      "compatiblePackages": [
+        {
+          "packageName": "com.neopawstudio.warunglife",
+          "name": "Warung Life Simulator",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#795548",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": {
+                "ARM64_V8A": 68,
+                "ARMEABI_V7A": 68,
+                "X86_64": 68,
+                "X86": 68
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "appName",
+          "title": "App name",
+          "description": "The name shown under the launcher icon.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "Warung Life Simulator (Clone)",
+          "values": null
+        },
+        {
+          "key": "packageName",
+          "title": "Package name",
+          "description": "The package the clone installs as. Lowercase letters, digits and underscores, starting with a letter; dots separate parts. A different name installs another clone.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "com.neopawstudio.warunglife.bino",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Disable analytics",
+      "description": "Turns off analytics, crash reporting, Play Integrity checks, and device-ID telemetry, and spoofs the Android device ID. Google cloud save still works.",
+      "default": true,
+      "category": "Privacy",
+      "compatiblePackages": [
+        {
+          "packageName": "com.neopawstudio.warunglife",
+          "name": "Warung Life Simulator",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#795548",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": {
+                "ARM64_V8A": 68,
+                "ARMEABI_V7A": 68,
+                "X86_64": 68,
+                "X86": 68
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Google login via MicroG-RE",
       "description": "Routes Google sign-in to MicroG-RE (supports both the app.revanced.android.gms and app.morphe.android.gms packages), spoofs the original package and signing certificate, and forces the legacy Google Sign-In flow. Requires MicroG-RE installed and signed in.",
       "default": true,
@@ -166,6 +249,38 @@
     },
     {
       "name": "Google login via MicroG-RE",
+      "description": "Makes \"Tautkan akun\" with Google work by signing in through MicroG-RE (supports both the app.revanced.android.gms and app.morphe.android.gms packages) instead of Google Play services, so the warung saved to your Google account comes back. Requires MicroG-RE installed and signed in to a Google account.",
+      "default": true,
+      "category": "Mods",
+      "compatiblePackages": [
+        {
+          "packageName": "com.neopawstudio.warunglife",
+          "name": "Warung Life Simulator",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#795548",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": {
+                "ARM64_V8A": 68,
+                "ARMEABI_V7A": 68,
+                "X86_64": 68,
+                "X86": 68
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Google login via MicroG-RE",
       "description": "Routes Google Sign-In to MicroG-RE (supports both the app.revanced.android.gms and app.morphe.android.gms packages) and spoofs the original package and signing certificate. Requires MicroG-RE installed and signed in.",
       "default": true,
       "category": null,
@@ -192,6 +307,80 @@
       "options": []
     },
     {
+      "name": "Instant ad rewards",
+      "description": "Gives the rewards of rewarded ads without watching them and skips the level-up ads.",
+      "default": true,
+      "category": "Mods",
+      "compatiblePackages": [
+        {
+          "packageName": "com.neopawstudio.warunglife",
+          "name": "Warung Life Simulator",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#795548",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": {
+                "ARM64_V8A": 68,
+                "ARMEABI_V7A": 68,
+                "X86_64": 68,
+                "X86": 68
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Legendary fish chance",
+      "description": "Makes the legendary fish (Ikan dewa) bite more often than the usual 0.6% of catches.",
+      "default": true,
+      "category": "Mods",
+      "compatiblePackages": [
+        {
+          "packageName": "com.neopawstudio.warunglife",
+          "name": "Warung Life Simulator",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#795548",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": {
+                "ARM64_V8A": 68,
+                "ARMEABI_V7A": 68,
+                "X86_64": 68,
+                "X86": 68
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "chance",
+          "title": "Chance (%)",
+          "description": "The chance in percent (1-100) that a fish that bites is the legendary fish. The game's own chance is 0.6%.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "75",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Remove paywall and ads",
       "description": "Unlocks the full game (one-time purchase) and disables career ads.",
       "default": true,
@@ -209,6 +398,38 @@
             {
               "version": "1.2.1",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Skip intro",
+      "description": "Skips the opening logo/intro videos and goes straight to the menu (the tap-to-skip delay too).",
+      "default": true,
+      "category": "Mods",
+      "compatiblePackages": [
+        {
+          "packageName": "com.neopawstudio.warunglife",
+          "name": "Warung Life Simulator",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#795548",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": {
+                "ARM64_V8A": 68,
+                "ARMEABI_V7A": 68,
+                "X86_64": 68,
+                "X86": 68
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -263,6 +484,38 @@
             {
               "version": "1.10.8",
               "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Warga Peduli status (local)",
+      "description": "Turns on the local supporter status (gold shop name, supporter code). The Warga Peduli title on the online board is decided by the server and is not changed.",
+      "default": true,
+      "category": "Mods",
+      "compatiblePackages": [
+        {
+          "packageName": "com.neopawstudio.warunglife",
+          "name": "Warung Life Simulator",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#795548",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.0",
+              "versionCodes": {
+                "ARM64_V8A": 68,
+                "ARMEABI_V7A": 68,
+                "X86_64": 68,
+                "X86": 68
+              },
               "isExperimental": false,
               "minSdk": null,
               "description": null

@@ -1,0 +1,21 @@
+<resources>
+    <string name="voidhack_library_history_title">再生履歴</string>
+    <string name="voidhack_library_history_device">この端末</string>
+    <string name="voidhack_library_history_music">Apple Music</string>
+    <string name="voidhack_library_history_collections">アルバムなど</string>
+    <string name="voidhack_library_history_on_device">この端末で聴いた曲</string>
+    <string name="voidhack_library_history_recent_songs">アカウントで最近聴いた曲</string>
+    <string name="voidhack_library_history_recent_collections">アルバム、プレイリスト、ステーション</string>
+    <string name="voidhack_library_history_loading">再生履歴を読み込んでいます…</string>
+    <string name="voidhack_library_history_more">さらに表示</string>
+    <string name="voidhack_library_history_retry">続きの読み込みに失敗しました。タップして再試行</string>
+    <string name="voidhack_library_history_device_empty">この端末にはまだ再生履歴がありません。「Apple Music」でアカウントの履歴を確認できます。</string>
+    <string name="voidhack_library_history_empty">表示できる再生履歴はありません。</string>
+    <string name="voidhack_library_history_device_failed">この端末の再生履歴を読み込めませんでした。ライブラリの同期後に更新してください。</string>
+    <string name="voidhack_library_history_failed">再生履歴を読み込めませんでした。Apple Musicのサインイン状態と通信環境を確認してから更新してください。</string>
+    <string name="voidhack_library_history_unavailable">再生できません</string>
+    <string name="voidhack_library_history_open_failed">Apple Musicで開けませんでした。</string>
+    <string name="voidhack_library_history_albums">アルバム</string>
+    <string name="voidhack_library_history_playlists">プレイリスト</string>
+    <string name="voidhack_library_history_stations">ステーション</string>
+</resources>

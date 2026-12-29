@@ -864,6 +864,19 @@
     },
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/morphe/extension/shared/diagnostics/ExitTraces.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushGram",
+      "commit": "bd552484f4ed0e56c952af09ff272f54379797e0",
+      "via": [
+        "https://github.com/SysAdminDoc/hushfeed"
+      ],
+      "license": "GPL-3.0-only",
+      "changes": "HushGram's reader for the stack Android keeps with an ANR or a native crash, moved from app.hushgram.extension.shared.diagnostics to app.morphe.extension.shared.diagnostics. The diagnostics report's last-exits section reads it, as in HushGram."
+    },
+    {
+      "paths": [
         "extensions/shared/library/src/main/java/app/morphe/extension/shared/Utils.java",
         "patches/src/main/kotlin/app/morphe/patches/shared/misc/extension/SharedExtensionPatch.kt",
         "patches/src/main/kotlin/app/morphe/util/BundleVerifier.kt",

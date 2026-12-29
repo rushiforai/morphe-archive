@@ -43,10 +43,23 @@ everywhere() {
   sh -c "$1" || return 1
   for zygote in $(pidof zygote64 zygote); do nsenter -t $zygote -m -- sh -c "$1" || return 1; done
 }
-# Deletes the certificates only once no mount shows them. One left by a run that was killed may end in //deleted.
+# A process started while the certificates were mounted has mounts of its own, which keep them.
+holders() { grep -l "login-certificates[^ ]* $store " /proc/[0-9]*/mountinfo 2>/dev/null; }
+# Unmounts them in every process, and deletes them only once none shows them, which would leave it without any.
+# One left by a run that was killed may end in //deleted.
 distrust() {
-  everywhere "while grep -q 'login-certificates[^ ]* $store ' /proc/self/mountinfo; do umount -l $store || exit 1; done" &&
-    rm -rf $own
+  unmount="while grep -q 'login-certificates[^ ]* $store ' /proc/self/mountinfo; do umount -l $store || exit 1; done"
+  for attempt in 1 2 3; do
+    # One that has ended, or whose mounts another one shared, fails or has nothing left to do.
+    for mounts in $(holders); do
+      pid=${mounts#/proc/}
+      nsenter -t ${pid%/mountinfo} -m -- sh -c "$unmount" 2>/dev/null
+    done
+    [ -z "$(holders)" ] && break
+  done
+  left=$(holders)
+  [ -z "$left" ] || { echo still mounted: $left >&2; return 1; }
+  rm -rf $own
 }
 """
 

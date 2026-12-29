@@ -23,6 +23,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Toast;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.BooleanSetting;
@@ -196,7 +197,7 @@ public final class MessageMenu {
     static void feedback(Context context, String message) {
         if (context == null) return;
         Utils.runOnMainThreadNowOrLater(() ->
-                Toast.makeText(context, message, Toast.LENGTH_SHORT).show());
+                ToastText.show(context, message, Toast.LENGTH_SHORT));
     }
 
     private static void repeat(Context context, Object chat, ArrayList<Object> batch) {
@@ -300,7 +301,7 @@ public final class MessageMenu {
                 return;
             }
             Utils.setClipboard(context, L10n.t(context, "Copy"), text);
-            Toast.makeText(context, L10n.t(context, "Text copied"), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "Text copied"), Toast.LENGTH_SHORT);
             HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "text copied");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "text copy", failure);
@@ -550,7 +551,7 @@ public final class MessageMenu {
         try {
             List<Destination> where = destinations(account, from);
             if (where.isEmpty()) {
-                Toast.makeText(context, L10n.t(context, "No chat to forward to"), Toast.LENGTH_SHORT).show();
+                ToastText.show(context, L10n.t(context, "No chat to forward to"), Toast.LENGTH_SHORT);
                 return;
             }
             List<String> names = new ArrayList<>();
@@ -636,7 +637,7 @@ public final class MessageMenu {
             String said = result == 0
                     ? L10n.f(context, "Forwarding to %1$s", L10n.isolate(destination.title))
                     : L10n.t(context, "Can't forward there");
-            Toast.makeText(context, said, Toast.LENGTH_SHORT).show();
+            ToastText.show(context, said, Toast.LENGTH_SHORT);
             if (result == 0) HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "quick forwarded");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "quick forward", failure);
@@ -702,7 +703,7 @@ public final class MessageMenu {
                 return;
             }
             clipboard.setPrimaryClip(ClipData.newUri(context.getContentResolver(), L10n.t(context, "Copy photo"), uri));
-            Toast.makeText(context, L10n.t(context, "Photo copied"), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "Photo copied"), Toast.LENGTH_SHORT);
             HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "photo copied");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "photo copy", failure);
@@ -876,7 +877,7 @@ public final class MessageMenu {
     private static void copy(Context context, String text) {
         try {
             Utils.setClipboard(context, L10n.t(context, "Message details"), text);
-            Toast.makeText(context, L10n.t(context, "Message details copied"), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "Message details copied"), Toast.LENGTH_SHORT);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "message details copy", failure);
             feedback(context, L10n.t(context, "Couldn't copy that. Try again."));

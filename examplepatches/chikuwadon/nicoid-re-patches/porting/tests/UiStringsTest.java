@@ -36,7 +36,8 @@ public final class UiStringsTest {
             Locale.setDefault(Locale.US);
             check("Save playback position".equals(UiStrings.translate("再生位置の保存")), "Uses selected app locale");
             Locale.setDefault(Locale.TAIWAN);
-            check("儲存偵錯記錄".equals(UiStrings.translate("デバッグログを共有")), "Locale switch works");
+            check((Boolean.getBoolean("nicoid.test.current") ? "儲存偵錯紀錄" : "儲存偵錯記錄").equals(
+                    UiStrings.translate("デバッグログを共有")), "Locale switch works");
         } finally { Locale.setDefault(previous); }
         check("デバッグログの保存".equals(UiStrings.translate("デバッグログを共有", Locale.JAPAN)), "Native Japanese menu saves logs");
         check("Save debug log".equals(UiStrings.translate("デバッグログを共有", Locale.US)), "Native English menu saves logs");

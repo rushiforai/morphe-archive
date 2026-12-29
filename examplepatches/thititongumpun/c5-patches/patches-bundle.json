@@ -1,7 +1,7 @@
 {
-  "version": "1.2.2-c5.2",
-  "download_url": "https://github.com/thititongumpun/c5-patches/releases/download/v1.2.2-c5.2/patches-1.2.2-c5.2.mpp",
-  "created_at": "2026-12-21T00:00:00+07:00",
-  "description": "C5 head unit: Google Maps for MicroG-RE (navigation TTS matcher from upstream 1.4.4), 240 dpi, navinfo broadcast to C5 App; Google TTS voice downloads over MicroG-RE (signer-checked). No in-app signature spoof.",
+  "version": "1.2.2-c5.3",
+  "download_url": "https://github.com/thititongumpun/c5-patches/releases/download/v1.2.2-c5.3/patches-1.2.2-c5.3.mpp",
+  "created_at": "2026-12-28T00:00:00+07:00",
+  "description": "C5 head unit: Google Maps for MicroG-RE (navigation TTS matcher from upstream 1.4.4), 240 dpi, navinfo broadcast to C5 App; Google TTS voice downloads over Morphe MicroG 8, or MicroG-RE 7 without it (signer-checked). No in-app signature spoof.",
   "signature_download_url": ""
 }

@@ -1,5 +1,6 @@
 // Adds a row 통계 보기 to MY's 활동 rows, which opens statistics of the crackers and money the account
-// spent: totals, a chart, and the stories, chat modes, and extras they went to.
+// spent: totals, a chart, and the stories, chat modes, and extras they went to, and of the crackers
+// left, by when they expire.
 //
 // In Crack, MyPageList (module 6665) draws MY's rows as groups, each a VStack of a heading and
 // its rows (MyPageListItem, with a leftIcon, a rightIcon, and a title). The numbers come from Crack's

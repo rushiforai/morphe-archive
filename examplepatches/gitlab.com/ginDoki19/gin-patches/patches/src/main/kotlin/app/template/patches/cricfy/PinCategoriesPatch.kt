@@ -5,61 +5,25 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.template.patches.cricfy.repairedMethod
 import app.template.patches.shared.Constants.COMPATIBILITY_CRICFY_TV
 import app.template.patches.shared.patching.alreadyPatched
 import app.template.patches.shared.patching.receiverRegisterOf
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 
-/**
- * CRICFy TV 7.5 - pin categories to the top of the Categories screen, at runtime, from the app.
- *
- * Issue #52, ported from Playfy TV. Every anchor was read off THIS app's disassembly.
- *
- * Anchors, verified against CRICFy TV 7.5 (versionCode 55),
- * sha256 a6c12f1c5bdc1eff9da78788b27560c9c6fed7527b32e267f207eb746f0a23b7:
- *
- *   1. Lcom/android/vending/App;->onCreate()V              -> init(Context) + useProfile(4)
- *   2. Ll23;->k0(RecyclerView,Lgo1,List)V  idx 0           -> onSubmitList(adapter, list)
- *   3. Lkt;->k(Lxx2;I)V  after `check-cast v4, Lgt`        -> bindRow(holder, item)
- *   4. Lkt;->k(Lxx2;I)V  after `setSafeText` on the title  -> decorate(title)
- *
- * Why this patch is much smaller than the PlayZ and CricZ ones, and why that is not laziness:
- *
- *   - There is exactly ONE submit funnel. `l23.k0` is called by the categories, home, notifications
- *     and one more screen, and it does the whole job in six instructions: it copies the caller's
- *     list, wraps a commit callback and hands both to `Ldf.b`, which IS AsyncListDiffer.submitList.
- *     The other ports had to hook four separate writes because their fragments each wrote the
- *     adapter's field themselves. Here there is nothing to miss, so nothing is counted and nothing
- *     can go stale when the app adds a screen.
- *   - The hook sits at instruction 0 of k0, where the method's three parameters are still intact in
- *     their own registers: v4 is the adapter (`Lgo1`) and v5 the list. Two instructions later v5 is
- *     overwritten by the copy, which is why the sort has to be applied to the ARGUMENT and not to
- *     the copy. Applying it to the copy would work today and would break the moment the app sorts
- *     its own list before submitting.
- *   - Nothing is registered with seeAdapter(): k0 is handed the adapter and the list together, which
- *     is the strongest of the three submit hooks the extension offers. That matters more here than
- *     elsewhere because the fragment wraps its adapter in an anonymous `Lz20` before handing it to
- *     the RecyclerView, so reflecting on the RecyclerView finds the wrapper, not the list adapter.
- *
- * Reading this APK at all: the supplied 7.5 stock contains 64,847 decoded array-payloads with
- * unsupported element widths, so baksmali stops after a fraction of the classes. This count was
- * checked against a separate raw terminal-candidate scan; it does not establish payload semantics.
- * The three methods this
- * patch touches are each repaired through `repairedMethod` (the project's existing
- * DexPayloadRepair helper) before any instruction is added. The repair is idempotent per class and
- * touches only the payloads it has to.
- */
 private const val PINS = "app/template/extension/playfy/Pins"
+private const val CRICFY_PROFILE_ID = 4
 
 private fun ReferenceInstruction.methodRef() = reference as? MethodReference
 
-/** Application entry point. */
 private object CricFyAppCreateFingerprint : Fingerprint(
     definingClass = "Lcom/android/vending/App;",
     name = "onCreate",
@@ -67,55 +31,38 @@ private object CricFyAppCreateFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-/**
- * `l23.k0(RecyclerView, go1, List)V` - the single funnel every list in the app goes through.
- *
- * The parameter list is what makes this fingerprint unambiguous: the same helper class carries a
- * `V` overload that only sets up the grid, and that one must not be touched.
- */
 private object CricFySubmitFunnelFingerprint : Fingerprint(
-    definingClass = "Ll23;",
-    name = "k0",
+    definingClass = "Ly82;",
+    name = "S",
     returnType = "V",
     parameters = listOf(
         "Landroidx/recyclerview/widget/RecyclerView;",
-        "Lgo1;",
+        "Lhi1;",
         "Ljava/util/List;",
     ),
 )
 
-/**
- * `Lkt;->k(Lxx2;I)V` - the category row bind.
- *
- * `Lkt` extends the app-wide adapter base `Lgo1`; this is the one subclass that binds the
- * category grid, and its holder is `Lht` carrying the `CatItemBinding` in `u`.
- */
 private object CricFyBindRowFingerprint : Fingerprint(
-    definingClass = "Lkt;",
+    definingClass = "Lkr;",
     name = "k",
     returnType = "V",
-    parameters = listOf("Lxx2;", "I"),
+    parameters = listOf("Lcq2;", "I"),
 )
 
-/**
- * `Ldf;->a(Ljava/lang/Runnable;)V` - AsyncListDiffer commit completion on main thread.
- */
 private object CricFyDifferCommitFingerprint : Fingerprint(
-    definingClass = "Ldf;",
+    definingClass = "Lsd;",
     name = "a",
     returnType = "V",
     parameters = listOf("Ljava/lang/Runnable;"),
 )
 
-/** `Lgo1;` - list adapter base class holding `d:Ldf;`. */
 private object CricFyAdapterBaseFingerprint : Fingerprint(
-    definingClass = "Lgo1;",
+    definingClass = "Lhi1;",
     name = "t",
     returnType = "V",
     parameters = listOf("Ljava/util/List;"),
 )
 
-/** `LinearLayoutManager` - verify pending scroll fields `x`, `y`, `z`. */
 private object CricFyLinearLayoutManagerFingerprint : Fingerprint(
     definingClass = "Landroidx/recyclerview/widget/LinearLayoutManager;",
     name = "h0",
@@ -123,9 +70,8 @@ private object CricFyLinearLayoutManagerFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-/** `Lkx2;` (`RecyclerView.LayoutParams`) - verify `b:Landroid/graphics/Rect;` (`mDecorInsets`). */
 private object CricFyLayoutParamsFingerprint : Fingerprint(
-    definingClass = "Lkx2;",
+    definingClass = "Lpp2;",
     name = "<init>",
     returnType = "V",
     parameters = listOf("I", "I"),
@@ -143,41 +89,36 @@ val pinCategoriesPatch = bytecodePatch(
     execute {
         check(
             packageMetadata.packageName == "com.cricfytv.sports" &&
-                packageMetadata.versionName == "7.5" &&
-                packageMetadata.versionCode == "55"
+                packageMetadata.versionName == "7.6" &&
+                packageMetadata.versionCode == "56"
         ) { "Unsupported CRICFy TV build for the category pinning patch." }
 
-        // ---- 0. no-op on a second application ---------------------------------------------
-          // Re-running a bundle over its own output, and adding one patch to an already-patched
-          // APK, are both normal workflows: neither should abort over work that is already done.
-          // The hook call is the evidence that this patch has run here before.
-        if (alreadyPatched(CricFyAppCreateFingerprint.repairedMethod, PINS)) return@execute
+        if (alreadyPatched(CricFyAppCreateFingerprint.method, PINS)) return@execute
 
-        // Verify AsyncListDiffer / LayoutManager / LayoutParams fields used by enableCricfyDifferAnchor()
         val adapterBaseClass = CricFyAdapterBaseFingerprint.originalClassDef
-        check(adapterBaseClass.fields.any { it.name == "d" && it.type == "Ldf;" }) {
-            "Lgo1;->d:Ldf; missing; refusing to enable CRICFy differ anchor."
+        check(adapterBaseClass.fields.any { it.name == "d" && it.type == "Lsd;" }) {
+            "Lhi1;->d:Lsd; missing; refusing to enable CRICFy differ anchor."
         }
-        val differCommit = CricFyDifferCommitFingerprint.repairedMethod
-        val differClass = classDefBy("Ldf;")
+        val differCommit = CricFyDifferCommitFingerprint.method
+        val differClass = classDefBy("Lsd;")
         check(differClass.fields.any { it.name == "d" && it.type == "Ljava/util/concurrent/CopyOnWriteArrayList;" }) {
-            "Ldf;->d:CopyOnWriteArrayList missing; refusing to patch."
+            "Lsd;->d:CopyOnWriteArrayList missing; refusing to patch."
         }
         check(differClass.fields.any { it.name == "e" && it.type == "Ljava/util/List;" }) {
-            "Ldf;->e:List missing; refusing to patch."
+            "Lsd;->e:List missing; refusing to patch."
         }
         check(differClass.fields.any { it.name == "f" && it.type == "Ljava/util/List;" }) {
-            "Ldf;->f:List missing; refusing to patch."
+            "Lsd;->f:List missing; refusing to patch."
         }
         check(differClass.fields.any { it.name == "g" && it.type == "I" }) {
-            "Ldf;->g:I missing; refusing to patch."
+            "Lsd;->g:I missing; refusing to patch."
         }
         check(
             differClass.methods.any {
                 it.name == "b" && it.returnType == "V" &&
-                    it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/util/List;", "Llb;")
+                    it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/util/List;", "Lj5;")
             }
-        ) { "Ldf;->b(List, Llb) missing; refusing to patch." }
+        ) { "Lsd;->b(List, Lj5) missing; refusing to patch." }
         val lmClass = CricFyLinearLayoutManagerFingerprint.originalClassDef
         check(lmClass.fields.any { it.name == "x" && it.type == "I" }) {
             "LinearLayoutManager;->x:I missing; refusing to patch."
@@ -185,8 +126,8 @@ val pinCategoriesPatch = bytecodePatch(
         check(lmClass.fields.any { it.name == "y" && it.type == "I" }) {
             "LinearLayoutManager;->y:I missing; refusing to patch."
         }
-        check(lmClass.fields.any { it.name == "z" && it.type == "Lyn1;" }) {
-            "LinearLayoutManager;->z:Lyn1; missing; refusing to patch."
+        check(lmClass.fields.any { it.name == "z" && it.type == "Lai1;" }) {
+            "LinearLayoutManager;->z:Lai1; missing; refusing to patch."
         }
         val gridLmClass = classDefBy("Landroidx/recyclerview/widget/GridLayoutManager;")
         check(gridLmClass.fields.any { it.name == "F" && it.type == "I" }) {
@@ -196,141 +137,149 @@ val pinCategoriesPatch = bytecodePatch(
         check(rvClass.methods.any { it.name == "Q" && it.returnType == "V" && it.parameterTypes.isEmpty() }) {
             "RecyclerView;->Q()V (markItemDecorInsetsDirty) missing; refusing to patch."
         }
-        val rvLmBaseClass = classDefBy("Ljx2;")
+        val rvLmBaseClass = classDefBy("Lop2;")
         check(rvLmBaseClass.fields.any { it.name == "h" && it.type == "Z" }) {
-            "Ljx2;->h:Z (mMeasurementCacheEnabled) missing; refusing to patch."
+            "Lop2;->h:Z (mMeasurementCacheEnabled) missing; refusing to patch."
         }
         val lpClass = CricFyLayoutParamsFingerprint.originalClassDef
         check(lpClass.fields.any { it.name == "b" && it.type == "Landroid/graphics/Rect;" }) {
-            "Lkx2;->b:Rect missing; refusing to patch."
+            "Lpp2;->b:Rect missing; refusing to patch."
         }
         check(differCommit.implementation?.registerCount == 3) {
-            "Ldf;->a(Runnable) registerCount != 3 (${differCommit.implementation?.registerCount}); refusing to patch."
+            "Lsd;->a(Runnable) registerCount != 3 (${differCommit.implementation?.registerCount}); refusing to patch."
         }
 
-        // ---- 1. which app this is --------------------------------------------------------
-        // onCreate opens with `ob.k()` and only then starts using v0 (`iget-object v0, v5` at
-        // instruction 2), so v0 is dead at index 0 and can hold the profile id. Using a register
-        // that the method body has not reached yet is what keeps this to three instructions
-        // instead of widening a register frame the app's own code depends on.
-        CricFyAppCreateFingerprint.repairedMethod.addInstructions(
+        val modelClass = classDefBy("Lhr;")
+        check(modelClass.fields.any { it.name == "a" && it.type == "I" } &&
+            modelClass.fields.any { it.name == "b" && it.type == "Ljava/lang/String;" }) { "Category model fields changed" }
+        check(classDefBy("Lir;").fields.any { it.name == "u" && it.type == "Lcom/cricfytv/sports/databinding/CatItemBinding;" }) { "Category holder binding changed" }
+        check(classDefBy("Lgi1;").fields.any { it.name == "a" && it.type == "Lhi1;" }) { "Differ listener changed" }
+        val beforeCommit = differCommit.instructions.toList()
+        val commitOps = listOf(Opcode.IGET_OBJECT, Opcode.INVOKE_VIRTUAL, Opcode.MOVE_RESULT_OBJECT,
+            Opcode.INVOKE_INTERFACE, Opcode.MOVE_RESULT, Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE,
+            Opcode.MOVE_RESULT_OBJECT, Opcode.CHECK_CAST, Opcode.IGET_OBJECT, Opcode.GOTO,
+            Opcode.IF_EQZ, Opcode.INVOKE_INTERFACE, Opcode.RETURN_VOID)
+        check(beforeCommit.map { it.opcode } == commitOps && differCommit.implementation!!.tryBlocks.isEmpty() &&
+            (beforeCommit[0] as? ReferenceInstruction)?.reference.toString() == "Lsd;->d:Ljava/util/concurrent/CopyOnWriteArrayList;" &&
+            (beforeCommit[8] as? ReferenceInstruction)?.reference.toString() == "Lgi1;" &&
+            (beforeCommit[9] as? ReferenceInstruction)?.reference.toString() == "Lgi1;->a:Lhi1;") { "Differ commit body changed" }
+        val appCreate = CricFyAppCreateFingerprint.method
+        val appInstructions = appCreate.instructions.toList()
+        check(appCreate.implementation?.registerCount == 6 && appInstructions.size > 2 &&
+            appInstructions[0].opcode == Opcode.INVOKE_STATIC &&
+            appInstructions[1].opcode == Opcode.INVOKE_SUPER &&
+            appInstructions[2].opcode == Opcode.IGET_OBJECT &&
+            (appInstructions[2] as? OneRegisterInstruction)?.registerA == 0) { "App init register lifetime changed" }
+
+        // The 7.6 layout manager marks this cache flag final. The extension needs to
+        // disable it after reordering; keep its initial value but allow runtime updates.
+        val cacheField = mutableClassDefBy("Lop2;").fields.single { it.name == "h" && it.type == "Z" }
+        check(AccessFlags.FINAL.isSet(cacheField.accessFlags)) { "Unexpected layout cache field flags" }
+        cacheField.accessFlags = cacheField.accessFlags and AccessFlags.FINAL.value.inv()
+
+        // t0 is allocated by Morphe at this insertion point. This avoids assuming that
+        // v0 is dead merely because it looks unused in one particular disassembly.
+        appCreate.addInstructions(
             0,
             """
                 invoke-static {p0}, L$PINS;->init(Landroid/content/Context;)V
-                const/4 v0, 0x4
-                invoke-static {v0}, L$PINS;->useProfile(I)V
+                const/4 t0, 0x${CRICFY_PROFILE_ID.toString(16)}
+                invoke-static {t0}, L$PINS;->useProfile(I)V
                 invoke-static {}, L$PINS;->enableCricfyDifferAnchor()V
             """.trimIndent(),
         )
 
-        // ---- 2. the one place every list is submitted ------------------------------------
-        // Registers: `k0` declares six with three parameters, so p0=v3 (the RecyclerView),
-        // p1=v4 (the adapter) and p2=v5 (the list). Both parameters read here are still the
-        // caller's objects: v5 is not overwritten until instruction 7, by the copy.
-        val funnel = CricFySubmitFunnelFingerprint.repairedMethod
+        val funnel = CricFySubmitFunnelFingerprint.method
         val funnelInsns = funnel.instructions.toList()
         check(funnelInsns.size > 8) {
-            "Ll23;->k0 is shorter than the body this patch was written against (${funnelInsns.size} " +
+            "Ly82;->S is shorter than the body this patch was written against (${funnelInsns.size} " +
                 "instructions); refusing to patch a build this patch has not been verified against."
         }
-        // The method must still be the shape the register numbers were read off: six registers and
-        // a three-parameter signature. Anything else means the frame moved.
-        check(funnel.implementation?.registerCount == 6) {
-            "Ll23;->k0 now declares ${funnel.implementation?.registerCount} registers, not 6; the " +
-                "adapter and list are no longer in v4/v5. Refusing to patch."
+
+        // Derive the entry registers from the actual method frame. Ly82.S is static, so these
+        // are the RecyclerView, adapter and list parameters respectively—not hard-coded v3/v4/v5.
+        val recyclerReg = funnel.parameterRegister(0)
+        val adapterReg = funnel.parameterRegister(1)
+        val listReg = funnel.parameterRegister(2)
+        check(listOf(recyclerReg, adapterReg, listReg).all { it in 0 until 16 }) {
+            "The submit parameters do not fit the low-register hook: $recyclerReg/$adapterReg/$listReg"
         }
-        val submit = funnelInsns.firstOrNull {
-            val m = (it as? ReferenceInstruction)?.methodRef()
-            m != null && m.name == "b" && m.definingClass == "Ldf;" &&
-                m.parameterTypes.map { p -> p.toString() } ==
-                listOf("Ljava/util/List;", "Llb;")
+        check(recyclerReg != adapterReg && adapterReg != listReg && recyclerReg != listReg) {
+            "Unexpected aliasing in the submit parameter frame"
         }
-        check(submit != null) {
-            "Ll23;->k0 no longer submits through Ldf;->b(List, Llb); refusing to patch a build " +
-                "this patch has not been verified against."
+
+        val layoutManagerIdx = funnelInsns.indices.singleOrNull { idx ->
+            val call = funnelInsns[idx]
+            val ref = (call as? ReferenceInstruction)?.methodRef()
+            call.opcode == Opcode.INVOKE_VIRTUAL && ref?.name == "getLayoutManager" &&
+                receiverRegisterOf(call) == recyclerReg
+        } ?: error("Could not verify the RecyclerView parameter in Ly82.S")
+        val iterableCastIdx = funnelInsns.indices.singleOrNull { idx ->
+            val call = funnelInsns[idx]
+            call.opcode == Opcode.CHECK_CAST &&
+                (call as? ReferenceInstruction)?.reference?.toString() == "Ljava/lang/Iterable;" &&
+                (call as? OneRegisterInstruction)?.registerA == listReg
+        } ?: error("Could not verify the List parameter in Ly82.S")
+        val adapterFieldIdx = funnelInsns.indices.singleOrNull { idx ->
+            val call = funnelInsns[idx]
+            val ref = (call as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.FieldReference
+            call.opcode == Opcode.IGET_OBJECT && ref?.definingClass == "Lhi1;" && ref.name == "d" &&
+                ref.type == "Lsd;" && (call as? TwoRegisterInstruction)?.registerB == adapterReg
+        } ?: error("Could not verify the adapter parameter in Ly82.S")
+        val submit = funnelInsns.withIndex().singleOrNull { (_, call) ->
+            val ref = (call as? ReferenceInstruction)?.methodRef()
+            ref != null && ref.name == "b" && ref.definingClass == "Lsd;" &&
+                ref.parameterTypes.map { it.toString() } == listOf("Ljava/util/List;", "Lj5;")
+        } ?: error("Ly82.S no longer has the verified differ submit call")
+        val submitIdx = submit.index
+        check(layoutManagerIdx < submitIdx && iterableCastIdx < submitIdx && adapterFieldIdx < submitIdx) {
+            "The verified submit call is not downstream of the parameter anchors"
         }
         funnel.addInstructions(
             0,
             """
-                invoke-static {v3, v4}, L$PINS;->seeAdapterRecycler(Ljava/lang/Object;Ljava/lang/Object;)V
-                invoke-static {v4, v5}, L$PINS;->onSubmitList(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
-                move-result-object v5
+                invoke-static {v$recyclerReg, v$adapterReg}, L$PINS;->seeAdapterRecycler(Ljava/lang/Object;Ljava/lang/Object;)V
+                invoke-static {v$adapterReg, v$listReg}, L$PINS;->onSubmitList(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
+                move-result-object v$listReg
             """.trimIndent(),
         )
 
-        // ---- 2b. hook Ldf;->a(Runnable) for post-diff viewport anchoring ------------------
-        // Ldf;->b takes (List, Llb) rather than (List, Runnable), so Pins.submitWithAnchor stores
-        // a PendingAnchor keyed by differ and Ldf;->a notifies onDifferCommitted(this) on the
-        // main thread right after any commitCallback completes. Rebuilding with 4 registers keeps
-        // p0 (v2) intact across the CopyOnWriteArrayList loop and strips dead trailing payloads.
-        val commitReplacement = MutableMethod(
-            ImmutableMethod(
-                differCommit.definingClass,
-                differCommit.name,
-                differCommit.parameters,
-                differCommit.returnType,
-                differCommit.accessFlags,
-                differCommit.annotations,
-                differCommit.hiddenApiRestrictions,
-                MutableMethodImplementation(4),
-            ),
-        )
-        commitReplacement.addInstructions(
-            0,
-            """
-                iget-object v0, v2, Ldf;->d:Ljava/util/concurrent/CopyOnWriteArrayList;
-                invoke-virtual {v0}, Ljava/util/concurrent/CopyOnWriteArrayList;->iterator()Ljava/util/Iterator;
-                move-result-object v0
-                :loop
-                invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
-                move-result v1
-                if-eqz v1, :done
-                invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
-                move-result-object v1
-                check-cast v1, Lfo1;
-                iget-object v1, v1, Lfo1;->a:Lgo1;
-                goto :loop
-                :done
-                if-eqz v3, :after
-                invoke-interface {v3}, Ljava/lang/Runnable;->run()V
-                :after
-                invoke-static {v2}, L$PINS;->onDifferCommitted(Ljava/lang/Object;)V
-                return-void
-            """.trimIndent(),
-        )
-        val mutableDifferClass = mutableClassDefBy("Ldf;")
-        @Suppress("UNCHECKED_CAST")
-        val differMethods = (mutableDifferClass as ClassDef).methods as MutableSet<MutableMethod>
-        check(differMethods.removeAll { it.name == "a" && it.parameterTypes.map { p -> p.toString() } == listOf("Ljava/lang/Runnable;") }) {
-            "Failed to replace Ldf;->a(Runnable) for differ commit hook."
-        }
-        differMethods.add(commitReplacement)
+        insertDifferCommitHook(differCommit)
 
-        // ---- 3. the category rows ---------------------------------------------------------
-        val bind = CricFyBindRowFingerprint.repairedMethod
+        val bind = CricFyBindRowFingerprint.method
         val row = bind.instructions.toList()
 
-        // The item is cast to the category model right after it is read off the adapter. Both the
-        // holder (v5) and the item (v4) are in hand from there on; the hook is placed after the
-        // cast so the item is known to be the right class and the extension never has to guess.
         val modelIdx = row.indexOfFirst { i ->
             i.opcode == Opcode.CHECK_CAST &&
-                (i as? ReferenceInstruction)?.reference?.toString() == "Lgt;"
+                (i as? ReferenceInstruction)?.reference?.toString() == "Lhr;"
         }
         check(modelIdx >= 0) {
-            "The category model cast (Lgt) was not found in Lkt;->k; refusing to patch."
+            "The category model cast (Lhr) was not found in Lkr;->k; refusing to patch."
         }
         val holderIdx = row.indexOfFirst { i ->
             i.opcode == Opcode.CHECK_CAST &&
-                (i as? ReferenceInstruction)?.reference?.toString() == "Lht;"
+                (i as? ReferenceInstruction)?.reference?.toString() == "Lir;"
         }
         check(holderIdx >= 0) {
-            "The holder cast (Lht) was not found in Lkt;->k; refusing to patch."
+            "The holder cast (Lir) was not found in Lkr;->k; refusing to patch."
         }
 
-        // The title is NOT drawn with setText. `Utf8SafeTextView` adds `setSafeText`, which
-        // sanitises the string and then calls the inherited setText; anchoring on setText would
-        // land inside that helper, which never runs for a row. This is the call that draws.
+        val holderReg = (row[holderIdx] as? OneRegisterInstruction)?.registerA
+            ?: error("The category holder cast has no register")
+        val modelReg = (row[modelIdx] as? OneRegisterInstruction)?.registerA
+            ?: error("The category model cast has no register")
+        check(holderIdx < modelIdx && holderReg != modelReg &&
+            listOf(holderReg, modelReg).all { it in 0 until 16 } &&
+            (row[modelIdx - 1].opcode == Opcode.MOVE_RESULT_OBJECT) &&
+            (row[modelIdx - 1] as? OneRegisterInstruction)?.registerA == modelReg &&
+            modelIdx + 1 < row.size) {
+            "Category row register lifetime changed; refusing to guess the hook registers"
+        }
+        // The holder is the first explicit parameter; the model is the adapter result cast above.
+        check(holderReg == bind.parameterRegister(0)) {
+            "The category holder is not the expected bind parameter"
+        }
+
         val titleIdx = row.indices.firstOrNull { i ->
             if (i <= modelIdx) return@firstOrNull false
             val m = (row[i] as? ReferenceInstruction)?.methodRef()
@@ -339,7 +288,7 @@ val pinCategoriesPatch = bytecodePatch(
                 m.parameterTypes.map { it.toString() } == listOf("Ljava/lang/CharSequence;")
         }
         check(titleIdx != null) {
-            "Could not find the category title setSafeText in Lkt;->k; refusing to patch."
+            "Could not find the category title setSafeText in Lkr;->k; refusing to patch."
         }
         val titleRegNo = receiverRegisterOf(row[titleIdx!!])
             ?: error("The title setSafeText is not a five-register invoke; refusing to guess a view.")
@@ -349,14 +298,98 @@ val pinCategoriesPatch = bytecodePatch(
         }
         val titleReg = "v$titleRegNo"
 
-        // Insert the later hook first so the earlier index stays valid.
+        val bindRowIdx = modelIdx + 1
+        val decorateIdx = titleIdx + 1
+        check(bindRowIdx < decorateIdx) { "Unexpected category hook ordering" }
+        // Insert the later hook first so the earlier index remains valid. The argument order is
+        // holder, model: this is the extension's Pins.bindRow contract.
         bind.addInstructions(
-            titleIdx + 1,
+            decorateIdx,
             "invoke-static {$titleReg}, L$PINS;->decorate(Landroid/view/View;)V",
         )
         bind.addInstructions(
-            maxOf(holderIdx, modelIdx) + 1,
-            "invoke-static {v5, v4}, L$PINS;->bindRow(Ljava/lang/Object;Ljava/lang/Object;)V",
+            bindRowIdx,
+            "invoke-static {v$holderReg, v$modelReg}, L$PINS;->bindRow(Ljava/lang/Object;Ljava/lang/Object;)V",
         )
     }
+}
+
+/** Add the completion hook without rebuilding or truncating the differ's original body. */
+private fun insertDifferCommitHook(method: MutableMethod) {
+    val implementation = method.implementation ?: error("Differ commit method has no implementation")
+    val original = implementation.instructions.toList()
+    check(original.isNotEmpty() && original.last().opcode == Opcode.RETURN_VOID &&
+        original.count { it.opcode == Opcode.RETURN_VOID } == 1) {
+        "Expected one final differ return; refusing to rewrite its control flow"
+    }
+    check(implementation.tryBlocks.isEmpty()) {
+        "Differ commit has try/catch regions; refusing an unverified insertion"
+    }
+
+    // sd.a reuses p0 for its iterator. Keep the original receiver in a newly allocated local;
+    // asking for two temporaries at entry forces Morphe to add one register when v0 is the only
+    // free local. The explicit post-checks below make that allocation contract fail closed.
+    val oldRegisterCount = implementation.registerCount
+    val oldReceiver = method.receiverRegister()
+    check(oldRegisterCount == 3 && oldReceiver == 1) {
+        "Unexpected differ frame: registers=$oldRegisterCount receiver=$oldReceiver"
+    }
+    method.addInstructions(
+        0,
+        """
+            move-object t0, p0
+            move-object t1, p0
+        """.trimIndent(),
+    )
+    check(implementation.registerCount == oldRegisterCount + 1) {
+        "Expected exactly one new differ register, got ${implementation.registerCount - oldRegisterCount}"
+    }
+    val afterEntry = implementation.instructions.toList()
+    check(afterEntry.size == original.size + 2) {
+        "Unexpected instruction count after saving the differ receiver"
+    }
+    val currentReceiver = method.receiverRegister()
+    val savedReceiver = oldReceiver
+    check(savedReceiver in 0 until 16 && currentReceiver != savedReceiver) {
+        "Invalid saved/current differ registers: $savedReceiver/$currentReceiver"
+    }
+    val entryMoves = afterEntry.take(2)
+    check(entryMoves.all {
+        it.opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16)
+    }) { "The differ receiver prologue was not emitted as two object moves" }
+    val savedWrites = entryMoves.filter {
+        val move = it as? TwoRegisterInstruction
+        move != null && move.registerA == savedReceiver && move.registerB == currentReceiver
+    }
+    check(savedWrites.size == 1) {
+        "Could not verify the preserved differ receiver in v$savedReceiver"
+    }
+    // The original body must not read or write the new local. All original parameter registers
+    // were shifted by Morphe when the local was added.
+    check(afterEntry.drop(2).none { savedReceiver in it.registers() }) {
+        "The preserved differ register is used by the original body"
+    }
+
+    val returnIdx = afterEntry.lastIndex
+    check(afterEntry[returnIdx].opcode == Opcode.RETURN_VOID &&
+        afterEntry.count { it.opcode == Opcode.RETURN_VOID } == 1) {
+        "Differ return shape changed after adding the receiver prologue"
+    }
+    val branchesToReturn = afterEntry.indices.filter { implementation.branchTargetIndex(it) == returnIdx }
+    method.addInstructions(
+        returnIdx,
+        "invoke-static {v$savedReceiver}, L$PINS;->onDifferCommitted(Ljava/lang/Object;)V",
+    )
+    val patched = implementation.instructions.toList()
+    check(patched.size == afterEntry.size + 1 && patched[returnIdx + 1].opcode == Opcode.RETURN_VOID) {
+        "Unexpected instruction count after inserting the differ hook"
+    }
+    val hook = patched[returnIdx] as? ReferenceInstruction
+        ?: error("The differ completion hook is missing")
+    check(hook.methodRef()?.name == "onDifferCommitted" && savedReceiver in hook.registers()) {
+        "The differ completion hook or its saved receiver is missing"
+    }
+    // A branch to the old return would otherwise skip the new hook. Point those branches at the
+    // inserted call; the non-null callback path falls through to it naturally.
+    branchesToReturn.forEach { implementation.retargetBranch(it, returnIdx) }
 }

@@ -21,6 +21,7 @@ public final class PatchedMusicApps {
     private static final String MORPHE = "app.morphe.android.apps.youtube.music";
     private static final String REVANCED = "app.revanced.android.apps.youtube.music";
     private static final String RECEIVER = YOUTUBE_MUSIC + ".mediabrowser.waze.MusicWazeBroadcastReceiver";
+    // Public SDK action shared with music apps, independent of Waze's obfuscated partner class.
     private static final String ACTION_INIT = "com.waze.sdk.audio.ACTION_INIT";
     private static final int FEATURE_AUDIO = 0x200000;
 
@@ -37,7 +38,7 @@ public final class PatchedMusicApps {
             List<ResolveInfo> receivers = pm.queryBroadcastReceivers(new Intent(ACTION_INIT), 0);
             if (receivers.isEmpty()) return partners;
 
-            Class<?> partner = Class.forName("com.waze.sdk.au");
+            Class<?> partner = Class.forName("com.waze.sdk.at");
             Constructor<?> create = partner.getConstructor(String.class, String.class, int.class, String.class);
             Field packageField = partner.getField("a");
             Set<String> existing = new HashSet<>();
@@ -61,7 +62,7 @@ public final class PatchedMusicApps {
         }
     }
 
-    public static String iconPackage(String packageName) {
+    public static String iconPackage(Context context, String packageName) {
         return isPatchedMusic(packageName) ? YOUTUBE_MUSIC : packageName;
     }
 

@@ -14,6 +14,9 @@ import android.preference.PreferenceGroup;
 import android.preference.PreferenceScreen;
 import android.widget.ListView;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -81,7 +84,10 @@ final class SettingsSearchController {
         boolean flipsInPlace;
         /** The row's text without its choice labels, folded, to tell a hit on one of those apart. */
         private final String normalizedShown;
-        /** The English title behind a translated one, folded, or "" when there's none. */
+        /**
+         * The names the row answers to without showing them (the English title behind a translated
+         * one, the patches that own its setting), folded, one per line, or "" when there's none.
+         */
         private String normalizedOther = "";
 
         SearchResult(PineDramaPreferenceFragment.Section section, String key, String title,
@@ -109,7 +115,9 @@ final class SettingsSearchController {
 
         /** Another name for the row, which finds it after the rows that show what was typed. */
         void alsoFoundBy(String name) {
-            normalizedOther = normalizeSearchText(name == null ? "" : name);
+            String folded = normalizeSearchText(name == null ? "" : name);
+            if (folded.isEmpty() || SearchMatch.isOneOf(normalizedOther, folded)) return;
+            normalizedOther = normalizedOther.isEmpty() ? folded : normalizedOther + "\n" + folded;
         }
 
         /** Found by an option other than the chosen one, which only the row's dialog shows. */
@@ -223,6 +231,8 @@ final class SettingsSearchController {
                     choices.toString().trim()
             );
             result.flipsInPlace = flipsInPlace(preference);
+            // A red ! switch is found by its red line too, which is how the notice's See them lists them.
+            if (RowMarks.marked(preference)) result.alsoFoundBy(RowMarks.line(preference.getContext(), preference));
             results.add(result);
         }
     }
@@ -286,6 +296,30 @@ final class SettingsSearchController {
     static String resultIcon(SearchResult result) {
         return SettingsIcons.forKey(result.key, result.section == null
                 ? SettingsIcons.SETTINGS : SettingsIcons.forMenu(result.section.icon));
+    }
+
+    /** Setting key to the names its patches have in Morphe, built on the first search. */
+    private static volatile Map<String, List<String>> patchNames;
+
+    /**
+     * The names of the patches that own the setting behind {@code key}, as Morphe lists them, so
+     * typing a patch's name finds its rows. English only, like the patch list it comes from.
+     */
+    static List<String> patchNamesFor(String key) {
+        Map<String, List<String>> names = patchNames;
+        if (names == null) {
+            names = new HashMap<>();
+            for (String[] patch : PatchOwners.PATCHES) {
+                for (int index = 1; index < patch.length; index++) {
+                    List<String> owners = names.get(patch[index]);
+                    if (owners == null) names.put(patch[index], owners = new ArrayList<>(1));
+                    owners.add(patch[0]);
+                }
+            }
+            patchNames = names;
+        }
+        List<String> found = key == null ? null : names.get(key);
+        return found == null ? Collections.emptyList() : found;
     }
 
     static String searchKeywords(Context context, String key) {

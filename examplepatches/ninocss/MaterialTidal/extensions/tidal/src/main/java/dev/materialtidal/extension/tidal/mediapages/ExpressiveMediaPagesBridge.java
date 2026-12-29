@@ -130,6 +130,13 @@ public final class ExpressiveMediaPagesBridge {
         }
     }
 
+    public static void onMediaItemViewHolderBound(View itemView) {
+        try {
+            ExpressiveMyTracksController.styleBoundTrackRow(itemView);
+        } catch (Throwable ignored) {
+        }
+    }
+
     // ---- Compose Square Market Style Reflection Helpers (Zero Compose/Market imports in tidal.mpe) ----
 
     private static volatile Constructor<?> marketColorIntCtor;

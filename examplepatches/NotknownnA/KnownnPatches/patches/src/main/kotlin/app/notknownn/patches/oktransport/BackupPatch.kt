@@ -32,18 +32,19 @@ val oktBackupPatch = patch(
 
     execute {
         // Hook 1: MainActivity.onCreate, immediately after
-        //   invoke-virtual {v0, v1, v3}, Landroid/webkit/WebView;->addJavascriptInterface(...)V
-        // at MainActivity.smali:2594. p0 is MainActivity (an android.app.Activity); v0 still holds
-        // the WebView there. No .locals change and no access to the package-private z field.
+        //   invoke-virtual {v0, v1, v2}, Landroid/webkit/WebView;->addJavascriptInterface(...)V
+        // at MainActivity.smali:2746 on 1.53 (:2594 on 1.51). p0 is MainActivity (an
+        // android.app.Activity); v0 still holds the WebView there (v1 LP4/J, v2 bridge name on
+        // 1.53). No .locals change and no access to the package-private z field.
         val addInterfaceMethod = AddJavascriptInterfaceFingerprint.methodOrNull
             ?: throw PatchException(
-                "Could not find MainActivity.onCreate(Landroid/os/Bundle;)V in OK Transporte Madrid 1.51."
+                "Could not find MainActivity.onCreate(Landroid/os/Bundle;)V in OK Transporte Madrid 1.51/1.53."
             )
 
         val addInterfaceMatch = AddJavascriptInterfaceFingerprint.instructionMatchesOrNull?.firstOrNull()
             ?: throw PatchException(
                 "Could not find the WebView.addJavascriptInterface(\"otmAndroidBridge\") call in " +
-                    "MainActivity.onCreate (OK Transporte Madrid 1.51)."
+                    "MainActivity.onCreate (OK Transporte Madrid 1.51/1.53)."
             )
 
         addInterfaceMethod.addInstructions(
@@ -52,12 +53,13 @@ val oktBackupPatch = patch(
         )
 
         // Hook 2: MainActivity.onActivityResult(IILandroid/content/Intent;)V. The method has
-        // .locals 0, so p0..p3 are the only registers; a void static call is safe. The app's dead
-        // Q-map lookup and invoke-super still run afterwards.
+        // .locals 0, so p0..p3 are the only registers; a void static call is safe. The app's own
+        // body still runs afterwards (1.51: dead Q-map lookup; 1.53: super first, then the
+        // R:LD/c map + Le4/l callback).
         val onActivityResultMethod = OnActivityResultFingerprint.methodOrNull
             ?: throw PatchException(
                 "Could not find MainActivity.onActivityResult(IILandroid/content/Intent;)V in " +
-                    "OK Transporte Madrid 1.51."
+                    "OK Transporte Madrid 1.51/1.53."
             )
 
         onActivityResultMethod.addInstructions(

@@ -17,13 +17,13 @@ import { nativeBinary } from '../../lib/binary.ts';
 import { nodeOfChip } from './deliver/delivery.ts';
 import { chipDetails, installComposerUi } from './ui/composer.tsx';
 import { installSettingsUi } from './ui/entry.tsx';
-import { openRoom, UI_TITLE } from './ui/screens.tsx';
+import { aiFeatures, openRoom, UI_TITLE } from './ui/screens.tsx';
 import { getChat } from '../../chat/src/api.ts';
-import { aiFeatures } from './ui/screens.tsx';
 import { installMessageUi } from './ui/message.tsx';
 import { getAi } from '../../ai/src/api.ts';
 import type { Ai } from '../../ai/src/api.ts';
 import { showToast } from '../../lib/crack.ts';
+import { watchCrackCall } from '../../lib/modules.ts';
 import { errorMessage } from '../../lib/util.ts';
 
 palace.plugin({
@@ -78,7 +78,7 @@ palace.plugin({
     onCleanup(
       outgoing.contribute('hyperthymesia', {
         name: UI_TITLE,
-        position: () => 'after',
+        position: () => (app.inReply.common() ? 'reply' : 'after'),
         // A character chat's messages are on another API, which this plugin does not read.
         supports: (room) => room.kind === 'episode',
         // A chat that allowed reminders before it had a switch in the chat plugin keeps sending them.
@@ -88,6 +88,7 @@ palace.plugin({
           const stops = [
             app.consents.onChange(() => invalidate(null)),
             app.choices.onChange(() => invalidate(null)),
+            app.inReply.onChange(() => invalidate(null)),
             app.composer.onChange(() => invalidate(null)),
             app.learner.onChange(() => invalidate(null)),
             app.semantic?.onChange(() => invalidate(null)) ?? (() => {}),
@@ -113,7 +114,10 @@ palace.plugin({
     );
     onCleanup(
       outgoing.onEvent((event) => {
-        const { chatId } = event.room;
+        const { chatId, kind } = event.room;
+        if (kind !== 'episode') {
+          return;
+        }
         switch (event.kind) {
           case 'entered':
           case 'leaving':
@@ -128,23 +132,15 @@ palace.plugin({
             }
             return app.delivery.reroll(chatId);
           case 'rerolled':
-            if (event.by === 'reroll') {
-              app.delivery.rerolled(chatId, event.accepted);
-            }
-            return;
+            return app.delivery.rerolled(chatId, event.by, event.accepted);
           case 'staged':
             return app.sessions.rewritten(chatId);
           case 'replied': {
-            const { _id: id, content, isSummaryCreated } = event.data;
-            if (
-              event.ok &&
-              typeof id === 'string' &&
-              typeof content === 'string' &&
-              content.trim()
-            ) {
-              app.continuity?.replied(chatId, id, content);
+            const { _id: id, content, parentTurnId, isSummaryCreated } = event.data;
+            if (event.ok && content?.trim()) {
+              app.continuity?.replied(chatId, id, content, parentTurnId);
             }
-            app.sessions.replied(chatId, isSummaryCreated === true);
+            app.sessions.replied(chatId, !!isSummaryCreated);
             void app.learner.wake(chatId);
           }
         }
@@ -164,6 +160,19 @@ palace.plugin({
       warn,
     });
     onCleanup(unwatchEdits);
+    onCleanup(
+      watchCrackCall<{ chatId: string; messageId: string }, { _id: string }>(
+        'postChatByBranch',
+        warn,
+        ({ chatId, messageId }, branch) => {
+          app
+            .branched(chatId, branch._id, messageId)
+            .catch((error: unknown) =>
+              warn(`Cannot copy what a branch's messages were sent with: ${errorMessage(error)}`),
+            );
+        },
+      ),
+    );
     onCleanup(installSettingsUi(app));
     if (ai) {
       onCleanup(ai.registerFeatures(PLUGIN, () => aiFeatures(app)));

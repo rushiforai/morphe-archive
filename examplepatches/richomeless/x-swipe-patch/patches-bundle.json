@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-25T22:04:31",
-  "description": "## [1.12.0](https://github.com/richomeless/x-swipe-patch/compare/v1.11.0...v1.12.0) (2026-12-25)\n\n### ✨ New Features\n\n* **Twitter:** All patches on by default except withheld, Ambient, Duck and Swipe video to dismiss ([b8392ac](https://github.com/richomeless/x-swipe-patch/commit/b8392ace777f903dc5aebdfc0b4b2a421796fa74))",
-  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.12.0/patches-1.12.0.mpp",
+  "created_at": "2026-12-28T15:37:28",
+  "description": "## [1.13.2](https://github.com/richomeless/x-swipe-patch/compare/v1.13.1...v1.13.2) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* **Twitter:** Revert accidental dev merge from stable ([085fcf6](https://github.com/richomeless/x-swipe-patch/commit/085fcf6f2b259ad79a062e4627fe2e8287d74c7b))\n* **Twitter:** Revert accidental dev merge from stable ([4546fc4](https://github.com/richomeless/x-swipe-patch/commit/4546fc41ca7292ccd71fa1a791cc28347bffe454))\n* **Twitter:** Revert accidental dev merge from stable ([580cb35](https://github.com/richomeless/x-swipe-patch/commit/580cb35bc8cae360de3cc1523456078fd75dc4c6))\n* **Twitter:** Revert accidental dev merge from stable ([ceae2e5](https://github.com/richomeless/x-swipe-patch/commit/ceae2e5b8f0671f08f41b23bbab308008a1e454b))",
+  "download_url": "https://github.com/richomeless/x-swipe-patch/releases/download/v1.13.2/patches-1.13.2.mpp",
   "signature_download_url": "",
-  "version": "1.12.0"
+  "version": "1.13.2"
 }

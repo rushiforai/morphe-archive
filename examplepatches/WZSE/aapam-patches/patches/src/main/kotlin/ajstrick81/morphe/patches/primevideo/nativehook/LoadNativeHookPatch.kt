@@ -2,21 +2,35 @@ package ajstrick81.morphe.patches.primevideo.nativehook
 
 import ajstrick81.morphe.patches.primevideo.misc.extension.primeVideoExtensionPatch
 import ajstrick81.morphe.patches.primevideo.shared.Constants
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
 
-private fun BytecodePatchContext.injectNativeHookLoader() {
-    ApplicationOnCreateFingerprint.method.addInstructions(
+private fun injectNativeHookLoader() {
+    ApplicationOnCreateFingerprint.method.addInstruction(
         0,
-        """
-            invoke-static {}, Lajstrick81/morphe/extension/primevideo/nativehook/NativeHookLoader;->load()V
-        """,
+        BuilderInstruction35c(
+            Opcode.INVOKE_STATIC,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            ImmutableMethodReference(
+                "Lajstrick81/morphe/extension/primevideo/nativehook/NativeHookLoader;",
+                "load",
+                emptyList(),
+                "V",
+            ),
+        ),
     )
 }
 
 @Suppress("unused")
-val loadNativeHookPatchV6_23 = bytecodePatch(
+val loadNativeHookPatchV6_23 = patch(
     name = "Load native ad-strip hook",
     description = "Loads libpvhook.so at startup before Prime Video constructs its media pipeline.",
 ) {
@@ -26,7 +40,7 @@ val loadNativeHookPatchV6_23 = bytecodePatch(
 }
 
 @Suppress("unused")
-val loadNativeHookPatchV6_24 = bytecodePatch(
+val loadNativeHookPatchV6_24 = patch(
     name = "Load native ad-strip hook",
     description = "Loads libpvhook.so at startup before Prime Video constructs its media pipeline.",
 ) {

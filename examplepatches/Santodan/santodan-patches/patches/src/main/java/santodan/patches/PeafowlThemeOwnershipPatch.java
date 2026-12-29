@@ -22,9 +22,10 @@ import kotlin.Unit;
 public final class PeafowlThemeOwnershipPatch {
     public static final String NAME = "Peafowl - Unlock Theme Ownership (Experimental)";
     static final String PACKAGE = "h7.hamzio.emuithemeotg";
-    static final String VERSION = "GMS_27.5.2";
-    /** Previously supported release; its layout is retained, not extended. */
-    static final String PREVIOUS_VERSION = "GMS_27.5.1";
+    static final String VERSION = "GMS_28.0.4";
+    /** Previously supported releases; their layouts are retained, not extended. */
+    static final String PREVIOUS_VERSION = "GMS_27.5.2";
+    static final String OLDEST_VERSION = "GMS_27.5.1";
     static final String PREVIEW = "Lh7/hamzio7/peafowl/activities/ThemePreviewActivity;";
     private static final Logger LOG = Logger.getLogger("app.morphe.patches.santodan");
 
@@ -43,13 +44,15 @@ public final class PeafowlThemeOwnershipPatch {
                     null,
                     null,
                     List.of(new AppTarget(VERSION, null, false, null, null),
-                        new AppTarget(PREVIOUS_VERSION, null, false, null, null)),
+                        new AppTarget(PREVIOUS_VERSION, null, false, null, null),
+                        new AppTarget(OLDEST_VERSION, null, false, null, null)),
                     app.morphe.patcher.patch.FormFactor.MOBILE, false
                 ));
                 builder.execute(context -> {
                     String version = context.getPackageMetadata().getVersionName();
                     if (!PACKAGE.equals(context.getPackageMetadata().getPackageName())
-                        || !(VERSION.equals(version) || PREVIOUS_VERSION.equals(version)))
+                        || !(VERSION.equals(version) || PREVIOUS_VERSION.equals(version)
+                            || OLDEST_VERSION.equals(version)))
                         throw unsupported("Expected " + PACKAGE + " " + VERSION);
                     List<ClassDef> classes = new ArrayList<>();
                     context.classDefForEach(c -> { classes.add(c); return Unit.INSTANCE; });
@@ -107,6 +110,42 @@ public final class PeafowlThemeOwnershipPatch {
         return owner.equals(m.getDefiningClass()) && name.equals(m.getName()) && signature(m, result, parameters);
     }
 
+    /** True when the instruction is any call with exactly one parameter. */
+    static boolean singleParameter(Instruction i) {
+        if (!(i instanceof ReferenceInstruction)) return false;
+        Object r = ((ReferenceInstruction) i).getReference();
+        return r instanceof MethodReference && ((MethodReference) r).getParameterTypes().size() == 1;
+    }
+
+    /** GMS_28.0.4 builds the offerings callback lambda with the RevenueCat (Object, Object, int, boolean) constructor. */
+    static boolean lambdaInit(Instruction i) {
+        if (i.getOpcode() != Opcode.INVOKE_DIRECT || !(i instanceof ReferenceInstruction)) return false;
+        Object r = ((ReferenceInstruction) i).getReference();
+        if (!(r instanceof MethodReference)) return false;
+        MethodReference m = (MethodReference) r;
+        return "<init>".equals(m.getName()) && "V".equals(m.getReturnType())
+            && m.getParameterTypes().size() == 4
+            && "Ljava/lang/Object;".contentEquals(m.getParameterTypes().get(0))
+            && "Ljava/lang/Object;".contentEquals(m.getParameterTypes().get(1))
+            && "I".contentEquals(m.getParameterTypes().get(2))
+            && "Z".contentEquals(m.getParameterTypes().get(3));
+    }
+
+    /** GMS_28.0.4 builds the offerings callback from the activity and its SKU string before dispatch. */
+    static boolean callbackFromActivity(List<Instruction> ins, int offerings) {
+        for (int n = offerings - 4; n >= Math.max(0, offerings - 12); n--) {
+            Instruction i = ins.get(n);
+            if (i.getOpcode() != Opcode.INVOKE_DIRECT || !(i instanceof ReferenceInstruction)) continue;
+            Object r = ((ReferenceInstruction) i).getReference();
+            if (!(r instanceof MethodReference)) continue;
+            MethodReference m = (MethodReference) r;
+            if (!"<init>".equals(m.getName()) || m.getParameterTypes().size() != 3) continue;
+            if (PREVIEW.contentEquals(m.getParameterTypes().get(0))
+                && "Ljava/lang/String;".contentEquals(m.getParameterTypes().get(1))) return true;
+        }
+        return false;
+    }
+
     static boolean string(Instruction i, String text) {
         if (!(i instanceof ReferenceInstruction)) return false;
         Object r = ((ReferenceInstruction) i).getReference();
@@ -131,7 +170,8 @@ public final class PeafowlThemeOwnershipPatch {
             for (Method m : c.getMethods()) {
                 if (!signature(m, "V", "Landroid/content/Intent;")) continue;
                 List<Instruction> ins = instructions(m);
-                if (ins.size() != 97 || !ins.stream().anyMatch(i -> string(i, "sku"))
+                // GMS_27.5.2/27.5.1: 97 instructions; GMS_28.0.4: 118.
+                if ((ins.size() != 97 && ins.size() != 118) || !ins.stream().anyMatch(i -> string(i, "sku"))
                     || !ins.stream().anyMatch(i -> string(i, "getThemeData: "))) continue;
                 for (int index = 2; index + 4 < ins.size(); index++) {
                     if (!string(ins.get(index - 2), "free")
@@ -141,8 +181,8 @@ public final class PeafowlThemeOwnershipPatch {
                         || ins.get(index + 1).getOpcode() != Opcode.XOR_INT_LIT8
                         || ins.get(index + 2).getOpcode() != Opcode.IPUT_BOOLEAN) continue;
                     int result = ((OneRegisterInstruction) ins.get(index)).getRegisterA();
-                    // GMS_27.5.2 hoists the free path's `const/4 vN, 0` Runnable selector above the
-                    // branch; GMS_27.5.1 keeps it inside the free path.
+                    // GMS_27.5.2 and GMS_28.0.4 hoist the free path's `const/4 vN, 0` Runnable
+                    // selector above the branch; GMS_27.5.1 keeps it inside the free path.
                     int hoisted = -1, branch = index + 3;
                     if (ins.get(branch).getOpcode() == Opcode.CONST_4) {
                         if (((NarrowLiteralInstruction) ins.get(branch)).getNarrowLiteral() != 0) continue;
@@ -165,11 +205,22 @@ public final class PeafowlThemeOwnershipPatch {
                     int free = branchTarget(ins, branch);
                     int post = hoisted < 0 ? free + 4 : free + 3;
                     if (free <= branch + 1 || post + 1 >= ins.size()) continue;
-                    // The paid path requests offerings, then jumps over Handler.post on the free path.
+                    // The paid path requests the theme offerings, then jumps over Handler.post on
+                    // the free path. GMS_27.5.2/27.5.1 call Purchases.getOfferings directly;
+                    // GMS_28.0.4 inlines the RevenueCat SDK, so the dispatch is an obfuscated
+                    // single-parameter wrapper behind the same callback/lambda construction shape.
                     int offerings = free - 2;
-                    if (ins.get(offerings).getOpcode() != Opcode.INVOKE_VIRTUAL
-                        || !calls(ins.get(offerings), "Lcom/revenuecat/purchases/Purchases;", "getOfferings", "V",
-                            "Lcom/revenuecat/purchases/interfaces/ReceiveOfferingsCallback;")
+                    boolean legacyOfferings = ins.get(offerings).getOpcode() == Opcode.INVOKE_VIRTUAL
+                        && calls(ins.get(offerings), "Lcom/revenuecat/purchases/Purchases;", "getOfferings", "V",
+                            "Lcom/revenuecat/purchases/interfaces/ReceiveOfferingsCallback;");
+                    boolean wrappedOfferings = offerings >= 12
+                        && ins.get(offerings).getOpcode() == Opcode.INVOKE_VIRTUAL
+                        && singleParameter(ins.get(offerings))
+                        && lambdaInit(ins.get(offerings - 1))
+                        && ins.get(offerings - 2).getOpcode() == Opcode.CONST_16
+                        && ins.get(offerings - 3).getOpcode() == Opcode.NEW_INSTANCE
+                        && callbackFromActivity(ins, offerings);
+                    if ((!legacyOfferings && !wrappedOfferings)
                         || ins.get(free - 1).getOpcode() != Opcode.GOTO
                         || branchTarget(ins, free - 1) != post + 1
                         || ins.get(free).getOpcode() != Opcode.IGET_OBJECT

@@ -109,6 +109,7 @@ final class Sketches {
         put(sketches, Settings.LENGTH_COUNTER, Sketches::lengthCounter);
         // Media and storage
         put(sketches, Settings.VIDEO_FILES, Sketches::videoFiles);
+        put(sketches, Settings.VIDEO_MUTE_BUTTON, Sketches::videoMuteButton);
         put(sketches, Settings.SONG_DATES, Sketches::songDates);
         put(sketches, Settings.FILE_ICONS, Sketches::fileIcons);
         put(sketches, Settings.FILE_TYPES, Sketches::fileTypes);
@@ -505,6 +506,33 @@ final class Sketches {
             p.text(0.26f, 0.365f, 0.2f, p.palette.changed);
         }
         composer(p);
+    }
+
+    /**
+     * A video playing in the viewer: back and the title at the top, the settings button that shows
+     * the speed and quality with the menu after it, and the speaker button before them while the
+     * switch is on.
+     */
+    private static void videoMuteButton(PicturePair.Pen p, boolean on) {
+        int quiet = p.palette.quiet;
+        p.box(0, 0, 1, 0.1f, 0, p.palette.quieter);
+        p.text(0.06f, 0.045f, 0.06f, quiet);
+        p.text(0.18f, 0.035f, 0.3f, quiet);
+        p.text(0.18f, 0.06f, 0.18f, quiet);
+        p.ring(0.79f, 0.05f, 0.035f, quiet);
+        p.dot(0.79f, 0.05f, 0.012f, quiet);
+        for (int i = 0; i < 3; i++) p.dot(0.92f, 0.03f + i * 0.02f, 0.008f, quiet);
+        if (on) {
+            int accent = p.palette.changed;
+            p.box(0.6f, 0.04f, 0.025f, 0.02f, 0.004f, accent);
+            p.box(0.62f, 0.028f, 0.02f, 0.044f, 0.006f, accent);
+            p.box(0.655f, 0.038f, 0.008f, 0.024f, 0.004f, accent);
+            p.box(0.675f, 0.03f, 0.008f, 0.04f, 0.004f, accent);
+        }
+        p.box(0, 0.3f, 1, 0.4f, 0, p.palette.quieter);
+        p.ring(0.5f, 0.5f, 0.08f, quiet);
+        p.box(0.06f, 0.88f, 0.88f, 0.008f, 0.004f, quiet);
+        p.dot(0.4f, 0.884f, 0.02f, quiet);
     }
 
     private static void stickerTime(PicturePair.Pen p, boolean on) {

@@ -3,6 +3,8 @@ package app.mypatches.patches.x.video
 
 import app.mypatches.patches.shared.Constants.COMPATIBILITY_X
 import app.mypatches.patches.shared.Constants.X_EXTENSION
+import app.mypatches.patches.x.settings.includeInSettings
+import app.mypatches.patches.x.settings.settingsPatch
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionLocation.MatchAfterImmediately
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
@@ -125,9 +127,12 @@ val disableVideoLoopPatch =
         default = true,
     ) {
         compatibleWith(COMPATIBILITY_X)
+        dependsOn(settingsPatch)
         extendWith(X_EXTENSION)
 
         execute {
+            includeInSettings("disableVideoLoop")
+
             val pauseMethod = ExoPlayerSetPauseAtEndOfMediaItemsFingerprint.method
             val setPauseAtEnd = "${pauseMethod.definingClass}->${pauseMethod.name}(Z)V"
             val media3 = resolveMedia3Player()

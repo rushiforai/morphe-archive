@@ -42,20 +42,26 @@ public final class SatelliteMap {
         String kind=((Enum<?>)usage).name();
         boolean inCar="PrimaryForIncarApp".equals(kind);
         if (!inCar && !"PrimaryForMobileApp".equals(kind)) return surface;
+        Surface target=chooseSurface(owner,surface,width,height,inCar);
+        // Register the exact window passed to nativeSurfaceCreated, including the stock
+        // window when satellite imagery is disabled or the compositor cannot start.
+        if (inCar && target!=null && target.isValid()) AaSpeedo.markSurface(target);
+        return target;
+    }
+
+    private static Surface chooseSurface(Object owner,Surface surface,int width,int height,boolean inCar) {
         SatelliteLayer next=null;
         try {
             SatelliteLayer previous=inCar?car:phone;
             if (previous!=null) release(previous.owner);
+            if (!inCar) DrivePin.open(owner);
             SatelliteSource provider=source(Gateway.ctx(),inCar);
             if (provider==null || surface==null || !surface.isValid()) return surface;
             next=new SatelliteLayer(owner,provider,inCar);
             Surface input=next.connect(surface);
             if (input!=null) {
-                if (inCar) {
-                    // Waze now renders to this input. Keep its existing AA speed and alert hook.
-                    AaSpeedo.markSurface(input);
-                    car=next;
-                } else phone=next;
+                if (inCar) car=next;
+                else phone=next;
                 next.foreground(inCar || host.get()!=null);
                 Log.i("WazeSatellite",(inCar?"Android Auto":"Phone")+" compositor ready "+width+"x"+height);
                 return input;
@@ -66,6 +72,7 @@ public final class SatelliteMap {
     }
 
     public static void attach(Object owner,String id) {
+        DrivePin.attach(owner,id);
         SatelliteLayer layer=ownedBy(owner);
         if (layer!=null) layer.id=id;
     }
@@ -76,6 +83,7 @@ public final class SatelliteMap {
     }
 
     public static synchronized void release(Object owner) {
+        DrivePin.release(owner);
         SatelliteLayer layer=ownedBy(owner);
         if (layer==null) return;
         if (layer==car) car=null;
@@ -88,6 +96,7 @@ public final class SatelliteMap {
     }
 
     public static void viewport(Object event,String id) {
+        DrivePin.viewport(event,id);
         if (id==null) return;
         SatelliteLayer p=phone, c=car;
         if (p!=null && id.equals(p.id)) p.viewport(event);

@@ -10,14 +10,20 @@ Or add it by hand: open Morphe Manager, go to patch sources, tap **+**, pick **R
 
 `https://github.com/Forsigh/waze-patches`
 
-You need Morphe Manager 2.11.0 or newer. The bundle is built with Morphe patcher 2.9.0.
+## 📲 Install the patched Waze
+
+| How you install | What to use | Root |
+| :--- | :--- | :---: |
+| From Morphe Manager | Choose **Install as Play Store** when Morphe asks how to install. | No |
+| From the APK file | Use [KingInstaller](https://github.com/fcaronte/KingInstaller) and install it as Play Store. | No |
+| Rooted, Waze missing from Android Auto | Install our [AA Install Source Fix LSPosed/Vector module](https://github.com/Forsigh/AA-Install-Source-Fix-LSPosed-Vector-Module). It runs inside Android Auto and makes sideloaded car apps look like Play Store installs, so Android Auto lists them. | Yes |
 
 ## 🩹 Patches
 
 <!-- PATCHES_START EXPANDED -->
-> **[v0.30.82](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.82)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;48 patches total
+> **[v0.30.82](https://github.com/Forsigh/waze-patches/releases/tag/v0.30.82)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;49 patches total
 <details open>
-<summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;48 patches</summary>
+<summary>📦 Waze&nbsp;&nbsp;•&nbsp;&nbsp;49 patches</summary>
 <br>
 
 **🎯 Supported versions:**
@@ -30,6 +36,7 @@ You need Morphe Manager 2.11.0 or newer. The bundle is built with Morphe patcher
 | **Accept AARE as car host** | Allows non-Google car hosts like AARE to show Waze's car screen. |  |
 | **Alert distances** | Choose how early alerts sound. Also has a speed-bump switch. | • Alert distance level<br>• Speed bump (ramp) warnings<br>• Police<br>• Hazards<br>• Crashes<br>• Traffic jams<br>• Speed cams - streets<br>• Speed cams - highways<br>• Speed cams - freeways<br>• Blocked lanes<br>• Gap between alerts<br>• Speed cameras - all types<br>• Enforcement zones |
 | **Allow high refresh rate** | Runs above 60 Hz, up to your screen's limit. | • Target refresh rate (Hz) |
+| **Android Auto limit sign size** | Makes the speed-limit sign bigger on the Android Auto speedometer without changing the phone cluster. | • AA limit sign size |
 | **Any audio app as a Waze audio partner** | Add almost any music app to Waze's audio player from inside Waze. |  |
 | **Auto zoom** | Keeps your auto-zoom choice from being reset. | • Auto-zoom mode |
 | **Average speed zone bar** | Shows live average speed, limit and a progress bar inside average-speed zones, on the phone map and in Android Auto's bottom pill. Switch in Forsigh Patches -> Driving (starts off, live). | • Speed tolerance (%)<br>• Minimum tolerance (km/h)<br>• Android Auto bottom pill bar |

@@ -1,5 +1,6 @@
 package app.crack.patches.misc
 
+import app.crack.patches.palace.CHAT_PLUGIN
 import app.crack.patches.palace.embedPalacePlugin
 import app.crack.patches.palace.palacePatch
 import app.crack.patches.shared.Constants.COMPATIBILITY_CRACK
@@ -8,7 +9,7 @@ import app.morphe.patcher.patch.patch
 /**
  * Small changes to Crack's tabs, story pages, chat modes, chat images, notifications, daily attendance,
  * presses after a scroll, and launcher icon, each with a setting in the app's settings, and the web
- * checkout in the Cracker shop, which has none.
+ * checkout in the Cracker shop and the fix for comments posted several times, which have none.
  *
  * The Palace plugin `qol` in `crack/plugins` does the work, and `third-tab` that of the tab in 쿠지's
  * place, whose setting `qol` shows. The seasonal launcher aliases, such as
@@ -27,6 +28,7 @@ val qualityOfLifePatch = patch(
     dependsOn(palacePatch)
 
     execute {
+        embedPalacePlugin(CHAT_PLUGIN)
         embedPalacePlugin("qol")
         embedPalacePlugin("third-tab")
     }

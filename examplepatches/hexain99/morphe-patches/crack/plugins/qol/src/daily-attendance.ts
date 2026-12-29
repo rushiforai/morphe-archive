@@ -28,7 +28,7 @@ const KOREA_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 interface ApiInstance {
   CrackCash: {
-    get(path: string): Promise<{ attendanceStatus?: string } | undefined>;
+    get(path: string): Promise<{ attendanceStatus: string }>;
     post(path: string): Promise<unknown>;
   };
 }
@@ -39,13 +39,12 @@ function koreanDay(): string {
   return new Date(Date.now() + KOREA_OFFSET_MS).toISOString().slice(0, 10);
 }
 
-/** Whether Crack's API refused because the user has yet to verify their identity. */
+/** Whether Crack's API refused because the user has yet to verify their identity (module 6928). */
 function needsVerification(error: unknown): boolean {
   const metadata = isRecord(error) ? error.metadata : undefined;
   const response = isRecord(metadata) ? metadata.response : undefined;
   const data = isRecord(response) ? response.data : undefined;
-  const codes = [response, data].map((value) => (isRecord(value) ? value.code : undefined));
-  return codes.includes('PASS_VERIFICATION_REQUIRED');
+  return isRecord(data) && data.code === 'PASS_VERIFICATION_REQUIRED';
 }
 
 /** Has the shop, when it is open, show the new status, balance, and products. */
@@ -76,7 +75,7 @@ export function installDailyAttendance({ onCleanup, logger }: PalacePluginApi) {
         throw new Error("Crack's API module was not found");
       }
       const { CrackCash } = api;
-      const status = (await CrackCash.get(PATH))?.attendanceStatus;
+      const status = (await CrackCash.get(PATH)).attendanceStatus;
       if (status === 'NOT_ATTENDED') {
         await CrackCash.post(PATH);
         showToast('출석 크래커를 받았어요', 'ok');

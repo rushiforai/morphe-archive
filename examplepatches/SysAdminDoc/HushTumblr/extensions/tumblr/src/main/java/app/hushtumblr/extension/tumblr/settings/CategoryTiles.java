@@ -18,21 +18,18 @@ import android.util.TypedValue;
 import androidx.annotation.Nullable;
 
 /**
- * The coloured tiles the main page's rows wear: a rounded square in a colour that says what the
- * category is about, with its glyph in white. A category's own page shows a larger one beside its
- * name. Every Hush package shares these colours, so a category looks the same from app to app.
+ * The coloured tiles the grid view stands its glyphs on: a rounded square in a colour that says
+ * what the category is about, with its glyph in white. The list's rows lead with the glyph alone,
+ * in grey, since the 2026-12-28 redesign. Every Hush package shares these colours, so a category
+ * looks the same from app to app.
  */
 final class CategoryTiles {
     private CategoryTiles() { }
 
-    /** A main page row's tile, its glyph's inset and its corners. */
+    /** A grid tile, the green button's, its glyph's inset and its corners. */
     static final int TILE_DP = 30;
     static final int GLYPH_INSET_DP = 6;
     static final int RADIUS_DP = 8;
-    /** The tile beside a category's name at the top of its page. */
-    static final int HERO_TILE_DP = 44;
-    static final int HERO_INSET_DP = 10;
-    static final int HERO_RADIUS_DP = 12;
 
     /** Privacy, layout and the app's own settings. */
     static final int INDIGO = 0xFF6C6AE8;
@@ -62,12 +59,6 @@ final class CategoryTiles {
     /** A main page tile in [color] with a glyph drawn in code. */
     static Tile tile(Context context, Drawable glyph, int color) {
         return new Tile(glyph, color, dp(context, TILE_DP), dp(context, GLYPH_INSET_DP), dp(context, RADIUS_DP));
-    }
-
-    /** The larger tile at the top of a category's page. */
-    static Tile hero(Context context, String glyph, int color) {
-        return new Tile(SettingsIcons.icon(context, glyph, Color.WHITE), color,
-                dp(context, HERO_TILE_DP), dp(context, HERO_INSET_DP), dp(context, HERO_RADIUS_DP));
     }
 
     private static int dp(Context context, int value) {
@@ -130,9 +121,14 @@ final class CategoryTiles {
         private final int size;
 
         Glyph(Context context, int kind, int color) {
+            this(dp(context, 24), kind, color);
+        }
+
+        /** One [size] pixels square: the red "!" drawn in a line of text, as tall as its letters. */
+        Glyph(int size, int kind, int color) {
             this.kind = kind;
             this.color = color;
-            this.size = dp(context, 24);
+            this.size = size;
             paint.setColor(color);
             paint.setStrokeCap(Paint.Cap.ROUND);
         }

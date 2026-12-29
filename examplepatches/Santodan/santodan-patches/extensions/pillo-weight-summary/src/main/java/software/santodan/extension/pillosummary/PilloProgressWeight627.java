@@ -13,7 +13,7 @@ public final class PilloProgressWeight627 {
     public static void progress(Object modifier, Object listState, Object padding,
             Object arrangement, Object alignment, Object fling, boolean scroll, Object overscroll,
             Object original, Object composer, int flags, int defaults) throws Exception {
-        call(composer, "d0", 0x53475057);
+        call(composer, NativeNames.member("g3.v", "d0"), 0x53475057);
         Object vm;
         Object metric;
         Object state;
@@ -27,21 +27,21 @@ public final class PilloProgressWeight627 {
                 activity = ((ContextWrapper) activity).getBaseContext();
             if (!activityType.isInstance(activity)) throw new IllegalStateException("Progress has no ComponentActivity");
             vm = viewModel(activity);
-            metric = Class.forName("xyz.rtrvr.pillo.models.tracker.chart.TrackerMetricType").getField("WEIGHT").get(null);
+            metric = Class.forName(NativeNames.type("xyz.rtrvr.pillo.models.tracker.chart.TrackerMetricType")).getField("WEIGHT").get(null);
             Object effect = observer(vm, activity, metric, owner(composer, "g3.n0"));
-            invoke(owner(composer, "g3.q0"), "c", vm, effect, composer);
+            invoke(owner(composer, "g3.q0"), NativeNames.member("g3.q0", "c"), vm, effect, composer);
             Object selected = invoke(READING + "ViewTrackerReadingListViewModel",
                 "access$get_selectedUserProfile$p", vm);
             String collect = "kotlin.comparisons.ComparisonsKt";
             Object selection = invoke(owner(composer, collect), member(composer, collect, "t"), selected, composer, 0);
             profileId = chartProfileId(call(selection, "getValue"));
             // Reading this snapshot state in composition keeps the appended lazy items current.
-            state = Class.forName(READING + "ViewTrackerReadingListState").getConstructor(metric.getClass(),
-                java.util.List.class, Class.forName("xyz.rtrvr.pillo.models.entities.tracker.TrackerType")).newInstance(
+            state = Class.forName(NativeNames.type(READING + "ViewTrackerReadingListState")).getConstructor(metric.getClass(),
+                java.util.List.class, Class.forName(NativeNames.type("xyz.rtrvr.pillo.models.entities.tracker.TrackerType"))).newInstance(
                 metric, call(vm, "getReadingEntryGroups"), call(vm, "getLoggableTrackerType"));
             chartHeight = Class.forName(owner(composer, "g3.u1")).getConstructor(int.class).newInstance(0);
         } finally {
-            call(composer, "t");
+            call(composer, NativeNames.member("g3.v", "t"));
         }
         final Object model = vm;
         final Object weight = metric;
@@ -54,15 +54,15 @@ public final class PilloProgressWeight627 {
             return unit();
         });
         Object click = function(1, args -> {
-            Object companion = Class.forName("xyz.rtrvr.pillo.ui.tracker.log.edit.EditLoggedTrackerEventActivity")
+            Object companion = Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.tracker.log.edit.EditLoggedTrackerEventActivity"))
                 .getField("Companion").get(null);
             call(companion, "startActivity", host, ((Number) args[0]).longValue());
             return unit();
         });
         Object body = function(1, args -> {
             call(original, "invoke", args[0]);
-            invoke(READING + "ViewTrakcerReadingListScreenKt",
-                "ViewTrackerReadingListContent$lambda$4$0$1$0", state, chartHeight, chart, click, args[0]);
+            invoke(READING + "ViewTrakcerReadingListScreenKt", NativeNames.member(READING + "ViewTrakcerReadingListScreenKt",
+                "ViewTrackerReadingListContent$lambda$4$0$1$0"), state, chartHeight, chart, click, args[0]);
             return unit();
         });
         invoke(owner(composer, "z0.l"), member(composer, "z0.l", "c"), modifier, listState, padding,
@@ -73,12 +73,12 @@ public final class PilloProgressWeight627 {
         Class<?> activityType = Class.forName("androidx.activity.ComponentActivity");
         Class<?> function = Class.forName("kotlin.jvm.functions.Function0");
         String prefix = READING + "ViewTrackerReadingListActivity$special$$inlined$viewModels$default$";
-        Object factory = Class.forName(prefix + "1").getConstructor(activityType).newInstance(activity);
-        Object store = Class.forName(prefix + "2").getConstructor(activityType).newInstance(activity);
-        Object extras = Class.forName(prefix + "3").getConstructor(function, activityType).newInstance(null, activity);
+        Object factory = Class.forName(NativeNames.type(prefix + "1")).getConstructor(activityType).newInstance(activity);
+        Object store = Class.forName(NativeNames.type(prefix + "2")).getConstructor(activityType).newInstance(activity);
+        Object extras = Class.forName(NativeNames.type(prefix + "3")).getConstructor(function, activityType).newInstance(null, activity);
         Object model = invoke("kotlin.jvm.internal.Reflection", "getOrCreateKotlinClass",
-            Class.forName(READING + "ViewTrackerReadingListViewModel"));
-        Object lazy = Class.forName("androidx.lifecycle.j1").getConstructor(Class.forName("kotlin.reflect.KClass"),
+            Class.forName(NativeNames.type(READING + "ViewTrackerReadingListViewModel")));
+        Object lazy = Class.forName(NativeNames.type("androidx.lifecycle.j1")).getConstructor(Class.forName("kotlin.reflect.KClass"),
             function, function, function).newInstance(model, store, factory, extras);
         return call(lazy, "getValue");
     }
@@ -98,7 +98,7 @@ public final class PilloProgressWeight627 {
             java.util.concurrent.atomic.AtomicBoolean disposed = new java.util.concurrent.atomic.AtomicBoolean();
             return Proxy.newProxyInstance(result.getClassLoader(), new Class<?>[]{result}, (proxy, method, values) -> {
                 if (method.getName().equals("dispose")) {
-                    if (disposed.compareAndSet(false, true)) call(job, "b", (Object) null);
+                    if (disposed.compareAndSet(false, true)) call(job, NativeNames.member("jw.q1", "b"), (Object) null);
                     return null;
                 }
                 if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);

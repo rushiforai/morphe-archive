@@ -31,6 +31,11 @@ import app.morphe.patches.shared.trackingurlhook.trackingUrlHookPatch
 import app.morphe.patches.youtube.general.downloads.videoFlyoutMenuHookPatch
 import app.morphe.patches.youtube.player.icons.copyPlayerButtonIcons
 import app.morphe.patches.youtube.player.overlaybuttons.overlayButtonsPatch
+import app.morphe.patches.youtube.utils.auth.authHookPatch
+import app.morphe.patches.youtube.utils.auth.watchedAccountHookInstalled
+import app.morphe.patches.youtube.utils.commandrouter.CommandRouterExecuteCommandFingerprint
+import app.morphe.patches.youtube.utils.commandrouter.commandRouterHookInstalled
+import app.morphe.patches.youtube.utils.commandrouter.commandRouterHookPatch
 import app.morphe.patches.youtube.utils.compatibility.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.utils.extension.sharedExtensionPatch
 import app.morphe.patches.youtube.utils.navigation.addBrowseIdHook
@@ -42,6 +47,8 @@ import app.morphe.patches.youtube.utils.playercontrols.injectControl
 import app.morphe.patches.youtube.utils.playercontrols.playerControlsPatch
 import app.morphe.patches.youtube.utils.playservice.is_20_26_or_greater
 import app.morphe.patches.youtube.utils.playservice.versionCheckPatch
+import app.morphe.patches.youtube.utils.proto.elementProtoParserHookPatch
+import app.morphe.patches.youtube.utils.proto.hookElement
 import app.morphe.patches.youtube.utils.settings.ResourceUtils.addPreference
 import app.morphe.patches.youtube.utils.settings.settingsPatch
 import app.morphe.patches.youtube.utils.toolbar.hookToolBarWithImageView
@@ -90,6 +97,9 @@ private val ghostPlayBytecodePatch = bytecodePatch(description = "Links Ghost mo
         trackingUrlHookPatch,
         buildRequestPatch,
         mediaRequestPatch,
+        authHookPatch,
+        commandRouterHookPatch,
+        elementProtoParserHookPatch,
     )
 
     execute {
@@ -158,6 +168,33 @@ private val ghostPlayBytecodePatch = bytecodePatch(description = "Links Ghost mo
 
         setExtensionIsPatchIncluded(EXTENSION)
         linked = true
+
+        // Morphe #6270 and #6763: Save buttons and menu commands have different sign-in wrappers.
+        if (watchedAccountHookInstalled) {
+            val save = "Lapp/morphe/extension/youtube/patches/ghostplay/GhostSave;"
+            hookElement("$save->restoreButtons([B)[B", first = true)
+
+            val execute = if (commandRouterHookInstalled) {
+                CommandRouterExecuteCommandFingerprint.matchOrNull()?.method
+            } else null
+            if (execute != null && execute.p0Register > 0) {
+                val signature = "(Ljava/lang/Object;Ljava/lang/Object;Ljava/util/Map;)Z"
+                execute.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-static/range { p0 .. p2 }, $save->onCommand$signature
+                        move-result v0
+                        if-eqz v0, :original
+                        return-void
+                    """,
+                    ExternalLabel("original", execute.getInstruction(0))
+                )
+            } else {
+                printWarn("Ghost mode: Save in anonymous menus unavailable without the activity command router.")
+            }
+        } else {
+            printWarn("Ghost mode: Save unavailable without selected account tracking.")
+        }
 
         // Independent of the hooks above: if the URL activity is not found, only this feature is left out.
         externalLinksLinked = linkExternalLinks()

@@ -48,6 +48,7 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
         return SettingsStatus.foldableSplitViewEnabled
                 || SettingsStatus.amoledDarkModeEnabled
                 || SettingsStatus.systemFontEnabled
+                || SettingsStatus.uiScaleEnabled
                 || SettingsStatus.turnOffHapticsEnabled
                 || SettingsStatus.screenTransitionsEnabled
                 || SettingsStatus.nonPersonalizedSearchEnabled
@@ -117,7 +118,8 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
             }
         }
         if (SettingsStatus.amoledDarkModeEnabled
-                || SettingsStatus.systemFontEnabled || SettingsStatus.turnOffHapticsEnabled
+                || SettingsStatus.systemFontEnabled || SettingsStatus.uiScaleEnabled
+                || SettingsStatus.turnOffHapticsEnabled
                 || SettingsStatus.screenTransitionsEnabled) {
             addPreference(new SectionHeadingPreference(context, "Appearance"));
         }
@@ -130,6 +132,13 @@ public class ExtensionPreferenceCategory extends ConditionalPreferenceCategory {
                             + "doesn't change. Restart PineDrama to see the change.",
                     Settings.AMOLED_DARK_MODE
             ));
+        }
+        if (SettingsStatus.uiScaleEnabled) {
+            addPreference(new NumberInputPreference(context,
+                    "UI size",
+                    "Makes PineDrama's whole interface smaller, text and buttons alike, so more fits "
+                            + "on screen. 100 leaves it as it is. Restart PineDrama to see the change.",
+                    Settings.UI_SCALE_PERCENT, "%1$s%%"));
         }
         if (SettingsStatus.systemFontEnabled) {
             addPreference(new TogglePreference(

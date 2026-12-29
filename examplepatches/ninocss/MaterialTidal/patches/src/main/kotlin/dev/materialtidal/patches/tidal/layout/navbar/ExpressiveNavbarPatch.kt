@@ -39,9 +39,10 @@ private val NAVBAR_STYLE_CHOICES = mapOf(
 @Suppress("unused")
 val expressiveNavbarPatch = patch(
     name = "M3 navbar & mini-player",
-    description = "Replaces TIDAL's bottom bar and mini-player with a floating M3 split-pill navigation dock, detached Search button, and separate floating mini-player card with swipe gestures and progressive backdrop blur.",
+    description = "Replaces the bottom bar with a floating split-pill dock, search button, and swipeable mini-player.",
     default = true,
 ) {
+    category("Navigation")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -51,7 +52,7 @@ val expressiveNavbarPatch = patch(
         default = 0,
         values = NAVBAR_STYLE_CHOICES,
         title = "Navbar & mini-player style",
-        description = "Color palette style for the floating navigation dock and mini-player (also adjustable live in Settings → MaterialTidal).",
+        description = "Color style for the floating navigation dock and mini-player.",
         required = true,
     )
 
@@ -59,7 +60,7 @@ val expressiveNavbarPatch = patch(
         key = "hideUploadTab",
         default = true,
         title = "Keep 3 core tabs in dock",
-        description = "Shows Home, Explore, and Library in the left pill and Search in the detached circle button, hiding the Uploads tab (also adjustable live in Settings → MaterialTidal).",
+        description = "Shows Home, Explore, and Library in the pill and Search in a separate circle, hiding Uploads.",
         required = true,
     )
 
@@ -67,7 +68,7 @@ val expressiveNavbarPatch = patch(
         key = "miniPlayerSwipeToSkip",
         default = true,
         title = "Mini-player swipe gestures",
-        description = "Swipe the floating mini-player left or right to skip tracks and pull up to expand the full-screen player (also adjustable live in Settings → MaterialTidal).",
+        description = "Swipe the mini-player to skip tracks or pull up to open the full player.",
         required = true,
     )
 
@@ -75,7 +76,7 @@ val expressiveNavbarPatch = patch(
         key = "navbarProgressiveBlur",
         default = true,
         title = "Progressive dock blur",
-        description = "Replaces the solid bottom fade behind the floating navigation dock and mini-player with a frosted progressive blur (also adjustable live in Settings → MaterialTidal).",
+        description = "Frosted progressive blur behind the navigation dock and mini-player.",
         required = true,
     )
 

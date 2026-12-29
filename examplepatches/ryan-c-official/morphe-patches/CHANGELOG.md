@@ -1,5 +1,39 @@
 # Changelog
 
+## 2.5.1
+
+Fix the GitHub **Translate READMEs** patch (2.5.0) after first real-device use:
+
+- **Readable panel in dark mode** — the in-page panel and its inputs picked up the app's dark
+  theme text color on a white input background. The panel now carries its own light/dark palette
+  keyed off the template's data-color-mode (contrast ~15:1 in both).
+- **Source language detection without the network** — Chinese, Japanese, Korean, Arabic, Hebrew,
+  Hindi, Thai and Greek pages are named from their script locally, so detection no longer depends
+  on the engine; Latin/Cyrillic text still asks the engine's auto-detect, and a failed detection
+  no longer aborts the translation.
+- **Google Translate mirrors** — the Google path now tries translate.googleapis.com,
+  translate.google.com and clients5.google.com in order (and remembers the last working host),
+  adds a 15s request timeout, and says to pick OpenAI/Gemini when every Google host is
+  unreachable.
+- **Switch in the app's Settings screen** — a "Translate READMEs" switch (key
+  gh_translate_readmes in settings_preferences) is appended to the GitHub Settings preference
+  screen, so the feature can be switched on and off from Settings; the in-page panel and that
+  switch stay in sync through a ghTranslate JavaScript bridge added by the extension dex.
+
+## 2.5.0
+
+Add a new **GitHub** patch (`com.github.android`, target 1.289.1):
+
+- **Translate READMEs** — automatically translates the markdown pages the app renders (READMEs,
+  issue and pull request bodies, comments, releases) into the device language whenever the page is
+  in another language. Uses Google Translate's keyless public endpoint by default, or an OpenAI /
+  Gemini API key configured from the in-page 文A settings panel (also target language, model and an
+  OpenAI-compatible base URL). In-page settings are stored in the WebView's localStorage (the patch
+  also enables DOM storage on the markdown WebView), including an on/off switch that is on by
+  default. Code blocks, inline code and links keep their original markup; a page already in the
+  device language is left untouched. Compatible and applied cleanly together with the Fakh Patches
+  (amfakh) bundle on the same 1.289.1 build.
+
 ## 2.4.1
 
 **Fix** two `VerifyError` crashes in the Google Flow (whisk) patch set that caused the app

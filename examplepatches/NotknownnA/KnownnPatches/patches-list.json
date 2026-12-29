@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "patches": [
     {
       "name": "Bypass PairIP protection",
@@ -71,6 +71,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.53",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "1.51",
               "versionCodes": null,
@@ -193,6 +200,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.53",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "1.51",
               "versionCodes": null,
@@ -613,6 +627,13 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "1.53",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
+            {
               "version": "1.51",
               "versionCodes": null,
               "isExperimental": false,
@@ -707,6 +728,13 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "1.53",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": null
+            },
             {
               "version": "1.51",
               "versionCodes": null,

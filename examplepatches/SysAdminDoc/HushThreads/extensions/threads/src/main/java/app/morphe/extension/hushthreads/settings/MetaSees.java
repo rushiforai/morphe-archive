@@ -17,8 +17,8 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
+import android.text.style.ReplacementSpan;
 import android.view.View;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -31,10 +31,10 @@ import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.settings.BooleanSetting;
 
 /**
- * The switches that change what Threads sends to Meta, so Meta can see when they're on. Each wears
- * a red ! in place of its icon and a red line under its title, on its page, in the long list and
- * in search. Nobody has reported a Threads account banned for these patches, so the line says only
- * that Meta can see it.
+ * The switches that change what Threads sends to Meta, so Meta can see when they're on. Each ends
+ * in one short red line led by a red ! drawn inline (the 2026-12-28 redesign, in place of a ! where
+ * its icon was), on its page, in the long list and in search. Nobody has reported a Threads account
+ * banned for these patches, so the line says only that Meta can see it.
  */
 final class MetaSees {
     /** The keys of the marked switches. */
@@ -76,33 +76,61 @@ final class MetaSees {
     }
 
     /**
-     * Gives a bound [view] of a marked [row] its red ! and its red line: under the description, or
-     * alone when [lineOnly] (the description sits behind the row's ?).
+     * Gives a bound [view] of a marked [row] its red line, led by a red !: under the description (or,
+     * greyed out, the line saying why), or alone when [lineOnly] (the description sits behind the
+     * row's ?).
      */
     static void paint(View view, Preference row, ScreenColors colors, boolean lineOnly) {
         if (!marked(row)) return;
-        ImageView icon = view.findViewById(android.R.id.icon);
-        if (icon != null) {
-            float density = view.getResources().getDisplayMetrics().density;
-            icon.setImageDrawable(new Bang(colors.danger, density));
-            icon.setImageTintList(null);
-            icon.setBackground(null);
-            icon.setImageAlpha(row.isEnabled() ? 0xFF : 0x80);
-        }
         TextView summary = view.findViewById(android.R.id.summary);
         if (summary == null) return;
-        summary.setText(withLine(lineOnly ? null : row.getSummary(), colors.danger));
+        summary.setText(withLine(lineOnly ? null : ScreenColors.restingLine(row), colors.danger));
         summary.setVisibility(View.VISIBLE);
     }
 
-    /** [description] with the red line after it, or the line alone. */
+    /** [description] with the red line after it, or the line alone, led by the red !. */
     static CharSequence withLine(@Nullable CharSequence description, int red) {
         SpannableStringBuilder text = new SpannableStringBuilder();
         if (!TextUtils.isEmpty(description)) text.append(description).append('\n');
         int start = text.length();
-        text.append(line());
-        text.setSpan(new ForegroundColorSpan(red), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.append(BANG).append(' ').append(line());
+        text.setSpan(new Line(red), start, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.setSpan(new BangSpan(red), start, start + BANG.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         return text;
+    }
+
+    /** The character the red ! is drawn over, so the text still reads right copied or spoken. */
+    static final String BANG = "!";
+
+    /** The red line's colour, a type of its own so the line can be found again. */
+    static final class Line extends ForegroundColorSpan {
+        Line(int color) {
+            super(color);
+        }
+    }
+
+    /** The red ! in its ring, as tall as the letters beside it, over {@link #BANG}. */
+    static final class BangSpan extends ReplacementSpan {
+        final int color;
+
+        BangSpan(int color) {
+            this.color = color;
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, @Nullable Paint.FontMetricsInt metrics) {
+            return Math.round(paint.getTextSize());
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom,
+                         Paint paint) {
+            int size = Math.round(paint.getTextSize());
+            int middle = Math.round(y + (paint.ascent() + paint.descent()) / 2);
+            Bang bang = new Bang(color, 1);
+            bang.setBounds(Math.round(x), middle - size / 2, Math.round(x) + size, middle - size / 2 + size);
+            bang.draw(canvas);
+        }
     }
 
     /** A red ring with an ! in it, drawn on a 24 grid so it sits where a row's icon does. */

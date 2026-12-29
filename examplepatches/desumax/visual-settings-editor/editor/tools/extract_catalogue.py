@@ -408,7 +408,13 @@ def lambda_rule(expr):
         text = next((f.read_text(encoding="utf-8") for f in (ROOT / "extensions").rglob(m.group(1) + ".java")), "")
         r = re.search(r'static boolean %s\(\)\s*\{\s*return ([^;]+);\s*\}' % m.group(2), text)
         if not r: return m.group(0)
-        body = re.sub(r'\bisPatchIncluded\(\)', "true", r.group(1))
+        body = r.group(1)
+        # (a helper of the same class handed the setting: `isActive(Settings.LIQUID_GLASS_NAVIGATION_BAR)`, Morphe 2.9)
+        def handed(c):
+            h = re.search(r'static boolean %s\(\w+ (\w+)\)\s*\{\s*return ([^;]+);\s*\}' % c.group(1), text)
+            return "(" + re.sub(r'\b%s\b' % h.group(1), lambda _: c.group(2), h.group(2)) + ")" if h else c.group(0)
+        body = re.sub(r'\b(\w+)\((Settings\.[A-Z0-9_]+)\)', handed, body)
+        body = re.sub(r'\bisPatchIncluded\(\)', "true", body)
         loaded = dict(re.findall(r'\b(\w+) = (Settings\.[A-Z0-9_]+\.get\(\));', text))
         return "(" + re.sub(r'\b[a-z]\w*\b(?!\()', lambda w: loaded.get(w.group(0), w.group(0)), body) + ")"
     e = re.sub(r'\b([A-Z]\w+)\.(is\w+)\(\)', method, expr)
@@ -754,6 +760,11 @@ def load_prefs():
                     # (a set added to a group: `navigationBarGlassPreferences += setOf(...)`, the glass navigation bar in Morphe 2.8)
                     gm = re.search(r'(\w+)\s*\+=\s*[\w.]+(?:<\w+>)?\s*$', text[max(0, outer[1] - 200):outer[1]])
                     if gm: var = gm.group(1)
+                # (a whole screen added to a group: `navigationBarGlassPreferences += PreferenceScreenPreference(...)`, Liquid glass in Morphe 2.9)
+                if not var and enclosing:
+                    out = min(enclosing, key=lambda e: e[1])
+                    gm = re.search(r'(\w+)\s*\+=\s*[\w.]+\s*$', text[max(0, out[1] - 200):out[1]])
+                    if gm: var = gm.group(1)
                 if not var:
                     gm = re.search(r'(\w+)\s*(?:\+=|\.add)\s*\(?\s*$', text[max(0, o - 200):o].rsplit(base, 1)[0])
                     if gm: var = gm.group(1)
@@ -944,6 +955,19 @@ def _caption_languages(t, concrete):
     out = [] if concrete else [{"value": "default", "label": STRINGS.get("morphe_caption_language_app") or "App language"},
                                {"value": STRING_CONSTS.get("VIDEO_LANGUAGE", "video"), "label": STRINGS.get("morphe_caption_original_language") or "Video language"}]
     return out + [{"value": c, "lang": True} for c in re.findall(r'"([\w-]+)"', m.group(1) if m else "")]
+def self_updating(occs):
+    """An action row whose class greys it out with a switch and writes its own description (Yandex account:
+    setEnabled(Settings.VOT_ENABLED.get()), setSummary(getAccountSummary())): (parents, the description it starts with)."""
+    tags = [o.get("tag") for o in occs if o.get("tag")]
+    jf = _JAVA_BY_NAME.get(tags[0].strip('"').split(".")[-1]) if tags else None
+    if not jf: return [], None
+    t = _jtext(jf); up = _method(t, "updateUI")
+    if not up or not _method(t, "onClick"): return [], None
+    en = re.search(r'\bsetEnabled\(\s*Settings\.(\w+)\.get\(\)\s*\)', up); su = re.search(r'\bsetSummary\(\s*(\w+)\(\)\s*\)', up)
+    first = re.search(r'return\s+str\(\s*"(\w+)"\s*\)', _method(t, su.group(1))) if su else None
+    k = FIELD_TO_KEY.get(en.group(1)) if en else None
+    return [{"key": k, "mode": "all"}] if k else [], STRINGS.get(first.group(1)) if first else None
+
 def pick_dialog(key, occs):
     tags = [o.get("tag") for o in occs if o.get("tag")]
     if not tags: return None
@@ -983,6 +1007,11 @@ def pick_dialog(key, occs):
         off = re.search(r'new\s+Choice\(\s*"(\w+)"\s*,\s*str\(\s*"(\w+)"\s*\)\s*\)', t)
         conc = re.search(r'choices\s*\(\s*context\s*,[^;]*,\s*(true|false)\s*\)\s*\)', t)
         out["choices"] = ([{"value": off.group(1), "label": STRINGS.get(off.group(2), off.group(1))}] if off else []) + _caption_languages(t, conc and conc.group(1) == "true")
+    # the constants of an enum, each with its own title: for (LauncherAction a : LauncherAction.values()) new Choice(a.name(), a.title())
+    em = re.search(r'for\s*\(\s*(\w+)\s+(\w+)\s*:\s*\1\.values\(\)\s*\)', body)
+    if "choices" not in out and em and re.search(r'new\s+Choice\(\s*%s\.name\(\)\s*,\s*%s\.title\(\)' % (em.group(2), em.group(2)), body) and _JAVA_BY_NAME.get(em.group(1)):
+        titles = dict(re.findall(r'\bcase\s+(\w+)\s*->\s*"(\w+)"', _method(_jtext(_JAVA_BY_NAME[em.group(1)]), "title")))
+        if titles: out["choices"] = [{"value": v, "label": STRINGS.get(t, v)} for v, t in titles.items()]
     if "choices" not in out: return None
     if "setSingleChoice" in reg: out["single"] = True
     sm = re.search(r'\.setSearch\(\s*(str\([^()]*\))\s*,\s*(str\([^()]*\))\s*\)', full)
@@ -1000,6 +1029,10 @@ def pick_dialog(key, occs):
             n = CONSTS.get(a[0].strip().split(".")[-1], a[0].strip())
             if str(n).isdigit(): out["limit"] = int(n)
             for name, x in zip(("limitMessage", "pickedTitle", "availableTitle", "emptyMessage"), a[1:5]):
+                if _jstr(x, local): out[name] = _jstr(x, local)
+        elif len(a) == 3: # (no limit: the list's title, the title of the others, what an empty list means)
+            out["ordered"] = True
+            for name, x in zip(("availableTitle", "emptyMessage"), a[1:]):
                 if _jstr(x, local): out[name] = _jstr(x, local)
     jm = re.search(r'Settings\.(\w+)\.save\(String\.join\(\s*"([^"]*)"', reg)
     if jm: out["save"] = FIELD_TO_KEY.get(jm.group(1)); out["join"] = jm.group(2)
@@ -1127,7 +1160,7 @@ for key, p in PREFS.items():
     item = {
         "key": key,
         "title": STRINGS.get(o["titleKey"] or "") or STRINGS.get(key + "_title") or STRINGS.get(key),
-        "summary": STRINGS.get(o["summaryKey"] or "") or STRINGS.get(key + "_summary"),
+        "summary": STRINGS.get(o["summaryKey"] or "") or STRINGS.get(key + "_summary") or (self_updating(p["occurrences"])[1] if not s else None),
         "summaryOn": STRINGS.get(key + "_summary_on"),
         "summaryOff": STRINGS.get(key + "_summary_off"),
         "widget": p["widget"],
@@ -1137,7 +1170,7 @@ for key, p in PREFS.items():
         "dialog": s.get("dialog"),
         # a row with no setting of its own can still hang on one: the preference's `dependency` (Android greys it out
         # while that switch is off; Series Tracker's Backup and restore and Mark episodes watched, Max, Dec 2)
-        "parents": s.get("parents") or ([{"key": o["dependency"], "mode": "all"}] if o.get("dependency") else []),
+        "parents": s.get("parents") or ([{"key": o["dependency"], "mode": "all"}] if o.get("dependency") else self_updating(p["occurrences"])[0] if not s else []),
         "customAvailability": s.get("customAvailability", []),
         **({"versionDefault": s["versionDefault"]} if s.get("versionDefault") else {}),
         **({"computedDefault": s["computedDefault"]} if s.get("computedDefault") else {}),

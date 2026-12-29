@@ -8,7 +8,16 @@ domain="gui/$(id -u)"
 plist="$HOME/Library/LaunchAgents/$label.plist"
 runtime="$HOME/Library/Application Support/GeminiPatch/ApkUpdateWatch"
 state="$runtime/local/apk-updates"
-/bin/launchctl print "$domain" >/dev/null
+# A release from another checkout must not replace the registered watcher's data.
+if [[ "$#" == 1 && "$1" == --refresh ]]; then
+  [[ -f "$plist" && -f "$runtime/source-root" ]] || exit 0
+  [[ "$(cat "$runtime/source-root")" == "$root" ]] || exit 0
+elif [[ "$#" -ne 0 ]]; then
+  printf 'Usage: %s [--refresh]\n' "$0" >&2
+  exit 1
+else
+  /bin/launchctl print "$domain" >/dev/null
+fi
 mkdir -p "$(dirname "$plist")" "$state" "$runtime/scripts"
 install -m 600 "$root/scripts/watch-apk-updates.mjs" "$runtime/scripts/watch-apk-updates.mjs"
 for package in com.google.android.googlequicksearchbox com.google.android.apps.bard; do
@@ -20,6 +29,10 @@ for package in com.google.android.googlequicksearchbox com.google.android.apps.b
     [[ -f "$root/docs/versions/$package/${record##*/}" ]] || rm -f -- "$record"
   done
 done
+if [[ "$#" == 1 ]]; then
+  printf 'Updated the installed APK watcher and its version profiles.\n'
+  exit 0
+fi
 if [[ ! -f "$state/watch.json" && -f "$root/local/apk-updates/watch.json" ]]; then
   install -m 600 "$root/local/apk-updates/watch.json" "$state/watch.json"
 fi
@@ -60,4 +73,5 @@ if /bin/launchctl print "$domain/$label" >/dev/null 2>&1; then
   done
 fi
 /bin/launchctl bootstrap "$domain" "$plist"
+printf '%s\n' "$root" > "$runtime/source-root"
 printf 'Daily APK update check installed (09:20 local time). Logs: %s\n' "$state"

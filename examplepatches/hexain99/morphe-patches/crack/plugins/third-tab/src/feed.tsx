@@ -33,7 +33,7 @@ import {
 import type { Component, Node } from '../../lib/react.ts';
 import type { Navigation } from '../../lib/screen.tsx';
 import { errorMessage } from '../../lib/util.ts';
-import { firstPage, pageAfter } from './feeds.ts';
+import { firstPage, pageAfter, shownFeeds } from './feeds.ts';
 import type { CrackApi, Feed, MergedPage, Progress, Sort } from './feeds.ts';
 import { useTabBarHeight } from './tab.tsx';
 import type { Tab, TabProps } from './tab.tsx';
@@ -281,7 +281,7 @@ export function installFeedTab({ logger }: PalacePluginApi): Tab {
     // Read while drawing: react-query draws again only for what it saw read.
     const { data, dataUpdatedAt, hasNextPage, isError, isFetching } = query;
     const pages = data?.pages ?? [];
-    const feeds = pages.flatMap((page) => page.feeds);
+    const feeds = useMemo(() => shownFeeds(pages), [data]);
     const reload = () => void query.refetch({ cancelRefetch: false });
 
     const refresh = () => {

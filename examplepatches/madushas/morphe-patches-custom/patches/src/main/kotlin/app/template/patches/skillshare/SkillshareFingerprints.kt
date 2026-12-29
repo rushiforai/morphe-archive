@@ -3,7 +3,7 @@ package app.template.patches.skillshare
 import app.morphe.patcher.Fingerprint
 
 /**
- * Fingerprints for Skillshare 5.4.81 (versionCode 7706).
+ * Fingerprints for Skillshare 5.4.81 (versionCode 7706) and 5.5.0 (versionCode 7711).
  *
  * This build keeps its application package names intact (unlike the Pluralsight
  * build, whose primary implementation classes are R8-renamed), so the model
@@ -46,7 +46,8 @@ val isLockedBoolean = Fingerprint(
  * this single R8-renamed static method, called once from
  * `Skillshare.onCreate()` (`SentryAndroid.b(context, AndroidLogger, OptionsConfiguration)V`).
  * The manifest declares both `SentryInitProvider` and `SentryPerformanceProvider`,
- * so the SDK is driven from code, not pure auto-init.
+ * so the SDK is driven from code, not pure auto-init. Skillshare 5.5.0 removed the
+ * Sentry SDK, so the tracker patch treats this anchor as optional.
  */
 val sentryInit = Fingerprint(
     definingClass = "Lio/sentry/android/core/SentryAndroid;",

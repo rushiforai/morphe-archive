@@ -135,7 +135,7 @@ private fun OneLayout(car: Bundle, own: Bundle?, dark: Boolean, icon: ImageBitma
                 else -> FullCarContent(car, own, dark, Modifier.fillMaxSize())
             }
         }
-        GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), car.combinedRange(), dark)
+        GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), car.getString("drive_style"), car.combinedRange(), dark)
     }
 
 /**
@@ -173,7 +173,9 @@ private fun LowLayout(car: Bundle, own: Bundle?, dark: Boolean, size: String, pa
                 if (tile) EconomyTile(car, Modifier.width(if (snug) 144.dp else 160.dp).fillMaxHeight())
             }
         }
-        GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), car.combinedRange(), dark, tight = pair, above = 4.dp,
+        // The fuel use comes first: the driving style only where both fit.
+        val style = car.getString("drive_style").takeIf { fuelUse == null || tile || room >= STYLE_AND_FUEL_FROM * text }
+        GearAndRangeRow(car.getString("gear"), car.getString("drive_mode"), style, car.combinedRange(), dark, tight = pair, above = 4.dp,
             fuelUse = fuelUse.takeIf { !tile })
     }
 }
@@ -511,9 +513,9 @@ private fun TyreTiles(car: Bundle, modifier: Modifier) {
     }
 }
 
-/** The bottom row at every size: P R N D, EV / HEV mode pill in the middle, and the combined range. */
+/** The bottom row at every size: P R N D, the EV / HEV mode pill in the middle with Eco, Normal or Sport in it, and the combined range. */
 @Composable
-private fun GearAndRangeRow(gear: String?, driveMode: String?, range: Int?, dark: Boolean, tight: Boolean = false, above: Dp = 8.dp, fuelUse: Bundle? = null) =
+private fun GearAndRangeRow(gear: String?, driveMode: String?, style: String?, range: Int?, dark: Boolean, tight: Boolean = false, above: Dp = 8.dp, fuelUse: Bundle? = null) =
     Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = above), verticalAlignment = Alignment.CenterVertically) {
         if (gear != null) {
             val letters = listOf("P", "R", "N", "D").let { if (gear in it) it else it + gear }
@@ -530,10 +532,11 @@ private fun GearAndRangeRow(gear: String?, driveMode: String?, range: Int?, dark
         }
         if (fuelUse != null) {
             Spacer(Modifier.width(12.dp))
-            DriveModePill(driveMode, dark)
+            DriveModePill(driveMode, style, dark)
             Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { RowFuelUse(fuelUse) }
-        } else Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            DriveModePill(driveMode, dark)
+        } else BoxWithConstraints(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+            val text = maxOf(1f, androidx.compose.ui.platform.LocalDensity.current.fontScale)
+            DriveModePill(driveMode, style.takeIf { maxWidth >= STYLE_FROM * text }, dark)
         }
         if (range != null) Row {
             if (!tight) Text("Range ", Modifier.alignByBaseline(), style = MaterialTheme.typography.bodySmall,
@@ -544,9 +547,17 @@ private fun GearAndRangeRow(gear: String?, driveMode: String?, range: Int?, dark
         }
     }
 
-/** Compact EV / HEV mode pill centered between the gear selector and combined range. */
+/** From this width on (at the usual text size) the longest, "SAVE · Normal", fits between the gears and the range. */
+private val STYLE_FROM = 116.dp
+/** And from this width of the card on, beside the fuel use in the same row. */
+private val STYLE_AND_FUEL_FROM = 620.dp
+
+/**
+ * Compact EV / HEV mode pill centered between the gear selector and combined range, with the driving style after it. Only shown: nothing
+ * to tap (owner, 2026-12-28). An older BYD Destroyer Services doesn't send "drive_style": then just the mode.
+ */
 @Composable
-private fun DriveModePill(mode: String?, dark: Boolean) {
+private fun DriveModePill(mode: String?, style: String?, dark: Boolean) {
     val label = when (mode) {
         "ev", "force_ev" -> "EV"
         "hev" -> "HEV"
@@ -572,6 +583,8 @@ private fun DriveModePill(mode: String?, dark: Boolean) {
     ) {
         if (isEv) Icon(Icons.Bolt, null, Modifier.size(13.dp), tint = fg)
         Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
+        val styled = when (style) { "eco" -> "Eco"; "normal" -> "Normal"; "sport" -> "Sport"; "snow" -> "Snow"; "mud" -> "Mud"; "sand" -> "Sand"; else -> null }
+        if (styled != null) Text("· $styled", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = fg, maxLines = 1)
     }
 }
 

@@ -9,8 +9,13 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Point;
 import android.hardware.display.DisplayManager;
+import android.util.TypedValue;
 import android.view.Display;
+import android.view.Gravity;
 import android.view.View;
+import android.widget.Button;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.Locale;
 
@@ -28,6 +33,9 @@ import app.morphe.extension.shared.Utils;
  * dpi applies only on the screen it was chosen on (1920x1080 at 240 dpi, the Dolphin's); other
  * screens keep the system density until the user picks one (from 0.1.1).
  * <p>
+ * From 0.3.1 the choice is a number set with - and +, in steps of 5 dpi counted from the system's density (before: the
+ * system's, 200, 180 or 160).
+ * <p>
  * On another display, such as a launcher's virtual display (from 0.1.8): a density the display's owner set (any
  * other than the system's) is kept, so a launcher's density setting works; a display left at the system density gets
  * the chosen density, as the main display does. The language applies on every display. A move between displays of
@@ -43,8 +51,16 @@ public final class UiDensityPatch {
     /** The Dolphin's screen, in either orientation, at its system density. */
     private static final int TESTED_LONG_PX = 1920, TESTED_SHORT_PX = 1080, TESTED_SYSTEM_DPI = 240;
     private static volatile int defaultDpi = -1;
-    /** 0 keeps the system density. */
-    private static final int[] CHOICES = {0, 200, 180, 160};
+    /** One tap on - or +. */
+    static final int STEP_DPI = 5;
+    /** The smallest choice until 0.3.0, still the smallest at 240 dpi; and how far above the system's a choice may go. */
+    private static final int SMALLEST_DPI = 160, ABOVE_SYSTEM_DPI = 40;
+    /** The choices until 0.3.0: a stored one stays valid on every screen. */
+    private static final int[] EARLIER_CHOICES = {200, 180, 160};
+    /** While - or + is held down. */
+    private static final int REPEAT_MS = 120;
+    /** The dialog's line of text, about the size of Maps' turn card text. */
+    private static final int SAMPLE_SP = 22;
     private static boolean logged;
     /** The display of the last activity wrapped, for a log line when it changes; -1 before the first. */
     private static int lastDisplayId = -1;
@@ -58,14 +74,49 @@ public final class UiDensityPatch {
             SharedPreferences preferences = context.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE);
             if (!preferences.contains(KEY_DENSITY_DPI)) return defaultDensityDpi(context);
             int value = preferences.getInt(KEY_DENSITY_DPI, DEFAULT_DENSITY_DPI);
-            for (int choice : CHOICES) {
-                if (choice == value) return value;
-            }
+            if (value >= 0) return kept(value, systemDpi());
             ReportLog.w(TAG, "Ignoring unknown stored density " + value);
         } catch (RuntimeException exception) {
             ReportLog.w(TAG, "Could not read the UI density choice", exception);
         }
         return defaultDensityDpi(context);
+    }
+
+    private static int systemDpi() {
+        return Resources.getSystem().getConfiguration().densityDpi;
+    }
+
+    /** The smallest choice: 160 dpi or two thirds of the system's, the lower one, on a whole step from the system's. */
+    static int minDpi(int systemDpi) {
+        return systemDpi - (systemDpi - Math.min(SMALLEST_DPI, systemDpi * 2 / 3)) / STEP_DPI * STEP_DPI;
+    }
+
+    static int maxDpi(int systemDpi) {
+        return systemDpi + ABOVE_SYSTEM_DPI;
+    }
+
+    /**
+     * A stored choice as used: 0 (the system's) and the choices until 0.3.0 as they are; another one within the range,
+     * which moves when the system's density changes.
+     */
+    static int kept(int densityDpi, int systemDpi) {
+        if (densityDpi == 0) return 0;
+        for (int choice : EARLIER_CHOICES) {
+            if (choice == densityDpi) return densityDpi;
+        }
+        return Math.max(minDpi(systemDpi), Math.min(maxDpi(systemDpi), densityDpi));
+    }
+
+    /**
+     * The next density up or down: the steps count from the system's, so a choice between two of them (200 on a 213 dpi
+     * screen) moves to the nearest one that way. Unchanged at the end of the range.
+     */
+    static int stepped(int densityDpi, boolean up, int systemDpi) {
+        int min = minDpi(systemDpi), max = maxDpi(systemDpi);
+        if (up ? densityDpi >= max : densityDpi <= min) return densityDpi;
+        int offset = densityDpi - systemDpi;
+        int steps = up ? Math.floorDiv(offset, STEP_DPI) + 1 : -Math.floorDiv(-offset, STEP_DPI) - 1;
+        return Math.max(min, Math.min(max, systemDpi + steps * STEP_DPI));
     }
 
     /** Without a stored choice: 200 on the tested screen, else 0 (the system density). */
@@ -247,7 +298,7 @@ public final class UiDensityPatch {
             return (thai ? "ใช้ขนาดของระบบชั่วคราว (เปิดคืนใน " : "System size for now (back on in ")
                     + ReportPatch.reportPlace(context, thai) + ")";
         }
-        String label = describedLabel(context, getTargetDensityDpi(context), true);
+        String label = describedLabel(context, getTargetDensityDpi(context));
         // Settings shown on a display whose owner set its density (a launcher's): the choice does not apply there.
         int other = ownerDensity(context);
         if (other <= 0) return label;
@@ -269,61 +320,172 @@ public final class UiDensityPatch {
             ReportLog.w(TAG, "No activity for the UI density chooser: " + context);
             return;
         }
-        Activity host = activity;
-        int current = getTargetDensityDpi(host);
-        String[] labels = new String[CHOICES.length];
-        int checked = 0;
-        for (int index = 0; index < CHOICES.length; index++) {
-            labels[index] = describedLabel(host, CHOICES[index], false);
-            if (CHOICES[index] == current) checked = index;
-        }
-        new M3.Builder(host)
-                .setTitle(getSettingsTitle(host))
-                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                    dialog.dismiss();
-                    if (CHOICES[which] != current) confirmRestart(host, CHOICES[which]);
-                })
-                .setNegativeButton(isThai(host) ? "ยกเลิก" : "Cancel", null)
-                .show();
+        new Chooser(activity).show();
     }
 
-    // The density is applied when contexts are created, so the app restarts to use a new choice.
-    private static void confirmRestart(Activity activity, int densityDpi) {
-        boolean thai = isThai(activity);
-        String label = choiceLabel(activity, densityDpi);
-        new M3.Builder(activity)
-                .setTitle(getSettingsTitle(activity))
-                .setMessage(thai
-                        ? "Maps จะเริ่มใหม่เพื่อใช้ " + label + " การนำทางที่กำลังทำงานจะหยุด"
-                        : "Maps restarts to use " + label + ". Active navigation stops.")
-                .setPositiveButton(thai ? "เริ่มใหม่" : "Restart", (dialog, which) -> {
-                    // commit, not apply: the process exits right after.
-                    boolean saved = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-                            .edit().putInt(KEY_DENSITY_DPI, densityDpi).commit();
-                    ReportLog.i(TAG, "UI density set to " + densityDpi + " (saved " + saved + "), restarting");
-                    Utils.restartApp(activity);
-                })
-                .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
-                .show();
-    }
-
-    private static String choiceLabel(Context context, int densityDpi) {
-        if (densityDpi > 0) return densityDpi + " dpi";
-        int system = Resources.getSystem().getConfiguration().densityDpi;
-        return (isThai(context) ? "ตามระบบ (" : "System (") + system + " dpi)";
-    }
-
-    /** The label with what the choice does, for the chooser and the Settings row. */
-    // The Settings row ([row]) leaves the split-screen warning to the dialog's choices.
-    private static String describedLabel(Context context, int densityDpi, boolean row) {
+    /** The current choice for the Settings row, against the system's density as in the dialog. */
+    private static String describedLabel(Context context, int densityDpi) {
         boolean thai = isThai(context);
-        int dpi = densityDpi > 0 ? densityDpi : Resources.getSystem().getConfiguration().densityDpi;
-        String hint = densityDpi == defaultDensityDpi(context) ? (thai ? "ค่าเริ่มต้น" : "default")
-                : dpi > DEFAULT_DENSITY_DPI ? (row ? (thai ? "ใหญ่ขึ้น" : "larger")
-                : (thai ? "ใหญ่ขึ้น การ์ดอาจล้นเมื่อแบ่งจอ" : "larger, cards may not fit in split screen"))
-                : dpi == CHOICES[CHOICES.length - 1] ? (thai ? "เล็กที่สุด" : "smallest")
-                : dpi < DEFAULT_DENSITY_DPI ? (thai ? "เล็กลง" : "smaller") : null;
-        return hint == null ? choiceLabel(context, densityDpi) : choiceLabel(context, densityDpi) + " · " + hint;
+        int system = systemDpi(), dpi = densityDpi > 0 ? densityDpi : system;
+        String label = dpi == system ? (thai ? "ตามระบบ (" : "System (") + system + " dpi)" : dpi + " dpi";
+        if (dpi == defaultDpi(context, system)) return label + (thai ? " · ค่าเริ่มต้น" : " · default");
+        if (dpi == system) return label;
+        return label + " · " + (dpi < system
+                ? (thai ? "เล็กกว่าระบบ " : "smaller than the system by ") + (system - dpi)
+                : (thai ? "ใหญ่กว่าระบบ " : "larger than the system by ") + (dpi - system));
+    }
+
+    /** The density in use without a stored choice. */
+    private static int defaultDpi(Context context, int systemDpi) {
+        int value = defaultDensityDpi(context);
+        return value > 0 ? value : systemDpi;
+    }
+
+    /**
+     * The dialog: - and + around the density, what it is against the system's, and a line of text at its size. Nothing is
+     * stored until Restart: the density is applied when contexts are created, so the app restarts to use a new one.
+     * While the switch in the report screen is off, this process keeps the system's density whatever is stored: the
+     * choice is saved for later, without a restart.
+     */
+    private static final class Chooser {
+        private final Activity activity;
+        private final boolean thai, on;
+        private final int system, standard, current;
+        private final M3.Dialog dialog;
+        private final TextView value, hint, sample, cards;
+        private final Button smaller, larger;
+        private int chosen;
+
+        Chooser(Activity activity) {
+            this.activity = activity;
+            thai = isThai(activity);
+            on = SafeMode.on(activity, SafeMode.UI_DENSITY);
+            system = systemDpi();
+            standard = defaultDpi(activity, system);
+            int target = getTargetDensityDpi(activity);
+            current = target > 0 ? target : system;
+            chosen = current;
+
+            M3.Builder builder = new M3.Builder(activity).setTitle(getSettingsTitle(activity));
+            Context themed = builder.getContext();
+            M3.Colors colors = builder.colors();
+
+            value = M3.text(themed, 28, colors.onSurface, true);
+            value.setGravity(Gravity.CENTER);
+            value.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+            smaller = stepButton(themed, colors, false);
+            larger = stepButton(themed, colors, true);
+            LinearLayout row = new LinearLayout(themed);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.addView(smaller);
+            row.addView(value, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+            row.addView(larger);
+
+            hint = M3.text(themed, 14, colors.onSurfaceVariant, false);
+            hint.setGravity(Gravity.CENTER);
+            hint.setPadding(0, M3.px(themed, 4), 0, M3.px(themed, 16));
+
+            // One line in a box with room for the largest text, so the buttons stay where they are.
+            sample = M3.text(themed, SAMPLE_SP, colors.onSurface, false);
+            sample.setText(thai ? "อีก 300 ม. เลี้ยวขวา" : "In 300 m, turn right");
+            sample.setGravity(Gravity.CENTER);
+            sample.setSingleLine(true);
+            sample.setPadding(M3.px(themed, 16), 0, M3.px(themed, 16), 0);
+            sample.setHeight(Math.round(sampleSize(maxDpi(system)) * 2));
+            M3.card(sample, colors);
+
+            TextView after = M3.text(themed, 14, colors.onSurfaceVariant, false);
+            after.setText(on ? (thai ? "Maps จะเริ่มใหม่เพื่อใช้ขนาดนี้ การนำทางที่กำลังทำงานจะหยุด"
+                    : "Maps restarts to use this size. Active navigation stops.")
+                    : (thai ? "ตอนนี้ขนาดการแสดงผลปิดอยู่ จะใช้ขนาดนี้เมื่อเปิดอีกครั้งใน " + ReportPatch.reportPlace(activity, true)
+                    : "Display size is off now. This size is used once it is switched on again in "
+                    + ReportPatch.reportPlace(activity, false) + "."));
+            after.setLineSpacing(0, 1.2f);
+            after.setPadding(0, M3.px(themed, 12), 0, 0);
+
+            // Keeps its place while hidden, for the same reason.
+            cards = M3.text(themed, 14, colors.onSurface, false);
+            cards.setText(thai ? "ขนาดนี้การ์ดอาจล้นเมื่อแบ่งจอ" : "At this size cards may not fit in split screen.");
+            cards.setPadding(0, M3.px(themed, 4), 0, 0);
+
+            LinearLayout content = new LinearLayout(themed);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(M3.px(themed, 24), 0, M3.px(themed, 24), 0);
+            for (View view : new View[]{row, hint, sample, after, cards}) {
+                content.addView(view, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT));
+            }
+            dialog = builder.setView(content)
+                    .setPositiveButton(on ? (thai ? "เริ่มใหม่" : "Restart") : (thai ? "บันทึก" : "Save"), (shown, which) -> save())
+                    .setNegativeButton(thai ? "ยกเลิก" : "Cancel", null)
+                    .setNeutralButton(thai ? "ตามระบบ" : "System size", null)
+                    .create();
+            // In place of the dialog's own listener, which closes it.
+            dialog.getButton(M3.Dialog.BUTTON_NEUTRAL).setOnClickListener(view -> choose(system));
+            choose(current);
+        }
+
+        void show() {
+            dialog.show();
+        }
+
+        // A tap moves one step; held down, it goes on until released or at the end of the range.
+        private Button stepButton(Context themed, M3.Colors colors, boolean up) {
+            Button button = M3.button(themed, colors, up ? "+" : "−", M3.OUTLINED);
+            button.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+            button.setMinWidth(M3.px(themed, 88));
+            button.setMinHeight(M3.px(themed, 56));
+            button.setContentDescription(up ? (thai ? "ใหญ่ขึ้น" : "Larger") : (thai ? "เล็กลง" : "Smaller"));
+            button.setOnClickListener(view -> choose(stepped(chosen, up, system)));
+            Runnable repeat = new Runnable() {
+                @Override
+                public void run() {
+                    if (!button.isPressed() || !button.isEnabled() || !button.isAttachedToWindow()) return;
+                    choose(stepped(chosen, up, system));
+                    button.postDelayed(this, REPEAT_MS);
+                }
+            };
+            button.setOnLongClickListener(view -> {
+                // The first step here, so an accessibility service's long click (not pressed) moves one step too.
+                choose(stepped(chosen, up, system));
+                button.postDelayed(repeat, REPEAT_MS);
+                return true;
+            });
+            return button;
+        }
+
+        private void choose(int densityDpi) {
+            chosen = densityDpi;
+            value.setText(densityDpi + " dpi");
+            String text = densityDpi == system ? (thai ? "เท่ากับระบบ" : "Same as the system")
+                    : (thai ? "ระบบ " : "System ") + system + " dpi · " + (densityDpi < system
+                    ? (thai ? "เล็กลง " : "smaller by ") + (system - densityDpi)
+                    : (thai ? "ใหญ่ขึ้น " : "larger by ") + (densityDpi - system));
+            hint.setText(densityDpi == standard ? text + (thai ? " · ค่าเริ่มต้น" : " · default") : text);
+            sample.setTextSize(TypedValue.COMPLEX_UNIT_PX, sampleSize(densityDpi));
+            // Above the default: 200 on the tested screen, the system's on the others.
+            cards.setVisibility(densityDpi > standard ? View.VISIBLE : View.INVISIBLE);
+            smaller.setEnabled(stepped(densityDpi, false, system) != densityDpi);
+            larger.setEnabled(stepped(densityDpi, true, system) != densityDpi);
+            dialog.getButton(M3.Dialog.BUTTON_NEUTRAL).setEnabled(densityDpi != system);
+            dialog.getButton(M3.Dialog.BUTTON_POSITIVE).setEnabled(densityDpi != current);
+        }
+
+        // SAMPLE_SP in pixels at [densityDpi], whatever density this dialog is shown at.
+        private float sampleSize(int densityDpi) {
+            return SAMPLE_SP * densityDpi / 160f * activity.getResources().getConfiguration().fontScale;
+        }
+
+        private void save() {
+            int stored = chosen == system ? 0 : chosen;
+            // commit, not apply: the process exits right after.
+            boolean saved = activity.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
+                    .edit().putInt(KEY_DENSITY_DPI, stored).commit();
+            ReportLog.i(TAG, "UI density set to " + stored + " (system " + system + ", saved " + saved + ")"
+                    + (on ? ", restarting" : " while switched off, no restart"));
+            if (on) Utils.restartApp(activity);
+            else ReportBuilder.saveSnapshot(activity.getApplicationContext(), true);
+        }
     }
 
     /** Whether the extension's own texts are Thai: the language chosen in Settings, else the context's. */

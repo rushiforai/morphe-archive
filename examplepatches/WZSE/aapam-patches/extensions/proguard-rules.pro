@@ -19,6 +19,11 @@
     public static *;
 }
 
+-keep class app.aapam.extension.hotstarmobile.** {
+    public *;
+    public static *;
+}
+
 -keep class app.aapam.extension.cheq.** {
     public *;
     public static *;

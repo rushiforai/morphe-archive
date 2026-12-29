@@ -67,7 +67,47 @@ def lookup(ga, read=fetch):
             errors.append(f'{base}: {type(ex).__name__} {getattr(ex, "code", "")}'.strip())
     return '', '', '; '.join(errors)
 
-def report(root, read=fetch):
+# Never upload raw Gradle graph/request strings: these can include local paths.
+# The published CSV contains only logical names and resolved module coordinates.
+CONFIG = re.compile(r'(?:settings-buildscript/plugins/classpath|(?:project|buildscript):[A-Za-z0-9_:.@-]*/[A-Za-z0-9_.@-]+)\Z')
+MODULE_PART = re.compile(r'[A-Za-z0-9_][A-Za-z0-9_.+@#-]{0,299}\Z')
+
+def configuration_versions(path, output, expected_patcher):
+    graph = json.loads(path.read_text())
+    if graph.get('failures') != []:
+        raise ValueError('Incomplete Gradle configuration inventory')
+    rows, coords, compiled = set(), set(), set()
+    def public_label(s, pattern):
+        if not isinstance(s, str) or not pattern.fullmatch(s) or '..' in s:
+            raise ValueError('Unexpected identifier in configuration inventory')
+        return s
+    def module(node):
+        return tuple(public_label(node[k], MODULE_PART) for k in ('group','name','version'))
+    for label, record in graph['configurations'].items():
+        public_label(label, CONFIG)
+        status=record['status']
+        if status not in ('resolved','not-resolvable'):
+            raise ValueError('Incomplete configuration '+label)
+        rows.add((label,status,'','','','',''))
+        for edge in record.get('edges',[]):
+            selected=edge.get('selected',{})
+            if 'group' not in selected: continue
+            g,a,v=module(selected)
+            coords.add((g,a,v))
+            parent=edge['parent']
+            # Non-module roots/projects are represented by the configuration itself,
+            # never their display names or file-system paths.
+            owner=':'.join(module(parent)) if 'group' in parent else '(project)'
+            rows.add((label,status,owner,g,a,v,'constraint' if edge['constraint'] else 'dependency'))
+            if label=='project:patches/compileClasspath' and (g,a)==('io.github.morpheapp','morphe-patcher'):
+                compiled.add(v)
+    if compiled != {expected_patcher}:
+        raise ValueError('Compile classpath does not match the Patcher catalog')
+    with output.open('w',encoding='utf-8',newline='') as f:
+        w=csv.writer(f);w.writerow(('configuration','status','owner','group','artifact','selected','kind'));w.writerows(sorted(rows))
+    return coords
+
+def report(root, read=fetch, graph=None, expected_patcher=None):
     coords=set()
     for p in root.glob('*.json'):
         for m in json.loads(p.read_text())['manifests'].values():
@@ -79,6 +119,8 @@ def report(root, read=fetch):
                     coords.add((g,a,v.split('?')[0]))
     if not coords:
         raise ValueError('No Maven coordinates resolved')
+    if graph is not None:
+        coords |= configuration_versions(graph, root/'configuration-versions.csv',expected_patcher)
     keys=sorted({(g,a) for g,a,_ in coords})
     with ThreadPoolExecutor(max_workers=8) as pool:
         metadata=dict(zip(keys,pool.map(lambda ga: lookup(ga,read),keys)))
@@ -89,4 +131,11 @@ def report(root, read=fetch):
     return rows
 
 if __name__ == '__main__':
-    report(Path(sys.argv[1]) if len(sys.argv)>1 else Path('dependency-graph-reports'))
+    graph=Path(sys.argv[2]) if len(sys.argv)>2 else None
+    if graph:
+        import tomllib
+        catalog=tomllib.loads(Path('gradle/libs.versions.toml').read_text())
+        expected=catalog['versions']['morphe-patcher']
+    else:
+        expected=None
+    report(Path(sys.argv[1]) if len(sys.argv)>1 else Path('dependency-graph-reports'),graph=graph,expected_patcher=expected)

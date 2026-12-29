@@ -220,3 +220,38 @@ object MediaBrowserCallerFingerprint : Fingerprint(
     parameters = listOf("Landroid/content/Context;", "Ljava/lang/String;"),
     strings = listOf("This request is not valid name")
 )
+
+/** My Music fragment resume: reapply its optional custom Activity ActionBar title. */
+object MyMusicFragmentResumeFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/app/music/main/E;",
+    name = "onResume",
+    returnType = "V",
+    parameters = emptyList()
+)
+
+/** My Music fragment pause: restore the original host Activity title. */
+object MyMusicFragmentPauseFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/app/music/main/E;",
+    name = "onPause",
+    returnType = "V",
+    parameters = emptyList()
+)
+
+/**
+ * The common Samsung Music fragment visibility callbacks. The runtime extension
+ * filters these callbacks to the exact My Music fragment class before acting.
+ */
+object MusicFragmentMenuVisibilityFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/app/musiclibrary/ui/k;",
+    name = "setMenuVisibility",
+    returnType = "V",
+    parameters = listOf("Z")
+)
+
+object MusicFragmentUserVisibleHintFingerprint : Fingerprint(
+    definingClass = "Lcom/samsung/android/app/musiclibrary/ui/k;",
+    name = "setUserVisibleHint",
+    returnType = "V",
+    parameters = listOf("Z")
+)
+

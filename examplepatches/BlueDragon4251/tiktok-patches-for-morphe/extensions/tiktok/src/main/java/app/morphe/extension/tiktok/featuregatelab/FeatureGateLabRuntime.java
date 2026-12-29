@@ -455,6 +455,7 @@ public final class FeatureGateLabRuntime {
     }
 
     public static String transformActivityCenterSchema(String schema) {
+        if (schema != null && !schema.isEmpty()) app.morphe.extension.tiktok.theme.SparkPanel.enteringCenter();
         if (schema == null || !schema.contains("activity_center")) {
             return schema;
         }
@@ -713,25 +714,7 @@ public final class FeatureGateLabRuntime {
     }
 
     private static String findCaller() {
-        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-            String className = frame.getClassName();
-            if (className.startsWith("app.morphe.extension.tiktok.featuregatelab")
-                    || className.startsWith("java.lang.Thread")
-                    || className.startsWith("dalvik.system.VMStack")
-                    || className.equals("X.0BPv")
-                    || className.equals("X.0BPb")
-                    || className.equals("X.0BP8")
-                    || className.equals("X.090T")
-                    || className.equals("X.0b13")
-                    || className.equals("com.bytedance.ies.abmock.SettingsManager")
-                    || className.equals("com.bytedance.android.live_settings.SettingsManager")
-                    || className.equals("com.ss.android.vesdk.VEConfigCenter")
-                    || className.equals("com.ss.android.ugc.aweme.video.simplayer.PlayerSettingServiceImpl")) {
-                continue;
-            }
-            return className + "#" + frame.getMethodName();
-        }
-        return "unknown";
+        return GateCallers.caller(Thread.currentThread().getStackTrace(), false);
     }
 
     private static String safeLog(String value) {

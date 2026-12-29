@@ -21,9 +21,15 @@ import app.template.patches.shared.restorePairIpHolders
  *
  * Therefore: [killPairIpFull] kills the licence/trial checks, the native signature check and
  * the VM, [pairIPManifestPatch] restores the real `com.glassdoor.app.MainApplication` and
- * drops `LicenseActivity`, and [restorePairIpHolders] bakes the ~1.4k strings that the VM
- * would have decrypted at runtime into the generated holder classes' `<clinit>`s (captured
- * from a root heap dump of the *original* signed app).
+ * drops `LicenseActivity`, and [restorePairIpHolders] bakes the ~1.5k strings + trampoline
+ * `Method` bindings that the VM would have provided into the generated holder classes'
+ * `<clinit>`s (captured from a root heap dump of the *original* signed app).
+ *
+ * Holder classes are renamed per release, so the capture is version-scoped: 13.18.1 uses
+ * `glassdoor-13.18.1` (its holders share zero types with the legacy capture), and that
+ * bake is fail-closed so a stale capture stops the patch instead of shipping
+ * uninitialised holders that crash in `ahp.<clinit>` on first launch. Legacy targets keep
+ * the existing fail-soft `glassdoor` resource untouched.
  */
 @Suppress("unused")
 val glassdoorBypassPairIpPatch = bytecodePatch(
@@ -44,6 +50,22 @@ val glassdoorBypassPairIpPatch = bytecodePatch(
 
     execute {
         killPairIpFull()
-        restorePairIpHolders("glassdoor")
+        val resourceDir = glassdoorPairIpResourceDir(packageMetadata.versionName)
+        restorePairIpHolders(
+            resourceDir = resourceDir,
+            failOnMissingHolder = resourceDir == "glassdoor-13.18.1",
+        )
     }
 }
+
+/**
+ * PairIP holder classes are R8-renamed per release, so each captured holder TSV is
+ * valid for one build only (13.16.0 and 13.18.1 share zero holder types). Version
+ * 13.18.1 gets its own capture; older targets keep the existing `glassdoor` capture.
+ */
+internal fun glassdoorPairIpResourceDir(versionName: String?): String =
+    if (versionName != null && versionName.startsWith("13.18.1")) {
+        "glassdoor-13.18.1"
+    } else {
+        "glassdoor"
+    }

@@ -42,3 +42,9 @@ With the permission, the patch briefly sets the system-wide animator scale to 0 
 ## Niagara weather
 
 **Use Open-Meteo weather** sends the forecast location, rounded to about 1 km, to [Open-Meteo.com](https://open-meteo.com) (data under CC BY 4.0). The weather tile is a Pro feature, so select **Unlock premium** too. If Open-Meteo cannot be reached, Niagara uses its own server, which needs an account.
+
+## StepsApp MicroG setup
+
+**MicroG support** requires [Morphe MicroG 8](https://morphe.software/microg). For Google sign-in, add your account in MicroG. Account and push registration requests can reach Google through MicroG.
+
+Google Fit does not work, because MicroG does not support it: the sync stops with an error about permissions. The trackers in StepsApp get an empty advertising ID.

@@ -21,6 +21,8 @@ private const val MICROG_TLS = "Lapp/morphe/extension/tts/MicrogTls;"
 private const val SSL_GUARD = "Blocked unpatched use of SSL stack."
 private const val VOICE_ACTIVITY =
     "com.google.android.apps.speech.tts.googletts.local.voicepack.ui.VoiceDataInstallActivity"
+/** MicrogTls.PACKAGES, in its order. */
+private val MICROG_PACKAGES = listOf("app.morphe.android.gms", "app.revanced.android.gms")
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private val ttsLogger = Logger.getLogger("app.morphe.patches.tts.GoogleTtsMicrogPatch")
 
@@ -55,6 +57,17 @@ private val launcherPatch = resourcePatch {
             filter.appendChild(document.createElement("action").apply { setAttribute("android:name", "android.intent.action.MAIN") })
             filter.appendChild(document.createElement("category").apply { setAttribute("android:name", "android.intent.category.LAUNCHER") })
             activity.appendChild(filter)
+
+            // The MicroG packages MicrogTls loads from, either one: visible on Android 11+, and read by C5 App and its store tool.
+            val queries = document.createElement("queries")
+            MICROG_PACKAGES.forEach { name ->
+                queries.appendChild(document.createElement("package").apply { setAttribute("android:name", name) })
+            }
+            document.documentElement.insertBefore(queries, document.getElementsByTagName("application").item(0))
+            document.getElementsByTagName("application").item(0).appendChild(document.createElement("meta-data").apply {
+                setAttribute("android:name", "app.ojapp.NEEDS_ANY")
+                setAttribute("android:value", MICROG_PACKAGES.joinToString(","))
+            })
         }
     }
 }
@@ -62,7 +75,7 @@ private val launcherPatch = resourcePatch {
 @Suppress("unused")
 val googleTtsMicrogPatch = bytecodePatch(
     name = "Google TTS for MicroG-RE",
-    description = "Voice downloads over MicroG-RE's TLS provider (signer-checked) and a Google TTS launcher icon.",
+    description = "Voice downloads over the TLS provider of Morphe MicroG 8, or MicroG-RE 7 without it (signer-checked), and a Google TTS launcher icon.",
     default = true,
 ) {
     compatibleWith(ttsCompatibility)

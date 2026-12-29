@@ -178,23 +178,29 @@ final class UnsentWords {
     }
 
     private static void save() {
-        Context context = Settings.appContext;
-        Map<String, String> snapshot;
-        synchronized (LOCK) {
-            saving = false;
-            if (kept == null || context == null) return;
-            snapshot = new LinkedHashMap<>(kept);
-        }
-        StringBuilder plain = new StringBuilder();
-        for (Map.Entry<String, String> entry : snapshot.entrySet()) {
-            plain.append(MessageLog.escape(entry.getKey())).append('\t').append(MessageLog.escape(entry.getValue())).append('\n');
-        }
-        try {
-            MessageLog.sealInto(context.getFilesDir(), FILE, plain.toString().getBytes(StandardCharsets.UTF_8), vault());
-        } catch (Throwable failure) {
-            Settings.hookFailedPrivately("keep_unsent", "Can't keep an unsent message's words", failure);
+        // Words kept during a write start another save (saving is cleared first), and that one waits here, so the
+        // newer copy is always the one written last (#427).
+        synchronized (WRITE) {
+            Context context = Settings.appContext;
+            Map<String, String> snapshot;
+            synchronized (LOCK) {
+                saving = false;
+                if (kept == null || context == null) return;
+                snapshot = new LinkedHashMap<>(kept);
+            }
+            StringBuilder plain = new StringBuilder();
+            for (Map.Entry<String, String> entry : snapshot.entrySet()) {
+                plain.append(MessageLog.escape(entry.getKey())).append('\t').append(MessageLog.escape(entry.getValue())).append('\n');
+            }
+            try {
+                MessageLog.sealInto(context.getFilesDir(), FILE, plain.toString().getBytes(StandardCharsets.UTF_8), vault());
+            } catch (Throwable failure) {
+                Settings.hookFailedPrivately("keep_unsent", "Can't keep an unsent message's words", failure);
+            }
         }
     }
+
+    private static final Object WRITE = new Object();
 
     /** Tests only: forgets what has been read so the next read starts over. */
     static void reset() {

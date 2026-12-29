@@ -13,7 +13,7 @@ Verified with the unified patcher 2.8.1 bundle and Morphe Desktop 2.6.3 using `-
 
 | Target | Coverage |
 |---|---|
-| Pdb 2.135.1 | Full XAPK; install and launch to `LoginActivity` on a clean emulator, no fatal logcat errors |
+| Pdb 2.135.1 | Full XAPK; install and launch to `LoginActivity` on a clean emulator, no fatal logcat errors (historical; superseded by the 2.145.0 from-scratch rebuild below) |
 | MyDialog 18.7.0 | Full APKS; patch run passed. Native code is arm64-v8a only, so no x86_64 launch is claimed |
 | Glassdoor 13.16.0 | Full APKS |
 | Jooble 1.49.0 | Full APKS |
@@ -28,6 +28,11 @@ Verified with the unified patcher 2.8.1 bundle and Morphe Desktop 2.6.3 using `-
 | Strava 490.15 | Full APKS; install and launch to `WelcomeCarouselActivity` on a clean emulator, no fatal logcat errors |
 
 Optional cross-DEX SDK verification reported missing third-party classes already absent from the original apps' DEX sets. Those diagnostics are not treated as patch failures; the required fingerprint validation and rebuilds passed.
+
+## Current Pdb 2.145.0 rebuild verification
+
+* Static: Morphe Desktop `patch --unsigned --validate` on the 2.145.0 base APK applied **12/12 default patches**, `failedPatches: []`; manifest/layout/DEX checks recorded in `docs/pdb.md`.
+* Emulator: Android 16/API 36 x86_64 with native bridge, signed patched base + re-signed original `split_config.arm64_v8a` (emulator-only workaround because Pdb's MMKV assets are ARM), launch reached `LoginActivity` with no FATAL/ANR; `morphe_settings` shortcut published; long-press shortcut opened `PdbSettingsActivity` with rows rendered and no crash. Not verified: signed-in flows, IAP, push, authenticated API calls.
 
 ## Old-versus-new checks
 

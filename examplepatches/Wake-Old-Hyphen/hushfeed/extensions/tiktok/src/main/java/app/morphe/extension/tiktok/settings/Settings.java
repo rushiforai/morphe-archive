@@ -676,6 +676,8 @@ public class Settings extends BaseSettings {
     /** Lets the alert banner TikTok slides in over the app go with a sideways swipe (#577). See InAppAlertSwipe. */
     public static final BooleanSetting SWIPE_IN_APP_ALERTS_AWAY =
             new BooleanSetting("swipe_in_app_alerts_away", FALSE);
+    /** Keeps the time, title and text of each notification TikTok shows, on this phone (#814). See NotificationLog. */
+    public static final BooleanSetting NOTIFICATION_LOG = new BooleanSetting("notification_log", FALSE);
     /**
      * Leaves a message in the chat when the other person unsends it. Messages you unsend
      * yourself are still removed. Off by default. See KeepUnsent.
@@ -685,6 +687,9 @@ public class Settings extends BaseSettings {
     /** Adds "unsent" after the text of a message Keep unsent messages kept. On by default. See KeepUnsent. */
     public static final BooleanSetting MARK_KEPT_UNSENT_MESSAGES =
             new BooleanSetting("mark_kept_unsent_messages", TRUE);
+    /** That mark as a small bin instead of the word (#833). Off by default. See KeepUnsent. */
+    public static final BooleanSetting MARK_KEPT_UNSENT_WITH_BIN = new BooleanSetting(
+            "mark_kept_unsent_with_bin", FALSE, false, Setting.parent(MARK_KEPT_UNSENT_MESSAGES));
     /**
      * Stops TikTok telling people you have read their messages: the request that marks a chat as read is not
      * sent. Off by default. See HideReadReceipts.
@@ -830,6 +835,13 @@ public class Settings extends BaseSettings {
     public static final StringSetting CREATOR_FILTER_EXCEPTIONS =
             new FeedRuleStringSetting("creator_filter_exceptions", true);
     public static final StringSetting REGION_ONLY_FROM = new StringSetting("region_only_from", "", true);
+    /**
+     * The country the Region check card's Force this country put in Only from these countries
+     * (#807), so Turn overrides off takes that one out again. Empty when it put none there. Kept
+     * out of backups: it says what one tap on this phone did.
+     */
+    public static final StringSetting REGION_FORCED_COUNTRY =
+            new StringSetting("region_forced_country", "", false, false);
     /** Caption languages to keep, by the video's original caption track; empty keeps every language. */
     public static final StringSetting CAPTION_LANGUAGES = new StringSetting("caption_languages", "");
     public static final StringSetting REGION_NEVER_FROM = new StringSetting("region_never_from", "", true);
@@ -849,6 +861,8 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting HIDE_PROMOTIONAL_MUSIC = new BooleanSetting("hide_promotional_music", FALSE);
     public static final BooleanSetting HIDE_LIVE_REPLAYS = new BooleanSetting("hide_live_replays", FALSE);
     public static final BooleanSetting HIDE_UNPERSONALIZED_FOR_YOU = new BooleanSetting("hide_unpersonalized_for_you", FALSE);
+    /** Your own posts TikTok serves in For You stay out of it (#784). See OwnVideosFilter. */
+    public static final BooleanSetting HIDE_OWN_FOR_YOU = new BooleanSetting("hide_own_for_you", FALSE);
     /** Read on every Friends tab response, so it applies from the next page on. */
     public static final BooleanSetting FRIENDS_MUTUALS_ONLY = new BooleanSetting("friends_mutuals_only", FALSE);
     /** Each batch the Following feed loads plays newest first (#226). Read once per run of the app. */
@@ -1615,6 +1629,11 @@ public class Settings extends BaseSettings {
      * 1.25 to 3, or off (#799). Read as each slide starts.
      */
     public static final StringSetting SLOWER_FEED_SWIPES = new StringSetting("slower_feed_swipes", "off");
+    /**
+     * How long Auto-advance's slide to the next video takes against TikTok's own: fast, normal or
+     * slow (#732). Read as each slide starts. See AutoTurn.
+     */
+    public static final StringSetting AUTO_ADVANCE_SLIDE_SPEED = new StringSetting("auto_advance_slide_speed", "normal");
     /**
      * Quietens the feed while a comment sheet is open, and gives the sound back when it closes.
      * Off by default.
@@ -2675,6 +2694,8 @@ public class Settings extends BaseSettings {
     /** Keeps the comment search box behind a button in the sheet's header until it's tapped (#254). */
     public static final BooleanSetting COMMENT_SEARCH_FOLDED = new BooleanSetting("comment_search_folded", FALSE);
     public static final BooleanSetting COMMENT_BRACKET_EMOJI = new BooleanSetting("comment_bracket_emoji", FALSE);
+    /** A Unicode style for the letters and numbers of comments you write (#832): off or a CommentFonts.Style value. */
+    public static final StringSetting COMMENT_FONT = new StringSetting("comment_font", "off");
     public static final BooleanSetting COMMENT_LINKS = new BooleanSetting("comment_links", FALSE);
     /** Shows the first few lines of a long comment and a "more" that opens the rest in place. */
     public static final BooleanSetting FOLD_LONG_COMMENTS = new BooleanSetting("fold_long_comments", FALSE);
@@ -2757,6 +2778,9 @@ public class Settings extends BaseSettings {
             new BooleanSetting("keep_video_size_under_comments", FALSE, true);
     public static final BooleanSetting LARGER_COMMENT_LIKE_TARGET =
             new BooleanSetting("larger_comment_like_target", FALSE, true);
+    /** Lets only a comment's Reply button open the reply box, not a tap on the row (#827). */
+    public static final BooleanSetting REPLY_ONLY_FROM_REPLY_BUTTON =
+            new BooleanSetting("reply_only_from_reply_button", FALSE);
     public static final BooleanSetting HIDE_COMMENT_EGGS = new BooleanSetting("hide_comment_eggs", FALSE);
     /** TikTok's own sets in the sticker panel of comments and chats, the ones it doesn't let you remove (#640). */
     public static final BooleanSetting HIDE_TIKTOK_STICKER_SETS =

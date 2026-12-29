@@ -1,13 +1,9 @@
 package app.mapsvoice.extension.settings;
 
 import android.app.Activity;
-import android.app.AlarmManager;
 import android.app.AlertDialog;
-import android.app.PendingIntent;
-import android.content.Context;
 import android.content.Intent;
 import android.os.Process;
-import android.os.SystemClock;
 import android.util.Log;
 
 /**
@@ -32,21 +28,18 @@ public final class RestartPrompt {
                 .show();
     }
 
-    /** Closes Maps and opens it again half a second later. Settings must be saved with commit() before. */
+    /**
+     * Opens Maps again and closes this one. Android is asked to open it first, while Maps is still on screen: Android 10
+     * blocks a closed app from opening itself (an alarm did that before, and Maps stayed closed). Settings must be saved
+     * with commit() before.
+     */
     public static void restart(Activity host) {
         try {
             Intent launch = host.getPackageManager().getLaunchIntentForPackage(host.getPackageName());
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                PendingIntent pending = PendingIntent.getActivity(host, 0, launch,
-                        PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                AlarmManager alarms = (AlarmManager) host.getSystemService(Context.ALARM_SERVICE);
-                if (alarms != null) alarms.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 500, pending);
-            }
+            if (launch != null) host.startActivity(Intent.makeRestartActivityTask(launch.getComponent()));
         } catch (Throwable t) {
-            Log.w(TAG, "restart scheduling failed", t);
+            Log.w(TAG, "Maps could not be opened again", t);
         }
-        host.finishAffinity();
         Process.killProcess(Process.myPid());
     }
 }

@@ -3,7 +3,7 @@ import java.util.*;
 import com.android.tools.smali.dexlib2.iface.ClassDef;
 final class Pillo627Import {
     static void validate(List<? extends ClassDef> classes) {
-        Pillo627.require(classes, "Lxyz/rtrvr/pillo/shared/coroutine/FlowExtensionsKt;->firstOnIO(Lmw/l;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;");
+        Pillo627.requireFirstOnIo(classes);
         Pillo627.require(classes, "Lkotlin/ResultKt;->b(Ljava/lang/Object;)V");
         Pillo627.require(classes, "Lkotlin/coroutines/Continuation;->getContext()Lkotlin/coroutines/CoroutineContext;");
         Pillo627.require(classes, "Lkotlin/coroutines/Continuation;->resumeWith(Ljava/lang/Object;)V");
@@ -41,6 +41,7 @@ final class Pillo627Import {
         PilloWeightImportPatch.requireMethod(classes, repo, "findTrackedEventsByUserProfileIdAndTrackerType", "Lmw/l;",
             "Ljava/lang/String;", type);
         PilloWeightImportPatch.requireMethod(classes, repo, "insertWithConstraint", "Ljava/lang/Object;", PilloWeightImportPatch.EVENT, "Lkotlin/coroutines/Continuation;");
+        if (Pillo627.resolved()) return; // The resolver derived the constructor layout, which may have grown.
         PilloWeightImportPatch.requireMethod(classes, PilloWeightImportPatch.EVENT, "<init>", "V", "J", "Ljava/lang/Long;", "Ljava/lang/String;", type,
             "Ljava/lang/Long;", "Ljava/lang/Long;", root + "models/entities/tracker/SnoozeReason;", "Z",
             "Ljava/lang/Long;", "Ljava/lang/Long;", "Ljava/lang/Long;", "Ljava/lang/Long;", "Ljava/lang/Long;",

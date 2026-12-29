@@ -129,7 +129,6 @@ Check now	Şimdi denetle
 Asks GitHub for the newest release right now, even with the switch above off.	Yukarıdaki anahtar kapalı olsa bile GitHub'a en yeni sürümü hemen sorar.
 Checking GitHub now.	GitHub şu anda denetleniyor.
 HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$s çıktı. Morphe Manager'da güncelle.
-Version %1$s for Threads %2$s	Threads %2$s için %1$s sürümü
 You have the newest HushThreads release.	En yeni HushThreads sürümünü kullanıyorsun.
 The newest HushThreads release is %1$s.	En yeni HushThreads sürümü %1$s.
 Couldn't reach GitHub. Try again later.	GitHub'a ulaşılamadı. Daha sonra tekrar dene.
@@ -556,3 +555,9 @@ Post links you copy or share open on %1$s instead of Threads.	Kopyaladığın ve
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Threads gönderilerini gösterebilen bir web sitesi yazarsan kopyaladığın veya paylaştığın gönderi bağlantıları orada açılır. O web sitesi, üzerinden açılan her gönderiyi görür. Asıl bağlantıyı almak için bağlantıya yeniden threads.com yaz. Threads sohbetlerindeki, Instagram'daki ve WhatsApp durumundaki bağlantılar Threads'te kalır. Her yerde Threads adresini korumak için boş bırak.
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	Bu bir web sitesi adresi değil.
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	Önce %s ayarını aç.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta kırmızı ! işaretli anahtarları görebilir, endişeleniyorsan onları kapalı bırak.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Göster

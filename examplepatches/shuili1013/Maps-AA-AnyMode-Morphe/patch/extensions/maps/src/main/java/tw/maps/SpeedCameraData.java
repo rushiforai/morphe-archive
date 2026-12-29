@@ -51,6 +51,10 @@ final class SpeedCameraData {
         final boolean local;
         /** Whose data it is, to be named with it: of the national police, of a county's or of both. */
         final boolean national, county;
+        /** Whether users reported it, or something about it, which is to be said with it. */
+        final boolean reported;
+        /** The limit of the slow lane in km/h where it has its own, or 0. The other is that of the fast lane. */
+        final int slow;
 
         Camera(String id, boolean local, double lat, double lng, int heading, int width, int limit, String road, CameraRoad level, List<String> kinds) {
             this(id, local, !local, local, lat, lng, heading, width, limit, road, level, kinds);
@@ -58,7 +62,12 @@ final class SpeedCameraData {
 
         Camera(String id, boolean local, boolean national, boolean county, double lat, double lng, int heading, int width, int limit, String road,
                CameraRoad level, List<String> kinds) {
-            this.id = id; this.local = local; this.national = national; this.county = county; this.type = type(kinds); this.lat = lat; this.lng = lng;
+            this(id, local, national, county, false, lat, lng, heading, width, limit, 0, road, level, kinds);
+        }
+
+        Camera(String id, boolean local, boolean national, boolean county, boolean reported, double lat, double lng, int heading, int width, int limit,
+               int slow, String road, CameraRoad level, List<String> kinds) {
+            this.id = id; this.local = local; this.national = national; this.county = county; this.reported = reported; this.slow = slow; this.type = type(kinds); this.lat = lat; this.lng = lng;
             this.heading = heading; this.width = width; this.limit = limit; this.road = road; this.level = level;
             this.kinds = Collections.unmodifiableList(kinds);
         }

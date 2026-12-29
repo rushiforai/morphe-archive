@@ -197,7 +197,7 @@ public class RuntimePatchListTest {
         assertEquals(new TreeSet<>(Arrays.asList("enableCommentPublishDiagnostics", "enableCommentSendFix",
                 "enableFeatureGateLab", "enableFollowDiagnostics", "enableGoogleLoginFix",
                 "enableNetworkRequestReport", "enableNoLoginRequirement", "enableNoScreenCaptureDetection",
-                "enableRepostDiagnostics", "enableRunBesideStoreApp", "enableSavedStickers",
+                "enableOppoPushFix", "enableRepostDiagnostics", "enableRunBesideStoreApp", "enableSavedStickers",
                 "enableSearchTabNameFix", "enableSettings", "enableStickerCreator",
                 "enableStickerRecents")), registered);
     }

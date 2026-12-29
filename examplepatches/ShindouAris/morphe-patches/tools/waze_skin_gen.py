@@ -10,7 +10,7 @@ Both are APKEditor decodes. For the day, night, editor day and editor night skin
   map_background rgb(0x000000)
 
 The patch rewrites those lines in Waze's own lua at patch time instead of shipping the Mod's copies of the files.
-Each name must be a single line of the stock skin and of the experiment skin next to it; this checks that.
+Compare each file separately. The 5.30 experiment skins have their own palettes.
 """
 import os
 import re
@@ -29,19 +29,23 @@ def skin(decode, directory, variant):
 def main():
     stock, mod, out = sys.argv[1:4]
     lines = []
-    for v in VARIANTS:
-        a = {m.group(2): m.group(4) for m in PAT.finditer(skin(stock, "", v))}
-        b = {m.group(2): m.group(4) for m in PAT.finditer(skin(mod, "", v))}
-        changed = [(k, b[k]) for k in a if k in b and a[k] != b[k]]
-        for d in DIRS:
-            text = skin(stock, d, v)
-            for k, _ in changed:
-                n = len(re.findall(r"^[ \t]*%s[ \t]*=[ \t]*rgba?\(" % k, text, re.M))
-                if n != 1:
-                    sys.exit("%sskin_values.%s.lua: %s matches %d lines" % (d, v, k, n))
-        lines.append("[%s]" % v)
-        lines += ["%s %s" % kv for kv in changed]
-        print(v, len(changed), "colours")
+    for directory in DIRS:
+        for v in VARIANTS:
+            original = skin(stock, directory, v)
+            edited = skin(mod, directory, v)
+            if PAT.sub("", original) != PAT.sub("", edited):
+                raise ValueError(f"Unexpected non-colour change in {directory}{v}")
+            changed = []
+            for old, new in zip(PAT.finditer(original), PAT.finditer(edited), strict=True):
+                if old[0] == new[0]:
+                    continue
+                key = old[2]
+                if old[0][:-len(old[4])] != new[0][:-len(new[4])] or sum(m[2] == key for m in PAT.finditer(original)) != 1:
+                    raise ValueError(f"Ambiguous colour {key}")
+                changed.append((key, new[4]))
+            lines.append(f"[{directory}{v}]")
+            lines += ["%s %s" % kv for kv in changed]
+            print(directory + v, len(changed), "colours")
     with open(out, "w", encoding="utf-8", newline="\n") as w:
         w.write("\n".join(lines) + "\n")
 

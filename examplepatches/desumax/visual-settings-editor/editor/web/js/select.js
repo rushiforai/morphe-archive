@@ -8,7 +8,6 @@ import { esc, SECTIONS, grouped, lastTab, groupOf, A, PLAYER_BUTTONS, selected, 
   title, shownTitle, ROW_TOGGLES, clock, tapFeel } from "./core.js";
 import { SCENES, SCENE_SEL, SCENE_ABSENT } from "./scenes/shared.js";
 import { CUSTOM_KEYS } from "./scenes/player.js";
-import { GLASS_KEY, glassFlip } from "./scenes/feed.js";
 import { trayOpen, fading, returnTo, setReturnTo, setTrayOpen } from "./scenes/sections.js";
 import { SCN } from "./stories/kit.js";
 import { inVersion, OFF_LIST, offListPick, entriesFor } from "./stories/version.js";
@@ -22,7 +21,7 @@ import { markTab, stageHold, setStageHold, renderCount, setStageStale, renderSta
 import { hugWidth } from "./list-words.js";
 import { sameVal, inlineSwOf } from "./list-controls.js";
 import { needText, dependsOn } from "./list-needs.js";
-import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, relockRedraw, renderList,
+import { lastOpen, peekKid, peekPar, setPeekKid, setPeekPar, collapsed, foldsBack, relockRedraw, renderList,
   duoGoing } from "./list-render.js";
 import { GLIDE_REDUCED, modeButtons, unfoldFor, unlockFx } from "./list-glide.js";
 import { searching, renderInspector, renderAll, commit } from "./list-search.js";
@@ -87,11 +86,11 @@ function select(k, from, arrive = false) {
   // ("Show only in fullscreen": "an awkward hitch or pre-animation"), and cost a frame. The
   // preview catches up when the comparison closes (stopScenario).
   const covered = !!(SCN[k] && from);
-  const redraw = () => { if (covered) setStageStale(true); else renderStage(); };
+  const redraw = how => { if (covered && how !== "now") setStageStale(true); else renderStage(); };
   // the tray of 13 buttons only opens from its own pill; selecting a hidden one previews it in place
   if (section === "player" && mode === "mod" && trayOpen && from !== "stage") setTrayOpen(false);
   // a scene that draws from the selection is drawn again when it changes its picture (SCENE_SEL, next to each scene)
-  if (SCENE_SEL[section] && SCENE_SEL[section](k, prevSel) && !(drawnSel === k && !covered)) redraw();
+  const how = SCENE_SEL[section] && SCENE_SEL[section](k, prevSel); if (how && !(drawnSel === k && !covered)) redraw(how);
   // a hidden setting stays revealed while it is selected; it collapses once you move to another one
   // (unless the new selection needs it, such as the hidden seekbar for Tap to seek)
   if (dropGhost && lentTo(k, dropGhost)) { ghosts.delete(dropGhost); stageEls(dropGhost).forEach(e => e.classList.remove("sel", "selx")); wakeRings(); }
@@ -118,7 +117,7 @@ function select(k, from, arrive = false) {
 function pointToParents(k) {
   // wait for the element's own flash (it may first scroll into view), then flash everything together
   const onStage = document.querySelector(stageSel(k));
-  if (!onStage || selected !== k || (lastFlash.k === k && Date.now() - lastFlash.t < 200)) return flashParents(k);
+  if (!onStage || underMain(k) || selected !== k || (lastFlash.k === k && Date.now() - lastFlash.t < 200)) return flashParents(k);
   setParentFlashFor(k);
   fT(() => { if (parentFlashFor === k) flashParents(k); }, 1500);
 }
@@ -365,7 +364,6 @@ function afterChange(k, before, sure) {
   // (not while a hidden part is shown for the last selection, the button tray is open or a fold holds the preview: those
   // steps of select() start from the picture before)
   const next = own || k, once = !sought && !stageHold && !trayOpen && !(selected && selected !== next && ghosts.has(selected)) && !!SCENE_SEL[section] && SCENE_SEL[section](next, selected);
-  if (k === GLASS_KEY) glassFlip();
   commit(once ? next : undefined);
   // (the switch's own row is not held in place: the centring glide follows the sought card while the unlocked cards open)
   if (sought) { tapFeel("toggle"); select(sought, "list", true); return; }
@@ -399,14 +397,14 @@ function ensureMod() { if (mode === "orig") { setModeValue("mod"); modeButtons("
 function coerce(k, v) { const t = PREF[k].type; if (t === "integer" || t === "long" || t === "float") return Number(v); if (t === "boolean") return v === true || v === "true"; return v; }
 
 // a screen opened fresh: nothing selected or peeked, the tray closed, and it is its group's last tab
-function resetToSection(id) { setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id; }
+function resetToSection(id) { foldsBack(); setSection(id); setSelected(null); setPeekKid(null); setPeekPar(null); setTrayOpen(false); lastTab[groupOf(id).id] = id; }
 
 // Opening a screen from a menu that covers the editor (the app's card menu): the new screen is drawn
 // at once, before the menu goes, so nothing of the screen that was open before shows for a moment
 // (Player > back > App flashed the Player preview's frame, a hitch on every card).
 function quickSection(id) {
   cancelSwitch();
-  if (id === section) return;
+  if (id === section) { if (foldsBack()) renderList(); return; }
   stopDemo(); stopScenario(); stageStop();
   resetToSection(id);
   ext.drawBehind = null; // drawn here, not the old screen first (boot.js)

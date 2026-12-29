@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="piko_name" translatable="false">Larry</string>
+    <string name="piko_title_settings">Larry settings</string>
+    <string name="piko_title_piko_patches">Larry Patches</string>
+</resources>

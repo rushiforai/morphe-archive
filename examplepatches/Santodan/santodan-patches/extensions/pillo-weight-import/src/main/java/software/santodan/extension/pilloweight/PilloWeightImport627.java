@@ -55,24 +55,24 @@ public final class PilloWeightImport627 {
             // Use the text-only overload and the native ButtonProps theme colors.
             long background = buttonColor("2", current);
             long foreground = buttonColor("3", current);
-            method(Class.forName("xyz.rtrvr.pillo.ui.components.buttons.ButtonsKt"), "ButtonM-jB83MbM", 9)
+            method(Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.components.buttons.ButtonsKt")), "ButtonM-jB83MbM", 9)
                 .invoke(null, null, true, "Import weights JSON", background, foreground, click, current, 0, 1);
-            method(Class.forName("xyz.rtrvr.pillo.ui.tracker.common.components.LoggingBottomBarKt"), "LoggingBottomBar", 9)
+            method(Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.tracker.common.components.LoggingBottomBarKt")), "LoggingBottomBar", 9)
                 .invoke(null, modifier, back, next, showPrevious, enabled, label, current, 0, defaults);
             return unit();
         });
-        method(Class.forName("xyz.rtrvr.pillo.ui.components.layout.SpacedColumnKt"), "SpacedColumn-DzVHIIc", 7)
+        method(Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.components.layout.SpacedColumnKt")), "SpacedColumn-DzVHIIc", 7)
             .invoke(null, null, 8f, null, content, composer, 0, 5);
     }
     private static long buttonColor(String provider, Object composer) throws Exception {
-        Class<?> color = Class.forName("xyz.rtrvr.pillo.ui.components.buttons.ButtonProps$" + provider);
+        Class<?> color = Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.components.buttons.ButtonProps$" + provider));
         // R8 keeps these singleton classes package-private.
         java.lang.reflect.Field instance = color.getDeclaredField("INSTANCE");
         instance.setAccessible(true);
         return ((Number) method(color, "invoke-WaAFU9c", 2)
             .invoke(instance.get(null), composer, 0)).longValue();
     }
-    private static Object unit() throws Exception { return Class.forName("kotlin.Unit").getField("a").get(null); }
+    private static Object unit() throws Exception { return Class.forName("kotlin.Unit").getField(NativeNames.member("kotlin.Unit", "a")).get(null); }
     private static Object proxyObject(Object proxy, String name, Object[] args) {
         if (name.equals("toString")) return "PilloWeightImport627Action";
         if (name.equals("hashCode")) return System.identityHashCode(proxy);
@@ -209,13 +209,12 @@ public final class PilloWeightImport627 {
     }
 
     static int importEntries(List<WeightBackup.Entry> entries, String profileId) throws Exception {
-        Class<?> managerClass = Class.forName("xyz.rtrvr.pillo.data.persistence.database.AppDatabaseManager");
+        Class<?> managerClass = Class.forName(NativeNames.type("xyz.rtrvr.pillo.data.persistence.database.AppDatabaseManager"));
         Object manager = call(managerClass.getField("Companion").get(null), "getInstance");
         Object repository = call(manager, "getTrackerEventRepository");
-        Object type = Class.forName("xyz.rtrvr.pillo.models.entities.tracker.TrackerType").getField("WEIGHT").get(null);
+        Object type = Class.forName(NativeNames.type("xyz.rtrvr.pillo.models.entities.tracker.TrackerType")).getField("WEIGHT").get(null);
         Object flow = call(repository, "findTrackedEventsByUserProfileIdAndTrackerType", profileId, type);
-        Class<?> flowClass = Class.forName("xyz.rtrvr.pillo.shared.coroutine.FlowExtensionsKt");
-        Object existing = suspend(method(flowClass, "firstOnIO", 2), null, flow);
+        Object existing = first(flow);
         Set<String> seen = new HashSet<>();
         for (Object event : (List<?>) existing) {
             Object record = call(event, "getWeightRecord");
@@ -224,22 +223,23 @@ public final class PilloWeightImport627 {
                 seen.add(new WeightBackup.Entry(((Number) date).longValue(),
                     ((Number) call(record, "getWeightLbs")).floatValue()).key());
         }
-        Constructor<?> recordConstructor = Class.forName(
-            "xyz.rtrvr.pillo.models.entities.tracker.type.weight.WeightTrackerRecord").getConstructor(float.class, String.class);
+        Constructor<?> recordConstructor = Class.forName(NativeNames.type(
+            "xyz.rtrvr.pillo.models.entities.tracker.type.weight.WeightTrackerRecord")).getConstructor(float.class, String.class);
+        int count = NativeNames.number("event.count", 23);
         Constructor<?> eventConstructor = null;
-        for (Constructor<?> candidate : Class.forName("xyz.rtrvr.pillo.models.entities.tracker.TrackerEvent").getConstructors())
-            if (candidate.getParameterTypes().length == 23) eventConstructor = candidate;
+        for (Constructor<?> candidate : Class.forName(NativeNames.type("xyz.rtrvr.pillo.models.entities.tracker.TrackerEvent")).getConstructors())
+            if (candidate.getParameterTypes().length == count) eventConstructor = candidate;
         if (eventConstructor == null) throw new IllegalStateException("Unsupported Pillo event constructor.");
         List<Object> pending = new ArrayList<>();
         for (WeightBackup.Entry entry : entries) {
             if (!seen.add(entry.key())) continue;
-            Object[] args = new Object[23];
-            args[0] = 0L; // Room generates the ID; null trackerId means an extra, unscheduled record.
-            args[2] = profileId;
-            args[3] = type;
-            args[7] = false;
-            args[8] = entry.seconds;
-            args[14] = recordConstructor.newInstance(entry.pounds, "");
+            Object[] args = new Object[count];
+            args[NativeNames.number("event.trackerEventId", 0)] = 0L; // Room generates the ID; null trackerId means an extra, unscheduled record.
+            args[NativeNames.number("event.userProfileId", 2)] = profileId;
+            args[NativeNames.number("event.trackerType", 3)] = type;
+            args[NativeNames.number("event.isSkipped", 7)] = false;
+            args[NativeNames.number("event.recordedAtEpochSec", 8)] = entry.seconds;
+            args[NativeNames.number("event.weightRecord", 14)] = recordConstructor.newInstance(entry.pounds, "");
             pending.add(eventConstructor.newInstance(args));
         }
         if (pending.isEmpty()) return 0;
@@ -274,10 +274,52 @@ public final class PilloWeightImport627 {
         return method(receiver.getClass(), name, args.length).invoke(receiver, args);
     }
 
+    /**
+     * Reads one value of a Room flow on Dispatchers.IO. Up to 0.6.30 the app has a helper for it; 0.6.31
+     * has none, so call what it wrapped: {@code flow.flowOn(IO).first()}.
+     */
+    private static Object first(Object flow) throws Exception {
+        if (NativeNames.resolved()) {
+            // "owner#member" of first(), and of flowOn()/Dispatchers.IO when the app has no combined helper.
+            String[] first = NativeNames.fact("flow.first", "").split("#");
+            if (!NativeNames.fact("flow.flowOn", "").isEmpty()) {
+                String[] flowOn = NativeNames.fact("flow.flowOn", "").split("#"), io = NativeNames.fact("flow.io", "").split("#");
+                java.lang.reflect.Field dispatcher = Class.forName(io[0]).getDeclaredField(io[1]);
+                dispatcher.setAccessible(true);
+                flow = flowOperator(flowOn, "kotlin.coroutines.CoroutineContext", flow).invoke(null, flow, dispatcher.get(null));
+            }
+            return suspend(flowOperator(first, "kotlin.coroutines.Continuation", flow), null, flow);
+        }
+        Class<?> helper;
+        try {
+            helper = Class.forName("xyz.rtrvr.pillo.shared.coroutine.FlowExtensionsKt");
+        } catch (ClassNotFoundException inlined) {
+            Class<?> flows = Class.forName("iw.z");
+            java.lang.reflect.Field io = Class.forName("nw.d").getDeclaredField("c");
+            io.setAccessible(true);
+            return suspend(method(flows, "t", 2), null, method(flows, "y", 2).invoke(null, flow, io.get(null)));
+        }
+        return suspend(method(helper, "firstOnIO", 2), null, flow);
+    }
+
+    /** A static (Flow, second) function; R8 merges unrelated two-argument functions under the same name. */
+    private static Method flowOperator(String[] name, String second, Object flow) throws Exception {
+        Class<?> type = Class.forName(second);
+        for (Method m : Class.forName(name[0]).getDeclaredMethods())
+            if (m.getName().equals(name[1]) && m.getParameterTypes().length == 2 && m.getParameterTypes()[1] == type
+                && m.getParameterTypes()[0].isInstance(flow)
+                && java.lang.reflect.Modifier.isStatic(m.getModifiers())) {
+                m.setAccessible(true);
+                return m;
+            }
+        throw new NoSuchMethodException(name[0] + "." + name[1]);
+    }
+
     /** Suspend functions resume on native dispatchers; only this worker waits. */
     private static Object suspend(Method method, Object receiver, Object... args) throws Exception {
         Class<?> continuation = Class.forName("kotlin.coroutines.Continuation");
-        Object context = Class.forName("kotlin.coroutines.EmptyCoroutineContext").getField("a").get(null);
+        Object context = Class.forName("kotlin.coroutines.EmptyCoroutineContext")
+            .getField(NativeNames.member("kotlin.coroutines.EmptyCoroutineContext", "a")).get(null);
         CountDownLatch done = new CountDownLatch(1);
         Object[] result = new Object[1];
         Object callback = Proxy.newProxyInstance(continuation.getClassLoader(), new Class<?>[]{continuation}, (proxy, m, values) -> {
@@ -293,10 +335,10 @@ public final class PilloWeightImport627 {
         parameters[args.length] = callback;
         Object immediate = method.invoke(receiver, parameters);
         Class<?> singleton = Class.forName("kotlin.coroutines.intrinsics.CoroutineSingletons");
-        Object suspended = singleton.getField("a").get(null);
+        Object suspended = singleton.getField(NativeNames.member("kotlin.coroutines.intrinsics.CoroutineSingletons", "a")).get(null);
         if (immediate != suspended) return immediate;
         done.await();
-        Class.forName("kotlin.ResultKt").getMethod("b", Object.class).invoke(null, result[0]);
+        Class.forName("kotlin.ResultKt").getMethod(NativeNames.member("kotlin.ResultKt", "b"), Object.class).invoke(null, result[0]);
         return result[0];
     }
 

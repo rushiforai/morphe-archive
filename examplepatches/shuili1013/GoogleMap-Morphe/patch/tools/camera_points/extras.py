@@ -86,12 +86,19 @@ def main(folder):
     points = build.build(rows, build.read_sources(build.RESOURCES), {"format": build.FORMAT + "-ids", "version": 1}, "1970-01-01")[0]["points"]
     npa = [s for s in rows if s.npa]
     seen = json.loads((HERE / "seen.json").read_text("utf-8"))
-    out, elsewhere, sources, parking = [], [], {}, []
+    out, elsewhere, sources, parking, lanes = [], [], {}, [], []
     city = announced(folder)
     listed = lambda town, address: any(same_place(a, address if town in address else town + address) for a in city)
     delisted = [{"address": s.address, "Longitude": s.cells["Longitude"], "Latitude": s.cells["Latitude"]} for s in npa
                 if s.county == "新北市" and not s.average and not listed(s.cells["RegionName"].strip(), s.address)]
     for dataset, meta, county, row, at in local_rows(folder):
+        limit, slow = lists.limits(dataset, row)
+        if slow and not lists.kinds(row["items"]) - {"speed"}:  # the others are in points.csv
+            s = min((s for s in npa if s.county == county and s.limit == limit), key=lambda s: roads.metres(at, s.at), default=None)
+            if s and roads.metres(at, s.at) <= NEAR and build.alike(s.address, row["place"]) >= 0.7:
+                lanes.append({"of": [s.cells["Longitude"], s.cells["Latitude"], s.address], "dataset": str(dataset), "cells": {
+                    "CityName": county, "RegionName": row["area"].replace(county, "").strip(), "Address": row["place"],
+                    "Longitude": str(at[1]), "Latitude": str(at[0]), "direct": row["direct"], "limit": str(limit), "limit_slow": str(slow)}})
         same = [s for s in npa if s.county == county and (build.alike(s.address, row["place"]) == 1 or build.core(s.address) == build.core(row["area"] + row["place"]))]
         away = min((roads.metres(at, s.at) for s in same), default=None)
         if away is not None:
@@ -104,10 +111,9 @@ def main(folder):
         elif county == "新北市" and not listed("", row["place"]):
             print("no longer announced", row["place"])
         elif nearest(at, points) > NEAR:
-            limit = re.match(r"\d{2,3}", row["limit"])
             out.append({"list": "county", "status": "official", "datasets": [str(dataset)], "cells": {
                 "CityName": county, "RegionName": row["area"].replace(county, "").strip(), "Address": row["place"], "DeptNm": "", "BranchNm": "",
-                "Longitude": str(at[1]), "Latitude": str(at[0]), "direct": row["direct"], "limit": limit[0] if limit else ""}})
+                "Longitude": str(at[1]), "Latitude": str(at[0]), "direct": row["direct"], "limit": str(limit or ""), **({"limit_slow": str(slow)} if slow else {})}})
             sources[str(dataset)] = {"agency": lists.AGENCIES.get(county, county + "政府警察局"), "title": meta["title"],
                                      "updated": meta.get("modifiedDate", "")[:10] or None, "url": f"https://data.gov.tw/dataset/{dataset}"}
     have = {(s.county, build.core(s.address)) for s in npa}
@@ -129,7 +135,7 @@ def main(folder):
         out.append({"list": "earlier", "status": "pending", "note": PENDING, "datasets": [build.NPA], "cells": {k: v or "" for k, v in r.items()}})
     out += seen["rows"]
     sources.update(seen["sources"])
-    (HERE / "extras.json").write_text(json.dumps({"sources": sources, "rows": out, "elsewhere": elsewhere, "delisted": delisted, "delisted_note": DELISTED}, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
+    (HERE / "extras.json").write_text(json.dumps({"sources": sources, "rows": out, "elsewhere": elsewhere, "lanes": lanes, "delisted": delisted, "delisted_note": DELISTED}, ensure_ascii=False, indent=1) + "\n", "utf-8", newline="\n")
     for x in out:
         print(x["list"], *(x["cells"][k] for k in ("CityName", "Address", "direct", "limit")), sep=" | ")
     print("delisted", len(delisted), "of", sum(s.county == "新北市" and not s.average for s in npa), *(x["address"] for x in delisted), sep=" | ")

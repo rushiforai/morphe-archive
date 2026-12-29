@@ -2,8 +2,10 @@
 // reminders the message was sent or rerolled with, under the room that was open and the stored
 // message's ID, for the pills under the message and the next reroll of its reply. What the message
 // itself holds is the chat plugin's record.
+import { getTableColumns } from 'drizzle-orm';
 import { and, eq, ne } from 'drizzle-orm/sql';
 import { delivery } from '../schema.ts';
+import { chunks } from './graph.ts';
 import type { Orm } from '../../../lib/database.ts';
 
 import { errorMessage, isRecord } from '../../../lib/util.ts';
@@ -29,6 +31,10 @@ export interface Reminder {
   statement?: string;
   why?: Reason;
 }
+
+/** The words of a reminder's chip, above the input and on the message it went out with: `@` marks a pick. */
+export const labelOf = ({ origin, title }: Pick<Reminder, 'origin' | 'title'>): string =>
+  `${origin === 'auto' ? '자동 · ' : '@ '}${title}`;
 
 /** Why a reminder came, for the player to read. `writing` names the text it was recalled from, such as `쓰고 있는 글`. */
 export function reasonOf(reminder: Pick<Reminder, 'origin' | 'why'>, writing: string): string {
@@ -102,6 +108,13 @@ export interface DeliveryLog {
   ): Promise<void>;
   /** The newest reply to the stored message is written without reminders. What the player took out of it stays. */
   forget(chatId: string, messageId: string): Promise<void>;
+  /**
+   * Crack made the chat `branch` of the room, whose copied messages keep their IDs: it gets the
+   * room's records as they are now, and from then on each chat changes its own. Crack does not say
+   * which messages it copied, so a record can be of one the branch lacks, which nothing reads.
+   * `without` is a message whose copied reply is not the one its record is of.
+   */
+  branched(chatId: string, branch: string, without?: string): Promise<void>;
   /** Deletes the room's records. */
   clear(chatId: string): Promise<void>;
   /** What is recorded for the message, or undefined. */
@@ -197,6 +210,23 @@ export function createDeliveryLog(
         .set({ addition: '', reminders: '[]' })
         .where(and(row, ne(delivery.excluded, '[]')));
       await orm.delete(delivery).where(and(row, eq(delivery.excluded, '[]')));
+    },
+    async branched(chatId, branch, without) {
+      await ready;
+      const copies = (await orm.select().from(delivery).where(eq(delivery.chatId, chatId)))
+        .filter((row) => row.messageId !== without)
+        .map((row) => ({ ...row, chatId: branch }));
+      for (const rows of chunks(copies, Object.keys(getTableColumns(delivery)).length)) {
+        await orm.insert(delivery).values(rows).onConflictDoNothing();
+      }
+      // The branch may have been opened, and its records read, before they were copied.
+      const held = rooms.get(branch);
+      if (held) {
+        copies
+          .map(recordOf)
+          .forEach((copy) => held.has(copy.messageId) || held.set(copy.messageId, copy.reminders));
+        listeners.forEach((listener) => listener());
+      }
     },
     async clear(chatId) {
       await ready;

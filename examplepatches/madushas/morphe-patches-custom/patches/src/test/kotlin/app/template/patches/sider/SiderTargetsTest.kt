@@ -14,15 +14,16 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class SiderTargetsTest {
     @Test
-    fun `compatibility targets the analyzed build`() {
+    fun `compatibility targets the analyzed builds`() {
         assertEquals("ai.sider.ChatGPT.android", SIDER_COMPATIBILITY.packageName)
         assertEquals(ApkFileType.APKS, SIDER_COMPATIBILITY.apkFileType)
-        assertEquals("4.1.0", SIDER_COMPATIBILITY.targets.single().version)
-        assertEquals(29, SIDER_COMPATIBILITY.targets.single().minSdk)
-        assertEquals(
-            170,
-            SIDER_COMPATIBILITY.targets.single().versionCodes.orEmpty()[SupportedAbi.ARM64_V8A],
-        )
+        val targets = SIDER_COMPATIBILITY.targets.associateBy { it.version }
+        assertEquals(setOf("4.1.0", "4.2.1"), targets.keys)
+        val target = targets.getValue("4.2.1")
+        assertEquals(26, target.minSdk)
+        assertEquals(172, target.versionCodes.orEmpty()[SupportedAbi.ARM64_V8A])
+        assertEquals(29, targets.getValue("4.1.0").minSdk)
+        assertEquals(170, targets.getValue("4.1.0").versionCodes.orEmpty()[SupportedAbi.ARM64_V8A])
         assertEquals(1, SIDER_COMPATIBILITY.signatures.orEmpty().size)
     }
 
@@ -30,42 +31,46 @@ class SiderTargetsTest {
     fun `sign-in anchors match both credential providers`() {
         val params = listOf(
             "Landroid/content/Context;",
+            "Lyd7;",
+            "Landroid/os/CancellationSignal;",
+            "Ljava/util/concurrent/Executor;",
+            "Lp15;",
+        )
+        val oldParams = listOf(
+            "Landroid/content/Context;",
             "Lad7;",
             "Landroid/os/CancellationSignal;",
             "Ljava/util/concurrent/Executor;",
             "Lp05;",
         )
-        assertFingerprint(
-            siderCredentialFrameworkGet,
-            "Ld15;",
-            "onGetCredential",
-            "V",
-            params,
-        )
-        assertFingerprint(
-            siderCredentialPlayServicesGet,
+        assertTrue(matchesSiderCredentialFramework("Ld25;", "onGetCredential", "V", params))
+        assertTrue(matchesSiderCredentialFramework("Ld15;", "onGetCredential", "V", oldParams))
+        assertTrue(matchesSiderCredentialPlayServices(
             "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;",
             "onGetCredential",
             "V",
             params,
-        )
-        assertFingerprint(
-            siderGmsAvailability,
-            "Lpe7;",
-            "b",
-            "I",
-            listOf("Landroid/content/Context;", "I"),
-        )
+        ))
+        assertTrue(matchesSiderCredentialPlayServices(
+            "Landroidx/credentials/playservices/CredentialProviderPlayServicesImpl;",
+            "onGetCredential",
+            "V",
+            oldParams,
+        ))
+        assertTrue(matchesSiderGmsAvailability("Lmf7;", "b", "I", listOf("Landroid/content/Context;", "I")))
+        assertTrue(matchesSiderGmsAvailability("Lpe7;", "b", "I", listOf("Landroid/content/Context;", "I")))
     }
 
     @Test
     fun `telemetry anchors have the verified types`() {
+        assertTrue(matchesSiderAppsFlyerStart("Lcom/appsflyer/internal/AFa1tSDK;", "start", "V", emptyList()))
+        assertTrue(matchesSiderAppsFlyerStart("Lfa0;", "a", "V", listOf("Lue4;")))
         assertFingerprint(
-            siderAppsFlyerStart,
-            "Lfa0;",
-            "a",
+            siderAppsFlyerStartWithListener,
+            "Lcom/appsflyer/internal/AFa1tSDK;",
+            "start",
             "V",
-            listOf("Lue4;"),
+            listOf("Lcom/appsflyer/share/attribution/AppsFlyerRequestListener;"),
         )
         assertFingerprint(
             siderAppsFlyerInit,
@@ -96,13 +101,8 @@ class SiderTargetsTest {
             "V",
             listOf("Landroid/os/Bundle;"),
         )
-        assertFingerprint(
-            siderSelectTab,
-            "Lcza;",
-            "t",
-            "V",
-            listOf("Ljm7;"),
-        )
+        assertTrue(matchesSiderSelectTab("Lq1b;", "t", "V", listOf("Lfn7;")))
+        assertTrue(matchesSiderSelectTab("Lcza;", "t", "V", listOf("Ljm7;")))
         assertTrue(AD_ID_PERMISSIONS.containsAll(
             setOf(
                 "com.google.android.gms.permission.AD_ID",
@@ -117,13 +117,8 @@ class SiderTargetsTest {
     fun `analytics anchors match the firebase and amplify chokepoints`() {
         // Every Firebase Analytics call (events, user properties, screens) is
         // dispatched through this single Scion frontend task runner.
-        assertFingerprint(
-            siderFirebaseDispatch,
-            "Lzch;",
-            "a",
-            "V",
-            listOf("Ltch;"),
-        )
+        assertTrue(matchesSiderFirebaseDispatch("Lsfh;", "a", "V", listOf("Lmfh;")))
+        assertTrue(matchesSiderFirebaseDispatch("Lzch;", "a", "V", listOf("Ltch;")))
         // Amplify Clickstream initialization and every category entry are gated.
         assertFingerprint(
             siderAmplifyInit,
@@ -171,27 +166,16 @@ class SiderTargetsTest {
 
     @Test
     fun `upgrade navigation anchors match the nav bus posts and direct intent factory`() {
-        assertFingerprint(
-            siderUpgradeNavBus,
-            "Lq3a;",
-            "G",
-            "V",
-            listOf("Lcza;", "Lqof;"),
-        )
-        assertFingerprint(
-            siderUpgradeNavBusDirect,
-            "Lq3a;",
-            "J",
-            "V",
-            listOf("Lqof;"),
-        )
-        assertFingerprint(
-            siderUpgradeIntentFactory,
-            "Lbtg;",
-            "J",
-            "Landroid/content/Intent;",
-            listOf("Landroid/content/Context;", "Lqof;"),
-        )
+        assertTrue(matchesSiderUpgradeNavBus("Lky9;", "L", "V", listOf("Lq1b;", "Lkrf;")))
+        assertTrue(matchesSiderUpgradeNavBus("Lky9;", "R", "V", listOf("Lkrf;")))
+        assertTrue(matchesSiderUpgradeNavBus("Lq3a;", "G", "V", listOf("Lcza;", "Lqof;")))
+        assertTrue(matchesSiderUpgradeNavBus("Lq3a;", "J", "V", listOf("Lqof;")))
+        assertTrue(matchesSiderUpgradeIntentFactory(
+            "Lrrh;", "U", "Landroid/content/Intent;", listOf("Landroid/content/Context;", "Lkrf;"),
+        ))
+        assertTrue(matchesSiderUpgradeIntentFactory(
+            "Lbtg;", "J", "Landroid/content/Intent;", listOf("Landroid/content/Context;", "Lqof;"),
+        ))
     }
 
     @Test

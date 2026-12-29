@@ -15,12 +15,15 @@ To combine with another source (e.g. Piko) enable expert mode, select patches fr
 
 ## Patches
 
-### X (`com.twitter.android`), for 12.50.0-prod.01 and 12.53.0-prod.01
+### X (`com.twitter.android`), latest supported version: 12.53.0-prod.01
 
 | Patch | What it does |
 |---|---|
 | Disable video loop | Pauses videos at the end instead of repeating them, without auto-advancing, and shows the play button. GIFs keep looping. |
 | Screen timeout when video stops | Lets the system screen timeout turn the screen off when no video is playing, instead of keeping it awake. |
+| Show view count | Shows the view count below timeline posts and comments, where X replaces it with the Grok or Dislike button. |
+
+Each patch can be switched on or off in X under **Settings → My Patches**.
 
 ## Development
 

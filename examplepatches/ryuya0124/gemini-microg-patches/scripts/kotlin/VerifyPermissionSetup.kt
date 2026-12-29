@@ -7,6 +7,7 @@ import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import com.android.tools.smali.dexlib2.iface.instruction.*
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import java.io.File
 import java.util.zip.ZipFile
 
@@ -59,8 +60,11 @@ fun main(args: Array<String>) {
         val ref = (it as? ReferenceInstruction)?.reference as? MethodReference
         ref?.name == "requestPermissions"
     }) { "Old unexplained startup request remains" }
+    val config = "Lapp/geminipatch/extension/MicrogConfig;"
+    // Auto mode initializes 7.x from DEX static values and selects 8.x in install().
     val strings = mutableSetOf<String>()
-    for (type in listOf(helper, dialog, updates, updateDialog, refresh)) for (runtime in classes.getValue(type).methods) {
+    classes[config]?.staticFields?.mapNotNullTo(strings) { (it.initialValue as? StringEncodedValue)?.value }
+    for (type in listOfNotNull(helper, dialog, updates, updateDialog, refresh, config.takeIf { it in classes })) for (runtime in classes.getValue(type).methods) {
         val impl = runtime.implementation ?: continue
         for (instruction in impl.instructions) {
             val registers = when (instruction) {
@@ -78,9 +82,11 @@ fun main(args: Array<String>) {
                 && !reference.definingClass.startsWith("Lkotlin/")) { "Patcher dependency leaked into app runtime" }
         }
     }
-    check("android.permission.GET_ACCOUNTS" in strings && "$vendor.gms.EXTENDED_ACCESS" in strings)
+    check("android.permission.GET_ACCOUNTS" in strings)
+    val providers = if (config in classes) listOf("app.revanced", "app.morphe") else listOf(vendor)
+    for (provider in providers) check("$provider.gms.EXTENDED_ACCESS" in strings) { "Missing permission for $provider" }
     check("android.permission.READ_CONTACTS" !in strings)
     check("microG RE not found" in strings && "android.settings.APPLICATION_DETAILS_SETTINGS" in strings)
-    check("https://api.github.com/repos/MorpheApp/MicroG-RE/releases/latest" in strings)
+    check("https://api.github.com/repositories/725874642/releases?per_page=100" in strings)
     println("Permission setup verified: Activity alias, single startup hook, merged runtime and register bounds; no contact-reading request")
 }

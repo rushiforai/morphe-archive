@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "patches": [
     {
       "name": "Bypass Iran domains & IPs",
@@ -18,6 +18,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
@@ -33,7 +43,7 @@
         {
           "key": "blockAds",
           "title": "Block ad domains",
-          "description": "Block listed ad domains (geosite:ads from Iran-v2ray-rules) on Xray nodes.",
+          "description": "Block listed ad domains (geosite:ads & geosite:category-ads from Iran-v2ray-rules) on Xray nodes.",
           "required": false,
           "type": "kotlin.Boolean",
           "default": true,
@@ -75,13 +85,23 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Verified for JumpJump VPN 3.6.6 (arm64-v8a / armeabi-v7a). Download: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Exact native offsets verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
+              "description": "Verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
             }
           ]
         }
@@ -103,6 +123,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
             {
               "version": "3.6.5",
               "versionCodes": {
@@ -162,6 +192,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
@@ -191,13 +231,23 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Verified for JumpJump VPN 3.6.6 (arm64-v8a / armeabi-v7a). Download: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Exact native offsets verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
+              "description": "Verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
             }
           ]
         }
@@ -239,13 +289,23 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Verified for JumpJump VPN 3.6.6 (arm64-v8a / armeabi-v7a). Download: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Exact native offsets verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
+              "description": "Verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
             }
           ]
         }
@@ -268,6 +328,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
@@ -282,8 +352,84 @@
       "options": []
     },
     {
+      "name": "Low-RAM & performance tuning",
+      "description": "Optionally switch Flutter to Skia (EnableImpeller=false) for older GPUs. Go env options (GOGC/GOMEMLIMIT/GOMAXPROCS) are left blank by default because Android Go c-shared libgojni.so passes envv=NULL to runtime.goenvs_unix, so Os.setenv is ignored by the Go runtime.",
+      "default": false,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "app.jumpjumpvpn.jumpjumpvpn",
+          "name": "JumpJump VPN",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2563EB",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
+              "version": "3.6.5",
+              "versionCodes": {
+                "ARM64_V8A": 365
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.5 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "goMemLimit",
+          "title": "Go memory limit (GOMEMLIMIT, unverified/ineffective on c-shared)",
+          "description": "Sets GOMEMLIMIT via Os.setenv before loadLibrary. Confirmed ignored by Android Go 1.26 c-shared startup (envv=NULL); leave blank.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "goGc",
+          "title": "Go GC target (GOGC, unverified/ineffective on c-shared)",
+          "description": "Sets GOGC via Os.setenv before loadLibrary. Confirmed ignored by Android Go 1.26 c-shared startup (envv=NULL); leave blank.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "goMaxProcs",
+          "title": "Go max OS threads (GOMAXPROCS, unverified/ineffective on c-shared)",
+          "description": "Sets GOMAXPROCS via Os.setenv before loadLibrary. Confirmed ignored by Android Go 1.26 c-shared startup (envv=NULL); leave blank.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "disableImpeller",
+          "title": "Use Skia renderer (disable Impeller)",
+          "description": "Set EnableImpeller=false for older GPUs or lower graphics memory.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "MOD version label",
-      "description": "Show 3.6.5 MOD in the app version label.",
+      "description": "Show the MOD suffix in the app version label (e.g. 3.6.6 MOD).",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -296,6 +442,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
             {
               "version": "3.6.5",
               "versionCodes": {
@@ -326,6 +482,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
@@ -354,6 +520,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
             {
               "version": "3.6.5",
               "versionCodes": {
@@ -384,6 +560,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
@@ -412,6 +598,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
             {
               "version": "3.6.5",
               "versionCodes": {
@@ -442,6 +638,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
@@ -470,6 +676,16 @@
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
+            {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
             {
               "version": "3.6.5",
               "versionCodes": {
@@ -500,6 +716,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Download 3.6.6 bundle from APKMirror: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
@@ -511,7 +737,17 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "lookupEgressIp",
+          "title": "Show exit IP & location",
+          "description": "Query ipwho.is / api.ipify.org after connecting to display real exit IP and localized location in the notification.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Verify bypass & no timeout",
@@ -529,13 +765,23 @@
           "formFactor": "MOBILE",
           "targets": [
             {
+              "version": "3.6.6",
+              "versionCodes": {
+                "ARM64_V8A": 366,
+                "ARMEABI_V7A": 366
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Verified for JumpJump VPN 3.6.6 (arm64-v8a / armeabi-v7a). Download: https://www.apkmirror.com/apk/soon-bodywerkz-auto-pte-ltd/jumpjumpvpn-fast-secure/jumpjumpvpn-fast-secure-3-6-6-release/"
+            },
+            {
               "version": "3.6.5",
               "versionCodes": {
                 "ARM64_V8A": 365
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Exact native offsets verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
+              "description": "Verified for JumpJump VPN 3.6.5 (arm64-v8a). Download: https://www.apkmirror.com/apk/soon-bodywerkz/jumpjumpvpn-fast-secure-vpn/jumpjumpvpn-fast-secure-3-6-5-release/"
             }
           ]
         }

@@ -275,7 +275,7 @@ final class PinMedia {
             if (candidate == null) candidate = streamUrl(field(video, "url"));
             if (candidate == null) continue;
             int codec = codec(entry.getKey(), candidate.url);
-            int tier = namedTier(candidate.url);
+            int tier = tier(entry.getKey(), candidate.url);
             if (best == null || area > largest || (area == largest && ((best.stream && !candidate.stream)
                     || (best.stream == candidate.stream && (codec < bestCodec
                     || (codec == bestCodec && tier > bestTier)))))) {
@@ -324,6 +324,25 @@ final class PinMedia {
         return matcher != null && matcher.find() ? Integer.parseInt(matcher.group(2)) : 0;
     }
 
+    /** A video_list key's MP4 tier: {@code V_HEVC_MP4_T5_V2} and {@code V_AV1_V2_MP4_T5} are 5. */
+    private static final Pattern KEY_TIER = Pattern.compile("_MP4_T(\\d{1,2})(?:_|$)");
+
+    /** The tier a video_list key names, or 0. Pinterest numbers them from its smallest file up. */
+    static int keyTier(String key) {
+        Matcher matcher = key == null ? null : KEY_TIER.matcher(key.toUpperCase(java.util.Locale.ROOT));
+        return matcher != null && matcher.find() ? Integer.parseInt(matcher.group(1)) : 0;
+    }
+
+    /**
+     * How an MP4 ranks against others of the same size and codec, higher first: its file name's tier,
+     * then its key's (#77). The two numbers differ ({@code V_HEVC_MP4_T3_V2} was {@code _720w_t2.mp4}
+     * on 14.46.0) but rise together. On 14.47.0 every tier says 720x1280 and the names carry no width
+     * or tier, so without the key the first one, the smallest file, won.
+     */
+    static int tier(String key, String url) {
+        return namedTier(url) * 100 + keyTier(key);
+    }
+
     private static String stripQuery(String url) {
         int cut = url.indexOf('?');
         return cut < 0 ? url : url.substring(0, cut);
@@ -354,6 +373,10 @@ final class PinMedia {
             String kind = sourceUrl(url, true) != null ? "mp4" : streamUrl(url) != null ? "hls" : "other";
             out.append(entry.getKey()).append(' ').append(suppliedDimension(field(entry.getValue(), "width")))
                     .append('x').append(suppliedDimension(field(entry.getValue(), "height"))).append(' ').append(kind);
+            // Whether the file name still says its width and tier, without the link itself.
+            if (url instanceof String && namedWidth((String) url) > 0) {
+                out.append(' ').append(namedWidth((String) url)).append("w t").append(namedTier((String) url));
+            }
         }
         return out.toString();
     }

@@ -4468,3 +4468,57 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	ดูข้อความถอดเสียง
 Transcript	ข้อความถอดเสียง
 Turn on captions first.	เปิดคำบรรยายก่อน
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	ลำดับความสำคัญของโพสต์
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	ย้ายโพสต์ใหม่จากบัญชีในรายการของคุณไปไว้บนสุดของแต่ละหน้าในหน้าหลักที่ Instagram ส่งมา ตามลำดับในรายการ โพสต์จะนับว่าใหม่เป็นเวลาหนึ่งวันหลังจากโพสต์ จนกว่าคุณจะกดถูกใจหรือโพสต์นั้นถูกย้ายขึ้นไปแล้วหนึ่งครั้ง ส่วนที่เหลือของหน้าหลักยังคงลำดับของ Instagram เช่นเดียวกับ "กำลังติดตาม" และ "รายการโปรด"
+# context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
+Fly the heart to the Like button	ให้หัวใจบินไปที่ปุ่มถูกใจ
+After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	หลังจากหัวใจเด้งขึ้นเมื่อแตะสองครั้ง หัวใจจะบินไปที่ปุ่มถูกใจของโพสต์แล้วหดเล็กลงเข้าไปในปุ่ม เหมือน Instagram บน iPhone ใช้ได้กับโพสต์ในฟีดและ Reels ถ้าไม่เห็นปุ่มถูกใจ หัวใจจะแสดงตามปกติ
+# context: Toast for saves that finished close together, the one form (#792); only shown for two or more
+A save finished	บันทึกเสร็จแล้ว 1 รายการ
+# context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
+%1$d saves finished	บันทึกเสร็จแล้ว %1$d รายการ
+# context: Downloads > switch: a ring round the Download icon fills while its save runs (#792)
+Show progress on the Download icon	แสดงความคืบหน้าบนไอคอนดาวน์โหลด
+# context: Downloads > Show progress on the Download icon summary (#792)
+A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	วงแหวนสีเขียวรอบไอคอนดาวน์โหลดข้างโพสต์หรือรีล หรือบนสตอรี่ จะเต็มขึ้นระหว่างที่บันทึก และหายไปเมื่อบันทึกเสร็จ
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	กำลังบันทึก
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	ไม่มีรายการที่กำลังบันทึกหรือรออยู่
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	แตะการบันทึกเพื่อยกเลิก
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	ซ่อนป้ายบนแท็บ
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	นำจุดหรือตัวเลขออกจากแท็บที่คุณเลือก การแจ้งเตือนยังเข้ามาตามปกติ โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	ไม่แสดงป้ายบน %1$s โปรดรีสตาร์ท Instagram เพื่อดูการเปลี่ยนแปลง
+# context: Profiles: toast after Export usernames saved its CSV file, when exactly one username was saved; %1$d is the number (#1254)
+Saved %1$d username.	บันทึกชื่อผู้ใช้ %1$d รายการแล้ว
+# context: the same toast for any other count; %1$d is how many usernames were saved
+Saved %1$d usernames.	บันทึกชื่อผู้ใช้ %1$d รายการแล้ว
+# context: Profiles: toast after Export usernames saved its file; only the accounts the Following list has loaded so far are in it, and scrolling that list further loads more (#1254)
+Scroll further to load more.	เลื่อนต่อเพื่อโหลดเพิ่ม
+# context: Stories settings: switch title for a speaker button HushGram adds on each story that mutes or unmutes the story playing (discussion #1278)
+Sound button on stories	ปุ่มเสียงบนสตอรี่
+# context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
+A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	ปุ่มลำโพงบนทุกสตอรี่ ข้างปุ่มถูกใจและแชร์ ใช้ปิดหรือเปิดเสียง ถ้าระดับเสียงสื่อเป็นศูนย์ การเปิดเสียงจะเพิ่มระดับเสียงขึ้นหนึ่งขั้น
+# context: Feed settings, under Corner size; a switch that draws rounded posts, reels and stories a little smaller so a gap shows at each side and the rounded shape is centered
+Inset rounded media	เว้นขอบสื่อมุมโค้งมน
+# context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
+Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	แสดงโพสต์ รีลส์ และสตอรี่ที่มุมโค้งมนให้เล็กลงเล็กน้อย โดยเว้นช่องว่างกว้างเท่ามุมไว้ทางซ้ายและขวา เพื่อให้รูปทรงโค้งมนอยู่ตรงกลาง การแตะและการปัดยังคงตรงกับตำแหน่งที่คุณเห็น
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	GIF และสติกเกอร์จากคีย์บอร์ดในแชท
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	ให้คุณเลือก GIF หรือสติกเกอร์ในคีย์บอร์ดขณะพิมพ์ในแชท GIF จากการค้นหา GIF ของคีย์บอร์ดจะส่งไปที่แชททันทีและเล่นในแชท รายการอื่นจะเปิดหน้าจอส่งของ Instagram และจะส่งเมื่อคุณแตะ ส่ง
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	เพิ่ม GIF หรือสติกเกอร์นี้ไม่ได้
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	Meta มองเห็นสิ่งนี้ได้
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	Meta มองเห็นได้เมื่อเปิดสิ่งเหล่านี้ การใช้งานอาจทำให้บัญชีของคุณถูกระงับ
+# context: the one-line body of the risk notice at the top of the settings, under its title 'Your account could get banned'; the red ! is the mark on switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta มองเห็นสวิตช์ที่มีเครื่องหมาย ! สีแดงได้ ดังนั้นหากกังวลให้ปิดไว้
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	เปิด %s ก่อน

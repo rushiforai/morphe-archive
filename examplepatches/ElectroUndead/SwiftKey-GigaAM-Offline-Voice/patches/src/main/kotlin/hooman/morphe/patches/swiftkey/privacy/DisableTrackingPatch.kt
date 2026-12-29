@@ -48,7 +48,6 @@ private fun parameterRegisterCount(isStatic: Boolean, parameters: List<String>) 
 @Suppress("unused")
 val disableTrackingPatch = bytecodePatch(
     description = "Disables Adjust attribution and Firebase Crashlytics reporting. Complements the Disable telemetry patch: Adjust and Crashlytics entry points return immediately on their own, so no code path can start them.",
-    default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)
 

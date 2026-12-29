@@ -25,6 +25,7 @@ function homeStatus(app: App, chat: ChatRef) {
   const active = app.state.activePacks(chatKey);
   const usable = db.entries.filter((entry) => active.includes(entry.packName)).length;
   const remaining = interval - (app.state.turn(chatKey) % interval);
+  const waitsForPack = config.autoOnlyWithPacks && !active.length;
   return [
     { label: 'API', value: apiReady ? '설정됨' : '미설정', ok: apiReady },
     {
@@ -35,8 +36,12 @@ function homeStatus(app: App, chat: ChatRef) {
     { label: '사용 가능한 로어', value: `${usable}개`, ok: usable > 0 },
     {
       label: '자동 로어 추출',
-      value: config.autoExtEnabled ? `${interval}턴마다 · ${remaining}턴 남음` : '꺼짐',
-      ok: config.autoExtEnabled,
+      value: !config.autoExtEnabled
+        ? '꺼짐'
+        : waitsForPack
+          ? '로어팩 대기 중'
+          : `${interval}턴마다 · ${remaining}턴 남음`,
+      ok: config.autoExtEnabled && !waitsForPack,
     },
     {
       label: '로어 자동 삽입',

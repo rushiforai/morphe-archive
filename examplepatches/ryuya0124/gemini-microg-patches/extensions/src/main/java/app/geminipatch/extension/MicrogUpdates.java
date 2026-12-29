@@ -27,8 +27,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** An advisory check only. This never downloads an APK or changes account access. */
 public final class MicrogUpdates {
     private static final String PROVIDER = MicrogConfig.PACKAGE;
-    private static final String API = "https://api.github.com/repos/MorpheApp/MicroG-RE/releases?per_page=100";
-    private static final String RELEASES = "https://github.com/MorpheApp/MicroG-RE/releases";
+    // The numeric endpoint survives repository renames without following redirects.
+    static final String API = "https://api.github.com/repositories/725874642/releases?per_page=100";
+    private static final String RELEASES = "https://github.com/MorpheApp/morphe-microg/releases";
     private static final String PREFS = "morphe_microg_updates" + MicrogConfig.PREF_SUFFIX;
     private static final String TAG = "morphe.microg.update";
     private static final long HOUR = 3600000L;
@@ -77,6 +78,14 @@ public final class MicrogUpdates {
         json.endObject();
         return draft || (preview && !MicrogConfig.SERIES.equals("8."))
                 || tag == null || !tag.startsWith(MicrogConfig.SERIES) ? null : tag;
+    }
+
+    static String releasePage(String tag) {
+        return RELEASES + (tag == null ? MicrogConfig.INSTALL_PATH : "/tag/" + tag);
+    }
+
+    static boolean due(long now, long next, boolean cached) {
+        return next <= now || next - now > (cached ? 24 : 1) * HOUR;
     }
 
     private static String fetch() throws Exception {
@@ -143,13 +152,14 @@ public final class MicrogUpdates {
         String current = version(info.versionName);
         if (current == null || current.startsWith("0.")) return;
         long now = System.currentTimeMillis();
-        long next = prefs.getLong("next", 0);
+        // Retry immediately on upgrade from the old, redirected endpoint.
+        long next = prefs.getLong("nextById", 0);
         String latest = version(prefs.getString("latest", null));
-        if (latest == null || next <= now || next - now > 24 * HOUR) {
-            prefs.edit().remove("latest").putLong("next", now + HOUR).apply();
+        if (due(now, next, latest != null)) {
+            prefs.edit().remove("next").remove("latest").putLong("nextById", now + HOUR).apply();
             latest = fetch();
             if (latest == null) return;
-            prefs.edit().putLong("next", now + 24 * HOUR).putString("latest", latest).apply();
+            prefs.edit().putLong("nextById", now + 24 * HOUR).putString("latest", latest).apply();
         }
         if (shouldUpdate(current, latest)) schedule(ref, permissionTag, Status.UPDATE, current, latest);
     }
@@ -238,10 +248,10 @@ public final class MicrogUpdates {
             if (which == DialogInterface.BUTTON_POSITIVE) {
                 try {
                     String tag = status() == Status.UPDATE
-                            ? getArguments().getString("latest") : MicrogConfig.INSTALL_TAG;
+                            ? getArguments().getString("latest") : null;
                     startActivity(status() == Status.DISABLED
                             ? new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + PROVIDER))
-                            : new Intent(Intent.ACTION_VIEW, Uri.parse(RELEASES + "/tag/" + tag)));
+                            : new Intent(Intent.ACTION_VIEW, Uri.parse(releasePage(tag))));
                 } catch (RuntimeException unavailable) {
                     // Let the user retry later if the profile has no browser.
                     return;

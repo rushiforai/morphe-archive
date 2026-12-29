@@ -595,7 +595,7 @@ Hide spam comments,Sembunyikan komentar spam
 Hide controls after each video starts. Tap to restore them.,Sembunyikan kontrol setelah tiap video mulai. Ketuk untuk memunculkannya lagi.
 Hide conversations,Sembunyikan percakapan
 Hide every direct message conversation. Leaves the Inbox empty apart from whatever else is still turned on.,Sembunyikan semua percakapan pesan langsung. Kotak Masuk jadi kosong kecuali apa pun yang masih kamu aktifkan.
-Hide the save button on the feed,Sembunyikan tombol simpan di feed
+Hide the Favorites button on the feed,Sembunyikan tombol simpan di feed
 Hide the search button on the feed,Sembunyikan tombol cari di feed
 Hide the tab names above the feed,Sembunyikan nama tab di atas feed
 The Following and For You names above the feed go away. Swiping between the feeds and the search button stay as they are.,Nama Mengikuti dan Untuk Anda di atas feed hilang. Menggeser antar feed dan tombol pencarian tetap seperti semula.
@@ -664,7 +664,7 @@ Hide the purple rewards button beside Add friends on your profile.,Sembunyikan t
 Hide the rewards shortcut,Sembunyikan pintasan hadiah
 Hide the right column,Sembunyikan kolom kanan
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.,Baris foto profil Story di bagian atas Kotak Masuk hilang. Story tetap bisa diputar dari feed dan dari profil.
-Hide the save button in the right column. Ticking Save in the list above hides it too.,Sembunyikan tombol simpan di kolom kanan. Mencentang Simpan di daftar di atas juga menyembunyikannya.
+Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.,Sembunyikan tombol simpan di kolom kanan. Mencentang Simpan di daftar di atas juga menyembunyikannya.
 Hide the magnifying glass at the top right of the feed and the one over the video while comments are open. Search in Inbox and suggestions above comments stay unchanged.,Sembunyikan ikon kaca pembesar di kanan atas feed dan di atas video saat komentar terbuka. Pencarian di Kotak Masuk dan saran di atas komentar tetap sama.
 Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.,Sembunyikan ikon kaca pembesar di bagian atas Kotak Masuk. Pencarian di feed dan di komentar tidak berubah.
 Hide recommended searches before you type on TikTok's search page. Your search history stays. This doesn't hide suggestions above comments.,Sembunyikan pencarian yang direkomendasikan sebelum mengetik di halaman pencarian TikTok. Riwayat pencarian tetap ada. Ini tidak menyembunyikan saran di atas komentar.
@@ -2089,7 +2089,7 @@ Copy the full link for short links,Salin tautan lengkap untuk tautan pendek
 Full link copied,Tautan lengkap disalin
 Mark saved videos,Tandai video tersimpan
 "Puts a ✓ by videos and photo posts you saved with Hushfeed, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.","Menaruh ✓ pada video dan kiriman foto yang kamu simpan dengan Hushfeed, di grid profil dan di samping waktu di feed. Hanya berfungsi saat Periksa video yang sudah disimpan menyala."
-Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,"Juga mengganti wilayah tersimpan dan kode negara yang dikirim TikTok di setiap permintaan. Saat masuk, wilayah aslimu tetap dikirim. Alamat IP dan aturan akunmu sendiri tetap berlaku."
+Also replaces the saved region and country code TikTok sends with every request. Signing in and TikTok Rewards still send your real region. Your IP address and your account's own rules still apply.,"Juga mengganti wilayah tersimpan dan kode negara yang dikirim TikTok di setiap permintaan. Saat masuk dan di TikTok Rewards, wilayah aslimu tetap dikirim. Alamat IP dan aturan akunmu sendiri tetap berlaku."
 Turn off double tap to react,Matikan ketuk dua kali untuk bereaksi
 A double tap on a message no longer adds a heart to it. A single tap and a long press work as before.,Ketuk dua kali pada pesan tidak lagi menambahkan hati ke pesan itu. Ketuk sekali dan tekan lama tetap berfungsi seperti biasa.
 Turn off swipe to reply,Matikan geser untuk membalas
@@ -2585,8 +2585,8 @@ Proxy %1$s needs a user name and password,Proxy %1$s perlu nama pengguna dan kat
 Proxy %1$s refused your user name or password,Proxy %1$s menolak nama pengguna atau sandi
 Save this video,Simpan video ini
 Show the save button on videos,Tampilkan tombol simpan di video
-Hold TikTok's save button to download,Tahan tombol simpan TikTok untuk mengunduh
-Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.,Tekan dan tahan tombol simpan di kolom kanan untuk menyimpan video dengan pengaturan unduhan Anda. Ketukan biasa tetap menambahkannya ke Favorit. Ini mengalahkan Kecepatan tahan di Favorit.
+Hold TikTok's Favorites button to download,Tahan tombol simpan TikTok untuk mengunduh
+Press and hold the Favorites button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.,Tekan dan tahan tombol simpan di kolom kanan untuk menyimpan video dengan pengaturan unduhan Anda. Ketukan biasa tetap menambahkannya ke Favorit. Ini mengalahkan Kecepatan tahan di Favorit.
 Size of the buttons on videos,Ukuran tombol di video
 Size of the LIVE buttons,Ukuran tombol LIVE
 Smallest,Terkecil
@@ -3843,7 +3843,7 @@ Hide the bubble above Inbox and keep the count on the tab.,Sembunyikan gelembung
 Show full Activity text,Tampilkan teks lengkap di Aktivitas
 Read long notifications in Activity without opening them.,Baca notifikasi panjang di Aktivitas tanpa membukanya.
 Move video buttons to the bottom,Pindahkan tombol video ke bawah
-"Put Like, Comments, Save and Share below the caption on the main feed.","Letakkan Suka, Komentar, Simpan dan Bagikan di bawah keterangan di beranda utama."
+"Put Like, Comments, Favorites and Share below the caption on the main feed.","Letakkan Suka, Komentar, Simpan dan Bagikan di bawah keterangan di beranda utama."
 Delay video covers,Tunda tampilan sampul video
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.,Cegah sampul berkedip saat menggeser. Sampul tetap muncul jika video lama dimuat.
 Saved collections,Koleksi tersimpan
@@ -4063,7 +4063,7 @@ Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in 
 Turn off the pull-down speed lock,Matikan kunci kecepatan dengan tarik ke bawah
 "Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.","Menarik ke bawah saat menahan video tidak lagi mengunci kecepatannya. Menahan video tetap mempercepatnya, dan melepasnya selalu mengakhirinya. Mematikan Kunci kecepatan tahan dengan tarik ke bawah di Layar feed."
 Outlined video buttons,Tombol video bergaris tepi
-"Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.","Menggambar Suka, Komentar, Simpan, dan Bagikan sebagai garis tepi. Tombol pada video yang sudah Anda sukai atau simpan akan terisi warna biasanya. Bisa dipakai bersama warna kolom kanan."
+"Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.","Menggambar Suka, Komentar, Simpan, dan Bagikan sebagai garis tepi. Tombol pada video yang sudah Anda sukai atau simpan akan terisi warna biasanya. Bisa dipakai bersama warna kolom kanan."
 Shift wide videos,Geser video lebar
 "For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.","Untuk layar OLED. Setiap video lanskap atau persegi berada sedikit lebih tinggi atau lebih rendah dari sebelumnya, jadi tepinya tidak terus di piksel yang sama. Tombol dan keterangan tetap di tempatnya."
 Blurred backdrop for wide videos,Latar buram untuk video lebar
@@ -4141,3 +4141,60 @@ Search this image,Cari gambar ini
 Image search is off for this post,Pencarian gambar nonaktif di postingan ini
 Hide the + on my profile photo,Sembunyikan + di foto profil saya
 Take the small blue plus button off your picture on your own profile.,Hilangkan tombol plus biru kecil dari fotomu di profilmu sendiri.
+Keep your LIVE going in a small window,Biarkan LIVE kamu tetap berjalan di jendela kecil
+"Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.","Sebelum mulai LIVE, aktifkan jendela kecil di pengaturan LIVE TikTok dan izinkan TikTok tampil di atas aplikasi lain. LIVE kamera kamu lalu tetap berjalan di jendela kecil saat kamu memakai aplikasi lain. Ini tidak berlaku dengan tamu, co-host, atau LIVE Shop."
+Mark with a bin instead,Tandai dengan tempat sampah saja
+"A kept message ends with a small bin instead of the word (unsent), so it takes less room.","Pesan yang disimpan diakhiri tempat sampah kecil, bukan kata (ditarik), jadi lebih hemat tempat."
+My profile photo on this phone,Foto profil saya di ponsel ini
+"Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.","Pilih gambar untuk ditampilkan sebagai foto profilmu, hanya di ponsel ini. Gambar ini tidak pernah diunggah, jadi orang lain tetap melihat foto aslimu."
+Remove my photo on this phone,Hapus foto saya di ponsel ini
+Your real profile photo shows again on this phone.,Foto profil aslimu tampil lagi di ponsel ini.
+Your real photo is back,Foto aslimu kembali
+Keep a notification log,Simpan log notifikasi
+"Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.","Menyimpan waktu, judul, dan teks setiap notifikasi yang ditampilkan TikTok, hanya di ponsel ini. Suka atau permintaan mengikuti yang ditarik tetap ada di log setelah TikTok menghapus notifikasinya. Unggahan, LIVE, dan notifikasi berjalan lainnya tidak disimpan."
+Show the notification log,Tampilkan log notifikasi
+"Lists the notifications kept, newest first.","Menampilkan notifikasi yang disimpan, terbaru lebih dulu."
+The notification log is empty,Log notifikasi kosong
+Notification log,Log notifikasi
+Notification log cleared,Log notifikasi dihapus
+Italic,Miring
+Bold italic,Tebal miring
+Bold without serifs,Tebal tanpa serif
+Typewriter,Mesin tik
+Outlined,Bergaris ganda
+Comment font,Font komentar
+"Letters and numbers you type in a comment change to this style as you write, and everyone sees them that way. @mentions, #hashtags and links stay as typed. Styled letters take twice the room, so a long comment fits less.","Huruf dan angka yang kamu ketik di komentar berubah ke gaya ini saat kamu menulis, dan semua orang melihatnya begitu. @sebutan, #tagar, dan tautan tetap seperti diketik. Huruf bergaya memakan tempat dua kali lipat, jadi komentar panjang muat lebih sedikit."
+No room left in this comment for the font,Tidak ada ruang lagi di komentar ini untuk font
+You're watching unseen,Kamu menonton tanpa terlihat
+"Tap the eye to join, chat and share","Ketuk mata untuk bergabung, mengobrol, dan berbagi"
+"Double tap to join, chat and share","Ketuk dua kali untuk bergabung, mengobrol, dan berbagi"
+Reply only from the Reply button,Balas hanya dari tombol Balas
+"A tap on a comment's text, or one that misses the heart, no longer opens the reply box. Tap Reply under the comment to answer it. Holding a comment still opens its menu, and with a screen reader on, rows work as before.","Mengetuk teks komentar, atau meleset dari hati, tidak lagi membuka kotak balasan. Ketuk Balas di bawah komentar untuk membalas. Menahan komentar tetap membuka menunya, dan saat pembaca layar aktif, semuanya berjalan seperti biasa."
+Force this country,Paksa negara ini
+Region forced to %1$s,Wilayah dipaksa ke %1$s
+Already forced to %1$s,Sudah dipaksa ke %1$s
+Unfollow everyone except the ones you keep,Berhenti mengikuti semua kecuali yang kamu simpan
+"Lists everyone you follow so you can pick who to keep, then unfollows the rest one at a time.","Menampilkan semua akun yang kamu ikuti agar kamu bisa memilih yang disimpan, lalu berhenti mengikuti sisanya satu per satu."
+Pick who to keep,Pilih akun yang ingin kamu simpan
+Unfollow the rest (%1$d),Berhenti mengikuti sisanya (%1$d)
+You don't follow anyone,Kamu tidak mengikuti siapa pun
+Couldn't read who you follow. Try again.,Tidak bisa membaca siapa yang kamu ikuti. Coba lagi.
+Auto-advance slide speed,Kecepatan geser lanjut otomatis
+Fast,Cepat
+Slow,Lambat
+How quickly the next video slides in when Auto-advance or Auto scroll moves on by itself. Your own swipes keep their speed.,Seberapa cepat video berikutnya bergeser masuk saat Lanjut otomatis atau Auto scroll berpindah sendiri. Geseranmu sendiri tetap dengan kecepatannya.
+"Resource and battery governor, battery saver","Pengatur sumber daya dan baterai, hemat baterai"
+"launcher shortcut, home screen shortcut","pintasan peluncur, pintasan layar utama"
+Smaller (0.75x),"Lebih kecil (0,75x)"
+Small (0.85x),"Kecil (0,85x)"
+Hide your own videos in For You,Sembunyikan videomu sendiri di Untuk Kamu
+"Your own posts that TikTok slips into For You stay out of it. Your profile, Following and posts you open from a link or a notification keep them.","Postinganmu sendiri yang diselipkan TikTok ke Untuk Kamu tetap di luar. Profilmu, Mengikuti, dan postingan yang kamu buka dari tautan atau notifikasi tetap menampilkannya."
+You're offline. It'll send once you're online.,Kamu offline. Terkirim saat kembali online.
+Hushfeed is paused: TikTok kept closing at start,Hushfeed dijeda: TikTok terus tertutup saat dibuka
+Hushfeed is paused by the hushfeed-safe-mode file,Hushfeed dijeda oleh file hushfeed-safe-mode
+Turn it back on in Hushfeed settings,Aktifkan lagi di pengaturan Hushfeed
+Proxy not in use: its host is empty,Proxy tidak dipakai: host-nya kosong
+Proxy not in use: its port is empty,Proxy tidak dipakai: port-nya kosong
+Proxy not in use: its host isn't valid,Proxy tidak dipakai: host-nya tidak valid
+Proxy not in use: its port isn't valid,Proxy tidak dipakai: port-nya tidak valid
+Proxy not in use: its type isn't valid,Proxy tidak dipakai: jenisnya tidak valid

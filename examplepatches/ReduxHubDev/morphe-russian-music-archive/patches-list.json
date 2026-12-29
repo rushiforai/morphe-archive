@@ -1,0 +1,32 @@
+{
+  "version": "0.2.2",
+  "patches": [
+    {
+      "name": "Russian Music Archive",
+      "description": "Играет запись из russianmusicarchive.xyz вместо цензурной версии в Spotify. Нужен Android 9 или новее.",
+      "default": true,
+      "category": null,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.spotify.music",
+          "name": "Spotify",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#1DB954",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "9.2.4.2644",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    }
+  ]
+}

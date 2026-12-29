@@ -1,8 +1,6 @@
 package org.ungoogled.patches.waze
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
@@ -10,17 +8,11 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
-import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import org.ungoogled.patches.shared.Constants.COMPATIBILITY_WAZE
 import org.w3c.dom.Element
-
-private const val EXTENSION = "Lcom/waze/gw/MorpheCompat;"
 
 private const val PUBLIC = 0x1
 private const val PRIVATE = 0x2
@@ -64,6 +56,11 @@ private val wazeManifestPatch = resourcePatch(
                     }
                 }
             }
+            val activities = application.getElementsByTagName("activity")
+            val map = (0 until activities.length).map { activities.item(it) as Element }
+                .singleOrNull { it.getAttribute("android:name") == "com.waze.MainActivity" }
+                ?: throw PatchException("Missing Waze MainActivity for picture-in-picture")
+            map.setAttribute("android:supportsPictureInPicture", "true")
             val lifecycleProvider = "com.waze.gw.BackgroundLifecycleProvider"
             if (!existing("provider", lifecycleProvider)) {
                 application.appendChild(manifest.createElement("provider").apply {
@@ -92,144 +89,179 @@ val wazeModPatch = bytecodePatch(
 
     execute {
         applyWazeHooks(loadWazeHooks())
-        applyTrafficHooks()
-
-        // Media3 assigns the prompt player's session asynchronously after the VoiceBoost.attach hook.
-        findWazeMethod("androidx/media3/exoplayer/ExoPlayerImpl", "onAudioSessionIdChanged(II)V")
-            .addInstructions(0, "invoke-static {p0, p2}, Lcom/waze/gw/VoiceBoost;->onAudioSessionChanged(Ljava/lang/Object;I)V")
-
-        // MainActivity has no onStop of its own: a new one reports to the floating map.
-        addWazeMethod(
-            "com/waze/MainActivity", PROTECTED, "onStop", 1,
-            """
-                invoke-super {p0}, Lcom/waze/ec;->onStop()V
-                invoke-static {p0}, Lcom/waze/gw/Gateway;->floatOnStop(Landroid/app/Activity;)V
-                return-void
-            """,
-        )
-
-        // Waze's report menu fragment: tells the floating speedometer to keep off the menu while it is shown.
-        addWazeMethod(
-            "com/waze/reports_v2/presentation/cc", PUBLIC, "onResume", 2,
-            """
-                invoke-super {p0}, Lcom/waze/app_nav/a/b;->onResume()V
-                const/4 v0, 0x1
-                invoke-static {v0}, Lcom/waze/gw/Gateway;->onNativeReportMenuVisibility(Z)V
-                return-void
-            """,
-        )
-        addWazeMethod(
-            "com/waze/reports_v2/presentation/cc", PUBLIC, "onPause", 2,
-            """
-                const/4 v0, 0x0
-                invoke-static {v0}, Lcom/waze/gw/Gateway;->onNativeReportMenuVisibility(Z)V
-                invoke-super {p0}, Lcom/waze/app_nav/a/b;->onPause()V
-                return-void
-            """,
-        )
-
-        // The Android Auto map renderer: a switch the Android Auto surface turns on so that only its surfaces get the
-        // speedometer overlay (hooks in com/waze/car_lib/j/a/x and in the renderer's surface method).
-        addWazeField("com/waze/map/opengl/ab", PRIVATE, "gwAaOverlay", "Z")
-        addWazeMethod(
-            "com/waze/map/opengl/ab", PUBLIC or FINAL, "gwEnableAaOverlay", 3,
-            """
-                const/4 v0, 0x1
-                iput-boolean v0, p0, Lcom/waze/map/opengl/ab;->gwAaOverlay:Z
-                const-string v0, "WazeGW"
-                const-string v1, "AA overlay enabled on the Android Auto map renderer"
-                invoke-static {v0, v1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
-                return-void
-            """,
-        )
-
-        // AverageSpeedCameraNativeManager.c(update): the Mod needs three numbers of the update, which takes a register
-        // the method does not have, so the extension reads them.
-        findWazeMethod("com/waze/navigate/AverageSpeedCameraNativeManager",
-            "c(Lcom/waze/jni/protos/navigate/AverageSpeedCameraZoneUpdate;)V")
-            .addInstructions(0, "invoke-static {p1}, $EXTENSION->onAvgSpeedZoneUpdate(Ljava/lang/Object;)V")
-
-        // Waze's settings page builder: remember the page early, add the Mod's button at the end.
-        findWazeMethod("com/waze/settings/cv", "x()V").apply {
-            addInstructions(
-                131, "invoke-static {}, $EXTENSION->attachRememberedSettingsButton()V",
-            )
-            addInstructions(2, "invoke-static {v0}, $EXTENSION->rememberSettingsRoot(Ljava/lang/Object;)V")
-        }
-
-        // NativeManagerBase.onAppBackground lambda: skip the native "app in background" call while the Mod keeps Waze
-        // in the foreground.
-        findWazeMethod("com/waze/NativeManagerBase", "onAppBackground\$lambda\$0(Lcom/waze/NativeManagerBase;)Lg/ab;")
-            .addInstructionsWithLabels(
-                3,
-                """
-                    invoke-static {}, Lcom/waze/gw/Gateway;->shouldPreventShutdown()Z
-                    move-result v0
-                    if-nez v0, :gw_keep_native_foreground
-                """,
-                ExternalLabel("gw_keep_native_foreground", 4),
-            )
-
-        bindBackgroundStartup()
-        bindBackgroundAudioGate()
-        bindFamiliarHazardAudio()
+        addWazeField("com/waze/map/opengl/ac", PRIVATE, "gwAaOverlay", "Z")
+        addWazeCallbacks()
+        replaceWazeCalls()
         bindHeadlessAlertAudio()
     }
 }
 
 private const val BG_AUDIO_GATE = "Lcom/waze/gw/BackgroundAudioGate;"
-private const val FAMILIAR_HAZARD_AUDIO = "Lcom/waze/gw/FamiliarHazardAudio;"
 private const val HEADLESS_ALERT_AUDIO = "Lcom/waze/gw/HeadlessAlertAudio;"
+private const val STATIC = 0x8
 
-private fun BytecodePatchContext.bindBackgroundStartup() {
-    // Fail fast if Waze's headless startup / shutdown ABI drifted from 5.27.90.900.
-    findWazeMethod("com/waze/ls", "d(Lg/d/e;)Ljava/lang/Object;")
-    findWazeMethod("com/waze/NativeManager", "isAppStarted()Z")
-    findWazeMethod("com/waze/NativeManager", "getInitializedStatus()Z")
-    findWazeMethod("com/waze/NativeManager", "shutDown()V")
-    findWazeMethod("com/waze/NativeManager", "runOnNativeManagerReady(Ljava/lang/Runnable;)Z")
-    if (mutableClassDefBy("Lg/d/k;").fields.none { it.name == "a" && it.type == "Lg/d/k;" }) {
-        throw PatchException("g/d/k.a EmptyCoroutineContext was not found")
-    }
-
-    // Observe Android Auto car sessions so an active car session takes ownership over background shutdown/mute.
-    val createSession = findWazeMethod(
-        "com/waze/car_lib/WazeCarAppService",
-        "onCreateSession(Landroidx/car/app/SessionInfo;)Landroidx/car/app/Session;",
+// The native manager no longer exports stable names for the background services.
+private fun BytecodePatchContext.addWazeCallbacks() {
+    addWazeMethod(
+        "com/waze/NativeManager", PUBLIC or STATIC, "getInstance", 1,
+        """
+            invoke-static {}, Lcom/waze/NativeManager;->e()Lcom/waze/NativeManager;
+            move-result-object v0
+            return-object v0
+        """,
+        result = "Lcom/waze/NativeManager;",
     )
-    val returns = createSession.instructions.withIndex().filter { it.value.opcode == Opcode.RETURN_OBJECT }
-    if (returns.isEmpty()) throw PatchException("WazeCarAppService.onCreateSession has no return-object")
-    for ((index, insn) in returns.reversed()) {
-        val reg = (insn as OneRegisterInstruction).registerA
-        createSession.addInstruction(
-            index,
-            "invoke-static/range {v$reg .. v$reg}, Lcom/waze/gw/BackgroundSession;->observeCarSession(Ljava/lang/Object;)V",
-        )
-    }
+    addWazeMethod(
+        "com/waze/NativeManager", PUBLIC or FINAL, "getLocale", 2,
+        """
+            invoke-virtual {p0}, Lcom/waze/NativeManager;->m()Ljava/util/Locale;
+            move-result-object v0
+            return-object v0
+        """,
+        result = "Ljava/util/Locale;",
+    )
+    addWazeMethod(
+        "com/waze/NativeManager", PUBLIC or STATIC, "isAppStarted", 1,
+        """
+            sget-boolean v0, Lcom/waze/NativeManager;->g:Z
+            return v0
+        """,
+        result = "Z",
+    )
+    addWazeMethod(
+        "com/waze/NativeManager", PUBLIC or FINAL, "getInitializedStatus", 2,
+        """
+            invoke-virtual {p0}, Lcom/waze/NativeManager;->aF()Z
+            move-result v0
+            return v0
+        """,
+        result = "Z",
+    )
+    addWazeMethod(
+        "com/waze/NativeManager", PUBLIC or FINAL, "shutDown", 1,
+        """
+            invoke-virtual {p0}, Lcom/waze/NativeManager;->at()V
+            return-void
+        """,
+    )
+    addWazeMethod(
+        "com/waze/NativeManager", PUBLIC or STATIC, "Post", 2,
+        """
+            sget-object v0, Lcom/waze/NativeManager;->j:Lcom/waze/NativeManager;
+            if-eqz v0, :no_manager
+            invoke-virtual {v0}, Lcom/waze/NativeManagerBase;->bf()Lcom/waze/native_managers/l;
+            move-result-object v0
+            invoke-virtual {v0, p0}, Landroid/os/Handler;->post(Ljava/lang/Runnable;)Z
+            move-result v0
+            return v0
+            :no_manager
+            const/4 v0, 0x0
+            return v0
+        """,
+        parameter = "Ljava/lang/Runnable;",
+        result = "Z",
+    )
+    addWazeMethod(
+        "com/waze/NativeManager", PUBLIC or STATIC, "runOnNativeManagerReady", 2,
+        """
+            invoke-static {p0}, Lcom/waze/NativeManager;->cs(Ljava/lang/Runnable;)V
+            const/4 v0, 0x1
+            return v0
+        """,
+        parameter = "Ljava/lang/Runnable;",
+        result = "Z",
+    )
+    addWazeMethod(
+        "com/waze/MainActivity", PROTECTED, "onUserLeaveHint", 1,
+        """
+            invoke-super {p0}, Lcom/waze/ej;->onUserLeaveHint()V
+            invoke-static {p0}, Lcom/waze/gw/Gateway;->floatOnLeave(Landroid/app/Activity;)V
+            return-void
+        """,
+    )
+    addWazeMethod(
+        "com/waze/MainActivity", PUBLIC, "onPictureInPictureModeChanged", 3,
+        """
+            invoke-super {p0, p1, p2}, Lcom/waze/ej;->onPictureInPictureModeChanged(ZLandroid/content/res/Configuration;)V
+            invoke-static {p0, p1}, Lcom/waze/gw/Gateway;->floatModeChanged(Landroid/app/Activity;Z)V
+            return-void
+        """,
+        parameter = "Z", secondParameter = "Landroid/content/res/Configuration;",
+    )
+    addWazeMethod(
+        "com/waze/MainActivity", PROTECTED, "onStop", 1,
+        """
+            invoke-super {p0}, Lcom/waze/ej;->onStop()V
+            invoke-static {p0}, Lcom/waze/gw/Gateway;->floatOnStop(Landroid/app/Activity;)V
+            return-void
+        """,
+    )
+    addWazeMethod(
+        "com/waze/reports_v2/presentation/ca", PUBLIC, "onResume", 2,
+        """
+            invoke-super {p0}, Lcom/waze/app_nav/a/b;->onResume()V
+            const/4 v0, 0x1
+            invoke-static {v0}, Lcom/waze/gw/Gateway;->onNativeReportMenuVisibility(Z)V
+            return-void
+        """,
+    )
+    addWazeMethod(
+        "com/waze/reports_v2/presentation/ca", PUBLIC, "onPause", 2,
+        """
+            invoke-super {p0}, Lcom/waze/app_nav/a/b;->onPause()V
+            const/4 v0, 0x0
+            invoke-static {v0}, Lcom/waze/gw/Gateway;->onNativeReportMenuVisibility(Z)V
+            return-void
+        """,
+    )
+    addWazeMethod(
+        "com/waze/ui/n/ad", PRIVATE or STATIC, "gwModMenu", 28,
+        """
+            move-object/from16 v9, p0
+            sget-object v14, Lcom/waze/design_components/b/e;->a:Lcom/waze/design_components/b/e;
+            invoke-static {}, Lcom/waze/gw/Gateway;->modMenuTitle()Ljava/lang/String;
+            move-result-object v15
+            new-instance v1, Lcom/waze/ab/a/a/a;
+            new-instance v5, Lcom/waze/ui/aa/b;
+            sget-object v4, Lcom/waze/design_components/b/d;->k:Lcom/waze/design_components/b/d;
+            invoke-virtual {v4, v14}, Lcom/waze/design_components/b/d;->c(Lcom/waze/design_components/b/e;)I
+            move-result v4
+            invoke-direct {v5, v4}, Lcom/waze/ui/aa/b;-><init>(I)V
+            check-cast v5, Lcom/waze/ui/aa/i;
+            const/4 v4, 0x0
+            const/4 v6, 0x6
+            invoke-direct {v1, v5, v4, v4, v6}, Lcom/waze/ab/a/a/a;-><init>(Lcom/waze/ui/aa/i;Lcom/waze/ab/a/t;Landroidx/compose/ui/unit/Dp;I)V
+            sget-object v5, Landroidx/compose/ui/Modifier;->Companion:Landroidx/compose/ui/Modifier${'$'}Companion;
+            check-cast v5, Landroidx/compose/ui/Modifier;
+            move-object/from16 v16, v5
+            new-instance v5, Lcom/waze/gw/ModSettingsMenuClick;
+            invoke-direct {v5}, Lcom/waze/gw/ModSettingsMenuClick;-><init>()V
+            move-object/from16 v23, v5
+            const/16 v25, 0xdb0
+            const/16 v26, 0x50
+            const/16 v17, 0x0
+            const/16 v18, 0x0
+            const-wide/16 v19, 0x0
+            const/16 v22, 0x0
+            move-object/from16 v21, v1
+            move-object/from16 v24, v9
+            invoke-static/range {v15 .. v26}, Lcom/waze/ab/a/a/h;->b(Ljava/lang/String;Landroidx/compose/ui/Modifier;ZZJLcom/waze/ab/a/a/a;Lcom/waze/ab/a/a/k;Lg/h/a/a;Landroidx/compose/runtime/Composer;II)V
+            return-void
+        """,
+        parameter = "Landroidx/compose/runtime/Composer;",
+    )
+    addWazeMethod(
+        "com/waze/map/opengl/ac", PUBLIC or FINAL, "gwEnableAaOverlay", 2,
+        """
+            const/4 v0, 0x1
+            iput-boolean v0, p0, Lcom/waze/map/opengl/ac;->gwAaOverlay:Z
+            return-void
+        """,
+    )
 }
 
-private fun BytecodePatchContext.bindBackgroundAudioGate() {
-    fun gateAudio(method: MutableMethod, callbackParam: Int, returnsBoolean: Boolean) {
-        val words = method.parameterTypes.sumOf { if (it == "J" || it == "D") 2 else 1 } +
-            if (AccessFlags.STATIC.isSet(method.accessFlags)) 0 else 1
-        if (method.implementation!!.registerCount <= words) {
-            throw PatchException("No scratch register for background audio gate in $method")
-        }
-        val call = if (callbackParam < 0) "invoke-static {}, $BG_AUDIO_GATE->isMuted()Z"
-        else "invoke-static/range {p$callbackParam .. p$callbackParam}, $BG_AUDIO_GATE->skip(Ljava/lang/Object;)Z"
-        val finish = if (returnsBoolean) "const/4 v0, 0x1\nreturn v0" else "return-void"
-        method.addInstructionsWithLabels(
-            0,
-            """
-                $call
-                move-result v0
-                if-eqz v0, :gw_native_audio
-                $finish
-            """,
-            ExternalLabel("gw_native_audio", 0),
-        )
-    }
-
+// Route the stock map and audio calls through the extension, preserving argument registers.
+private fun BytecodePatchContext.replaceWazeCalls() {
     fun replaceCalls(method: MutableMethod, oldRef: String, replacement: String, expected: Int) {
         val matches = method.instructions.withIndex().filter {
             (it.value as? ReferenceInstruction)?.reference.toString() == oldRef
@@ -252,31 +284,28 @@ private fun BytecodePatchContext.bindBackgroundAudioGate() {
         }
     }
 
-    gateAudio(findWazeMethod("com/waze/sound/ed", "g(Ljava/lang/String;Ljava/lang/String;ZZLg/h/a/a;)V"), 5, false)
-    gateAudio(findWazeMethod("com/waze/sound/ed", "l(Ljava/lang/String;Ljava/lang/String;Lg/h/a/a;)V"), 3, false)
-    gateAudio(findWazeMethod("com/waze/sound/ed", "h(Ljava/lang/String;)V"), -1, false)
-    gateAudio(findWazeMethod("com/waze/sound/fa", "A(Lcom/waze/sound/fj;)Z"), -1, true)
-
-    val soundInit = findWazeMethod(
-        "com/waze/sound/fa",
-        "<init>(Lcom/waze/sound/ca;Lcom/waze/sound/p;Lcom/waze/sound/e/a;Landroid/media/AudioManager;Lcom/waze/sound/ay;Lcom/waze/sound/gw;Lcom/waze/sound/fe;Lcom/waze/shared_infra/i/f;Lcom/waze/shared_infra/i/c;Lkotlinx/coroutines/ab;Lkotlinx/coroutines/ab;)V",
-    )
-    val superInit = soundInit.instructions.withIndex().singleOrNull {
-        (it.value as? ReferenceInstruction)?.reference.toString() == "Ljava/lang/Object;-><init>()V"
-    } ?: throw PatchException("Object.<init>() not found in com/waze/sound/fa.<init>")
-    soundInit.addInstruction(
-        superInit.index + 1,
-        "invoke-static/range {p2 .. p2}, $BG_AUDIO_GATE->trackWazeFocus(Ljava/lang/Object;)V",
-    )
-
+    val manager = "com/waze/map/WazeMapNativeManager"
+    val traffic = "Lcom/waze/gw/AlternativeTraffic;"
     replaceCalls(
-        findWazeMethod("com/waze/sound/eu", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
+        findWazeMethod(manager, "a(L$manager;Lcom/waze/jni/protos/map/MapContent;Lg/d/e;)Ljava/lang/Object;"),
+        "L$manager;->updateMapContentNTV(Ljava/lang/String;)V",
+        "$traffic->commitNative(Ljava/lang/Object;Ljava/lang/String;)V",
+        1,
+    )
+    replaceCalls(
+        findWazeMethod("com/waze/map/fp", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
+        "L$manager;->prepareMapContentNTV(Ljava/lang/String;[B)V",
+        "$traffic->prepareNative(Ljava/lang/Object;Ljava/lang/String;[B)V",
+        1,
+    )
+    replaceCalls(
+        findWazeMethod("com/waze/sound/et", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "Landroidx/media3/exoplayer/ExoPlayer;->setVolume(F)V",
         "$BG_AUDIO_GATE->volume(Ljava/lang/Object;F)V",
         2,
     )
     replaceCalls(
-        findWazeMethod("com/waze/sound/ec", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
+        findWazeMethod("com/waze/sound/eb", "invokeSuspend(Ljava/lang/Object;)Ljava/lang/Object;"),
         "Landroid/media/MediaPlayer;->start()V",
         "$BG_AUDIO_GATE->start(Landroid/media/MediaPlayer;)V",
         1,
@@ -302,87 +331,6 @@ private fun BytecodePatchContext.bindBackgroundAudioGate() {
     )
 }
 
-private fun BytecodePatchContext.bindFamiliarHazardAudio() {
-    val managerBase = "Lcom/waze/alerters/AlerterNativeManagerBase;"
-    val playSoundRef = "$managerBase->h(Lcom/waze/jni/protos/alerters/AlerterId;)V"
-    // Fail fast if Waze's alerter native bridge signature drifted.
-    findWazeMethod("com/waze/alerters/AlerterNativeManagerBase", "h(Lcom/waze/jni/protos/alerters/AlerterId;)V")
-
-    fun findSingleCall(method: MutableMethod, ref: String): Pair<Int, FiveRegisterInstruction> {
-        val matches = method.instructions.withIndex().filter {
-            (it.value as? ReferenceInstruction)?.reference.toString() == ref
-        }
-        if (matches.size != 1) {
-            throw PatchException("Expected 1 call to $ref in $method, found ${matches.size}")
-        }
-        val (index, insn) = matches.single()
-        val five = insn as? FiveRegisterInstruction
-            ?: throw PatchException("Expected five-register invoke for $ref in $method, got $insn")
-        return index to five
-    }
-
-    // 1. Trigger Waze's native playSoundNTV right after onAlertStartNTV for unsilenced familiar hazards.
-    findWazeMethod("com/waze/alerters/a/k", "d(Lcom/waze/j;)V").apply {
-        val (idx, call) = findSingleCall(this, "$managerBase->f(Lcom/waze/jni/protos/alerters/AlerterId;)V")
-        val mgrReg = call.registerC
-        val idReg = call.registerD
-        if (mgrReg == 0 || idReg == 0 || mgrReg >= 16 || idReg >= 16) {
-            throw PatchException("Invalid call registers (mgr=v$mgrReg, id=v$idReg) for scratch v0 in $this")
-        }
-        if (instructions[idx + 1].opcode != Opcode.RETURN_VOID) {
-            throw PatchException("Expected return-void after onAlertStartNTV dispatch in $this")
-        }
-        addInstructionsWithLabels(
-            idx + 1,
-            """
-                invoke-static {v$idReg}, $FAMILIAR_HAZARD_AUDIO->shouldPlayOnStart(Ljava/lang/Object;)Z
-                move-result v0
-                if-eqz v0, :gw_skip_familiar_sound
-                invoke-virtual {v$mgrReg, v$idReg}, $playSoundRef
-            """,
-            ExternalLabel("gw_skip_familiar_sound", idx + 1),
-        )
-    }
-
-    // 2. Suppress duplicate playSoundNTV calls (e.g. zone alerts calling d() and f() back-to-back).
-    findWazeMethod("com/waze/alerters/a/k", "f(Lcom/waze/j;)V").apply {
-        val (idx, call) = findSingleCall(this, playSoundRef)
-        val mgrReg = call.registerC
-        val idReg = call.registerD
-        if (mgrReg == 0 || idReg == 0 || mgrReg >= 16 || idReg >= 16) {
-            throw PatchException("Invalid call registers (mgr=v$mgrReg, id=v$idReg) for scratch v0 in $this")
-        }
-        addInstructionsWithLabels(
-            idx,
-            """
-                invoke-static {v$idReg}, $FAMILIAR_HAZARD_AUDIO->shouldSuppressDuplicatePlaySound(Ljava/lang/Object;)Z
-                move-result v0
-                if-eqz v0, :gw_allow_play_sound
-                return-void
-            """,
-            ExternalLabel("gw_allow_play_sound", idx),
-        )
-    }
-
-    // 3. Clear played state when an alert ends or is rejected so a later encounter plays again.
-    findWazeMethod("com/waze/alerters/a/k", "b(Lcom/waze/j;)V").apply {
-        val (idx, call) = findSingleCall(this, "$managerBase->d(Lcom/waze/jni/protos/alerters/AlerterId;)V")
-        val idReg = call.registerD
-        if (idReg >= 16) {
-            throw PatchException("Register v$idReg exceeds 4-bit invoke-static limit in $this")
-        }
-        addInstruction(idx + 1, "invoke-static {v$idReg}, $FAMILIAR_HAZARD_AUDIO->onAlertEnded(Ljava/lang/Object;)V")
-    }
-    findWazeMethod("com/waze/alerters/a/k", "c(Lcom/waze/j;Lcom/waze/d;)V").apply {
-        val (idx, call) = findSingleCall(this, "$managerBase->e(Lcom/waze/jni/protos/alerters/RejectedAlert;)V")
-        val rejectedReg = call.registerD
-        if (rejectedReg >= 16) {
-            throw PatchException("Register v$rejectedReg exceeds 4-bit invoke-static limit in $this")
-        }
-        addInstruction(idx + 1, "invoke-static {v$rejectedReg}, $FAMILIAR_HAZARD_AUDIO->onAlertRejected(Ljava/lang/Object;)V")
-    }
-}
-
 private fun BytecodePatchContext.bindHeadlessAlertAudio() {
     val manager = "com/waze/alerters/AlerterNativeManager"
     findWazeMethod(manager, "onAlertStartNTV([B)V")
@@ -391,7 +339,7 @@ private fun BytecodePatchContext.bindHeadlessAlertAudio() {
     findWazeMethod(manager, "playZoneAlertExitSoundNTV()V")
     findWazeMethod(
         "com/waze/native_managers/WazeNativeLooperDispatcher",
-        "e(Ljava/lang/Runnable;Ljava/lang/Runnable;J)Z",
+        "e(Ljava/lang/Runnable;J)V",
     )
 
     val onAlertsRef = "Lcom/waze/gw/Gateway;->onAlerts(Ljava/lang/Object;)V"

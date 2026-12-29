@@ -33,6 +33,7 @@ import kotlin.Unit;
  */
 public final class PilloWeightExportPatch {
     public static final String NAME = "Pillo - Export weight history to JSON";
+    public static final String EXPERIMENTAL = NAME + Pillo627.EXPERIMENTAL;
     static final String PACKAGE = "xyz.rtrvr.pillo";
     static final String EXTENSION = "Lsoftware/santodan/extension/weightexport/WeightExport627;";
     static final String ROOT = "Lxyz/rtrvr/pillo/";
@@ -48,30 +49,41 @@ public final class PilloWeightExportPatch {
 
     private PilloWeightExportPatch() {}
 
+    public static BytecodePatch getPilloWeightExportPatch() { return create(false); }
+    public static BytecodePatch getPilloWeightExportExperimentalPatch() { return create(true); }
+
     @SuppressWarnings("deprecation")
-    public static BytecodePatch getPilloWeightExportPatch() {
-        return PatchKt.bytecodePatch(NAME,
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? EXPERIMENTAL : NAME,
             "Adds an Export weights button to Pillo's Weight > Add record screen that saves the selected profile's "
                 + "weight history to a JSON file ({\"weights\":[{\"date\":<epoch ms>,\"weight\":<kg>}]}), the format the "
                 + "Simple Weight Tracker importer reads. Epoch seconds and pounds are converted to epoch milliseconds "
-                + "and kilograms. For Pillo " + String.join(" and ", Pillo627.VERSIONS) + ".",
+                + "and kilograms." + (experimental ? Pillo627.EXPERIMENTAL_NOTE : " For Pillo " + String.join(", ", Pillo627.VERSIONS) + "."),
             false, builder -> {
                 builder.compatibleWith(new Compatibility(PACKAGE, "Pillo", null, ApkFileType.APK,
-                    null, null, List.of(new AppTarget(Pillo627.V630, null, false, null, null), new AppTarget(Pillo627.V627, null, false, null, null)), FormFactor.MOBILE, false));
+                    null, null, experimental ? java.util.Collections.singletonList(new AppTarget(null, null, true, Pillo627.MIN_SDK, null)) : List.of(new AppTarget(Pillo627.V631, null, false, null, null), new AppTarget(Pillo627.V630, null, false, null, null), new AppTarget(Pillo627.V627, null, false, null, null)), FormFactor.MOBILE, false));
                 builder.extendWith(PilloWeightExportPatch::extensionStream);
                 builder.execute(context -> {
+                    if (experimental) {
+                        Pillo627.anyVersion(context, PilloResolver.Feature.EXPORT, null);
+                        return Unit.INSTANCE;
+                    }
                     if (!Pillo627.supports(context))
                         throw unsupported("Expected original " + PACKAGE + " " + String.join(" or ", Pillo627.VERSIONS));
-                    validate(Pillo627.classes(context));
-                    // 1) store the host activity + add the file-picker fragment.
-                    inject(Pillo627.method(context, READING_ACTIVITY, "onCreate"));
-                    // 2) replace the native "Log weight" FAB call with our wrapper that renders an identical
-                    //    "Export" button above it (reusing the same component).
-                    Pillo627.redirect(Pillo627.method(context, SCREEN_KT, CONTENT_LAMBDA), "Ls;", "a", EXTENSION, "logButton");
+                    apply(Pillo627.source(context), Pillo627.classes(context));
                     return Unit.INSTANCE;
                 });
                 return Unit.INSTANCE;
             });
+    }
+
+    static void apply(Pillo627.Source source, List<ClassDef> classes) {
+        validate(classes);
+        // 1) store the host activity + add the file-picker fragment.
+        inject(Pillo627.method(source, READING_ACTIVITY, "onCreate"));
+        // 2) replace the native "Log weight" FAB call with our wrapper that renders an identical
+        //    "Export" button above it (reusing the same component).
+        Pillo627.redirect(Pillo627.method(source, SCREEN_KT, CONTENT_LAMBDA), "Ls;", "a", EXTENSION, "logButton");
     }
 
     static IllegalStateException unsupported(String reason) {
@@ -87,7 +99,7 @@ public final class PilloWeightExportPatch {
 
     /** The read path the exporter reflects on, plus the coroutine plumbing the suspend helper needs. */
     static void validate(List<? extends ClassDef> classes) {
-        Pillo627.require(classes, "Lxyz/rtrvr/pillo/shared/coroutine/FlowExtensionsKt;->firstOnIO(Lmw/l;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;");
+        Pillo627.requireFirstOnIo(classes);
         Pillo627.require(classes, "Lkotlin/ResultKt;->b(Ljava/lang/Object;)V");
         Pillo627.require(classes, "Lkotlin/coroutines/Continuation;->getContext()Lkotlin/coroutines/CoroutineContext;");
         Pillo627.require(classes, "Lkotlin/coroutines/Continuation;->resumeWith(Ljava/lang/Object;)V");

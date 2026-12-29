@@ -19,8 +19,9 @@ val pixelStudioGoogleSignInPatch = patch(
     description = "Enables native GmsCore account compatibility, original-certificate metadata, " +
         "package visibility and account permissions for Pixel Studio after re-signing, and " +
         "accepts the installed MicroG services in the bundled Google Play services " +
-        "availability/signature checks. Google and Pixel Studio server-side account and " +
-        "device checks still apply.",
+        "availability/signature checks. The GoogleAuth (AANG) fallback reads MicroG's account " +
+        "provider so the re-signed app can see the signed-in account. Google and Pixel Studio " +
+        "server-side account, device and feed checks still apply.",
     default = true,
 ) {
     compatibleWith(PIXEL_STUDIO_COMPATIBILITY)
@@ -78,9 +79,10 @@ internal val pixelStudioGoogleAuthAccountRestriction = Fingerprint(
 )
 
 /**
- * Replaces a bundled GMS GoogleAuth (AANG) request with the extension's AccountManager-
- * backed response task. MicroG does not register the AANG service, so the stock request
- * fails with API_DISABLED and Pixel Studio shows its generic "something went wrong" screen.
+ * Replaces a bundled GMS GoogleAuth (AANG) request with the extension's account
+ * provider/AccountManager-backed response task. MicroG does not register the AANG service,
+ * so the stock request fails with API_DISABLED and Pixel Studio shows its generic "something
+ * went wrong" screen; on Android 16 the provider lookup also grants account visibility.
  */
 internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.routeToPixelStudioGoogleAuth(
     hookName: String,

@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -83,16 +84,16 @@ public final class ProfileNames {
             String name = telegram.name(Accounts.selected(), userId, chatId);
             ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
             if (name == null || name.trim().isEmpty() || clipboard == null) {
-                Toast.makeText(context, L10n.t(context, "Couldn't copy that. Try again."), Toast.LENGTH_SHORT).show();
+                ToastText.show(context, L10n.t(context, "Couldn't copy that. Try again."), Toast.LENGTH_SHORT);
                 return false;
             }
             clipboard.setPrimaryClip(ClipData.newPlainText(name, name));
-            Toast.makeText(context, L10n.t(context, "Name copied"), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "Name copied"), Toast.LENGTH_SHORT);
             HookStatus.counted(FAMILY, "profile name copied");
             return true;
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "copy name", failure);
-            Toast.makeText(context, L10n.t(context, "Couldn't copy that. Try again."), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "Couldn't copy that. Try again."), Toast.LENGTH_SHORT);
             return false;
         }
     }

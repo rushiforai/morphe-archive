@@ -24,7 +24,7 @@ export interface LogItem {
   cause: CheckpointCause;
   /** For a learned batch, the messages it read. */
   messages?: { from: number; through: number };
-  /** For a learned batch, the model's summary of what it learned, or ''. */
+  /** For a learned batch or a review, the model's summary of what it stored, or ''. */
   summary?: string;
   /** For a rewind, the first message learned again, and how many learned batches and player edits it took back. */
   rewound?: { from: number; learned: number; edits: number };
@@ -79,6 +79,10 @@ function shownAt(rows: Array<HistoricalEntry>, checkpoint: number): Shown {
 
 const NOTHING: Shown = { entries: new Map(), listed: new Map() };
 
+/** Whether a model wrote the step: a learned batch or a review. */
+const learns = ({ cause }: Step) =>
+  cause === 'learn' || cause === 'learn_now' || cause === 'review';
+
 /** How many steps' versions one read covers at most. */
 const VIEWS_READ = 100;
 
@@ -103,7 +107,8 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
     }
     if (index > oldest) {
       oldest = index;
-      const batch = Math.min(limit, VIEWS_READ);
+      // One step more than the page, which tells whether older ones are left.
+      const batch = Math.min(limit + 1, VIEWS_READ);
       while (oldest < steps.length - 1 && oldest - index < batch && !steps[oldest].pins.length) {
         oldest++;
       }
@@ -196,7 +201,7 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
       return null;
     }
     const item: LogItem = { checkpoint: step.id, at: step.at, cause, changes, list };
-    if (step.learned && cause !== 'forget' && cause !== 'reset') {
+    if (learns(step) && cause !== 'review') {
       item.messages = { from: (learnedThrough.get(step.id) || 0) + 1, through: step.throughPos };
     }
     if (step.summary) {
@@ -209,7 +214,7 @@ async function openHistory(deps: ChangelogDeps, chatId: string, limit: number) {
       const taken = end < 0 ? left : left.slice(0, end);
       item.rewound = {
         from: (onto?.throughPos || 0) + 1,
-        learned: taken.filter((each) => each.learned).length,
+        learned: taken.filter(learns).length,
         edits: taken.filter((each) => PLAYER.has(each.cause)).length,
       };
     } else if (step.pins.length && cause !== 'reset') {
@@ -248,14 +253,13 @@ export async function readChangelog(
     return { items: item ? [item] : [], more: false, head, present };
   }
   const items: Array<LogItem> = [];
-  let read = 0;
-  for (; read < steps.length && items.length < limit; read++) {
-    const item = await itemAt(read);
+  for (let index = 0; index < steps.length && items.length <= limit; index++) {
+    const item = await itemAt(index);
     if (item) {
       items.push(item);
     }
   }
-  return { items, more: steps.slice(read).some((step) => step.cause !== null), head, present };
+  return { items: items.slice(0, limit), more: items.length > limit, head, present };
 }
 
 /** The steps a room's chat was already read for, by checkpoint, null for one the history leaves out. */
@@ -265,10 +269,8 @@ export interface ReadSteps {
   items: Map<number, LogItem | null>;
 }
 
-const learns = (step: Step) => step.cause === 'learn' || step.cause === 'learn_now';
-
 /**
- * Every step of the room's change history since `since` but the learning runs, newest first. A step
+ * Every step of the room's change history since `since` but the learning runs and reviews, newest first. A step
  * never changes, so those in `known` are not read again, and `known` takes the ones read now.
  */
 export async function readUnlearned(

@@ -9,7 +9,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * fctv33 3.0.324 — turn the app's own ad switch off.
+ * fctv33 3.0.325 — turn the app's own ad switch off.
  *
  * Tapping a stream runs `hb/d.onClick -> PlayerActivity.i(callback) -> AdMavenManager.
  * showPlayerInterstitial`, which renders a full-screen Mintegral interstitial (the golden slot

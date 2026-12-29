@@ -7,7 +7,7 @@ import { PARTS } from "../parts.js";
 import { SCN_HOLD, scen, part7, device, scStretch, situation, buzz, later, at, KEEP, fingerTo, tapF, miniSeek, miniTime,
   miniVideo } from "./kit.js";
 import { pageRows, toast7, sheet7, DLG7_BOX, midOf } from "../demos/more.js";
-import { ico7, top7, row7, big7, chips7, sb7, search7, pb7, player7, next7 } from "./kit-more.js";
+import { ico7, top7, row7, big7, chips7, sb7, fingerOn, search7, pb7, player7, next7 } from "./kit-more.js";
 import { homeScreen7 } from "./screens.js";
 import { ghostIco7 } from "./playback.js";
 
@@ -409,6 +409,36 @@ scen("player", "video_bookmarks_library_button", (box, on) => {
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), b = () => dev.querySelector(".bl7");
   at(500, () => { const [x, y] = midOf(dev, b()); fingerTo(f, x, y); }); at(800, () => tapF(f));
   at(950, () => { f.classList.remove("show"); bmSheet7(dev, "Bookmarks", [["0:32", "Building a tiny cabin"], ["4:10", "Night train to Bodø"], ["12:47", "Why ice is slippery"]], true); });
+  return "";
+});
+// All bookmarks (VideoBookmarksLibraryPreference): the row opens the bookmarks of every video, each under its video
+// (VideoBookmarksSheet). A hold on a bookmark asks for its name (or deletes it), a tap opens the video at that time
+SCN_HOLD.morphe_video_bookmarks_library = 6800;
+scen("player", "video_bookmarks_library", box => {
+  const mark = (t, w, cls = "") => `<div class="${cls}" style="display:flex;gap:6px;align-items:center;padding:2px 4px;margin-left:34px;border-radius:3px;font-size:8px;line-height:1.2"><b style="min-width:19px;color:#3ea6ff">${t}</b><span class="bmw7">${w}</span></div>`;
+  const video = (a, t, marks) => `<div style="display:flex;gap:6px;align-items:center"><span style="width:28px;height:16px;border-radius:2px;background:${ART[a]};background-size:cover;flex:none"></span><b style="font-size:8px;line-height:1.15">${t}</b></div>${marks}`;
+  const btn = (t, own) => `<span class="${own ? "bmo7" : ""}" style="flex:1;text-align:center;padding:3px 0;border-radius:8px;background:${own ? "#f1f1f1" : "#3a3a3a"};color:${own ? "#0f0f0f" : "#fff"};font-size:7px;line-height:1.2">${t}</span>`;
+  box.innerHTML = device("land", `${miniVideo(4)}${miniSeek(10)}<span class="bmt7" style="opacity:0">${miniTime("4:10 / 6:20")}</span><div class="bmc7" style="position:absolute;inset:0;background:#0f0f0f"></div>
+    <div class="bms8" data-part="" style="position:absolute;left:5%;right:5%;bottom:0;top:6%;background:#212121;border-radius:6px 6px 0 0;padding:5px 8px;box-sizing:border-box;overflow:hidden;display:grid;gap:3px;align-content:start"><b style="font-size:9.5px">Bookmarks</b>
+      <div style="height:12px;border-radius:6px;background:#333;color:#aaa;font-size:7px;line-height:12px;padding:0 6px">Search videos and bookmarks</div>
+      ${video(4, "Night train to Bodø", mark("4:10", "", "bmx7") + mark("1:32", "Leaving Oslo"))}${video(3, "Building a tiny cabin", mark("0:32", "The stove goes in"))}</div>
+    <div class="bmv7" style="position:absolute;inset:0;z-index:5;background:rgba(0,0,0,.55);display:none;place-items:center"><div style="width:62%;box-sizing:border-box;padding:7px;border-radius:8px;background:#2a2a2a;display:grid;gap:6px"><b style="font-size:9px;text-align:center">4:10</b><span style="height:14px;border-radius:4px;background:#3a3a3a;font-size:8px;line-height:14px;padding:0 5px;white-space:nowrap" class="bmf7"><span style="color:#aaa">Bookmark name</span></span><span style="display:flex;gap:4px">${btn("Delete")}${btn("Cancel")}${btn("Save", true)}</span></div></div>`);
+  const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), q = s => dev.querySelector(s), ms = n => n * scStretch, name = "Polar circle";
+  q(".bms8").animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: ms(320), delay: ms(300), easing: "cubic-bezier(.3,.8,.3,1)", fill: "backwards" });
+  at(0, KEEP);
+  at(1300, () => fingerOn(dev, f, q(".bmx7")));
+  at(1650, () => f.classList.add("hold"));
+  at(2250, () => { f.classList.remove("hold", "show"); const v = q(".bmv7"); v.style.display = "grid"; v.animate([{ opacity: 0 }, { opacity: 1 }], ms(180)); });
+  [...name].forEach((c, i) => at(2650 + i * 55, () => { q(".bmf7").textContent = name.slice(0, i + 1); }));
+  at(3500, () => fingerOn(dev, f, q(".bmo7")));
+  at(3850, () => tapF(f));
+  at(4000, () => { f.classList.remove("show"); q(".bmv7").style.display = "none"; const w = q(".bmx7 .bmw7"); w.textContent = name; w.animate([{ opacity: 0 }, { opacity: 1 }], ms(260)); });
+  at(4700, () => fingerOn(dev, f, q(".bmx7")));
+  at(5050, () => tapF(f));
+  at(5200, () => { // the video, at the bookmark's time
+    f.classList.remove("show"); q(".bmc7").style.opacity = 0; q(".bmt7").style.opacity = 1; const b = q(".mp"); if (b) { b.style.transition = `width ${ms(300)}ms var(--ease)`; b.style.width = "66%"; }
+    q(".bms8").animate([{ transform: "none" }, { transform: "translateY(100%)" }], { duration: ms(300), easing: "ease-in", fill: "forwards" });
+  });
   return "";
 });
 // Exports, and window access to this file's names as when it was a classic script (the checks and the

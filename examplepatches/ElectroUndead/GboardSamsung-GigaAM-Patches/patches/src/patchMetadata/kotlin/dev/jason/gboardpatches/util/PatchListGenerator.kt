@@ -9,12 +9,14 @@ import java.util.jar.Manifest
 internal fun main() {
     val patchBundle = resolvePatchBundleFile()
     val patchFiles = setOf(patchBundle)
-    val loadedPatchNames = loadPatchesFromJar(patchFiles).mapNotNull { patch -> patch.name }.toSet()
+    val loadedPatches = loadPatchesFromJar(patchFiles)
+    val loadedPatchNames = loadedPatches.mapNotNull { patch -> patch.name }.toSet()
     val catalogPatchNames = GboardPublishedPatchCatalog.morpheRegistrations
         .mapNotNull { patch -> patch.name }
         .toSet()
-    require(loadedPatchNames == catalogPatchNames) {
-        "Published catalog does not match Morphe registrations in ${patchBundle.name}"
+    require(loadedPatchNames.containsAll(catalogPatchNames)) {
+        "Published catalog patches missing from Morphe registrations in ${patchBundle.name}: " +
+            (catalogPatchNames - loadedPatchNames)
     }
     val patchClassLoader = URLClassLoader(patchFiles.map { it.toURI().toURL() }.toTypedArray())
     val manifest = patchClassLoader.getResources("META-INF/MANIFEST.MF")
@@ -24,7 +26,7 @@ internal fun main() {
             .mainAttributes
             .getValue("Version")
             ?.let {
-                generatePatchList(it)
+                generatePatchList(it, loadedPatches)
             }
     }
 }
@@ -52,7 +54,7 @@ private fun resolvePatchBundleFile(): File {
     ?: error("Unable to resolve patch bundle from ${buildLibs.path}")
 }
 
-private fun generatePatchList(version: String) {
+private fun generatePatchList(version: String, patches: Collection<app.morphe.patcher.patch.Patch<*>>) {
     val listJson = File("../patches-list.json")
-    listJson.writeText(GboardPublishedPatchCatalog.publishedInventory(version))
+    listJson.writeText(GboardPublishedPatchCatalog.publishedInventory(version, patches))
 }

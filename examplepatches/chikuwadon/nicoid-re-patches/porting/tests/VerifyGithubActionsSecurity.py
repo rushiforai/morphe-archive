@@ -53,12 +53,40 @@ private = workflows["private-build.yml"]
 main = workflows["verify-main.yml"]
 release = workflows["release.yml"]
 sync = workflows["sync-release-notes.yml"]
-upload_versions = re.findall(
-    r"uses:\s*actions/upload-artifact@[0-9a-f]{40}\s+#\s+v(\d+)", private
-)
-assert len(upload_versions) >= 2 and all(int(v) >= 6 for v in upload_versions), (
-    "Only Node.js 24-compatible upload-artifact versions may be used"
-)
+# Keep private bytes runner-local. The retired migration artifact contained npm
+# metadata only; ordinary npm-ci + dry-run now test that *current* lock directly.
+def private_transfer_policy(workflow):
+    # Check the inputs on the same step, not an unrelated read-only step.
+    steps=re.split(r"(?m)^      - ",workflow)
+    for step in steps[1:]:
+        selected=re.search(r"(?m)^\s*uses:[ \t]*([^@\s]+)@",step)
+        if not selected: continue
+        action=selected[1]
+        def allowed(key,value):
+            return re.findall(r"(?m)^          "+re.escape(key)+r":[ \t]*(\S+)[ \t]*$",step)==[value]
+        if action.startswith(('actions/upload-artifact','actions/cache')):
+            raise ValueError('Private build must not upload APK/MPP/DEX or derived caches')
+        if action=='gradle/actions/setup-gradle' and not (
+            allowed('cache-read-only','true') or allowed('cache-disabled','true')
+        ):
+            raise ValueError('Private Gradle builds must not save local build products')
+        if action=='actions/setup-java' and re.search(r'(?m)^          cache:',step):
+            raise ValueError('No implicit Java build cache in private workflows')
+        if action=='actions/setup-node' and (not allowed('package-manager-cache','false') or re.search(r'(?m)^          cache:',step)):
+            raise ValueError('Disable automatic package-manager caching in the private workflow')
+
+private_transfer_policy(private)
+for unsafe in (
+    'uses: actions/upload-artifact@bad',
+    'uses: actions/cache/save@bad',
+    'uses: gradle/actions/setup-gradle@bad\n        with:\n          cache-read-only: false',
+    'uses: actions/setup-java@bad\n        with:\n          cache: gradle',
+    'uses: actions/setup-node@bad',
+    'uses: actions/setup-node@bad\n        with:\n          package-manager-cache: false\n          cache: npm',
+):
+    try: private_transfer_policy('steps:\n      - '+unsafe+'\n')
+    except ValueError: pass
+    else: raise AssertionError('Unsupported private cache/upload must be rejected')
 assert "persist-credentials: false" in private
 assert main.count("persist-credentials: false") >= 2
 assert "permissions:\n  contents: read" in private

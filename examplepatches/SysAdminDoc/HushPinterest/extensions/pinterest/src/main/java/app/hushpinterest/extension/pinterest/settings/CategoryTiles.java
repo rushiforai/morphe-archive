@@ -19,20 +19,16 @@ import androidx.annotation.Nullable;
 import app.hushpinterest.extension.shared.L10n;
 
 /**
- * The colored tiles the main page's rows stand their glyphs on, and the color, glyph and group of
- * each category. A tile's color says what kind of thing the row is about, the same in every Hush
- * app: indigo for privacy and the app's own settings, cyan for the feed, green for storage and
- * pause, and so on.
+ * The colored tiles the grid view stands its glyphs on, and the color, glyph and group of each
+ * category (the list's rows lead with a grey glyph since the 2026-12-28 redesign). A tile's color
+ * says what kind of thing the row is about, the same in every Hush app: indigo for privacy and the
+ * app's own settings, cyan for the feed, green for storage and pause, and so on.
  */
 final class CategoryTiles {
-    /** A main-page row's tile, with the glyph inset in white. */
+    /** A grid tile's glyph tile, and the green button's, with the glyph inset in white. */
     static final int TILE_DP = 30;
     static final int GLYPH_INSET_DP = 6;
     static final int RADIUS_DP = 8;
-    /** The larger tile beside a category's name at the top of its page. */
-    static final int HERO_TILE_DP = 44;
-    static final int HERO_INSET_DP = 10;
-    static final int HERO_RADIUS_DP = 12;
 
     static final int INDIGO = 0xFF6C6AE8;
     static final int PURPLE = 0xFFB661E1;
@@ -58,7 +54,7 @@ final class CategoryTiles {
     private CategoryTiles() {
     }
 
-    /** The name over group [group]. "App" rather than HushPinterest, which the header already says. */
+    /** The name over group [group]. "App" rather than HushPinterest, which the bar already says. */
     static String groupTitle(int group) {
         switch (group) {
             case PRIVACY: return L10n.t("Privacy");

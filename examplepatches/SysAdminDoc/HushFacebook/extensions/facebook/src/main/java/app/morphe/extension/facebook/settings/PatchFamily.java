@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import app.morphe.extension.facebook.feed.ReactionFaceSize;
 import app.morphe.extension.facebook.feed.SeenPosts;
 import app.morphe.extension.facebook.media.VideoStarts;
 import app.morphe.extension.facebook.misc.AppLock;
@@ -92,7 +93,8 @@ public enum PatchFamily {
             Settings.SQUARE_PROFILE_PICTURES, Settings.HIDE_REEL_PROFILE_PICTURES,
             Settings.SQUARE_REEL_PROFILE_PICTURES),
     SEEN_POSTS(FamilyNames.SEEN_POSTS, "seenPosts", null,
-            Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_COME_BACK_ONCE, Settings.SEEN_POSTS_IN_REELS),
+            Settings.HIDE_SEEN_POSTS, Settings.SEEN_POSTS_COME_BACK_ONCE, Settings.SEEN_POSTS_IN_REELS,
+            Settings.SEEN_POSTS_SWIPED_REELS),
     META_AI_QUESTIONS(FamilyNames.META_AI_QUESTIONS, "metaAiQuestions", null,
             Settings.HIDE_META_AI_QUESTIONS),
     POST_DATES(FamilyNames.POST_DATES, "postDates", null,
@@ -204,7 +206,7 @@ public enum PatchFamily {
             Settings.SAVED_VIDEOS_IN_ORDER, Settings.SAVED_VIDEOS_STAY_ON_END,
             Settings.SAVED_POSTS_IN_ROW, Settings.SAVED_POSTS_SLIDE, Settings.FEED_REELS_ROW_IN_ORDER, Settings.SKIP_STILL_WATCHING,
             Settings.FILL_REELS, Settings.FILL_EVERY_REEL, Settings.PINCH_HIDE_REEL_DETAILS, Settings.PLAY_FEED_REELS_WHOLE,
-            Settings.UNCROPPED_FEED_REELS),
+            Settings.UNCROPPED_FEED_REELS, Settings.REELS_BEHIND_TAB_BAR),
     REEL_PROMPTS(FamilyNames.REEL_PROMPTS, "reelPrompts", null,
             Settings.HIDE_REEL_PROMPTS),
     REEL_WATCH_HISTORY(FamilyNames.REEL_WATCH_HISTORY, "reelWatchHistory", null,
@@ -253,7 +255,8 @@ public enum PatchFamily {
             Settings.KEEP_COMMENT_KEYBOARD_CLOSED,
             Settings.KEEP_COMMENTS_CLOSED_ON_TEXT_TAP, Settings.HIDE_COMMENT_BOX_LINE,
             Settings.HIDE_COMMENT_BOX,
-            Settings.COMMENT_BLOCK_BUTTON, Settings.REACTOR_BLOCK_BUTTON, Settings.POST_MENU_BLOCK, Settings.FILTER_COMMENT_SEARCH),
+            Settings.COMMENT_BLOCK_BUTTON, Settings.REACTOR_BLOCK_BUTTON, Settings.HOLD_REACTOR_PICTURE, Settings.POST_MENU_BLOCK,
+            Settings.FILTER_COMMENT_SEARCH),
     // Open comments at is a list, Facebook's height, full or half (#179); the rest are switches.
     FULL_HEIGHT_COMMENTS(FamilyNames.FULL_HEIGHT_COMMENTS, "fullHeightComments", Settings.COMMENTS_HEIGHT,
             new BooleanSetting[]{Settings.PAUSE_REELS_UNDER_COMMENTS, Settings.TAP_REELS_ABOVE_COMMENTS,
@@ -757,6 +760,13 @@ public enum PatchFamily {
                 line.append(", ").append(Settings.HOLD_REACTION.key).append('=')
                         .append(Settings.HOLD_REACTION.savedValue());
             }
+            // The reactions left out of the previews and the faces' size follow the reaction switches (#721).
+            if (setting == Settings.KEEP_REACTION_COUNT) {
+                line.append(", ").append(Settings.PREVIEW_LEFT_OUT_REACTIONS.key).append('=')
+                        .append(Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue());
+                line.append(", ").append(Settings.REACTION_FACE_SIZE.key).append('=')
+                        .append(Settings.REACTION_FACE_SIZE.savedValue());
+            }
         }
         // Whether a picture is behind the Home feed, never its name, and the top bar's colors,
         // which no switch holds (#672, #671).
@@ -834,9 +844,11 @@ public enum PatchFamily {
                 }
             }
         }
-        // Leaving out the decimal shortens nothing without Short counts on posts (#721).
+        // Leaving out the decimal shortens nothing without Short counts on posts, and the reactions
+        // left out of the previews and the faces' size run by their rows with every switch off (#721).
         if (this == POST_PROMPTS) {
-            anyOn = false;
+            anyOn = !Settings.PREVIEW_LEFT_OUT_REACTIONS.savedValue().isEmpty()
+                    || ReactionFaceSize.percentOf(Settings.REACTION_FACE_SIZE.savedValue()) != ReactionFaceSize.DEFAULT_PERCENT;
             for (BooleanSetting setting : switches) {
                 if (setting != Settings.SHORT_POST_COUNTS_WHOLE) anyOn |= setting.savedValue();
             }

@@ -82,6 +82,10 @@ internal const val SESSION = "Lcom/instagram/common/session/UserSession;"
  * take the visibility its tab bar is to have hand it to the extension first, which answers GONE while
  * the switches leave one tab on the bar, so Instagram hides the bar and lays its screens out without it.
  *
+ * Favorites on the Reels tab adds two in the tab button's click handler, see TabTapTargets: a tap runs
+ * its own switch and never the tab host's, so the handler hands its tab to the extension as it reads
+ * it, and stops once that tab shows already when the extension says so.
+ *
  * In the default selection with its switch off, so the tab bar stays as it was until the reader turns it
  * on.
  */
@@ -93,7 +97,7 @@ val hideReelsTabPatch = patch(
         "Reels in your feed and reels people send you still open. A second switch, Show the Reels tab, puts it back after Home " +
         "when Instagram built your bar without one, and Hide wins if both are on. Restart Instagram to see the change. " +
         "Starts off. Turn it on in HushGram settings > Tab bar. " +
-        "Under Tab bar, switches do the same for Home, Search, Create, Messages and Profile, one hides the whole bar once only one tab is left, one takes the unread count off the Messages button, one puts Messages on the bar when Instagram left it off, switches take the Create and notifications buttons off Home's header, others add a Search, Messages, Ghost mode or menu button to it or put Instagram's logo in its middle, two center the name at the top of profiles and the title on other screens, and another picks the tab Instagram opens on.",
+        "Under Tab bar, switches do the same for Home, Search, Create, Messages and Profile, one hides the whole bar once only one tab is left, one takes the unread count off the Messages button, a pick keeps the dot or count off the tabs you choose, one puts Messages on the bar when Instagram left it off, switches take the Create and notifications buttons off Home's header, others add a Search, Messages, Ghost mode or menu button to it or put Instagram's logo in its middle, two center the name at the top of profiles and the title on other screens, and another picks the tab Instagram opens on.",
 ) {
     // Most of its switches sit under Tab bar, as the glass tab bar's do, and Reels was past 15 patches.
     category("Interface")
@@ -109,18 +113,22 @@ val hideReelsTabPatch = patch(
         val header = findHomeHeader()
         val chevron = findChevronRoom()
         val tabs = findReelsTab()
+        val tap = findTabTap(tabs.tabType)
         val search = findSearchButton(tabs)
         val home = findHomeTab(tabs)
         val badge = findMessagesBadge()
+        val tabBadges = findTabBadges(tabs.tabType)
         val loneBar = findLoneTabBar()
         // Log out in Home's menu is left out alone when a build moved Instagram's own Log out.
         val logout = findHomeLogout()
         hideReelsTab(tabs)
+        hookTabTap(tap, tabs.tabType)
         hideHomeHeaderButtons(header)
         keepChevronRoom(chevron)
         addSearchButton(search)
         hideHomeTab(home)
         hideMessagesBadge(badge)
+        hideTabBadges(tabBadges)
         hideLoneTabBar(loneBar)
         logout?.let { writeHomeLogout(it) }
         enableStatus("reelsTab")

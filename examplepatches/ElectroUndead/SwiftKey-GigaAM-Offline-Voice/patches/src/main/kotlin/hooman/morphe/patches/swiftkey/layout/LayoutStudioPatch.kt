@@ -13,7 +13,7 @@ private const val LAYOUT_STUDIO_SCREEN =
 val layoutStudioPatch = bytecodePatch(
     name = "Layout Studio (visual layout editor)",
     description = "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nAdds the built-in visual Layout Studio inside Mod settings to edit keys, rows, widths, popups, and hints live without rebuilding the APK, with import/export support.",
-    default = true,
+    default = false,
 ) {
     compatibleWith(swiftKeyCompatibility)
     dependsOn(modsSettingsScreenPatch, customLayoutsPatch)

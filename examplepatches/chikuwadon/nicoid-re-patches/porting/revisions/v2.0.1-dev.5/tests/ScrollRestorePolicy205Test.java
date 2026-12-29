@@ -12,7 +12,10 @@ public final class ScrollRestorePolicy205Test {
   expect(ScrollRestorePolicy205.userMoved(1,-20,1,0,true));
   expect(ScrollRestorePolicy205.userMoved(2,0,1,0,true));
   expect(!ScrollRestorePolicy205.userMoved(2,0,1,0,false));
-  expect(ScrollRestorePolicy205.MAX_WAIT_MS<=1200);
+  if(Boolean.getBoolean("nicoid.test.current")){
+   expect(ScrollRestorePolicy205.MAX_WAIT_MS==4000);
+   expect(ScrollRestorePolicy205.RETRY_MS==75);
+  }else expect(ScrollRestorePolicy205.MAX_WAIT_MS<=1200);
   System.out.println("PASS: visible list and single-jump restore decision policy");
  }
 }

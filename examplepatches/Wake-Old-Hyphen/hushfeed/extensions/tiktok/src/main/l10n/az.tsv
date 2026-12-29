@@ -700,8 +700,8 @@ Hide the question cards TikTok slides over a video near its end, and the Not int
 Hide the rewards shortcut	Mükafat qısayolunu gizlədin
 Hide the right column	Sağ sütunu gizlədin
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.	Gələnlərin yuxarısındakı hekayə avatarları sətri yox olur. Hekayələr yenə də lentdən və profillərdən oynanır.
-Hide the save button on the feed	Lentdəki saxla düyməsini gizlədin
-Hide the save button in the right column. Ticking Save in the list above hides it too.	Sağ sütundakı saxla düyməsini gizlədin. Yuxarıdakı siyahıda Saxla seçimini işarələmək onu da gizlədir.
+Hide the Favorites button on the feed	Lentdəki saxla düyməsini gizlədin
+Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.	Sağ sütundakı saxla düyməsini gizlədin. Yuxarıdakı siyahıda Saxla seçimini işarələmək onu da gizlədir.
 Hide the search bar below videos	Videoların altındakı axtarış çubuğunu gizlədin
 Hide the search button on the feed	Lentdəki axtarış düyməsini gizlədin
 Hide the tab names above the feed	Lentin üstündəki nişan adlarını gizlədin
@@ -2140,7 +2140,7 @@ When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, Hushfeed opens
 Full link copied	Tam link kopyalandı
 Mark saved videos	Saxlanılmış videoları işarələyin
 Puts a ✓ by videos and photo posts you saved with Hushfeed, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.	Hushfeed ilə saxladığınız video və foto yazıların yanına profil şəbəkələrində və lentdə vaxtın yanında ✓ qoyur. Yalnız “Artıq saxlanılmış videoları yoxlayın” açıq olduqda işləyir.
-Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.	TikTok-un hər sorğu ilə göndərdiyi saxlanmış region və ölkə kodunu da əvəz edir. Daxil olmaq yenə də əsl regionunuzu göndərir. IP ünvanınız və hesabınızın öz qaydaları hələ də tətbiq olunur.
+Also replaces the saved region and country code TikTok sends with every request. Signing in and TikTok Rewards still send your real region. Your IP address and your account's own rules still apply.	TikTok-un hər sorğu ilə göndərdiyi saxlanmış region və ölkə kodunu da əvəz edir. Daxil olmaq və TikTok Rewards yenə də əsl regionunuzu göndərir. IP ünvanınız və hesabınızın öz qaydaları hələ də tətbiq olunur.
 Turn off double tap to react	Reaksiya üçün iki dəfə toxunmanı söndür
 A double tap on a message no longer adds a heart to it. A single tap and a long press work as before.	Mesaja iki dəfə toxunmaq artıq ona ürək əlavə etmir. Bir dəfə toxunma və uzun basma əvvəlki kimi işləyir.
 Turn off swipe to reply	Cavab üçün sürüşdürməni söndür
@@ -2655,8 +2655,8 @@ Proxy %1$s needs a user name and password	%1$s proksisinə ad və parol lazımd�
 Proxy %1$s refused your user name or password	%1$s proksisi ad və ya parolu rədd etdi
 Save this video	Bu videonu saxlayın
 Show the save button on videos	Videolarda saxlama düyməsini göstərin
-Hold TikTok's save button to download	Yükləmək üçün TikTok-un saxlama düyməsini basıb saxlayın
-Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Videonu yükləmə ayarlarınızla saxlamaq üçün sağ sütundakı saxlama düyməsini basıb saxlayın. Bir toxunuş onu yenə Sevimlilərə əlavə edir. Favoritlərdə basıb saxlama sürəti seçimindən üstündür.
+Hold TikTok's Favorites button to download	Yükləmək üçün TikTok-un saxlama düyməsini basıb saxlayın
+Press and hold the Favorites button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Videonu yükləmə ayarlarınızla saxlamaq üçün sağ sütundakı saxlama düyməsini basıb saxlayın. Bir toxunuş onu yenə Sevimlilərə əlavə edir. Favoritlərdə basıb saxlama sürəti seçimindən üstündür.
 Size of the buttons on videos	Videolardakı düymələrin ölçüsü
 Size of the LIVE buttons	LIVE düymələrinin ölçüsü
 Smallest	Ən kiçik
@@ -3586,7 +3586,7 @@ System and other notices	Sistem və digər bildirişlər
 Keep out of the Inbox	Gələnlərdən kənarda saxla
 # context: Summary of the row above; the Activity page is the one TikTok's Activity row in the Inbox opens, with a tab per kind, and the badge is the red count or dot on the Inbox tab
 Pick which notifications never show in your Inbox. Their rows leave the Inbox, the Activity page leaves them out of every list but their own tab, and the Inbox badge stops counting them.	Gələnlərdə heç vaxt görünməyəcək bildirişləri seçin. Onların sətirləri Gələnlərdən çıxır, Fəaliyyət səhifəsi onları öz tabından başqa bütün siyahılardan çıxarır və Gələnlər nişanı onları saymır.
-# context: Settings row title under Hold TikTok's save button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
+# context: Settings row title under Hold TikTok's Favorites button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
 Hold saves with	Basıb saxlayanda nə ilə saxlansın
 # context: Choice in the Hold saves with list. The hold goes wherever the share sheet's Download button goes
 Same as Download	Endir kimi
@@ -4421,7 +4421,7 @@ Hide the bubble above Inbox and keep the count on the tab.	Gələnlərin üstün
 Show full Activity text	Fəaliyyətdə tam mətni göstər
 Read long notifications in Activity without opening them.	Fəaliyyətdə uzun bildirişləri açmadan oxu.
 Move video buttons to the bottom	Video düymələrini aşağı köçür
-Put Like, Comments, Save and Share below the caption on the main feed.	Əsas lentdə Bəyən, Şərhlər, Yadda saxla və Paylaş düymələrini təsvirin altında göstər.
+Put Like, Comments, Favorites and Share below the caption on the main feed.	Əsas lentdə Bəyən, Şərhlər, Yadda saxla və Paylaş düymələrini təsvirin altında göstər.
 Delay video covers	Video üzlüklərini gec göstər
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.	Sürüşdürərkən üzlük şəkilləri yanıb-sönməsin. Video gec yüklənərsə, üzlük yenə görünəcək.
 Saved collections	Saxlanmış kolleksiyalar
@@ -4644,7 +4644,7 @@ Turn off the pull-down speed lock	Aşağı çəkmə ilə sürət kilidini sönd�
 Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.	Videonu basıb saxlayarkən aşağı çəkmək artıq sürəti kilidləməyəcək. Basıb saxlamaq videonu yenə sürətləndirir və barmağınızı çəkəndə həmişə bitir. Lent ekranındakı Basıb saxlama sürətini aşağı çəkməklə kilidləyin seçimini söndürür.
 # context: Interface page: a switch that draws the Like, Comments, Save and Share buttons beside a video as outlines (#760)
 Outlined video buttons	Konturlu video düymələri
-Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Bəyənmə, Şərhlər, Yadda saxla və Paylaş düymələrini kontur kimi çəkir. Bəyəndiyiniz və ya saxladığınız videonun düyməsi adi rəngi ilə dolur. Sağ sütunun rəngləri ilə birlikdə işləyir.
+Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Bəyənmə, Şərhlər, Yadda saxla və Paylaş düymələrini kontur kimi çəkir. Bəyəndiyiniz və ya saxladığınız videonun düyməsi adi rəngi ilə dolur. Sağ sütunun rəngləri ilə birlikdə işləyir.
 # context: Playback page: a switch that moves each landscape or square video a little up or down, against OLED burn-in (#756)
 Shift wide videos	Enli videoları sürüşdür
 For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.	OLED ekranlar üçün. Hər üfüqi və ya kvadrat video əvvəlkindən bir az yuxarıda və ya aşağıda durur ki, kənarları eyni piksellərdə qalmasın. Düymələr və təsvir yerində qalır.
@@ -4778,3 +4778,62 @@ Image search is off for this post	Bu paylaşımda şəkil axtarışı sönülüd
 Hide the + on my profile photo	Profil şəklimdəki + işarəsini gizlət
 # context: Help under that switch
 Take the small blue plus button off your picture on your own profile.	Öz profilinizdə şəklinizin üstündəki kiçik mavi plyus düyməsini götürün.
+Keep your LIVE going in a small window	LIVE yayımınızı kiçik pəncərədə davam etdirin
+Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.	LIVE yayıma başlamazdan əvvəl TikTok-un LIVE ayarlarında kiçik pəncərəni açın və TikTok-a digər tətbiqlərin üzərində göstərilməyə icazə verin. Bundan sonra kamera ilə LIVE yayımınız başqa tətbiqdən istifadə etdiyiniz zaman kiçik pəncərədə davam edir. Qonaqlar, birgə aparıcı və ya Shop LIVE yayımları ilə işləmir.
+Mark with a bin instead	Bunun yerinə zibil qutusu ilə işarələ
+A kept message ends with a small bin instead of the word (unsent), so it takes less room.	Saxlanan mesaj (geri götürülüb) sözü əvəzinə kiçik zibil qutusu ilə bitir, belə daha az yer tutur.
+My profile photo on this phone	Bu telefonda profil şəklim
+Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.	Yalnız bu telefonda profil şəkliniz kimi görünəcək bir şəkil seçin. Heç vaxt yüklənmir, ona görə də başqaları əsl şəklinizi görməyə davam edir.
+Remove my photo on this phone	Bu telefondakı şəklimi sil
+Your real profile photo shows again on this phone.	Əsl profil şəkliniz bu telefonda yenidən görünür.
+Your real photo is back	Əsl şəkliniz geri qayıtdı
+Keep a notification log	Bildiriş jurnalını saxla
+Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.	TikTok-un göstərdiyi hər bildirişin vaxtını, başlığını və mətnini yalnız bu telefonda saxlayır. Geri götürülən bəyənmə və ya izləmə sorğusu TikTok bildirişi sildikdən sonra da jurnalda qalır. Yükləmələr, LIVE-lar və digər davam edən bildirişlər saxlanmır.
+Show the notification log	Bildiriş jurnalını göstər
+Lists the notifications kept, newest first.	Saxlanan bildirişləri ən yenisi əvvəldə olmaqla göstərir.
+The notification log is empty	Bildiriş jurnalı boşdur
+Notification log	Bildiriş jurnalı
+Notification log cleared	Bildiriş jurnalı təmizləndi
+Italic	Kursiv
+Bold italic	Qalın kursiv
+Bold without serifs	Çıxıntısız qalın
+Typewriter	Makina yazısı
+Outlined	Konturlu
+Comment font	Şərh şrifti
+Letters and numbers you type in a comment change to this style as you write, and everyone sees them that way. @mentions, #hashtags and links stay as typed. Styled letters take twice the room, so a long comment fits less.	Şərhdə yazdığınız hərflər və rəqəmlər yazdıqca bu üsluba keçir və hamı onları belə görür. @qeydlər, #heşteqlər və linklər yazıldığı kimi qalır. Üslublu hərflər iki qat yer tutur, ona görə uzun şərhə az mətn sığır.
+No room left in this comment for the font	Bu şərhdə şrift üçün yer qalmayıb
+You're watching unseen	Görünmədən izləyirsiniz
+Tap the eye to join, chat and share	Qoşulmaq, söhbət etmək və paylaşmaq üçün gözə toxunun
+Double tap to join, chat and share	Qoşulmaq, yazmaq, paylaşmaq üçün iki dəfə toxunun
+# context: Comments page: switch that stops a tap on a comment's text, or a tap that misses the heart, from opening the reply box; only TikTok's Reply button under the comment does (#827)
+Reply only from the Reply button	Yalnız Cavab ver düyməsi ilə cavab
+# context: note under 'Reply only from the Reply button' (#827). 'Reply' is TikTok's own button label under each comment
+A tap on a comment's text, or one that misses the heart, no longer opens the reply box. Tap Reply under the comment to answer it. Holding a comment still opens its menu, and with a screen reader on, rows work as before.	Şərhin mətninə və ya ürəyin yanına toxunmaq artıq cavab qutusunu açmır. Cavab vermək üçün şərhin altındakı Cavab ver düyməsinə toxunun. Şərhi basıb saxlamaq yenə menyusunu açır, ekran oxuyucu açıq olanda isə hər şey əvvəlki kimi işləyir.
+Force this country	Bu ölkəni məcbur et
+Region forced to %1$s	Region %1$s olaraq məcbur edildi
+Already forced to %1$s	Artıq %1$s olaraq məcbur edilib
+Unfollow everyone except the ones you keep	Saxladıqlarınızdan başqa hamını izləmədən çıxar
+Lists everyone you follow so you can pick who to keep, then unfollows the rest one at a time.	İzlədiyiniz hər kəsi göstərir ki, kimi saxlayacağınızı seçəsiniz, sonra qalanları bir-bir izləmədən çıxarır.
+Pick who to keep	Saxlayacağınız hesabları seçin
+Unfollow the rest (%1$d)	Qalanları izləmədən çıxar (%1$d)
+You don't follow anyone	Heç kimi izləmirsiniz
+Couldn't read who you follow. Try again.	İzlədiyiniz hesabları oxumaq mümkün olmadı. Yenidən cəhd edin.
+Auto-advance slide speed	Avtomatik keçidin sürüşmə sürəti
+Fast	Sürətli
+Slow	Yavaş
+How quickly the next video slides in when Auto-advance or Auto scroll moves on by itself. Your own swipes keep their speed.	Avtomatik keçid və ya Auto scroll özü keçəndə növbəti videonun nə qədər tez sürüşüb gəldiyi. Öz sürüşdürmələriniz sürətini saxlayır.
+Resource and battery governor, battery saver	Resurs və batareya idarəsi, batareya qənaəti
+launcher shortcut, home screen shortcut	başladıcı qısayolu, əsas ekran qısayolu
+Smaller (0.75x)	Daha kiçik (0.75x)
+Small (0.85x)	Kiçik (0.85x)
+Hide your own videos in For You	Öz videolarınızı Sənin üçün bölməsində gizlədin
+Your own posts that TikTok slips into For You stay out of it. Your profile, Following and posts you open from a link or a notification keep them.	TikTok-un Sənin üçün bölməsinə saldığı öz paylaşımlarınız oradan kənarda qalır. Profiliniz, İzlənilənlər və keçid ya bildirişdən açdığınız paylaşımlar onları saxlayır.
+You're offline. It'll send once you're online.	Oflaynsınız. Qoşulan kimi göndəriləcək.
+Hushfeed is paused: TikTok kept closing at start	Hushfeed durdurulub: TikTok açılışda bağlanırdı
+Hushfeed is paused by the hushfeed-safe-mode file	Hushfeed hushfeed-safe-mode faylı ilə durdurulub
+Turn it back on in Hushfeed settings	Hushfeed ayarlarında yenidən yandırın
+Proxy not in use: its host is empty	Proksi istifadə olunmur: hostu boşdur
+Proxy not in use: its port is empty	Proksi istifadə olunmur: portu boşdur
+Proxy not in use: its host isn't valid	Proksi istifadə olunmur: hostu yanlışdır
+Proxy not in use: its port isn't valid	Proksi istifadə olunmur: portu yanlışdır
+Proxy not in use: its type isn't valid	Proksi istifadə olunmur: növü yanlışdır

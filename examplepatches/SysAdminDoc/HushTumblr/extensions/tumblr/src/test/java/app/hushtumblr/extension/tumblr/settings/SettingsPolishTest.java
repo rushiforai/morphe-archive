@@ -158,8 +158,9 @@ public class SettingsPolishTest {
         assertFalse(shadowOf(keyboard).isSoftInputVisible());
         page.navigation.navigate("Feed");
         settle();
-        // A category's page keeps Search over its chips, without focus or the keyboard.
-        assertTrue(search.isShown());
+        // A category's page folds its search behind the bar's button, without focus or the keyboard.
+        assertFalse(search.isShown());
+        assertTrue(settings.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).isShown());
         assertFalse(search.hasFocus());
         assertFalse(shadowOf(keyboard).isSoftInputVisible());
     }
@@ -195,7 +196,7 @@ public class SettingsPolishTest {
         assertFalse("the control host already uses our dark text", hostText == ScreenColors.DEFAULT.title);
         assertFalse("the control host already uses our accent", hostAccent == ScreenColors.DEFAULT.accent);
         assertEquals(ScreenColors.DEFAULT.title, search().getCurrentTextColor());
-        assertEquals(ScreenColors.DEFAULT.summary, search().getCurrentHintTextColor());
+        assertEquals(ScreenColors.DEFAULT.hint, search().getCurrentHintTextColor());
         assertEquals(ScreenColors.DEFAULT.accent & 0xFFFFFF, search().getHighlightColor() & 0xFFFFFF);
         if (Build.VERSION.SDK_INT >= 29) {
             assertAccent(search().getTextCursorDrawable());
@@ -206,8 +207,9 @@ public class SettingsPolishTest {
         page.navigation.navigate("Feed");
         settle();
         layout(settings.getView());
-        ListView rows = page.getView().findViewById(android.R.id.list);
-        TextView title = rows.getChildAt(0).findViewById(android.R.id.title);
+        // The page's name sits in the bar, so its first row is a setting.
+        TextView title = visibleText(page.getView(), L10n.t("Hide ads"));
+        assertNotNull(title);
         assertEquals(ScreenColors.DEFAULT.title, title.getCurrentTextColor());
         AlertDialog editor = click(page.findPreference(HushTumblrPreferenceFragment.HIDDEN_WORDS_ROW));
         EditText field = editor.findViewById(android.R.id.edit);
@@ -802,8 +804,20 @@ public class SettingsPolishTest {
         return visibleText(settings.getView(), title);
     }
 
+    /** The search field. The bar's search button goes by the same name, so it's found by type too. */
     private EditText search() {
-        return (EditText) described(settings.getView(), L10n.t("Search settings"));
+        return find(settings.getView(), L10n.t("Search settings"), EditText.class);
+    }
+
+    private static <T extends View> T find(View view, String description, Class<T> type) {
+        if (type.isInstance(view) && description.contentEquals(String.valueOf(view.getContentDescription()))) {
+            return type.cast(view);
+        }
+        if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
+            T found = find(((ViewGroup) view).getChildAt(i), description, type);
+            if (found != null) return found;
+        }
+        return null;
     }
 
     private ImageButton clear() {
@@ -834,7 +848,12 @@ public class SettingsPolishTest {
         return ReflectionHelpers.getField(info, "mOnClickListener");
     }
 
+    /** Opens a folded search from the bar's button, then types [query] with the keyboard up. */
     private void focusSearch(String query) {
+        if (settings.searchFolded()) {
+            assertTrue(settings.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).performClick());
+            settle();
+        }
         assertTrue(search().requestFocus());
         search().setText(query);
         controller.get().getSystemService(InputMethodManager.class).showSoftInput(search(), 0);

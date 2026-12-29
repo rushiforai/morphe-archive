@@ -20,6 +20,10 @@ val reviewedBouncyCastle = libs.versions.bouncycastle.get()
 // each ask for a release inside CVE-2026-102554 and CVE-2026-118042, and the catalog's pin
 // reaches only :patches. The catalog says which release and why.
 val reviewedGuava = libs.versions.guava.get()
+// commons-lang3 the same way: the lint tool's graph (AGP's androidLintTool configuration) reaches
+// commons-compress 1.27.1 through sdklib, and it asks for 3.16.0, inside GHSA-j288-q9x7-2f5v (3.0 to
+// 3.17.0). settings.gradle.kts sets the same 3.22.0 floor on the plugin classpath; move both together.
+val reviewedCommonsLang3 = "3.22.0"
 allprojects {
     configurations.configureEach {
         resolutionStrategy.eachDependency {
@@ -30,6 +34,14 @@ allprojects {
             if (requested.group == "com.google.guava" && requested.name == "guava") {
                 useVersion(reviewedGuava)
                 because("The build classpath must use the Guava release outside CVE-2026-102554 and CVE-2026-118042.")
+            }
+            if (requested.group == "org.apache.commons" && requested.name == "commons-lang3") {
+                // A floor, not a force: only a 3.x below 3.18 moves, so a newer request keeps its version.
+                val parts = requested.version.orEmpty().split('.').map { it.toIntOrNull() ?: -1 }
+                if (parts.size >= 2 && parts[0] == 3 && parts[1] in 0..17) {
+                    useVersion(reviewedCommonsLang3)
+                    because("commons-lang3 3.0 to 3.17.0 is inside GHSA-j288-q9x7-2f5v.")
+                }
             }
         }
     }

@@ -16,7 +16,9 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
  * PineDrama's own cached lookup of its package: a static method that takes a PackageManager, the
  * package name and flags, calls {@code getPackageInfo(name, flags)} and keeps the answers for a
  * few flag combinations (0, GET_SIGNATURES and GET_META_DATA) in static PackageInfo fields. Every read of PineDrama's own signing certificate
- * that PineDrama's Java code makes, the AppLog {@code sig_hash} among them, comes through here. The
+ * that PineDrama's Java code makes, the AppLog {@code sig_hash} among them, comes through here:
+ * it is the only caller of {@code getPackageInfo(String, int)}, and StoreIdentityAnchorsTest holds
+ * that and the verdict on each certificate reader (certificate-readers.txt) to every build. The
  * obfuscated name held ("V3") across the declared builds but the class did not, so this matches on
  * shape: exactly one method per fixture.
  */

@@ -1,3 +1,14 @@
+## [1.2.0](https://github.com/sk1nnnny/morphe-patche/compare/v1.1.0...v1.2.0) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **YouTube - Add-on:** initialize add-on settings before Morphe preference screen loads and migrate to Morphe 2.8.0 APIs ([968834a](https://github.com/sk1nnnny/morphe-patche/commit/968834a4c5848ac13033247a9f8c00f9274afbd2))
+* **YouTube - Keyword content filter:** detect exact feed origin, exclude watch history, keep subtitle scans anonymous, and restore debug highlighting ([914ec47](https://github.com/sk1nnnny/morphe-patche/commit/914ec47b13a8eec7dec6c158018ad707a4a4d03b))
+
+### ✨ New Features
+
+* **YouTube - Keyword content filter:** add channel ID blocking, match log toggle, and session persistence ([d61d7e0](https://github.com/sk1nnnny/morphe-patche/commit/d61d7e03aa429b259e12bcdcb2a29229f33288d0))
+
 ## [1.1.0](https://github.com/sk1nnnny/morphe-patche/compare/v1.0.0...v1.1.0) (2026-12-05)
 
 ### ✨ New Features

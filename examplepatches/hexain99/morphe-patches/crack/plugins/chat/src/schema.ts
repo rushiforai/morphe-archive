@@ -1,7 +1,7 @@
 // The plugin's tables, from which migrations.mjs writes its migrations: what each chat chose about
 // each contributing plugin (rooms.ts), and the stored messages that hold blocks (messages.ts).
 import type { Room } from './api.ts';
-import type { Held } from './messages.ts';
+import type { Tracked } from './messages.ts';
 import { integer, primaryKey, sqliteTable, text, unique } from 'drizzle-orm/sqlite-core';
 
 /** What the player chose about one plugin in one chat. A plugin without a row is as it says itself. */
@@ -31,9 +31,11 @@ export const message = sqliteTable(
     /** What the player typed. */
     original: text('original').notNull(),
     /** The blocks the message holds, in the order of their texts. */
-    blocks: text('blocks', { mode: 'json' }).$type<ReadonlyArray<Held>>().notNull(),
-    /** The message as Crack last stored it. */
+    blocks: text('blocks', { mode: 'json' }).$type<Tracked['blocks']>().notNull(),
+    /** The message as Crack is last known to have stored it. */
     text: text('text').notNull(),
+    /** What the last edit wrote when it failed: the message may read so instead. */
+    tried: text('tried', { mode: 'json' }).$type<NonNullable<Tracked['tried']>>(),
     /** In how many of the chat's turns taking a block out has failed since the last edit Crack took. */
     attempts: integer('attempts').notNull(),
   },

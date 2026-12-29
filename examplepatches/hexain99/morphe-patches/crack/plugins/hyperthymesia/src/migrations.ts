@@ -96,5 +96,12 @@ export const migrations: Migration[] = [
     ],
     "folderMillis": 1797988155581,
     "hash": "35ad6397456608925199e748c46392adf26ad1e939c33cc405240a73a4755692"
+  },
+  {
+    "sql": [
+      "DELETE FROM `setting` WHERE `name` = 'rerolls';\n"
+    ],
+    "folderMillis": 1798449793763,
+    "hash": "07d1bf7f145311e790f7323bed6a7888dc8b552d1ed2cf7f2a10a223a1196838"
   }
 ];

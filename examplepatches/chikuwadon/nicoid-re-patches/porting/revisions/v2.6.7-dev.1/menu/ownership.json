@@ -1,0 +1,17 @@
+{
+  "helper": {
+    "replace": [
+      "Le/e/a/Dev113;"
+    ],
+    "add": [
+      "Le/e/a/VideoLinks267;"
+    ]
+  },
+  "native": {
+    "replace": [
+      "Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment;",
+      "Lcom/sauzask/nicoid/NicoidActivity;"
+    ],
+    "add": []
+  }
+}

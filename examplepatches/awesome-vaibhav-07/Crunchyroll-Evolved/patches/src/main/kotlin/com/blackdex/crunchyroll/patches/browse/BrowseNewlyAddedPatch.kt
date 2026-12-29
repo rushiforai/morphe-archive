@@ -31,7 +31,7 @@ val browseNewlyAddedPatch = patch(
     description = "Changes default Browse & Category sort fallback from Popularity to NewlyAdded while keeping Popularity selectable in the sort picker.",
     default = true
 ) {
-    category(Constants.CATEGORY_BROWSE)
+    category(Constants.CATEGORY_HOME)
     compatibleWith(Constants.COMPATIBILITY_CRUNCHYROLL)
     dependsOn(removeBrowseSortClasses)
     extendWith("extensions/ov_browse_sort.mpe")

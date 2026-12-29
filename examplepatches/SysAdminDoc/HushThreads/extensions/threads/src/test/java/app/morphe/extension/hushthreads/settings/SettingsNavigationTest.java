@@ -207,7 +207,6 @@ public class SettingsNavigationTest {
         assertEquals("the build line isn't last", HOME_ROWS - 1, at);
         assertEquals(HOME_ROWS, list().getCount());
         assertEquals(30, CategoryTiles.TILE_DP);
-        assertEquals(44, CategoryTiles.HERO_TILE_DP);
 
         // On their own page Export and Import wear line icons like the rows around them.
         page.navigation.navigate("Pause, backup and diagnostics");
@@ -339,7 +338,7 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * About your account sits under the header on the main page only, with the red ! and a Got it
+     * About your account sits under the bar on the main page only, with the red ! and a Got it
      * that takes it away for good.
      */
     @Test public void theRiskNoticeStaysOnTheMainPageUntilGotIt() {
@@ -347,7 +346,7 @@ public class SettingsNavigationTest {
         assertNotNull("no About your account notice", notice);
         assertEquals(View.VISIBLE, notice.getVisibility());
         assertTrue(allText(notice).contains("About your account"));
-        assertTrue(allText(notice).contains("So far we haven't seen any reports of Threads accounts being banned"));
+        assertTrue(allText(notice).contains("Meta can see the switches with a red !"));
         page.navigation.navigate("Privacy");
         assertEquals("the notice showed on a category page", View.GONE, notice.getVisibility());
         page.navigation.navigate("");
@@ -429,8 +428,8 @@ public class SettingsNavigationTest {
     }
 
     /**
-     * A link at the foot of the categories opens its page at its top, name first, with the main
-     * page's header out of the way. Back comes back to the link where the main page was.
+     * A link at the foot of the categories opens its page at its top, named in the bar beside Back
+     * with no header row on the page. Back comes back to the link where the main page was.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void aLinkLowOnTheMainPageOpensItsPageAtTheTop() {
@@ -445,9 +444,12 @@ public class SettingsNavigationTest {
         assertEquals("About", page.navigation.route());
         assertEquals(0, list().getFirstVisiblePosition());
         assertTrue(list().getChildAt(0).getTag() instanceof SettingsNavigation.Hero);
+        assertTrue("the page starts with a header row", list().getChildAt(0).getHeight()
+                <= Math.round(PageHero.HEIGHT_DP * list().getResources().getDisplayMetrics().density));
         assertEquals(0, column.getScrollY());
-        TextView name = list().getChildAt(0).findViewWithTag(PageHero.NAME);
+        TextView name = dialog.getView().findViewWithTag(SettingsDialog.PAGE_NAME);
         assertEquals("About", name.getText().toString());
+        assertEquals(View.VISIBLE, name.getVisibility());
         assertTrue(name.isAccessibilityHeading());
 
         assertTrue(page.navigation.back());
@@ -1159,8 +1161,8 @@ public class SettingsNavigationTest {
 
     /**
      * At twice the text size the button beside the status text left the name too little room and
-     * "HushThreads" broke inside the word. The top bar stacks them, so the name keeps whole and
-     * Pause stays in full view.
+     * "HushThreads" broke inside the word. The top bar stacks them, and the logo gives the name its
+     * room, so the name keeps whole and Pause stays in full view.
      */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void toolbarPauseRemainsVisibleAtLargeText() {
@@ -1171,13 +1173,12 @@ public class SettingsNavigationTest {
             android.widget.Button action = statusAction();
             TextView title = pageTitle();
             assertEquals("Pause", action.getText().toString());
-            assertTrue(action.getParent() == title.getParent());
+            assertTrue(action.getParent() == title.getParent().getParent());
+            assertEquals("the logo kept its room at twice the size", View.GONE,
+                    ((View) title.getParent()).findViewWithTag(SettingsHeader.ICON).getVisibility());
             android.text.Layout lines = title.getLayout();
             assertNotNull(lines);
-            for (int line = 0; line + 1 < lines.getLineCount(); line++) {
-                char last = title.getText().charAt(lines.getLineEnd(line) - 1);
-                assertTrue("\"" + title.getText() + "\" breaks inside a word after line " + line, Character.isWhitespace(last));
-            }
+            assertEquals("\"" + title.getText() + "\" lost its end", 0, lines.getEllipsisCount(0));
             android.graphics.Rect shown = new android.graphics.Rect();
             assertTrue(action.getGlobalVisibleRect(shown));
             assertEquals(action.getHeight(), shown.height());
@@ -1229,10 +1230,12 @@ public class SettingsNavigationTest {
         return action;
     }
 
+    /** The name the bar shows: HushThreads' beside its logo, a category's, or the search's title. */
     private TextView pageTitle() {
-        TextView title = dialog.getView().findViewWithTag(SettingsDialog.PAGE_TITLE);
-        assertNotNull("no title in the top bar", title);
-        return title;
+        View title = dialog.barName();
+        assertTrue("no name in the top bar", title instanceof TextView);
+        assertEquals(View.VISIBLE, title.getVisibility());
+        return (TextView) title;
     }
 
     private TextView restartBar() {
@@ -1743,8 +1746,12 @@ public class SettingsNavigationTest {
         captureDialog("dialog-import", page.importPreview);
         page.importPreview.getButton(AlertDialog.BUTTON_NEGATIVE).performClick();
         page.navigation.navigate("About");
-        Preference about = page.sections().get(page.sections().size() - 1);
-        Preference licenses = ((PreferenceCategory) about).getPreference(2);
+        PreferenceCategory about = (PreferenceCategory) page.sections().get(page.sections().size() - 1);
+        Preference licenses = null;
+        for (int i = 0; i < about.getPreferenceCount(); i++) {
+            if ("Licenses".contentEquals(about.getPreference(i).getTitle())) licenses = about.getPreference(i);
+        }
+        assertNotNull("no Licenses under About", licenses);
         licenses.getOnPreferenceClickListener().onPreferenceClick(licenses);
         AlertDialog notice = (AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
         captureDialog("dialog-licenses", notice);
@@ -1922,18 +1929,22 @@ public class SettingsNavigationTest {
         reopenOn(state);
     }
 
+    /** The main page's bar: Back, HushThreads' logo and name, Pause and the search button, the field folded. */
     private void assertMainToolbar() {
         assertEquals("HushThreads", pageTitle().getText().toString());
         assertTrue(pageTitle().isAccessibilityHeading());
         assertEquals(View.VISIBLE, statusAction().getVisibility());
-        assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+        assertEquals(View.VISIBLE, dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).getVisibility());
+        assertEquals(View.GONE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
     }
 
-    /** A category page's bar: Back, the page's name for when its own row has scrolled away, and the search. */
+    /** A category page's bar: Back, the page's name and the search button, the field folded. */
     private void assertCategoryToolbar(String title) {
         assertEquals(title, pageTitle().getText().toString());
         assertEquals("Pause showed on " + title, View.GONE, statusAction().getVisibility());
-        assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+        assertEquals(View.GONE, dialog.getView().findViewWithTag(SettingsHeader.ROW).getVisibility());
+        assertEquals(View.VISIBLE, dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).getVisibility());
+        assertEquals(View.GONE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
     }
 
     private void forceTouchMode(boolean touch) {

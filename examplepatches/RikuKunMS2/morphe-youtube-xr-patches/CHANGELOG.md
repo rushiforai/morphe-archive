@@ -1,3 +1,24 @@
+## [1.1.0](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/compare/v1.0.1...v1.1.0) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* grant the Accounts permission at install so auto sign-in works
+    The patched app needs its OWN GET_ACCOUNTS (runtime) permission for microG's  
+    auth-accounts provider gate to pass and enumerate the account. GET_ACCOUNTS is  
+    dangerous/runtime, so a plain install never grants it and … ([5c66682](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/commit/5c66682eb03ec0a7cf54b2e02fc66689687c5fe7))
+
+### ✨ New Features
+
+* support YouTube XR 1.94.08
+    The 2026-12 store update rotated every name-bound XR anchor. Each is now  
+    carried in a per-version name table (a version without a table entry fails  
+    the patch run loudly rather than half-applying): ([bbd9741](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/commit/bbd9741e3fa44c2c1ddda6d6e930ad2a93f8e345))
+
+
+### 📱 Supported app versions
+
+This release patches **YouTube XR 1.94.08** and **1.91.10** (Android XR). Any other app version is skipped by the patcher, not failed -- see docs/VERSIONING.md in the repository.
+
 ## [1.0.1](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/compare/v1.0.0...v1.0.1) (2026-12-10)
 
 ### 🐛 Bug Fixes

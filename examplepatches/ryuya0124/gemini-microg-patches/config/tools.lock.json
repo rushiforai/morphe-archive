@@ -12,9 +12,9 @@
     "file": "morphe-desktop-api.jar"
   },
   "patches": {
-    "version": "2.5.0",
-    "url": "https://github.com/MorpheApp/morphe-patches/releases/download/v2.5.0/patches-2.5.0.mpp",
-    "sha256": "e9add83341dca919f32dc565a52aadbec3abd55cea47745bdc0f7e84a49a0412",
+    "version": "2.8.0",
+    "url": "https://github.com/MorpheApp/morphe-patches/releases/download/v2.8.0/patches-2.8.0.mpp",
+    "sha256": "fcef1aa1c63134da725941164457116893896e6146f55c1d51ec4383732892f5",
     "file": "patches.mpp"
   },
   "kotlin": {
@@ -24,9 +24,9 @@
     "file": "kotlin-compiler.zip"
   },
   "r8": {
-    "version": "9.5.34",
-    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.5.34/r8-9.5.34.jar",
-    "sha256": "4707833a0187bc2715a0f7da0193954a27e411bfdf2f4ebdd320d35fdb630a35",
+    "version": "9.6.3",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/r8/9.6.3/r8-9.6.3.jar",
+    "sha256": "1b6a1ae2e088c7821256c71e1e5df7b0d0b1e4ed397bede779bfe116754895ac",
     "file": "r8.jar"
   }
 }

@@ -8,26 +8,39 @@ import android.content.Context;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.Signature;
+import android.os.Build;
 import android.util.Base64;
 
 import androidx.annotation.Nullable;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
+import app.morphe.extension.shared.diagnostics.HookStatus;
 import app.morphe.extension.shared.settings.BaseSettings;
 import app.morphe.extension.pinedrama.settings.Settings;
+import app.morphe.extension.pinedrama.settings.SettingsStatus;
+
+import java.util.Collections;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Answers PineDrama's own checks of how it was signed and installed the way the Play Store build
  * would. A patched PineDrama is re-signed with the patcher's key and installed by Morphe Manager, and
- * both go out with PineDrama's reports: AppLog's {@code sig_hash} and the security SDK's callbacks,
- * which hand its native side the signing certificate and the install source.
+ * both go out with PineDrama's reports: AppLog's {@code sig_hash}, the security SDK's callbacks,
+ * which hand its native side the signing certificate and the install source, and Firebase's
+ * {@code X-Android-Cert} header.
  *
  * <p>Every one of PineDrama's own reads of its certificate goes through one {@code getPackageInfo}
  * wrapper, which caches some flag combinations and which the patch answers from
- * {@link #packageInfo}. Its reads of the installer go through {@link #installerFor} and, from
- * Android 11, {@link StoreInstallSource}. What PineDrama's native code reads for itself, from the
- * APK on disk, is out of reach here.
+ * {@link #packageInfo}; {@code StoreIdentityAnchorsTest} lists each reader in the dex with what
+ * answers it. A read that asks for the signing certificates instead gets its SigningInfo read
+ * through {@link StoreSigningInfo}. Its reads of the installer go through {@link #installerFor}
+ * and, from Android 11, {@link StoreInstallSource}. What PineDrama's native code reads for itself,
+ * from the APK on disk, is out of reach here.
+ *
+ * <p>Pausing HushPine leaves the switch as it is (Settings keeps it when paused), since stock
+ * PineDrama carries the store's certificate and installer too.
  *
  * <p>Before HushPine has a context the setting can't be read, and every answer here is the
  * real one.
@@ -93,9 +106,25 @@ public final class StoreIdentity {
             + "He2Hnf7XzKkG11hKEF7AXeRsn902+Jd/fNQehwxqdd+PXuF1avRmh2txIF7ygZeuctRsORDIpATwzJHbgZ8dQHv4"
             + "fNhghwCvLC1EH8zwHf8+AfYxKt5vYGfswoMsrw==";
 
+    /**
+     * {@code PackageManager.GET_SIGNING_CERTIFICATES}, which arrived in Android 9. Before that
+     * PineDrama asks for GET_SIGNATURES alone.
+     */
+    static final int GET_SIGNING_CERTIFICATES = 0x08000000;
+
+    /** The kinds of read answered, in the order the hook status line names them. */
+    static final String CERTIFICATE_READ = "certificate";
+    static final String SIGNING_CERTIFICATE_READ = "signing certificate";
+    static final String INSTALLER_READ = "installer";
+    static final String INSTALL_SOURCE_READ = "install source";
+    private static final String[] READS = {
+            CERTIFICATE_READ, SIGNING_CERTIFICATE_READ, INSTALLER_READ, INSTALL_SOURCE_READ,
+    };
+    private static final Set<String> ANSWERED = Collections.newSetFromMap(new ConcurrentHashMap<>());
+
     @Nullable
     private static volatile Signature[] original;
-    /** PineDrama's own package with GET_SIGNATURES alone, which is how every reader of it asks. */
+    /** PineDrama's own package with GET_SIGNATURES alone, which is how most readers of it ask. */
     @Nullable
     private static volatile PackageInfo signedOnly;
     private static volatile boolean logged;
@@ -103,24 +132,50 @@ public final class StoreIdentity {
     @Nullable
     static volatile String loggedInstaller;
 
+    /** The diagnostic report's store identity line, one object so it's added once. */
+    private static final HookStatus.StateLine STATUS = StoreIdentity::statusLine;
+
+    static {
+        HookStatus.addStateLine(STATUS);
+    }
+
     private StoreIdentity() {
     }
 
     /**
+     * Called by the patch when settings load, so a diagnostic report made before PineDrama has
+     * asked anything still has the store identity line. Any read here adds it too.
+     */
+    public static void registerStatus() {
+        HookStatus.addStateLine(STATUS);
+    }
+
+    /**
      * From the head of PineDrama's cached {@code getPackageInfo}: PineDrama's own package asked for with
-     * its signatures comes back carrying PineDrama's certificate. Null lets PineDrama's lookup run.
+     * its signatures comes back carrying PineDrama's certificate, and one asked for with its signing
+     * certificates comes back with a SigningInfo that {@link StoreSigningInfo} answers for. Null
+     * lets PineDrama's lookup run.
      */
     @Nullable
     public static PackageInfo packageInfo(PackageManager manager, String packageName, int flags) {
-        if ((flags & PackageManager.GET_SIGNATURES) == 0 || !answersFor(packageName)) return null;
+        boolean signatures = (flags & PackageManager.GET_SIGNATURES) != 0;
+        boolean signingInfo = (flags & GET_SIGNING_CERTIFICATES) != 0 && Build.VERSION.SDK_INT >= 28;
+        if ((!signatures && !signingInfo) || !answersFor(packageName)) return null;
         try {
             if (flags == PackageManager.GET_SIGNATURES) {
                 PackageInfo cached = signedOnly;
-                if (cached != null) return cached;
+                if (cached != null) {
+                    answered(CERTIFICATE_READ);
+                    return cached;
+                }
             }
             PackageInfo info = manager.getPackageInfo(packageName, flags);
+            // signingInfo is only true on Android 9 and later, which is where that class exists.
+            if (signingInfo) StoreSigningInfo.remember(info);
+            if (!signatures) return info;
             info.signatures = signatures();
             if (flags == PackageManager.GET_SIGNATURES) signedOnly = info;
+            answered(CERTIFICATE_READ);
             if (!logged) {
                 logged = true;
                 Logger.printInfo(() -> "Store identity: the store build's certificate answered a signature read");
@@ -141,7 +196,43 @@ public final class StoreIdentity {
     @Nullable
     public static String installerFor(PackageManager manager, String packageName) {
         if (!answersFor(packageName)) return manager.getInstallerPackageName(packageName);
+        answered(INSTALLER_READ);
         return logged(installer());
+    }
+
+    /** Notes a kind of read that got the store's answer, for the hook status line. */
+    static void answered(String read) {
+        if (!ANSWERED.contains(read)) ANSWERED.add(read);
+    }
+
+    /** Forgets what was answered, so a test starts from a fresh process. */
+    public static void forgetAnswersForTests() {
+        ANSWERED.clear();
+    }
+
+    /**
+     * The store identity line in the diagnostic report's hook status, or null without the patch:
+     * what this run answered, that nothing has asked yet, or that the switch is off. The answers
+     * earlier in a run stay named after the switch goes off, since PineDrama keeps what it worked
+     * out until the restart the switch asks for.
+     */
+    @Nullable
+    static String statusLine() {
+        if (!SettingsStatus.storeIdentityEnabled) return null;
+        StringBuilder reads = new StringBuilder();
+        for (String read : READS) {
+            if (!ANSWERED.contains(read)) continue;
+            if (reads.length() > 0) reads.append(", ");
+            reads.append(read);
+        }
+        if (!Settings.STORE_IDENTITY.get()) {
+            return reads.length() == 0
+                    ? "store identity: off"
+                    : "store identity: off, after answering " + reads + " earlier in this run";
+        }
+        return reads.length() == 0
+                ? "store identity: bound but not yet asked"
+                : "store identity: answered " + reads;
     }
 
     /**

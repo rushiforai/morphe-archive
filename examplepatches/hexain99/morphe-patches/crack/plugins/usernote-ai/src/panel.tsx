@@ -43,7 +43,8 @@ export interface SettingsStore {
   current: () => Settings | 'loading' | 'unreadable';
   /** Reads the settings again after a read that failed. */
   retry: () => void;
-  save: (settings: Settings) => void;
+  /** Uses the settings from now on. Resolves to whether they were stored, too. */
+  save: (settings: Settings) => Promise<boolean>;
   /** Calls back when `current` changes. Returns the undo. */
   onChange: (listener: () => void) => () => void;
 }
@@ -202,7 +203,7 @@ function SettingsPanel(props: {
   draft: Settings;
   edit: (change: Partial<Settings>) => void;
   ai: Ai;
-  status: string;
+  status: { text: string; error: boolean };
   onSave: () => void;
   onFold: () => void;
 }) {
@@ -228,7 +229,9 @@ function SettingsPanel(props: {
         <Button label="설정 저장" size="small" onPress={props.onSave} />
         <Button label="설정 접기" variant="outline" size="small" onPress={props.onFold} />
       </Buttons>
-      {props.status ? <Note text={props.status} /> : null}
+      {props.status.text ? (
+        <Note text={props.status.text} tone={props.status.error ? 'error' : undefined} />
+      ) : null}
     </View>
   );
 }
@@ -240,7 +243,7 @@ const modeButtonText = (level: Level) => `${LEVEL_LABELS[level]} 압축`;
 function Tools(props: {
   open: boolean;
   settings: Settings;
-  saveSettings: (settings: Settings) => void;
+  saveSettings: SettingsStore['save'];
   ai: Ai;
   note: NoteField;
 }) {
@@ -250,7 +253,7 @@ function Tools(props: {
   // Null until the settings are edited here.
   const [draft, setDraft] = useState<Settings | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [settingsStatus, setSettingsStatus] = useState('');
+  const [settingsStatus, setSettingsStatus] = useState({ text: '', error: false });
   const [result, setResult] = useState('');
   const [reviewResult, setReviewResult] = useState('');
   const [status, setStatus] = useState({ text: '', error: false });
@@ -265,8 +268,17 @@ function Tools(props: {
     if (!draft) {
       return props.settings;
     }
-    props.saveSettings(draft);
+    void props.saveSettings(draft);
     return draft;
+  };
+  /** Stores them also when they were not edited here, since an earlier write may have failed. */
+  const saveNow = async () => {
+    const stored = await props.saveSettings(shown);
+    setSettingsStatus(
+      stored
+        ? { text: '설정 저장 완료', error: false }
+        : { text: '설정을 저장하지 못함. 앱을 다시 시작하면 이전 설정으로 돌아감.', error: true },
+    );
   };
 
   async function run(purpose: Purpose) {
@@ -372,10 +384,7 @@ function Tools(props: {
           edit={edit}
           ai={props.ai}
           status={settingsStatus}
-          onSave={() => {
-            save();
-            setSettingsStatus('설정 저장 완료');
-          }}
+          onSave={() => void saveNow()}
           onFold={() => setSettingsOpen(false)}
         />
       ) : null}

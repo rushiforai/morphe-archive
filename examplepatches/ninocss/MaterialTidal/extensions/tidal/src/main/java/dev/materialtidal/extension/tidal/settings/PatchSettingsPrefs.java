@@ -4,8 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import dev.materialtidal.extension.tidal.cache.DynamicCacheConfig;
+import dev.materialtidal.extension.tidal.featureflags.FeatureFlagsConfig;
 import dev.materialtidal.extension.tidal.gestures.TrackSwipeConfig;
+import dev.materialtidal.extension.tidal.jam.JamConfig;
 import dev.materialtidal.extension.tidal.linn.LinnConfig;
+import dev.materialtidal.extension.tidal.scrobble.ScrobbleConfig;
+import dev.materialtidal.extension.tidal.smartdj.SmartDjConfig;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
 
 /**
@@ -99,8 +103,41 @@ public final class PatchSettingsPrefs {
     public static final int OPT_EXPRESSIVE_COVER_SHAPES = 64;
     public static final int OPT_EXPRESSIVE_COVER_SPIN = 65;
     public static final int OPT_EXPRESSIVE_LOADING_INDICATORS = 66;
+    public static final int OPT_FONT_FAMILY = 67;
+    public static final int OPT_CUSTOM_FONT_PATH = 68;
+    public static final int OPT_FONT_PRESERVE_MONOSPACE = 69;
 
-    public static final int OPT_COUNT = 67;
+    public static final int OPT_JAM_HOST_NAME = 70;
+    public static final int OPT_JAM_GUEST_PLAYBACK_CONTROL = 71;
+    public static final int OPT_JAM_GUEST_QUEUE_EDIT = 72;
+    public static final int OPT_JAM_GUEST_PLAY_NEXT = 73;
+    public static final int OPT_JAM_ROUTE_SWIPES = 74;
+    public static final int OPT_JAM_RELAY_URL = 75;
+
+    public static final int OPT_FF_FLOAT_OUTPUT = 76;
+    public static final int OPT_FF_DEBUG_MENU = 77;
+    public static final int OPT_FF_EXPORT_LOGS = 78;
+    public static final int OPT_FF_BLOCK_DATADOG = 79;
+
+    public static final int OPT_SCROBBLE_ENABLED = 80;
+    public static final int OPT_SCROBBLE_NOW_PLAYING = 81;
+    public static final int OPT_SCROBBLE_THRESHOLD_PERCENT = 82;
+    public static final int OPT_SCROBBLE_LASTFM_ENABLED = 83;
+    public static final int OPT_SCROBBLE_LISTENBRAINZ_ENABLED = 84;
+    public static final int OPT_SCROBBLE_LISTENBRAINZ_URL = 85;
+
+    public static final int OPT_SMART_DJ_ENABLED = 86;
+    public static final int OPT_SMART_DJ_STYLE = 87;
+    public static final int OPT_SMART_DJ_DURATION = 88;
+    public static final int OPT_SMART_DJ_BASS_SWAP = 89;
+    public static final int OPT_SMART_DJ_SILENCE_TRIM = 90;
+    public static final int OPT_SMART_DJ_GAPLESS_ALBUMS = 91;
+    public static final int OPT_SMART_DJ_BEAT_KEY = 92;
+    public static final int OPT_SMART_DJ_TEMPO_SYNC = 93;
+    public static final int OPT_SMART_DJ_STEM_MODE = 94;
+    public static final int OPT_SMART_DJ_STEM_URL = 95;
+
+    public static final int OPT_COUNT = 96;
 
     private static final int TYPE_NONE = 0;
     private static final int TYPE_BOOL = 1;
@@ -177,6 +214,35 @@ public final class PatchSettingsPrefs {
             "expressive_cover_shapes",
             "expressive_cover_spin",
             "expressive_loading_indicators",
+            "font_family",
+            "custom_font_path",
+            "font_preserve_monospace",
+            "jam_host_name",
+            "jam_guest_playback_control",
+            "jam_guest_queue_edit",
+            "jam_guest_play_next",
+            "jam_route_swipes",
+            "jam_relay_url",
+            "ff_float_output",
+            "ff_debug_menu",
+            "ff_export_logs",
+            "ff_block_datadog",
+            "scrobble_enabled",
+            "scrobble_now_playing",
+            "scrobble_threshold_percent",
+            "scrobble_lastfm_enabled",
+            "scrobble_listenbrainz_enabled",
+            "scrobble_listenbrainz_url",
+            "smart_dj_enabled",
+            "smart_dj_style",
+            "smart_dj_duration",
+            "smart_dj_bass_swap",
+            "smart_dj_silence_trim",
+            "smart_dj_gapless_albums",
+            "smart_dj_beat_key",
+            "smart_dj_tempo_sync",
+            "smart_dj_stem_mode",
+            "smart_dj_stem_url",
     };
 
     private static final int[] KEY_TYPES = new int[]{
@@ -247,6 +313,35 @@ public final class PatchSettingsPrefs {
             TYPE_BOOL,   // 64 expressive_cover_shapes
             TYPE_BOOL,   // 65 expressive_cover_spin
             TYPE_BOOL,   // 66 expressive_loading_indicators
+            TYPE_INT,    // 67 font_family
+            TYPE_STRING, // 68 custom_font_path
+            TYPE_BOOL,   // 69 font_preserve_monospace
+            TYPE_STRING, // 70 jam_host_name
+            TYPE_BOOL,   // 71 jam_guest_playback_control
+            TYPE_BOOL,   // 72 jam_guest_queue_edit
+            TYPE_BOOL,   // 73 jam_guest_play_next
+            TYPE_BOOL,   // 74 jam_route_swipes
+            TYPE_STRING, // 75 jam_relay_url
+            TYPE_BOOL,   // 76 ff_float_output
+            TYPE_BOOL,   // 77 ff_debug_menu
+            TYPE_BOOL,   // 78 ff_export_logs
+            TYPE_BOOL,   // 79 ff_block_datadog
+            TYPE_BOOL,   // 80 scrobble_enabled
+            TYPE_BOOL,   // 81 scrobble_now_playing
+            TYPE_INT,    // 82 scrobble_threshold_percent
+            TYPE_BOOL,   // 83 scrobble_lastfm_enabled
+            TYPE_BOOL,   // 84 scrobble_listenbrainz_enabled
+            TYPE_STRING, // 85 scrobble_listenbrainz_url
+            TYPE_BOOL,   // 86 smart_dj_enabled
+            TYPE_INT,    // 87 smart_dj_style
+            TYPE_INT,    // 88 smart_dj_duration
+            TYPE_BOOL,   // 89 smart_dj_bass_swap
+            TYPE_BOOL,   // 90 smart_dj_silence_trim
+            TYPE_BOOL,   // 91 smart_dj_gapless_albums
+            TYPE_BOOL,   // 92 smart_dj_beat_key
+            TYPE_BOOL,   // 93 smart_dj_tempo_sync
+            TYPE_INT,    // 94 smart_dj_stem_mode
+            TYPE_STRING, // 95 smart_dj_stem_url
     };
 
     private static final class OverrideSnapshot {
@@ -451,6 +546,15 @@ public final class PatchSettingsPrefs {
             if (MaterialYouConfig.isExpressiveBlurEnabled() != MaterialYouConfig.defaultExpressiveBlurEnabled()) count++;
             if (MaterialYouConfig.getBlurIntensity() != MaterialYouConfig.defaultBlurIntensity()) count++;
         }
+        if (MaterialYouConfig.isCustomFontPatchInstalled()) {
+            if (MaterialYouConfig.getFontFamily() != MaterialYouConfig.defaultFontFamily()) count++;
+            if (MaterialYouConfig.isFontPreserveMonospace() != MaterialYouConfig.defaultFontPreserveMonospace()) count++;
+            String defFontPath = MaterialYouConfig.defaultCustomFontPath();
+            String curFontPath = MaterialYouConfig.getCustomFontPath();
+            if (curFontPath == null) curFontPath = "";
+            if (defFontPath == null) defFontPath = "";
+            if (!curFontPath.equals(defFontPath)) count++;
+        }
         if (MaterialYouConfig.isExpressiveNavbarPatchInstalled()) {
             if (MaterialYouConfig.getNavbarColorStyle() != MaterialYouConfig.defaultNavbarColorStyle()) count++;
             if (MaterialYouConfig.isHideUploadTab() != MaterialYouConfig.defaultHideUploadTab()) count++;
@@ -525,6 +629,22 @@ public final class PatchSettingsPrefs {
             if (defIp == null) defIp = "";
             if (!curIp.equals(defIp)) count++;
         }
+        if (MaterialYouConfig.isJamSessionPatchInstalled()) {
+            String defHost = JamConfig.defaultHostDisplayName();
+            String curHost = JamConfig.getHostDisplayName();
+            if (curHost == null) curHost = "";
+            if (defHost == null) defHost = "";
+            if (!curHost.equals(defHost)) count++;
+            if (JamConfig.isAllowGuestPlaybackControl() != JamConfig.defaultAllowGuestPlaybackControl()) count++;
+            if (JamConfig.isAllowGuestQueueEdit() != JamConfig.defaultAllowGuestQueueEdit()) count++;
+            if (JamConfig.isAllowGuestPlayNext() != JamConfig.defaultAllowGuestPlayNext()) count++;
+            if (JamConfig.isRouteSwipesToJamEnabled() != JamConfig.defaultRouteSwipesToJam()) count++;
+            String defRelay = JamConfig.defaultRelayServerUrl();
+            String curRelay = JamConfig.getRelayServerUrl();
+            if (curRelay == null) curRelay = "";
+            if (defRelay == null) defRelay = "";
+            if (!curRelay.equals(defRelay)) count++;
+        }
         if (DynamicCacheConfig.isDynamicCacheInstalled()) {
             if (DynamicCacheConfig.isDynamicCacheEnabled() != DynamicCacheConfig.defaultDynamicCacheEnabled()) count++;
             if (DynamicCacheConfig.getCacheProfile() != DynamicCacheConfig.defaultCacheProfile()) count++;
@@ -538,6 +658,40 @@ public final class PatchSettingsPrefs {
                     != DynamicCacheConfig.defaultImageCacheTuningEnabled()) count++;
             if (getBoolean(OPT_CACHE_LYRICS_DISK, DynamicCacheConfig.defaultLyricsDiskCacheEnabled())
                     != DynamicCacheConfig.defaultLyricsDiskCacheEnabled()) count++;
+        }
+        if (FeatureFlagsConfig.isPatchInstalled()) {
+            if (FeatureFlagsConfig.isFloatOutputEnabled() != FeatureFlagsConfig.defaultFloatOutputEnabled()) count++;
+            if (FeatureFlagsConfig.isDebugMenuEnabled() != FeatureFlagsConfig.defaultDebugMenuEnabled()) count++;
+            if (FeatureFlagsConfig.isExportLogsEnabled() != FeatureFlagsConfig.defaultExportLogsEnabled()) count++;
+            if (FeatureFlagsConfig.isBlockDatadogTelemetryEnabled() != FeatureFlagsConfig.defaultBlockDatadogTelemetry()) count++;
+        }
+        if (ScrobbleConfig.isPatchInstalled()) {
+            if (ScrobbleConfig.isScrobbleEnabled() != ScrobbleConfig.defaultScrobbleEnabled()) count++;
+            if (ScrobbleConfig.isNowPlayingEnabled() != ScrobbleConfig.defaultNowPlayingEnabled()) count++;
+            if (ScrobbleConfig.getThresholdPercent() != ScrobbleConfig.defaultThresholdPercent()) count++;
+            if (ScrobbleConfig.isLastFmEnabled() != ScrobbleConfig.defaultLastFmEnabled()) count++;
+            if (ScrobbleConfig.isListenBrainzEnabled() != ScrobbleConfig.defaultListenBrainzEnabled()) count++;
+            String defLb = ScrobbleConfig.defaultListenBrainzUrl();
+            String curLb = ScrobbleConfig.getListenBrainzUrl();
+            if (defLb == null) defLb = "";
+            if (curLb == null) curLb = "";
+            if (!curLb.equals(defLb)) count++;
+        }
+        if (MaterialYouConfig.isSmartDjPatchInstalled()) {
+            if (SmartDjConfig.isSmartDjEnabled() != SmartDjConfig.defaultSmartDjEnabled()) count++;
+            if (SmartDjConfig.getMixStyle() != SmartDjConfig.defaultMixStyle()) count++;
+            if (SmartDjConfig.getBaseDurationSeconds() != SmartDjConfig.defaultBaseDurationSeconds()) count++;
+            if (SmartDjConfig.isBassSwapDspEnabled() != SmartDjConfig.defaultBassSwapDspEnabled()) count++;
+            if (SmartDjConfig.isSilenceTrimEnabled() != SmartDjConfig.defaultSilenceTrimEnabled()) count++;
+            if (SmartDjConfig.isPreserveGaplessAlbums() != SmartDjConfig.defaultPreserveGaplessAlbums()) count++;
+            if (SmartDjConfig.isBeatKeyEngineEnabled() != SmartDjConfig.defaultBeatKeyEngineEnabled()) count++;
+            if (SmartDjConfig.isTempoSyncEnabled() != SmartDjConfig.defaultTempoSyncEnabled()) count++;
+            if (SmartDjConfig.getStemIsolationMode() != SmartDjConfig.defaultStemIsolationMode()) count++;
+            String defStemUrl = SmartDjConfig.defaultLocalStemServerUrl();
+            String curStemUrl = SmartDjConfig.getLocalStemServerUrl();
+            if (defStemUrl == null) defStemUrl = "";
+            if (curStemUrl == null) curStemUrl = "";
+            if (!curStemUrl.equals(defStemUrl)) count++;
         }
         return count;
     }

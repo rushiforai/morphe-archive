@@ -116,12 +116,7 @@ final class SettingsManagerObservationRecorder {
     }
 
     private static boolean calledFromDefaultWrapper() {
-        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-            if ("X.0BZ5".equals(frame.getClassName())) {
-                return true;
-            }
-        }
-        return false;
+        return GateCallers.nestedSettingsRead(Thread.currentThread().getStackTrace());
     }
 
     private static void record(
@@ -155,21 +150,7 @@ final class SettingsManagerObservationRecorder {
     }
 
     private static String captureCaller() {
-        for (StackTraceElement frame : Thread.currentThread().getStackTrace()) {
-            String className = frame.getClassName();
-            if (className.startsWith("app.morphe.extension.tiktok.featuregatelab")
-                    || className.equals("java.lang.Thread")
-                    || className.equals("dalvik.system.VMStack")
-                    || className.equals("com.bytedance.ies.abmock.SettingsManager")
-                    || className.equals("com.bytedance.android.live_settings.SettingsManager")
-                    || className.equals("X.0BZ5")
-                    || className.equals("X.0Bb9")) {
-                continue;
-            }
-            return className + "#" + frame.getMethodName()
-                    + "(" + frame.getFileName() + ":" + frame.getLineNumber() + ")";
-        }
-        return "unknown";
+        return GateCallers.caller(Thread.currentThread().getStackTrace(), true);
     }
 
     private static String serializeJsonText(Object value) {

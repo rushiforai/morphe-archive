@@ -4,9 +4,14 @@ import app.aapam.patches.cred.shared.Constants
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringsOption
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
 import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -14,6 +19,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction35c
 import com.android.tools.smali.dexlib2.iface.instruction.formats.Instruction3rc
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 private const val HELPER_CLASS = "Lapp/aapam/extension/cred/EmptyContactsHelper;"
 private const val CONTENT_RESOLVER = "Landroid/content/ContentResolver;"
@@ -37,18 +43,11 @@ private val DEFAULT_FAKE_CONTACTS = listOf(
     "Arivu:9000000010",
 )
 
-private fun escapeSmaliString(value: String): String =
-    value
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "")
-
 @Suppress("unused")
-val blockContactsReadPatch = bytecodePatch(
+val blockContactsReadPatch = patch(
     name = "Spoof Contacts",
     description = "Returns spoofed contacts to CRED even when Contacts permission is granted, so flows requiring contacts keep working without exposing your real address book.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_CRED)
 
@@ -65,16 +64,19 @@ val blockContactsReadPatch = bytecodePatch(
     execute {
         val configuredContacts = (fakeContactsOption.value ?: DEFAULT_FAKE_CONTACTS)
             .joinToString("\n")
-        val escaped = escapeSmaliString(configuredContacts)
 
         mutableClassDefByOrNull(HELPER_CLASS)?.methods
             ?.firstOrNull { it.name == "getConfiguredContacts" && it.returnType == "Ljava/lang/String;" }
             ?.addInstructions(
                 0,
-                """
-                    const-string v0, "$escaped"
-                    return-object v0
-                """,
+                listOf(
+                    BuilderInstruction21c(
+                        Opcode.CONST_STRING,
+                        0,
+                        ImmutableStringReference(configuredContacts),
+                    ),
+                    BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                ),
             )
 
         val targetClasses = mutableListOf<String>()

@@ -17,6 +17,7 @@ object SamsungKeyboardConstants {
         apkFileType = ApkFileType.APK,
         appIconColor = 0x3E91FF,
         targets = listOf(
+            AppTarget(version = "5.9.50.57"),
             AppTarget(version = "5.9.50.48"),
             AppTarget(version = "5.9.40.75"),
             AppTarget(version = "5.9.40.48"),

@@ -86,10 +86,18 @@ default = true
 reseam_id = "app.edbfi.patches.rifisfun.links.medialinks.fixMediaLinks"
 
 [[patch]]
+id = "random"
+area = "api"
+name = "Fix Random"
+description = "Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick."
+default = true
+reseam_id = "app.edbfi.patches.rifisfun.api.random.fixRandom"
+
+[[patch]]
 id = "redgifs"
 area = "media"
 name = "Fix Redgifs"
-description = "Fixes Redgifs videos not loading."
+description = "Fixes Redgifs videos not loading, and plays those with sound like Reddit videos."
 default = true
 reseam_id = "app.edbfi.patches.rifisfun.media.redgifs.fixRedgifs"
 
@@ -108,6 +116,14 @@ name = "Keep typed text in view"
 description = "Keeps the line being typed in view when writing a long reply."
 default = true
 reseam_id = "app.edbfi.patches.rifisfun.layout.typedtext.keepTypedTextInView"
+
+[[patch]]
+id = "commentimages"
+area = "media"
+name = "Show images in comments"
+description = "Shows still images uploaded to Reddit in comments, where their links were, when the thumbnails setting allows it."
+default = true
+reseam_id = "app.edbfi.patches.rifisfun.media.commentimages.showCommentImages"
 
 [[patch]]
 id = "spoofclient"
@@ -173,6 +189,18 @@ cause = """They need servers that no longer answer: synccit.com, and rif's rifno
 redditthemes.com, so Enable golden platinum hides their settings, menu items and theme list."""
 
 [[note]]
+title = "Images in comments"
+text = """
+With **Show images in comments** applied, a comment shows up to five images, also in NSFW threads. GIFs, further images
+and links with words of their own stay links, and so does an image that fails to load, until the comments are loaded
+again. Tapping an image opens its link as before, and so does the space beside it when text follows. Several images can
+make a card taller than the screen, as each counts as one of its lines.
+
+**Show thumbnails** in rif's data usage settings decides whether images load. With it on Wi-Fi only, images that became
+links on mobile data come back once Wi-Fi is on and they are scrolled well away and back, or loaded again.
+"""
+
+[[note]]
 title = "Reddit videos"
 text = """
 With **Fix media links** applied, a Reddit video that rif hasn't loaded with its post, such as one in a comment or a
@@ -180,3 +208,13 @@ With **Fix media links** applied, a Reddit video that rif hasn't loaded with its
 playlist from `v.redd.it`: a video without sound, a GIF or a video uploaded muted, loops as Reddit's GIFs do. When
 the playlist can't be read, such a video plays once instead, until rif restarts or has loaded 20 other videos.
 """
+
+[[known_issue]]
+symptom = "r/randnsfw doesn't load."
+cause = """Reddit retired it along with r/random. **Fix Random** doesn't replace it, and only picks subreddits \
+that aren't marked as NSFW: for most that are, Reddit sends these apps only a post of its own, “Go to Reddit to view \
+mature content”, even to an account with NSFW content turned on."""
+
+[[known_issue]]
+symptom = "A home screen widget of r/random doesn't load."
+cause = "Widgets load their posts in a way of their own, which **Fix Random** doesn't change."

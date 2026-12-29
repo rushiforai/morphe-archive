@@ -1,3 +1,10 @@
+## 1.15.0 (2026-12-28)
+
+### New Features
+- **Gemini:** Unlock Minimal to XHigh thinking levels in Normal & Task modes.
+
+**100 patches for 18 apps.** Full list in the [README](https://github.com/official-Arvind/Jigar-Morphe#apps).
+
 ## 1.14.1 (2026-12-22)
 
 ### Fixes

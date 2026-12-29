@@ -2,7 +2,7 @@ package app.morphe.patches.tiktok.shared.discovery
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
-import app.morphe.patcher.patch.BytecodePatchContext
+import app.morphe.patcher.patch.classDefForEach
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
@@ -26,11 +26,12 @@ open class TikTokFingerprint(
     custom: ((Method, ClassDef) -> Boolean)? = null,
 ) : Fingerprint(definingClass = definingClass, name = name, accessFlags = accessFlags,
     returnType = returnType, parameters = parameters, filters = filters, strings = strings, custom = custom) {
+    private val declaredStrings = strings
+    private val declaredHook = javaClass.name + ":" + definingClass.orEmpty() + ":" + name.orEmpty()
     init { instances.add(this) }
     companion object {
         private val instances = java.util.Collections.newSetFromMap(java.util.WeakHashMap<TikTokFingerprint, Boolean>())
         private val originalClasses = mutableMapOf<String, ClassDef>()
-        context(BytecodePatchContext)
         fun captureOriginalClasses() {
             originalClasses.clear()
             classDefForEach { owner ->
@@ -60,7 +61,6 @@ open class TikTokFingerprint(
                 add(instruction.opcode.name.lowercase().replace('_', '-').replace('/', '-') + " " + detail)
             }
         }
-        context(BytecodePatchContext)
         fun writeReport() {
             val entries = instances.toList().sortedBy { it.javaClass.name }.map { fingerprint ->
                 val method = fingerprint.originalMethodOrNull
@@ -72,12 +72,12 @@ open class TikTokFingerprint(
                 }
                 val evidence = original?.takeIf { it.implementation != null }?.let(::tokens)
                 linkedMapOf<String, Any?>(
-                    "hook" to (fingerprint.javaClass.name + ":" + (fingerprint.definingClass ?: "") + ":" + (fingerprint.name ?: "")),
+                    "hook" to fingerprint.declaredHook,
                     "status" to if (method == null) "unresolved-or-optional" else "resolved",
                     "owner" to method?.definingClass, "name" to method?.name,
                     "parameters" to method?.parameterTypes, "returns" to method?.returnType,
                     "registers" to original?.implementation?.registerCount,
-                    "declaredStrings" to fingerprint.strings,
+                    "declaredStrings" to fingerprint.declaredStrings,
                     "tokens" to evidence,
                     "structuralSha256" to evidence?.let {
                         MessageDigest.getInstance("SHA-256").digest(it.joinToString("\n").toByteArray(Charsets.UTF_8))
@@ -87,8 +87,14 @@ open class TikTokFingerprint(
             }
             File("tiktok-hook-report.json").writeText(GsonBuilder().setPrettyPrinting().create()
                 .toJson(mapOf("schema" to 1, "fingerprints" to entries)))
-            println("[BlueIT Hook Discovery] recorded ${entries.size} fingerprints in tiktok-hook-report.json")
+            blueItInfo("[BlueIT Hook Discovery] recorded ${entries.size} fingerprints in tiktok-hook-report.json")
             originalClasses.clear()
         }
     }
+}
+
+/** Manager redirects stdout and stderr to warnings on both ART and bundled OpenJDK.
+ * Its patch session forwards java.util.logging records with their actual severity. */
+internal fun blueItInfo(message: String) {
+    java.util.logging.Logger.getLogger("BlueIT").info(message)
 }

@@ -31,11 +31,14 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
+import android.graphics.RadialGradient;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ClipDrawable;
@@ -45,6 +48,7 @@ import android.graphics.drawable.LayerDrawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Rational;
 import android.util.TypedValue;
@@ -461,24 +465,34 @@ public class LiquidGlassHelper {
 
             // 1. Restyle Top Toolbar
             if (toolbar != null) {
-                addPipButtonNextToFullscreen(toolbar);
-                if (toolbar instanceof ViewGroup) {
+                if (LiquidGlassFeatures.isPlayerPip()) {
+                    addPipButtonNextToFullscreen(toolbar);
+                }
+                if (toolbar instanceof ViewGroup && LiquidGlassFeatures.isPlayerControlsGlass()) {
                     adjustToolbarLayout((ViewGroup) toolbar);
                 }
             }
 
             // 2. Hide Center Controls permanently (User requested anime unobstructed)
-            if (centerContainer != null) centerContainer.setVisibility(View.GONE);
-            if (playBtn != null) playBtn.setVisibility(View.GONE);
-            if (rewBtn != null) rewBtn.setVisibility(View.GONE);
-            if (ffwdBtn != null) ffwdBtn.setVisibility(View.GONE);
-            restyleCenterControls(centerContainer, playBtn, rewBtn, ffwdBtn);
+            if (LiquidGlassFeatures.isPlayerControlsGlass()) {
+                if (centerContainer != null) centerContainer.setVisibility(View.GONE);
+                if (playBtn != null) playBtn.setVisibility(View.GONE);
+                if (rewBtn != null) rewBtn.setVisibility(View.GONE);
+                if (ffwdBtn != null) ffwdBtn.setVisibility(View.GONE);
+                restyleCenterControls(centerContainer, playBtn, rewBtn, ffwdBtn);
+            }
 
             // 3. Restyle Playback Timeline (Crunchyroll orange progress bar & thumb)
-            restyleTimeline(timeline);
+            if (LiquidGlassFeatures.isPlayerControlsGlass()
+                    || LiquidGlassFeatures.isPlayerSeekbarEdgeFix()
+                    || LiquidGlassFeatures.isPlayerRemainingTimeToggle()) {
+                restyleTimeline(timeline);
+            }
 
             // 4. Setup Bottom Toolbar (Lock, Prev, Play/Pause, Next, Settings, More)
-            setupBottomToolbar(toolbar != null ? toolbar : timeline);
+            if (LiquidGlassFeatures.isPlayerControlsGlass()) {
+                setupBottomToolbar(toolbar != null ? toolbar : timeline);
+            }
 
             View anchor = toolbar != null ? toolbar : timeline;
             scheduleSubtitleStateRestore(anchor);
@@ -489,6 +503,7 @@ public class LiquidGlassHelper {
     }
 
     private static void scheduleSubtitleStateRestore(final View anchor) {
+        if (!LiquidGlassFeatures.isPlayerSubtitleDragResize()) return;
         if (anchor == null) return;
         int[] delays = { 0, 300, 800, 1500, 3000 };
         for (int delay : delays) {
@@ -502,6 +517,7 @@ public class LiquidGlassHelper {
     }
 
     public static void scheduleAspectRatioRestore(final View anchor) {
+        if (!LiquidGlassFeatures.isPlayerAspectRatio()) return;
         if (anchor == null) return;
         int[] delays = { 0, 300, 800, 1500, 3000 };
         for (int delay : delays) {
@@ -661,6 +677,12 @@ public class LiquidGlassHelper {
                             thumb.setColor(crOrange);
                             thumb.setSize((int) (14 * density), (int) (14 * density));
                             sb.setThumb(thumb);
+                            // Ensure the circular thumb never clips at 0:00 or durationMs edges
+                            if (LiquidGlassFeatures.isPlayerSeekbarEdgeFix()) {
+                                int thumbInset = (int) Math.ceil(10f * density);
+                                sb.setPadding(thumbInset, sb.getPaddingTop(), thumbInset, sb.getPaddingBottom());
+                                sb.setThumbOffset(0);
+                            }
                         }
                     }
 
@@ -674,6 +696,12 @@ public class LiquidGlassHelper {
 
                     if (inner != null && elapsed != null) {
                         inner.setPadding(0, 0, 0, 0);
+                        inner.setClipChildren(false);
+                        inner.setClipToPadding(false);
+                        if (timeline instanceof ViewGroup) {
+                            ((ViewGroup) timeline).setClipChildren(false);
+                            ((ViewGroup) timeline).setClipToPadding(false);
+                        }
 
                         // A. Divider " / "
                         TextView div = (TextView) inner.findViewById(ID_TIMELINE_DIVIDER);
@@ -732,7 +760,8 @@ public class LiquidGlassHelper {
                         }
 
                         // C2. Tap elapsed / "/" / duration to toggle total vs remaining time (e.g. 17:15 / -6:25)
-                        if (elapsed instanceof TextView && duration instanceof TextView) {
+                        if (LiquidGlassFeatures.isPlayerRemainingTimeToggle()
+                                && elapsed instanceof TextView && duration instanceof TextView) {
                             wireRemainingTimeToggle(ctx, (TextView) elapsed, div, (TextView) duration, density);
                         }
 
@@ -1073,6 +1102,9 @@ public class LiquidGlassHelper {
                 lockScreen(controlsContainer);
             }
         });
+        if (!LiquidGlassFeatures.isPlayerScreenLock()) {
+            lockBtn.setVisibility(View.GONE);
+        }
 
         // 2. Previous Episode
         ImageView prevBtn = new ImageView(ctx);
@@ -1152,6 +1184,9 @@ public class LiquidGlassHelper {
                 showPlaybackSpeedBarOverlay(root, null);
             }
         });
+        if (!LiquidGlassFeatures.isPlayerSpeedControl()) {
+            speedBtn.setVisibility(View.GONE);
+        }
 
         // 6. Aspect Ratio / Screen Fit
         final ImageView aspectBtn = new ImageView(ctx);
@@ -1181,6 +1216,9 @@ public class LiquidGlassHelper {
                 return true;
             }
         });
+        if (!LiquidGlassFeatures.isPlayerAspectRatio()) {
+            aspectBtn.setVisibility(View.GONE);
+        }
 
         // 7. Settings
         ImageView settingsBtn = new ImageView(ctx);
@@ -1228,6 +1266,9 @@ public class LiquidGlassHelper {
                 showMoreOptionsMenu(findMainPlayerContainer(anchor), v);
             }
         });
+        if (!LiquidGlassFeatures.isPlayerMoreOptionsMenu()) {
+            moreBtn.setVisibility(View.GONE);
+        }
 
         if (isPortrait) {
             // PORTRAIT: 8 equal-width columns. Guaranteed zero collision or overlap!
@@ -1610,21 +1651,75 @@ public class LiquidGlassHelper {
     }
 
     private static long getExoPlayerPositionMs(Object player) {
-        if (player == null) return 0L;
-        String[] posMethods = new String[] { "j", "e2", "getCurrentPosition" };
+        if (player == null) return -1L;
+        // ONLY use exact un-obfuscated Media3 Player method names.
+        // Never guess R8-obfuscated long methods (e.g. e2/j returned durationMs on 3.132.1!).
+        String[] posMethods = new String[] { "getCurrentPosition", "getContentPosition" };
         for (String name : posMethods) {
             try {
                 Method m = player.getClass().getMethod(name);
-                Object res = m.invoke(player);
-                if (res instanceof Long) {
-                    return (Long) res;
+                if (m.getReturnType() == long.class || m.getReturnType() == Long.class) {
+                    Object res = m.invoke(player);
+                    if (res instanceof Long) {
+                        long val = (Long) res;
+                        if (val >= 0L && val < 86400000L * 4L) {
+                            return val;
+                        }
+                    }
                 }
             } catch (Throwable ignored) {}
         }
-        return 0L;
+        return -1L;
+    }
+
+    private static long getTimelinePositionMs(long durationMs) {
+        View tl = (timelineRef != null) ? timelineRef.get() : null;
+        if (tl == null) return -1L;
+        long elapsedMs = -1L;
+        View elapsedView = findElapsedTextView(tl);
+        if (elapsedView instanceof TextView) {
+            long sec = parseTimeToSeconds(((TextView) elapsedView).getText());
+            if (sec >= 0L) {
+                elapsedMs = sec * 1000L;
+            }
+        }
+        long sbMs = -1L;
+        if (durationMs > 0L) {
+            View sbView = findSeekBarView(tl);
+            if (sbView instanceof ProgressBar) {
+                ProgressBar pb = (ProgressBar) sbView;
+                int max = pb.getMax();
+                int prog = pb.getProgress();
+                if (max > 0 && prog >= 0 && prog <= max) {
+                    sbMs = Math.round((prog / (double) max) * durationMs);
+                }
+            }
+        }
+        // Prefer sub-second SeekBar ratio when it agrees with elapsed timestamp; otherwise trust elapsedTv
+        if (sbMs >= 0L && elapsedMs >= 0L) {
+            return (Math.abs(sbMs - elapsedMs) <= 3000L) ? sbMs : elapsedMs;
+        }
+        if (elapsedMs >= 0L) return elapsedMs;
+        return sbMs;
+    }
+
+    private static long resolveCurrentPositionMs(Object player, long durationMs) {
+        long playerPos = getExoPlayerPositionMs(player);
+        long tlPos = getTimelinePositionMs(durationMs);
+        // Cross-check player position against visible timeline timestamp to guarantee accuracy
+        if (playerPos >= 0L && (tlPos < 0L || Math.abs(playerPos - tlPos) <= 3000L)) {
+            if (durationMs <= 0L || playerPos <= durationMs + 2000L) {
+                return playerPos;
+            }
+        }
+        if (tlPos >= 0L) {
+            return tlPos;
+        }
+        return Math.max(0L, playerPos);
     }
 
     private static boolean seekToPositionMs(long posMs) {
+        if (posMs < 0L) posMs = 0L;
         try {
             Object mzB = getPlayerControllerGateway();
             if (mzB != null) {
@@ -1638,9 +1733,23 @@ public class LiquidGlassHelper {
         try {
             Object player = getExoPlayer();
             if (player != null) {
-                Method seekMethod = player.getClass().getMethod("seekTo", long.class);
-                seekMethod.invoke(player, posMs);
-                return true;
+                try {
+                    Method seekMethod = player.getClass().getMethod("seekTo", long.class);
+                    seekMethod.invoke(player, posMs);
+                    return true;
+                } catch (Throwable ignored) {}
+                try {
+                    Method curIdxM = player.getClass().getMethod("getCurrentMediaItemIndex");
+                    int idx = (Integer) curIdxM.invoke(player);
+                    Method seekIdxM = player.getClass().getMethod("seekTo", int.class, long.class);
+                    seekIdxM.invoke(player, idx, posMs);
+                    return true;
+                } catch (Throwable ignored) {}
+                try {
+                    Method seekM = player.getClass().getMethod("k", long.class);
+                    seekM.invoke(player, posMs);
+                    return true;
+                } catch (Throwable ignored) {}
             }
         } catch (Throwable t) {
             android.util.Log.w("LiquidGlass", "player seekTo failed", t);
@@ -1900,18 +2009,20 @@ public class LiquidGlassHelper {
     }
 
     public static void skipToPrevEpisodeNative(View v) {
-        Activity act = resolveActivityForAction(v);
-        Object deps = getWatchScreenDeps(act);
-        if (deps != null) {
-            try {
-                Object vm = getWatchScreenViewModel(deps);
-                Object prevAsset = findAdjacentEpisodeAsset(deps, vm, -1);
-                if (prevAsset != null && playWatchScreenAsset(deps, prevAsset)) {
-                    android.util.Log.d("LiquidGlass", "skipToPrevEpisodeNative: switched via M0/W0(prevAsset)");
-                    return;
+        if (LiquidGlassFeatures.isPlayerPrevEpisodeFix()) {
+            Activity act = resolveActivityForAction(v);
+            Object deps = getWatchScreenDeps(act);
+            if (deps != null) {
+                try {
+                    Object vm = getWatchScreenViewModel(deps);
+                    Object prevAsset = findAdjacentEpisodeAsset(deps, vm, -1);
+                    if (prevAsset != null && playWatchScreenAsset(deps, prevAsset)) {
+                        android.util.Log.d("LiquidGlass", "skipToPrevEpisodeNative: switched via M0/W0(prevAsset)");
+                        return;
+                    }
+                } catch (Throwable t) {
+                    android.util.Log.w("LiquidGlass", "WatchScreen prev failed", t);
                 }
-            } catch (Throwable t) {
-                android.util.Log.w("LiquidGlass", "WatchScreen prev failed", t);
             }
         }
 
@@ -1986,6 +2097,7 @@ public class LiquidGlassHelper {
     // 4. Screen Lock Mechanism
     // ==========================================
     private static void lockScreen(View anchor) {
+        if (!LiquidGlassFeatures.isPlayerScreenLock()) return;
         isScreenLocked = true;
         controlsVisibleState = false;
         if (controlsLayoutRef != null && controlsLayoutRef.get() != null) {
@@ -2030,6 +2142,7 @@ public class LiquidGlassHelper {
     }
 
     public static void showUnlockButton(final View anchor) {
+        if (!LiquidGlassFeatures.isPlayerScreenLock()) return;
         if (anchor == null) return;
         handler.post(new Runnable() {
             @Override
@@ -2159,6 +2272,10 @@ public class LiquidGlassHelper {
     }
 
     public static void showNetflixSettingsPanel(final ViewGroup root) {
+        if (!LiquidGlassFeatures.isPlayerNetflixSettings()) {
+            if (root != null) openNativeSettings(root);
+            return;
+        }
         if (root == null) return;
         handler.post(new Runnable() {
             @Override
@@ -2681,6 +2798,7 @@ public class LiquidGlassHelper {
     }
 
     public static boolean maybeShowCustomSpeedMenuFromSettings(final Object presenterOrView, final Object screenEnum) {
+        if (!LiquidGlassFeatures.isPlayerSpeedControl()) return false;
         if (screenEnum == null || !"PLAYBACK_SPEED".equals(screenEnum.toString())) {
             return false;
         }
@@ -2770,6 +2888,7 @@ public class LiquidGlassHelper {
     }
 
     public static void scheduleSpeedStateRestore(final View anchor) {
+        if (!LiquidGlassFeatures.isPlayerSpeedControl()) return;
         if (anchor == null) return;
         int[] delays = { 0, 300, 800, 1500 };
         for (int delay : delays) {
@@ -2953,6 +3072,7 @@ public class LiquidGlassHelper {
     }
 
     public static void showPlaybackSpeedBarOverlay(final ViewGroup rawRoot, final TextView summaryToUpdate) {
+        if (!LiquidGlassFeatures.isPlayerSpeedControl()) return;
         handler.post(new Runnable() {
             @Override
             public void run() {
@@ -3590,6 +3710,7 @@ public class LiquidGlassHelper {
     // 7. More Options Right-Slide Panel [ ••• ]
     // ==========================================
     private static void showMoreOptionsMenu(final ViewGroup rawRoot, final View anchorBtn) {
+        if (!LiquidGlassFeatures.isPlayerMoreOptionsMenu()) return;
         if (anchorBtn == null) return;
         handler.post(new Runnable() {
             @Override
@@ -4412,6 +4533,7 @@ public class LiquidGlassHelper {
     // 10. Top Toolbar Setup & Custom Buttons
     // ==========================================
     public static void addPipButtonNextToFullscreen(final View toolbar) {
+        if (!LiquidGlassFeatures.isPlayerPip()) return;
         if (toolbar == null) return;
         toolbarRef = new WeakReference<View>(toolbar);
         toolbar.post(new Runnable() {
@@ -5682,6 +5804,7 @@ public class LiquidGlassHelper {
     private static Runnable pipSyncRunnable = null;
 
     public static synchronized void registerPiPReceiver(final Activity act) {
+        if (!LiquidGlassFeatures.isPlayerPip()) return;
         if (act == null) return;
         activeActivityRef = new WeakReference<Activity>(act);
         if (pipActionReceiver == null) {
@@ -5934,6 +6057,7 @@ public class LiquidGlassHelper {
     }
 
     public static void enterPiPMode(Activity act) {
+        if (!LiquidGlassFeatures.isPlayerPip()) return;
         if (act == null) return;
         try {
             registerPiPReceiver(act);
@@ -6309,6 +6433,7 @@ public class LiquidGlassHelper {
     }
 
     public static void showAspectRatioDialog(final View anchor) {
+        if (!LiquidGlassFeatures.isPlayerAspectRatio()) return;
         if (anchor == null) return;
         handler.post(new Runnable() {
             @Override
@@ -6520,6 +6645,7 @@ public class LiquidGlassHelper {
     }
 
     public static boolean handleCropGestureMove(ViewGroup gesturesLayout, MotionEvent event) {
+        if (!LiquidGlassFeatures.isPlayerAspectRatio()) return false;
         if (currentAspectMode != MODE_CROP) return false;
         if (gesturesLayout == null || event == null) return false;
 
@@ -6589,13 +6715,17 @@ public class LiquidGlassHelper {
 
         // Middle region (between 33% and 67%): toggle play/pause with animation
         if (ratio >= 0.33f && ratio <= 0.67f) {
+            if (!LiquidGlassFeatures.isPlayerCenterDoubleTap()) return false;
             container.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
             togglePlayPauseWithDoubleTap(container);
             return true;
         }
 
-        // Left / Right regions: return false to allow Crunchyroll 10s seek
-        return false;
+        // Left / Right regions: glowing minimal floating skip overlay with unlimited multi-tap accumulation
+        if (!LiquidGlassFeatures.isPlayerDoubleTapSkip()) return false;
+        boolean isForward = ratio > 0.67f;
+        handleSkipDoubleTap(container, isForward);
+        return true;
     }
 
     public static void togglePlayPauseWithDoubleTap(final ViewGroup container) {
@@ -6909,6 +7039,7 @@ public class LiquidGlassHelper {
     }
 
     public static void startSubtitleAdjustment(ViewGroup gesturesLayout, MotionEvent event) {
+        if (!LiquidGlassFeatures.isPlayerSubtitleDragResize()) return;
         if (gesturesLayout == null || event == null) return;
         try {
             isSubtitleAdjustActive = true;
@@ -7386,9 +7517,11 @@ public class LiquidGlassHelper {
             return false;
         }
         if (isSubtitleAdjustActive) {
+            if (!LiquidGlassFeatures.isPlayerSubtitleDragResize()) return false;
             return updateSubtitleAdjustment(gesturesLayout, event);
         }
         if (isSpeedActive) {
+            if (!LiquidGlassFeatures.isPlayerHoldSwipeSpeed()) return false;
             updateSpeedBoost(gesturesLayout, event);
             return true;
         }
@@ -7428,6 +7561,7 @@ public class LiquidGlassHelper {
     }
 
     public static void startSpeedBoost(final ViewGroup container, final MotionEvent event) {
+        if (!LiquidGlassFeatures.isPlayerHoldSwipeSpeed()) return;
         if (container == null) return;
         handler.post(new Runnable() {
             @Override
@@ -7606,6 +7740,7 @@ public class LiquidGlassHelper {
     // 18. Volume & Brightness Animated HUD
     // ==========================================
     public static void showGestureHUD(ViewGroup parent, boolean isBrightness, int percent) {
+        if (!LiquidGlassFeatures.isPlayerBrightnessVolumeHud()) return;
         if (parent == null) return;
         Context ctx = parent.getContext();
         float density = ctx.getResources().getDisplayMetrics().density;
@@ -7929,6 +8064,12 @@ public class LiquidGlassHelper {
                     controlsVisibleState = true;
                     isBottomAnimatingOut = false;
 
+                    // Prevent HUD/overlay collision when user toggles controls on,
+                    // without killing an active rapid double-tap skip streak mid-gesture.
+                    if (!skipActive || (SystemClock.uptimeMillis() - lastSkipTapUptimeMs >= 350L)) {
+                        dismissSkipOverlayImmediately(true);
+                    }
+
                     View bBar = (bottomToolbarRef != null) ? bottomToolbarRef.get() : null;
                     if (bBar != null) {
                         bBar.animate().cancel();
@@ -8160,6 +8301,7 @@ public class LiquidGlassHelper {
     }
 
     public static void updateDynamicSubtitlePosition(final View anchor, final boolean controlsVisible, final boolean animate) {
+        if (!LiquidGlassFeatures.isPlayerSubtitleAutoLift()) return;
         if (isSubtitleAdjustActive) return;
         if (subtitleHudView != null && subtitleHudView.getVisibility() == View.VISIBLE) return;
         try {
@@ -8359,5 +8501,757 @@ public class LiquidGlassHelper {
             ctx = ((ContextWrapper) ctx).getBaseContext();
         }
         return null;
+    }
+
+    // =========================================================================
+    // Floating Glowing Double-Tap Skip Overlay (Unlimited Multi-Tap + Bug Fixes)
+    // =========================================================================
+
+    private static final long SKIP_STEP_MS = 10000L;
+    private static final long SKIP_DEBOUNCE_MS = 600L;
+    private static final long SKIP_EXIT_MS = 200L;
+    private static final long BUFFERING_SUPPRESS_AFTER_COMMIT_MS = 450L;
+    private static final boolean ENABLE_SKIP_PARTICLES = true;
+    private static final int MAX_RIPPLE_RINGS = 5;
+    private static final int PARTICLE_COUNT = 10;
+
+    private static WeakReference<FloatingSkipOverlayView> skipOverlayRef = null;
+    private static WeakReference<View> bufferingSpinnerRef = null;
+    private static boolean skipActive = false;
+    private static boolean skipForward = true;
+    private static boolean skipSeekUncommitted = false;
+    private static long skipOriginMs = 0L;
+    private static long skipPendingMs = 0L;
+    private static long skipDurationMs = 0L;
+    private static int skipTapCount = 0;
+    private static long lastSkipTapUptimeMs = 0L;
+    private static Runnable skipCommitRunnable = null;
+    private static Runnable bufferingRestoreRunnable = null;
+
+    private static long getExoPlayerDurationMs(Object player) {
+        long playerDur = 0L;
+        if (player != null) {
+            // ONLY use exact un-obfuscated Media3 Player method names
+            String[] durMethods = new String[] { "getDuration", "getContentDuration" };
+            for (String name : durMethods) {
+                try {
+                    Method m = player.getClass().getMethod(name);
+                    if (m.getReturnType() == long.class || m.getReturnType() == Long.class) {
+                        Object res = m.invoke(player);
+                        if (res instanceof Long) {
+                            long val = (Long) res;
+                            if (val > 0L && val < 86400000L * 4L) {
+                                playerDur = val;
+                                break;
+                            }
+                        }
+                    }
+                } catch (Throwable ignored) {}
+            }
+        }
+        long tvDur = 0L;
+        // Raw total duration captured on timeline TextView (ground truth even in remaining-time mode)
+        View tl = (timelineRef != null) ? timelineRef.get() : null;
+        if (tl != null) {
+            View durView = findDurationTextView(tl);
+            if (durView instanceof TextView) {
+                Object saved = durView.getTag(TAG_TOTAL_DURATION_STR);
+                String totalStr = (saved instanceof String) ? (String) saved : null;
+                if (totalStr == null || totalStr.isEmpty()) {
+                    CharSequence cs = ((TextView) durView).getText();
+                    if (cs != null && !cs.toString().trim().startsWith("-")) {
+                        totalStr = cs.toString().trim();
+                    }
+                }
+                long sec = parseTimeToSeconds(totalStr);
+                if (sec > 0L) {
+                    tvDur = sec * 1000L;
+                }
+            }
+        }
+        if (playerDur > 0L && (tvDur <= 0L || Math.abs(playerDur - tvDur) <= 5000L)) {
+            return playerDur;
+        }
+        if (tvDur > 0L) return tvDur;
+        return playerDur;
+    }
+
+    private static View findElapsedTextView(View timeline) {
+        if (timeline == null) return null;
+        View v = timeline.findViewById(0x7f0b02f8);
+        if (v == null) v = timeline.findViewById(0x7f0b02fd);
+        if (v == null) v = timeline.findViewById(0x7f0b0314);
+        return v;
+    }
+
+    private static View findDurationTextView(View timeline) {
+        if (timeline == null) return null;
+        View v = timeline.findViewById(0x7f0b0b76);
+        if (v == null) v = timeline.findViewById(0x7f0b0b8a);
+        if (v == null) v = timeline.findViewById(0x7f0b0997);
+        return v;
+    }
+
+    private static View findSeekBarView(View timeline) {
+        if (timeline == null) return null;
+        View v = timeline.findViewById(0x7f0b0986);
+        if (v == null) v = timeline.findViewById(0x7f0b0996);
+        if (v == null) v = timeline.findViewById(0x7f0b07a6);
+        return v;
+    }
+
+    private static void syncTimelineScrubberAndTime(long targetMs, long durationMs) {
+        View tl = (timelineRef != null) ? timelineRef.get() : null;
+        if (tl == null) return;
+        try {
+            long targetSec = Math.max(0L, Math.round(targetMs / 1000.0));
+            View elapsedView = findElapsedTextView(tl);
+            View durView = findDurationTextView(tl);
+            if (elapsedView instanceof TextView) {
+                TextView etv = (TextView) elapsedView;
+                etv.setText(formatSecondsDisplay(targetSec));
+                if (durView instanceof TextView) {
+                    syncDurationDisplay(tl.getContext(), etv, (TextView) durView);
+                }
+            }
+            View sbView = findSeekBarView(tl);
+            if (sbView instanceof ProgressBar && durationMs > 0L) {
+                ProgressBar pb = (ProgressBar) sbView;
+                int max = pb.getMax();
+                if (max > 0) {
+                    long clamped = Math.max(0L, Math.min(durationMs, targetMs));
+                    int prog = (int) Math.round((clamped / (double) durationMs) * max);
+                    pb.setProgress(Math.max(0, Math.min(max, prog)));
+                }
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static View findViewByClassNameContains(View root, String token) {
+        if (root == null) return null;
+        if (root.getClass().getName().contains(token)) return root;
+        if (root instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                View found = findViewByClassNameContains(vg.getChildAt(i), token);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static void setBufferingSpinnerSuppressed(View anchor, boolean suppressed) {
+        View buf = (bufferingSpinnerRef != null) ? bufferingSpinnerRef.get() : null;
+        if (buf == null && anchor != null) {
+            ViewGroup root = findMainPlayerContainer(anchor);
+            if (root != null) {
+                buf = findViewByClassNameContains(root, "PlayerBufferingLayout");
+                if (buf == null) {
+                    buf = findViewByClassNameContains(root, "Buffering");
+                }
+                if (buf != null) {
+                    bufferingSpinnerRef = new WeakReference<View>(buf);
+                }
+            }
+        }
+        if (buf != null) {
+            buf.setAlpha(suppressed ? 0f : 1f);
+        }
+    }
+
+    private static FloatingSkipOverlayView ensureSkipOverlay(ViewGroup container) {
+        ViewGroup host = findMainPlayerContainer(container);
+        if (host == null) host = container;
+        if (host == null) return null;
+
+        FloatingSkipOverlayView overlay = (skipOverlayRef != null) ? skipOverlayRef.get() : null;
+        if (overlay == null || overlay.getParent() != host) {
+            if (overlay != null && overlay.getParent() instanceof ViewGroup) {
+                ((ViewGroup) overlay.getParent()).removeView(overlay);
+            }
+            overlay = new FloatingSkipOverlayView(host.getContext());
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT
+            );
+            if (host instanceof RelativeLayout) {
+                RelativeLayout.LayoutParams rlp = new RelativeLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                );
+                host.addView(overlay, rlp);
+            } else {
+                host.addView(overlay, lp);
+            }
+            skipOverlayRef = new WeakReference<FloatingSkipOverlayView>(overlay);
+        }
+        overlay.bringToFront();
+        return overlay;
+    }
+
+    private static void handleSkipDoubleTap(final ViewGroup container, final boolean isForward) {
+        if (container == null) return;
+        final long tapStepMs = SKIP_STEP_MS;
+        final boolean switchingDirection = skipActive && (skipForward != isForward);
+
+        if (switchingDirection) {
+            // Immediately commit pending seek on old side, hide old side instantly, start fresh on opposite side
+            if (skipCommitRunnable != null) {
+                handler.removeCallbacks(skipCommitRunnable);
+                skipCommitRunnable = null;
+            }
+            long committedMs = skipPendingMs;
+            seekToPositionMs(committedMs);
+            skipSeekUncommitted = false;
+
+            skipOriginMs = committedMs;
+            skipPendingMs = committedMs;
+            skipForward = isForward;
+            skipTapCount = 0;
+
+            FloatingSkipOverlayView oldOverlay = (skipOverlayRef != null) ? skipOverlayRef.get() : null;
+            if (oldOverlay != null) {
+                oldOverlay.resetForDirectionSwitch();
+            }
+        } else if (!skipActive) {
+            Object player = getExoPlayer();
+            long dur = getExoPlayerDurationMs(player);
+            long curPos = resolveCurrentPositionMs(player, dur);
+            if (dur > 0L && curPos > dur) curPos = dur;
+
+            skipOriginMs = curPos;
+            skipPendingMs = curPos;
+            skipDurationMs = dur;
+            skipForward = isForward;
+            skipTapCount = 0;
+            skipActive = true;
+            skipSeekUncommitted = false;
+        } else {
+            // Refresh duration in case player finished loading metadata mid-streak
+            if (skipDurationMs <= 0L) {
+                skipDurationMs = getExoPlayerDurationMs(getExoPlayer());
+            }
+        }
+
+        lastSkipTapUptimeMs = SystemClock.uptimeMillis();
+
+        long signedStep = isForward ? tapStepMs : -tapStepMs;
+        long rawTarget = skipPendingMs + signedStep;
+        long newTarget = (skipDurationMs > 0L)
+                ? Math.max(0L, Math.min(skipDurationMs, rawTarget))
+                : Math.max(0L, rawTarget);
+        boolean clampedAtBoundary = (newTarget == skipPendingMs);
+        skipPendingMs = newTarget;
+        skipTapCount++;
+        skipSeekUncommitted = (skipPendingMs != skipOriginMs);
+
+        // Compute displayed label from actual clamped delta without off-by-one flicker
+        long deltaMs = skipPendingMs - skipOriginMs;
+        long deltaSec = Math.round(deltaMs / 1000.0);
+        String labelText;
+        if (deltaSec > 0L) {
+            labelText = "+" + deltaSec + "s";
+        } else if (deltaSec < 0L) {
+            labelText = deltaSec + "s";
+        } else {
+            labelText = isForward ? "+0s" : "-0s";
+        }
+
+        // Instant same-frame sync of timestamp label + seekbar thumb
+        syncTimelineScrubberAndTime(skipPendingMs, skipDurationMs);
+
+        // Suppress center orange buffering spinner while skip overlay is active
+        if (bufferingRestoreRunnable != null) {
+            handler.removeCallbacks(bufferingRestoreRunnable);
+            bufferingRestoreRunnable = null;
+        }
+        setBufferingSpinnerSuppressed(container, true);
+
+        // Haptic tap + trigger smooth 60fps glowing floating overlay
+        container.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+        FloatingSkipOverlayView overlay = ensureSkipOverlay(container);
+        if (overlay != null) {
+            overlay.triggerTap(isForward, labelText, skipTapCount, clampedAtBoundary);
+        }
+
+        // Reset 600ms debounce timer on every new tap
+        if (skipCommitRunnable != null) {
+            handler.removeCallbacks(skipCommitRunnable);
+        }
+        final View anchorForRestore = container;
+        skipCommitRunnable = new Runnable() {
+            @Override
+            public void run() {
+                skipCommitRunnable = null;
+                final long targetToSeek = skipPendingMs;
+                final boolean hadUncommitted = skipSeekUncommitted;
+                skipActive = false;
+                skipSeekUncommitted = false;
+
+                if (hadUncommitted) {
+                    seekToPositionMs(targetToSeek);
+                }
+
+                FloatingSkipOverlayView ov = (skipOverlayRef != null) ? skipOverlayRef.get() : null;
+                if (ov != null) {
+                    ov.beginExitAnimation();
+                }
+
+                // Only reveal buffering spinner if player is still buffering ~450ms after final seek commits
+                if (bufferingRestoreRunnable != null) {
+                    handler.removeCallbacks(bufferingRestoreRunnable);
+                }
+                bufferingRestoreRunnable = new Runnable() {
+                    @Override
+                    public void run() {
+                        bufferingRestoreRunnable = null;
+                        if (!skipActive) {
+                            setBufferingSpinnerSuppressed(anchorForRestore, false);
+                        }
+                    }
+                };
+                handler.postDelayed(bufferingRestoreRunnable, BUFFERING_SUPPRESS_AFTER_COMMIT_MS);
+            }
+        };
+        handler.postDelayed(skipCommitRunnable, SKIP_DEBOUNCE_MS);
+    }
+
+    private static void dismissSkipOverlayImmediately(boolean commitPendingSeek) {
+        if (skipCommitRunnable != null) {
+            handler.removeCallbacks(skipCommitRunnable);
+            skipCommitRunnable = null;
+        }
+        if (commitPendingSeek && skipSeekUncommitted) {
+            seekToPositionMs(skipPendingMs);
+        }
+        skipActive = false;
+        skipSeekUncommitted = false;
+        skipTapCount = 0;
+
+        FloatingSkipOverlayView ov = (skipOverlayRef != null) ? skipOverlayRef.get() : null;
+        if (ov != null) {
+            ov.dismissImmediately();
+        }
+    }
+
+    private static void cancelAllSkipCallbacksOnDetach() {
+        if (skipCommitRunnable != null) {
+            handler.removeCallbacks(skipCommitRunnable);
+            skipCommitRunnable = null;
+        }
+        if (bufferingRestoreRunnable != null) {
+            handler.removeCallbacks(bufferingRestoreRunnable);
+            bufferingRestoreRunnable = null;
+        }
+        View buf = (bufferingSpinnerRef != null) ? bufferingSpinnerRef.get() : null;
+        if (buf != null) {
+            buf.setAlpha(1f);
+        }
+        skipActive = false;
+        skipSeekUncommitted = false;
+        skipTapCount = 0;
+    }
+
+    /**
+     * Minimal glowing floating double-tap skip overlay (zero gray wall, zero per-frame allocations).
+     * Vertical stack centered at (~74% forward / ~26% rewind, ~46% height):
+     *   1. Soft local warm-orange radial glow (8-12% opacity)
+     *   2. Three bold rounded directional chevrons (>>> / <<<) with staggered wave
+     *   3. Dynamic tabular numeral label (+10s, +20s, +120s, -10s, ...)
+     *   4. Pooled concentric elliptical perspective rings (scaleY ~ 0.30)
+     *   5. Pre-allocated drifting soft amber glow particles (toggleable via ENABLE_SKIP_PARTICLES)
+     */
+    private static final class FloatingSkipOverlayView extends View {
+        private final float d;
+        private boolean isForward = true;
+        private String labelText = "+10s";
+        private int tapStreak = 0;
+        private boolean lastTapClamped = false;
+
+        private boolean visible = false;
+        private boolean exiting = false;
+        private long lastTapMs = 0L;
+        private long exitStartMs = 0L;
+        private long lastFrameMs = 0L;
+        private float exitAlpha = 1f;
+        private float exitScale = 1f;
+        private float glowIntensity = 0f;
+
+        // Pre-allocated drawing primitives (ZERO per-frame allocations in onDraw)
+        private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint chevronPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint chevronGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        private final Paint textGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
+        private final Paint ringPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ringGlowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint particlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path chevronPath = new Path();
+        private final RectF ringRect = new RectF();
+
+        private int cachedShaderW = -1;
+        private int cachedShaderH = -1;
+        private boolean cachedShaderDir = true;
+        private float chevronGradLeft = 0f;
+        private float chevronGradRight = 0f;
+        private float cachedCenterX = 0f;
+        private float cachedCenterY = 0f;
+        private final float baseTextSizePx;
+
+        // Fixed ring pool (max 5 concurrent expanding elliptical rings)
+        private final long[] ringStartMs = new long[MAX_RIPPLE_RINGS];
+        private final boolean[] ringActive = new boolean[MAX_RIPPLE_RINGS];
+        private int nextRingSlot = 0;
+
+        // Fixed pre-allocated drifting glow particle pool
+        private final float[] pOffsetX = new float[PARTICLE_COUNT];
+        private final float[] pOffsetY = new float[PARTICLE_COUNT];
+        private final float[] pSpeedY = new float[PARTICLE_COUNT];
+        private final float[] pDriftX = new float[PARTICLE_COUNT];
+        private final float[] pSize = new float[PARTICLE_COUNT];
+        private final float[] pPhase = new float[PARTICLE_COUNT];
+        private final float[] pBaseAlpha = new float[PARTICLE_COUNT];
+
+        FloatingSkipOverlayView(Context ctx) {
+            super(ctx);
+            this.d = ctx.getResources().getDisplayMetrics().density;
+            setClickable(false);
+            setFocusable(false);
+            setFocusableInTouchMode(false);
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setVisibility(View.GONE);
+
+            this.baseTextSizePx = TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_SP, 22f, ctx.getResources().getDisplayMetrics());
+
+            chevronPaint.setStyle(Paint.Style.STROKE);
+            chevronPaint.setStrokeWidth(3.2f * d);
+            chevronPaint.setStrokeCap(Paint.Cap.ROUND);
+            chevronPaint.setStrokeJoin(Paint.Join.ROUND);
+
+            chevronGlowPaint.setStyle(Paint.Style.STROKE);
+            chevronGlowPaint.setStrokeWidth(7.5f * d);
+            chevronGlowPaint.setStrokeCap(Paint.Cap.ROUND);
+            chevronGlowPaint.setStrokeJoin(Paint.Join.ROUND);
+            chevronGlowPaint.setColor(0xFFFF7A1A);
+
+            Typeface boldSans = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD);
+            textPaint.setTypeface(boldSans);
+            textPaint.setTextAlign(Paint.Align.CENTER);
+            textPaint.setColor(0xFFFFF7EB);
+            textPaint.setTextSize(baseTextSizePx);
+            if (Build.VERSION.SDK_INT >= 21) {
+                textPaint.setFontFeatureSettings("tnum");
+            }
+
+            textGlowPaint.setTypeface(boldSans);
+            textGlowPaint.setTextAlign(Paint.Align.CENTER);
+            textGlowPaint.setStyle(Paint.Style.STROKE);
+            textGlowPaint.setStrokeWidth(4.0f * d);
+            textGlowPaint.setStrokeJoin(Paint.Join.ROUND);
+            textGlowPaint.setColor(0xFFFF7A1A);
+            textGlowPaint.setTextSize(baseTextSizePx);
+            if (Build.VERSION.SDK_INT >= 21) {
+                textGlowPaint.setFontFeatureSettings("tnum");
+            }
+
+            ringPaint.setStyle(Paint.Style.STROKE);
+            ringPaint.setStrokeWidth(1.25f * d);
+            ringPaint.setColor(0xFFFFAA52);
+
+            ringGlowPaint.setStyle(Paint.Style.STROKE);
+            ringGlowPaint.setStrokeWidth(3.2f * d);
+            ringGlowPaint.setColor(0xFFFF6B00);
+
+            particlePaint.setStyle(Paint.Style.FILL);
+            particlePaint.setColor(0xFFFFBA6E);
+
+            // Deterministic spread tightly around indicator stack (zero Random allocs)
+            for (int i = 0; i < PARTICLE_COUNT; i++) {
+                float frac = (i + 0.5f) / PARTICLE_COUNT;
+                float angle = (float) (i * 2.399963); // golden angle spacing
+                pOffsetX[i] = (float) Math.cos(angle) * (12f + (i % 4) * 7f) * d;
+                pOffsetY[i] = (32f - frac * 68f) * d;
+                pSpeedY[i] = (14f + (i % 4) * 5f) * d;
+                pDriftX[i] = (float) Math.sin(angle) * 4f * d;
+                pSize[i] = (1.1f + (i % 3) * 0.45f) * d;
+                pPhase[i] = i * 0.62f;
+                pBaseAlpha[i] = 0.24f + (i % 3) * 0.12f;
+            }
+        }
+
+        void resetForDirectionSwitch() {
+            for (int i = 0; i < MAX_RIPPLE_RINGS; i++) {
+                ringActive[i] = false;
+            }
+            nextRingSlot = 0;
+            exiting = false;
+            exitAlpha = 1f;
+            exitScale = 1f;
+            glowIntensity = 0f;
+            invalidate();
+        }
+
+        void triggerTap(boolean forward, String newLabel, int streakCount, boolean clamped) {
+            long now = SystemClock.uptimeMillis();
+            this.isForward = forward;
+            this.labelText = (newLabel != null) ? newLabel : (forward ? "+0s" : "-0s");
+            this.tapStreak = Math.max(1, streakCount);
+            this.lastTapClamped = clamped;
+            this.lastTapMs = now;
+            this.lastFrameMs = now;
+            this.exiting = false;
+            this.exitAlpha = 1f;
+            this.exitScale = 1f;
+            // Subtle glow ramp over taps 1..4, plateau cleanly so +150s stays crisp
+            this.glowIntensity = Math.min(1f, 0.45f + (Math.min(this.tapStreak, 4) - 1) * 0.18f);
+
+            // Spawn / recycle oldest ring in fixed-size pool
+            ringStartMs[nextRingSlot] = now;
+            ringActive[nextRingSlot] = true;
+            nextRingSlot = (nextRingSlot + 1) % MAX_RIPPLE_RINGS;
+
+            if (!visible) {
+                visible = true;
+                setVisibility(View.VISIBLE);
+            }
+            invalidate();
+        }
+
+        void beginExitAnimation() {
+            if (!visible || exiting) return;
+            exiting = true;
+            exitStartMs = SystemClock.uptimeMillis();
+            invalidate();
+        }
+
+        void dismissImmediately() {
+            visible = false;
+            exiting = false;
+            for (int i = 0; i < MAX_RIPPLE_RINGS; i++) {
+                ringActive[i] = false;
+            }
+            setVisibility(View.GONE);
+            invalidate();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            super.onDetachedFromWindow();
+            cancelAllSkipCallbacksOnDetach();
+        }
+
+        private void ensureShaders(int w, int h) {
+            float cx = isForward ? (w * 0.74f) : (w * 0.26f);
+            float cy = h * 0.47f;
+            if (w == cachedShaderW && h == cachedShaderH && isForward == cachedShaderDir) {
+                return;
+            }
+            cachedShaderW = w;
+            cachedShaderH = h;
+            cachedShaderDir = isForward;
+            cachedCenterX = cx;
+            cachedCenterY = cy;
+
+            float glowR = Math.min(w * 0.20f, 105f * d);
+            glowPaint.setShader(new RadialGradient(
+                    cx, cy, Math.max(1f, glowR),
+                    new int[] { 0xFFFF8C32, 0xFFFF7518, 0x00FF6B00 },
+                    new float[] { 0f, 0.45f, 1f },
+                    Shader.TileMode.CLAMP
+            ));
+
+            float chevSpan = 20f * d;
+            chevronGradLeft = cx - chevSpan;
+            chevronGradRight = cx + chevSpan;
+            if (isForward) {
+                chevronPaint.setShader(new LinearGradient(
+                        chevronGradLeft, cy, chevronGradRight, cy,
+                        new int[] { 0xFFFFE2B0, 0xFFFF9A3C, 0xFFFF6B00 },
+                        new float[] { 0f, 0.5f, 1f },
+                        Shader.TileMode.CLAMP
+                ));
+            } else {
+                chevronPaint.setShader(new LinearGradient(
+                        chevronGradRight, cy, chevronGradLeft, cy,
+                        new int[] { 0xFFFFE2B0, 0xFFFF9A3C, 0xFFFF6B00 },
+                        new float[] { 0f, 0.5f, 1f },
+                        Shader.TileMode.CLAMP
+                ));
+            }
+        }
+
+        private static float easeOutCubic(float t) {
+            float inv = 1f - t;
+            return 1f - inv * inv * inv;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (!visible) return;
+            int w = getWidth();
+            int h = getHeight();
+            if (w <= 0 || h <= 0) return;
+
+            long now = SystemClock.uptimeMillis();
+            float dtSec = (lastFrameMs > 0L) ? Math.min(0.05f, Math.max(0f, (now - lastFrameMs) / 1000f)) : 0f;
+            lastFrameMs = now;
+
+            if (exiting) {
+                float et = Math.min(1f, Math.max(0f, (now - exitStartMs) / (float) SKIP_EXIT_MS));
+                float easeIn = et * et;
+                exitAlpha = 1f - easeIn;
+                exitScale = 1f - 0.06f * easeIn;
+                if (et >= 1f) {
+                    visible = false;
+                    exiting = false;
+                    setVisibility(View.GONE);
+                    return;
+                }
+            } else {
+                exitAlpha = 1f;
+                exitScale = 1f;
+            }
+
+            ensureShaders(w, h);
+            float cx = cachedCenterX;
+            float cy = cachedCenterY;
+            long tapElapsed = Math.max(0L, now - lastTapMs);
+
+            canvas.save();
+            canvas.scale(exitScale, exitScale, cx, cy);
+
+            // 1. Soft local radial glow (7-11% max opacity warm orange — never a dark/gray wall!)
+            int glowAlpha = Math.round((0.07f + 0.04f * glowIntensity) * 255f * exitAlpha);
+            glowPaint.setAlpha(glowAlpha);
+            canvas.drawCircle(cx, cy, Math.min(w * 0.20f, 105f * d), glowPaint);
+
+            // 2. Concentric elliptical perspective ripple rings directly below label
+            float ringCenterY = cy + 31f * d;
+            float baseRx = 38f * d;
+            float baseRy = baseRx * 0.28f; // flattened 3D perspective plane
+            boolean anyRingAlive = false;
+            for (int i = 0; i < MAX_RIPPLE_RINGS; i++) {
+                if (!ringActive[i]) continue;
+                float rt = (now - ringStartMs[i]) / 480f;
+                if (rt >= 1f) {
+                    ringActive[i] = false;
+                    continue;
+                }
+                anyRingAlive = true;
+                float e = easeOutCubic(Math.max(0f, rt));
+                float scaleX = 0.48f + 0.70f * e; // 0.48 -> 1.18
+                float rx = baseRx * scaleX;
+                float ry = baseRy * scaleX;
+                float ra = (0.78f * (1f - e)) * exitAlpha;
+
+                ringRect.set(cx - rx, ringCenterY - ry, cx + rx, ringCenterY + ry);
+                ringGlowPaint.setAlpha(Math.round(ra * 0.20f * 255f));
+                canvas.drawOval(ringRect, ringGlowPaint);
+                ringPaint.setAlpha(Math.round(ra * 255f));
+                canvas.drawOval(ringRect, ringPaint);
+            }
+
+            // 3. Lightweight drifting amber glow particles
+            if (ENABLE_SKIP_PARTICLES) {
+                float tSec = now * 0.001f;
+                for (int i = 0; i < PARTICLE_COUNT; i++) {
+                    pOffsetY[i] -= pSpeedY[i] * dtSec;
+                    if (pOffsetY[i] < -40f * d) {
+                        pOffsetY[i] = 34f * d;
+                    }
+                    float normY = (pOffsetY[i] + 40f * d) / (74f * d); // 0 top .. 1 bottom
+                    float edgeFade = Math.max(0f, Math.min(1f, Math.min(normY * 3f, (1f - normY) * 3f)));
+                    float px = cx + pOffsetX[i] + (float) Math.sin(tSec * 1.4f + pPhase[i]) * pDriftX[i];
+                    float py = cy + pOffsetY[i];
+                    int pa = Math.round(pBaseAlpha[i] * edgeFade * (0.65f + 0.35f * glowIntensity) * exitAlpha * 255f);
+                    if (pa > 2) {
+                        particlePaint.setAlpha(pa);
+                        canvas.drawCircle(px, py, pSize[i], particlePaint);
+                    }
+                }
+            }
+
+            // 4. Three sleek rounded directional chevrons (>>> forward / <<< rewind)
+            //    Staggered wave traveling L->R (forward) or R->L (rewind) by 55ms
+            float chevY = cy - 16f * d;
+            float chevHalfH = 8.2f * d;
+            float chevHalfW = 5.4f * d;
+            float chevSpacing = 12.0f * d;
+            float dirSign = isForward ? 1f : -1f;
+            for (int i = 0; i < 3; i++) {
+                int waveOrder = isForward ? i : (2 - i);
+                long localMs = tapElapsed - waveOrder * 55L;
+                float pulse = 0.30f;
+                if (localMs >= 0L && localMs <= 320L) {
+                    float wt = localMs / 320f;
+                    pulse = 0.30f + 0.70f * (float) Math.sin(wt * Math.PI);
+                } else if (tapElapsed < 320L + 110L) {
+                    pulse = 0.30f;
+                } else {
+                    // Gently hold visible between rapid taps before exit
+                    pulse = 0.85f;
+                }
+
+                float centerOffset = (i - 1) * chevSpacing;
+                float chX = cx + centerOffset;
+                chevronPath.reset();
+                chevronPath.moveTo(chX - chevHalfW * dirSign, chevY - chevHalfH);
+                chevronPath.lineTo(chX + chevHalfW * dirSign, chevY);
+                chevronPath.lineTo(chX - chevHalfW * dirSign, chevY + chevHalfH);
+
+                chevronGlowPaint.setAlpha(Math.round(pulse * (0.22f + 0.10f * glowIntensity) * exitAlpha * 255f));
+                canvas.drawPath(chevronPath, chevronGlowPaint);
+                chevronPaint.setAlpha(Math.round(pulse * exitAlpha * 255f));
+                canvas.drawPath(chevronPath, chevronPaint);
+            }
+
+            // 5. Dynamic tabular counter label directly underneath (+10s, +20s, +120s, -10s, ...)
+            //    Tight pop bounce 0.93 -> 1.06 -> 1.0 over 130ms + subtle nudge (+/-3.5dp -> 0)
+            float popScale = 1f;
+            float nudgeX = 0f;
+            if (tapElapsed <= 130L) {
+                float pt = tapElapsed / 130f;
+                float amp = lastTapClamped ? 0.5f : 1.0f;
+                if (pt < 0.45f) {
+                    float s = pt / 0.45f;
+                    popScale = (1f - 0.07f * amp) + (0.13f * amp) * easeOutCubic(s); // 0.93 -> 1.06
+                } else {
+                    float s = (pt - 0.45f) / 0.55f;
+                    popScale = (1f + 0.06f * amp) - (0.06f * amp) * easeOutCubic(s); // 1.06 -> 1.00
+                }
+                nudgeX = lastTapClamped ? 0f : (dirSign * 3.5f * d * (1f - easeOutCubic(pt)));
+            }
+
+            float maxTextW = Math.max(70f * d, w * 0.36f);
+            textPaint.setTextSize(baseTextSizePx);
+            float measuredW = textPaint.measureText(labelText);
+            float fitSize = baseTextSizePx;
+            if (measuredW > maxTextW && measuredW > 1f) {
+                fitSize = Math.max(15f * d, baseTextSizePx * (maxTextW / measuredW));
+                textPaint.setTextSize(fitSize);
+            }
+            textGlowPaint.setTextSize(fitSize);
+
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
+            float textCenterY = cy + 11f * d;
+            float baselineY = textCenterY - (fm.ascent + fm.descent) * 0.5f;
+
+            canvas.save();
+            canvas.translate(nudgeX, 0f);
+            canvas.scale(popScale, popScale, cx, textCenterY);
+            textGlowPaint.setAlpha(Math.round((0.24f + 0.12f * glowIntensity) * exitAlpha * 255f));
+            canvas.drawText(labelText, cx, baselineY, textGlowPaint);
+            textPaint.setAlpha(Math.round(exitAlpha * 255f));
+            canvas.drawText(labelText, cx, baselineY, textPaint);
+            canvas.restore();
+
+            canvas.restore();
+
+            // Schedule next 60fps frame only while animations are active
+            if (exiting || anyRingAlive || tapElapsed < 520L || ENABLE_SKIP_PARTICLES) {
+                postInvalidateOnAnimation();
+            }
+        }
     }
 }

@@ -1712,7 +1712,7 @@ LIVE chat auto-translate,Terjemahan otomatis chat LIVE
 "The Translate comments button in a LIVE room also needs a Japanese SIM. Turn on Override SIM details in HushPine settings > Region, set SIM country preset to Japan, NTT DOCOMO (44010), then restart PineDrama.","Tombol Terjemahkan komentar di ruang LIVE juga memerlukan SIM Jepang. Aktifkan Timpa detail SIM di pengaturan HushPine > Wilayah, atur Praset negara SIM ke Japan, NTT DOCOMO (44010), lalu mulai ulang PineDrama."
 "Comments only scroll on videos PineDrama has turned them on for, so most videos stay the same.","Komentar hanya berjalan di atas video yang diaktifkan PineDrama, jadi sebagian besar video tetap sama."
 Pick videos to save from profile grids,Pilih video untuk disimpan dari grid profil
-"Puts a circle on each video in a profile, Liked or Favorites grid. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.","Menaruh lingkaran di setiap video pada grid profil, Disukai, atau Favorit. Pilih hingga %1$s, lalu ketuk Simpan untuk menyimpannya satu per satu, dengan hitungan dan Batal."
+"Puts a circle on each video in a profile, Liked or Favorites grid, and on each episode you can already watch in a drama's episode list. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.","Menaruh lingkaran di setiap video pada grid profil, Disukai, atau Favorit, dan di setiap episode yang sudah bisa kamu tonton dalam daftar episode drama. Pilih hingga %1$s, lalu ketuk Simpan untuk menyimpannya satu per satu, dengan hitungan dan Batal."
 Pick for saving,Pilih untuk disimpan
 You can pick up to %1$s at a time,Kamu bisa memilih hingga %1$s sekaligus
 One picked,Satu dipilih
@@ -2024,3 +2024,7 @@ Show categories as rows,Tampilkan kategori sebagai baris
 That file turned off the %1$s switch,File itu mematikan sakelar %1$s
 That file changed the website in shared links to %1$s,File itu mengganti situs di tautan yang dibagikan menjadi %1$s
 That file made the save button send links to %1$s,File itu membuat tombol simpan mengirim tautan ke %1$s
+UI size,Ukuran antarmuka
+"Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change.","Membuat seluruh antarmuka PineDrama lebih kecil, teks maupun tombolnya, agar lebih banyak yang muat di layar. Nilai 100 membiarkannya seperti semula. Mulai ulang PineDrama untuk melihat perubahannya."
+"TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.","TikTok bisa melihat sakelar bertanda ! merah, jadi biarkan mati kalau kamu ingin main aman."
+See them,Lihat

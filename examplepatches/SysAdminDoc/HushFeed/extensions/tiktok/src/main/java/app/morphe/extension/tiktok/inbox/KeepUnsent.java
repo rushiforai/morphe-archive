@@ -71,6 +71,9 @@ public final class KeepUnsent {
     private static final String VISIBLE = "s:visible";
     private static final String INVISIBLE = "s:invisible";
 
+    /** The short mark a kept message wears when the bin is picked: a space and the wastebasket emoji (#833). */
+    static final String BIN = " " + new String(Character.toChars(0x1F5D1)) + (char) 0xFE0F;
+
     /**
      * Content fields that say how a message is handled and not what was sent. TikTok's content
      * classes all share them, so content with only these has nothing to show.
@@ -498,12 +501,14 @@ public final class KeepUnsent {
     }
 
     /**
-     * The message's content, with "unsent" after the text when it is one that was kept.
+     * The message's content, with the text changed on this phone in its place when there is one
+     * (#833), and "unsent" after the text when it is one that was kept.
      *
      * <p>Called from the message's own content getter, which the chat draws from, so it has to be
      * quick for every message that was not kept.
      */
     public static String markContent(Object message, String content) {
+        content = LocalMessageEdits.shown(message, content);
         if (content == null || !Settings.MARK_KEPT_UNSENT_MESSAGES.get()) return content;
         Set<Long> kept = KeptUnsentStore.ids();
         if (kept.isEmpty()) return content;
@@ -518,8 +523,9 @@ public final class KeepUnsent {
             // Only text has a text to add to. A video or a sticker is left alone.
             if (!json.has("text")) return content;
             String text = json.optString("text", "");
-            String tag = "  " + L10n.t("(unsent)");
-            if (text.endsWith(tag)) return content;
+            String word = "  " + L10n.t("(unsent)");
+            if (text.endsWith(word) || text.endsWith(BIN)) return content;
+            String tag = Settings.MARK_KEPT_UNSENT_WITH_BIN.get() ? BIN : word;
             return json.put("text", text + tag).toString();
         } catch (Throwable ignored) {
             return content;

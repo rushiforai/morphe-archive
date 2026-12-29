@@ -1,15 +1,19 @@
+/*
+ * Adapted from: https://github.com/icysymmetra/tiktok-patches-for-morphe
+ * Copyright 2026 icysymmetra/tiktok-patches-for-morphe contributors
+ */
 package app.morphe.patches.tiktok.misc.translation
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patches.shared.compat.AppCompatibilities
 import app.morphe.patches.tiktok.misc.extension.sharedExtensionPatch
 import app.morphe.patches.tiktok.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.util.getReference
-import app.morphe.util.findInstructionIndicesReversedOrThrow
+import app.morphe.util.getFreeRegisterProvider
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -34,7 +38,7 @@ val commentTranslationPatch = bytecodePatch(
 
         BaseCommentCellBindFingerprint.method.apply {
             val instructions = implementation!!.instructions
-            val managerMatch = instructions.withIndex().mapNotNull { (index, instruction) ->
+            val candidates = instructions.withIndex().mapNotNull { (index, instruction) ->
                 val field = instruction.getReference<FieldReference>()
                     ?: return@mapNotNull null
                 if (instruction.opcode != Opcode.IPUT_OBJECT ||
@@ -45,6 +49,14 @@ val commentTranslationPatch = bytecodePatch(
                 }
 
                 val managerRegister = instruction.registerB
+                // The feed also initializes an analytics object with Comment and Aweme.
+                // The translation holder is the one initialized with Context and Comment.
+                val previous = instructions.getOrNull(index - 1)
+                val previousField = previous?.getReference<FieldReference>()
+                val writesContext = previous is TwoRegisterInstruction &&
+                    previous.opcode == Opcode.IPUT_OBJECT && previous.registerB == managerRegister &&
+                    previousField?.definingClass == field.definingClass &&
+                    previousField.type == "Landroid/content/Context;"
                 var matchingWrites = 0
                 var lastWriteIndex = index
                 val searchEnd = (index + 6).coerceAtMost(instructions.lastIndex)
@@ -61,51 +73,68 @@ val commentTranslationPatch = bytecodePatch(
                     }
                 }
 
-                if (matchingWrites >= 2) lastWriteIndex to managerRegister else null
-            }.lastOrNull() ?: throw PatchException(
-                "Translate comments: could not locate initialized native comment translation manager.",
-            )
-            val (managerReadyIndex, managerRegister) = managerMatch
+                if (matchingWrites >= 2) Triple(lastWriteIndex, managerRegister, writesContext) else null
+            }
+            val (managerReadyIndex, managerRegister) = candidates.singleOrNull { it.third }
+                ?: candidates.singleOrNull()
+                ?: throw PatchException(
+                    "Translate comments: expected one initialized native manager, found ${candidates.size} candidates.",
+                )
+            // This is a mid-method hook. v0 may contain the manager or another live value.
+            val scratch = getFreeRegisterProvider(managerReadyIndex + 1, 1, managerRegister)
+                .getFreeRegister4Bit()
 
             addInstructions(
                 managerReadyIndex + 1,
                 """
-                    move-object/from16 v0, p0
-                    iget-object v0, v0, Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;->itemView:Landroid/view/View;
-                    invoke-static {v0, v$managerRegister}, $EXTENSION_CLASS_DESCRIPTOR->registerCommentCell(Landroid/view/View;Ljava/lang/Object;)V
+                    move-object/from16 v$scratch, p0
+                    iget-object v$scratch, v$scratch, Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;->itemView:Landroid/view/View;
+                    invoke-static {v$scratch, v$managerRegister}, $EXTENSION_CLASS_DESCRIPTOR->registerCommentCell(Landroid/view/View;Ljava/lang/Object;)V
                 """,
             )
         }
 
         CommentListLoadedFingerprint.method.apply {
-            val responseReadyIndex = implementation!!.instructions.withIndex()
+            val responseRead = implementation!!.instructions.withIndex()
                 .firstOrNull { (_, instruction) ->
-                    instruction.getReference<FieldReference>()?.let { reference ->
+                    instruction.opcode == Opcode.IGET_OBJECT &&
+                        instruction.getReference<FieldReference>()?.let { reference ->
                         reference.definingClass == "Lcom/ss/android/ugc/aweme/comment/model/CommentItemList;" &&
                             reference.name == "lazySplitItemsParseTask"
                     } == true
-                }?.index ?: throw PatchException(
+                } ?: throw PatchException(
                 "Translate comments: could not locate loaded comment list response.",
             )
-
+            // iget-object reads its receiver from B. A is the destination and can alias B.
+            val response = (responseRead.value as TwoRegisterInstruction).registerB
             addInstruction(
-                responseReadyIndex,
-                "invoke-static {v0}, $EXTENSION_CLASS_DESCRIPTOR->onCommentListLoaded(Ljava/lang/Object;)V",
+                responseRead.index,
+                "invoke-static {v$response}, $EXTENSION_CLASS_DESCRIPTOR->onCommentListLoaded(Ljava/lang/Object;)V",
             )
         }
 
-        MultiCommentTranslationStartFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static/range {v16 .. v18}, $EXTENSION_CLASS_DESCRIPTOR->onNativeBatchStart(Ljava/lang/Object;Ljava/lang/Object;Z)V
-            """,
-        )
+        MultiCommentTranslationStartFingerprint.method.apply {
+            if (parameterTypes.size != 3 || parameterTypes[0].toString() != "Ljava/util/List;" ||
+                !parameterTypes[1].startsWith("L") || parameterTypes[2].toString() != "Z"
+            ) throw PatchException("Translate comments: invalid batch entry signature.")
+            val range = if (AccessFlags.STATIC.isSet(accessFlags)) "p0 .. p2" else "p1 .. p3"
+            addInstruction(
+                0,
+                "invoke-static/range {$range}, $EXTENSION_CLASS_DESCRIPTOR->onNativeBatchStart(Ljava/lang/Object;Ljava/lang/Object;Z)V",
+            )
+        }
 
-        MultiCommentTranslationCompleteFingerprint.method.addInstructions(
-            0,
-            """
-                invoke-static {p0}, $EXTENSION_CLASS_DESCRIPTOR->onNativeBatchComplete(Ljava/lang/Object;)V
-            """,
-        )
+        MultiCommentTranslationCompleteFingerprint.method.apply {
+            val validRunner = if (AccessFlags.STATIC.isSet(accessFlags)) {
+                parameterTypes.singleOrNull()?.startsWith("L") == true
+            } else {
+                name == "run" && parameterTypes.isEmpty()
+            }
+            if (!validRunner) throw PatchException("Translate comments: unknown batch completion signature.")
+            addInstruction(
+                0,
+                "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS_DESCRIPTOR->onNativeBatchComplete(Ljava/lang/Object;)V",
+            )
+        }
     }
 }

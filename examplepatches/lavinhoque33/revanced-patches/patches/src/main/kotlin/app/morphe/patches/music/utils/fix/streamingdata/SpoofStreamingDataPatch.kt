@@ -8,6 +8,7 @@
  * - anddea (https://github.com/anddea)
  *
  * Licensed under the GNU General Public License v3.0.
+ * Modified by lavin33, 2026-12-04
  *
  * ------------------------------------------------------------------------
  * GPLv3 Section 7 – Additional Terms & Attribution Requirements
@@ -99,6 +100,8 @@ val spoofStreamingDataPatch = spoofVideoStreamsPatch(
         )
     },
     executeBlock = {
+        installMusicBufferingHooks()
+
         addSwitchPreference(
             CategoryType.MISC,
             "morphe_spoof_video_streams",

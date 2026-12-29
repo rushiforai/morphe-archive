@@ -38,6 +38,8 @@ import dev.materialtidal.patches.shared.COMPATIBILITY_TIDAL
 import dev.materialtidal.patches.shared.EXTENSION_PATH
 import dev.materialtidal.patches.shared.MATERIAL_YOU_CONFIG_CLASS
 import dev.materialtidal.patches.shared.MATERIAL_YOU_ENGINE_CLASS
+import dev.materialtidal.patches.tidal.theme.materialyou.applyMaterialYouSplashResources
+import dev.materialtidal.patches.tidal.theme.materialyou.lastAmoledPureBlackOption
 import dev.materialtidal.patches.tidal.theme.materialyou.materialYouThemePatch
 
 private val THEME_MODE_CHOICES = mapOf(
@@ -171,10 +173,11 @@ private fun extractColorFieldRgbLiterals(
 
 @Suppress("unused")
 val systemThemeModePatch = patch(
-    name = "System Light & Dark theme",
-    description = "Adds a Material You Light Mode and automatically switches TIDAL between Light and Dark themes following your Android system setting (or locks to Light or Dark), adapting surfaces, icons, text contrast, dialogs, and system bars.",
+    name = "System light & dark theme",
+    description = "Adds Material You light mode and follows Android's system theme, or locks TIDAL to light or dark.",
     default = true,
 ) {
+    category("Theme")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -186,7 +189,7 @@ val systemThemeModePatch = patch(
         default = "system",
         values = THEME_MODE_CHOICES,
         title = "App theme mode",
-        description = "Switch TIDAL automatically between Light and Dark theme using Android's system setting, or lock it to Light or Dark (also switchable live in Settings → MaterialTidal).",
+        description = "Follow Android's system setting, or lock TIDAL to light or dark.",
         required = true,
     )
 
@@ -194,6 +197,10 @@ val systemThemeModePatch = patch(
         val configClass = mutableClassDefBy(MATERIAL_YOU_CONFIG_CLASS)
         configClass.methods.single { it.name == "isSystemThemeModeEnabled" }.returnEarly(true)
         configClass.methods.single { it.name == "defaultThemeMode" }.returnEarly(themeModeToCode(themeModeOption))
+        applyMaterialYouSplashResources(
+            amoledPureBlack = lastAmoledPureBlackOption,
+            themeMode = themeModeOption ?: "system",
+        )
 
         // 1. Wire TidalMarketThemeKt.<clinit> to pass official Light tokens (Llck;.a) as
         //    lightThemeColors and Dark tokens (Ls9k;.a) as darkThemeColors in MarketTheme(...).

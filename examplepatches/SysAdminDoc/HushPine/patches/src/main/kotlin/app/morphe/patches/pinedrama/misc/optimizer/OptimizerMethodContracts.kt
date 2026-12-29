@@ -1,7 +1,8 @@
 /*
  * Bytecode behavior adapted from kveld9/kveld-morphe-patches at
- * fcb1768620b8f98a6dd31e801074589ce9a63356 (GPL-3.0).
- * https://github.com/kveld9/kveld-morphe-patches/tree/fcb1768620b8f98a6dd31e801074589ce9a63356
+ * fcb1768620b8f98a6dd31e801074589ce9a63356 (GPL-3.0), released as v1.23.1. That commit was on GitHub, which no
+ * longer has the repository. The project moved to Codeberg, where the tag is
+ * https://codeberg.org/kveld9/kveld-morphe-patches/src/tag/v1.23.1
  */
 package app.morphe.patches.pinedrama.misc.optimizer
 

@@ -30,6 +30,7 @@ import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Build;
 import android.os.Bundle;
+import android.preference.Preference;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.Layout;
@@ -62,10 +63,11 @@ import app.hushpinterest.extension.shared.Logger;
 import app.hushpinterest.extension.shared.settings.BaseSettings;
 
 /**
- * The HushPinterest screen: a full screen, black dialog with a bar holding the back arrow, and under
- * it the header, the notice about your account, the search and the preference list. The header,
- * notice and search slide up under the bar as the list scrolls ({@link HeaderColumn}). It is a
- * framework dialog fragment, so it needs no activity of its own and Back closes it.
+ * The HushPinterest screen: a full screen, black dialog with a bar holding the back arrow, the
+ * page's name and a search button, and under it the notice about your account, the folded search
+ * and the preference list. The notice and the search slide up under the bar as the list scrolls
+ * ({@link HeaderColumn}). It is a framework dialog fragment, so it needs no activity of its own and
+ * Back closes it.
  */
 @SuppressWarnings("deprecation") // Framework fragments are what the shared preference code builds on.
 public final class SettingsDialog extends DialogFragment {
@@ -84,9 +86,12 @@ public final class SettingsDialog extends DialogFragment {
     static final String CHECK_STATUS = "hushpinterest_check_status";
     static final String UNDO_STATUS = "hushpinterest_undo_status";
     static final String PAGE_TITLE = "hushpinterest_page_title";
+    static final String PAGE_NAME = "hushpinterest_page_name";
+    static final String SEARCH_BUTTON = "hushpinterest_search_button";
     static final String VIEW_TOGGLE = "hushpinterest_view_toggle";
     static final String RISK_NOTICE = "hushpinterest_risk_notice";
     static final String RISK_GOT_IT = "hushpinterest_risk_got_it";
+    static final String RISK_SEE_THEM = "hushpinterest_risk_see_them";
     static final String UNDO_BAR = "hushpinterest_undo_bar";
     static final String UNDO_ACTION = "hushpinterest_undo_action";
     static final int UNDO_SHOWN_MS = 8000;
@@ -97,6 +102,8 @@ public final class SettingsDialog extends DialogFragment {
     static final int RESTART_GREEN = 0xFF2E7D32;
     /** The lighter tile under the restart glyph, and the bar's ripple. */
     static final int RESTART_TINT = 0x40FFFFFF;
+    /** The green button's corners, rounder than the 12 dp cards it floats over. */
+    static final int RESTART_RADIUS_DP = 14;
     private static final String MOUNT_FAILED_STATE = "hushpinterest_mount_failed";
     private static final String REPLACE_CHILD_STATE = "hushpinterest_replace_failed_child";
     /** The argument naming the page the screen opens on: a route of {@link SettingsNavigation}. */
@@ -105,17 +112,26 @@ public final class SettingsDialog extends DialogFragment {
     /** Thrown once before mounting, so a test reaches recovery even when no child exists. */
     static volatile RuntimeException failNextMount;
 
+    /** The search's title in the bar, while a search is typed. */
     private TextView pageTitle;
-    /** What the bar calls the page once the header's name has scrolled away. */
+    /** A category's name in the bar beside Back, while its page shows. */
+    private TextView nameInBar;
+    /** The main page's logo and name in the bar beside Back. */
+    private LinearLayout brand;
+    /** At the bar's end on every page: opens the search field, which folds away until then. */
+    private android.widget.ImageButton searchButton;
+    /** Whether the bar's search button opened the field, which stays open while it has words. */
+    private boolean searchOpened;
+    /** The name of the page on show, for the bar. */
     private CharSequence pageName = "HushPinterest";
     private HeaderColumn column;
-    /** The header over the search: the logo, with the name and the version line beside it. */
-    private View header;
-    /** The card under the header that says what Pinterest can see, until Got it. */
+    /** The card at the top of the main page that says what Pinterest can see, until Got it. */
     private View riskNotice;
-    /** Whether the main page is showing, which alone has the header and the notice. */
+    /** The card's See them, while the build has a switch with a red ! for it to list. */
+    private TextView seeThem;
+    /** Whether the main page is showing, which alone has HushPinterest's name and the notice. */
     private boolean onHome = true;
-    /** A category page's chips, under its search. */
+    /** A category page's tabs, at the top of its page. */
     private CategoryStrip strip;
     /** Green, under the page, while a change waits for a restart. */
     private TextView restartBar;
@@ -327,7 +343,7 @@ public final class SettingsDialog extends DialogFragment {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         // Start and end, not left and right: in a right-to-left language the bar is mirrored.
-        bar.setPaddingRelative(dp(4), dp(4), dp(12), dp(4));
+        bar.setPaddingRelative(dp(4), dp(4), dp(4), dp(4));
         bar.setBackgroundColor(palette.background);
 
         android.widget.ImageButton back = new android.widget.ImageButton(getContext());
@@ -355,25 +371,26 @@ public final class SettingsDialog extends DialogFragment {
         });
         bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        TextView title = new TextView(getContext());
+        // One of the search's title, a category's name and the main page's logo and name shows at a
+        // time, in that order after Back (the 2026-12-28 redesign).
+        TextView title = barLabel(palette);
         pageTitle = title;
         title.setTag(PAGE_TITLE);
-        title.setText("HushPinterest");
-        title.setTextColor(palette.title);
-        title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        title.setIncludeFontPadding(false);
-        title.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        title.setAutoSizeTextTypeUniformWithConfiguration(SettingsHeader.NAME_LEAST_SP, 22, 1, TypedValue.COMPLEX_UNIT_SP);
-        title.setMaxLines(1);
-        title.setAccessibilityHeading(true);
+        title.setText(L10n.t(getContext(), "Search settings"));
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView name = barLabel(palette);
+        nameInBar = name;
+        name.setTag(PAGE_NAME);
+        bar.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        brand = SettingsHeader.brand(getContext(), palette);
+        brand.setPaddingRelative(dp(4), 0, 0, 0);
+        bar.addView(brand, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        searchButton = searchButton(palette);
+        bar.addView(searchButton, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(bar);
-        // The bar stays put while the header, the search and the list scroll under it.
+        // The bar stays put while the notice, the search and the list scroll under it.
         root.pin(1);
 
-        header = SettingsHeader.addTo(root, palette);
         riskNotice = buildRiskNotice(root, palette);
 
         buildSearch(root);
@@ -402,12 +419,8 @@ public final class SettingsDialog extends DialogFragment {
         undoSpace.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(8));
         frame.addView(undoBar, undoSpace);
 
-        root.setOnScrollChangeListener((view, x, y, oldX, oldY) -> {
-            showBarTitle();
-            strip.pin(root.stuck());
-        });
-        root.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom)
-                -> showBarTitle());
+        root.setOnScrollChangeListener((view, x, y, oldX, oldY) -> strip.pin(root.stuck()));
+        showBarTitle();
         // Pinterest targets a recent API, so its windows are edge to edge: keep the bars off the
         // content.
         frame.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -425,9 +438,10 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * About your account, under the header on the main page until Got it: Pinterest doesn't allow a
-     * changed app, nobody has reported a ban for these patches so far, and the switches with a red !
-     * are the ones Pinterest can see. Got it takes it off for good.
+     * About your account, at the top of the main page until Got it: one line on what the red !
+     * means (the 2026-12-28 redesign, so the settings start higher on the page), See them, which
+     * lists those switches, and Got it, which takes the card off for good. The whole note is under
+     * About.
      */
     private View buildRiskNotice(LinearLayout root, ScreenColors palette) {
         Context context = getContext();
@@ -457,43 +471,25 @@ public final class SettingsDialog extends DialogFragment {
         title.setAccessibilityHeading(true);
         texts.addView(title);
         TextView text = new TextView(context);
-        text.setText(riskText());
+        text.setText(shortRiskText());
         text.setTextColor(palette.summary);
         text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         texts.addView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        TextView gotIt = new TextView(context);
-        gotIt.setTag(RISK_GOT_IT);
-        gotIt.setText(L10n.t(context, "Got it"));
-        // The heading blue reads well past 4.5:1 on the card.
-        gotIt.setTextColor(palette.heading);
-        gotIt.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
-        gotIt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        gotIt.setGravity(Gravity.CENTER);
-        gotIt.setMinWidth(dp(64));
-        gotIt.setMinimumWidth(dp(64));
-        gotIt.setMinHeight(dp(48));
-        gotIt.setMinimumHeight(dp(48));
-        gotIt.setPaddingRelative(dp(12), 0, dp(12), 0);
-        gotIt.setFocusable(true);
-        gotIt.setClickable(true);
-        GradientDrawable focus = new GradientDrawable();
-        focus.setColor(android.graphics.Color.TRANSPARENT);
-        focus.setCornerRadius(dp(12));
-        focus.setStroke(dp(2), palette.interactionOutline(android.graphics.Color.TRANSPARENT));
-        gotIt.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), focus, null));
-        gotIt.setAccessibilityDelegate(new View.AccessibilityDelegate() {
-            @Override
-            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
-                super.onInitializeAccessibilityNodeInfo(host, info);
-                info.setClassName(Button.class.getName());
-            }
-        });
+        // Side by side at the card's end; stacked when large text leaves no room for both.
+        LinearLayout actions = new LinearLayout(context);
+        boolean largeText = getResources().getConfiguration().fontScale >= 1.5f;
+        actions.setOrientation(largeText ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.END);
+        seeThem = noticeAction(palette, RISK_SEE_THEM, L10n.t(context, "See them"));
+        seeThem.setOnClickListener(tapped -> seeMarkedSwitches());
+        seeThem.setVisibility(marksInBuild() ? View.VISIBLE : View.GONE);
+        actions.addView(seeThem);
+        TextView gotIt = noticeAction(palette, RISK_GOT_IT, L10n.t(context, "Got it"));
         gotIt.setOnClickListener(tapped -> dismissRiskNotice());
-        LinearLayout.LayoutParams gotItSpace = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        gotItSpace.gravity = Gravity.END;
-        texts.addView(gotIt, gotItSpace);
+        actions.addView(gotIt);
+        texts.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams place = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         place.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(6));
@@ -502,7 +498,69 @@ public final class SettingsDialog extends DialogFragment {
         return card;
     }
 
-    /** The notice's words. Nobody has reported a Pinterest ban for these patches, so it says so. */
+    /** One of the notice's text buttons, read as a button by a screen reader. */
+    private TextView noticeAction(ScreenColors palette, String tag, String label) {
+        TextView action = new TextView(getContext());
+        action.setTag(tag);
+        action.setText(label);
+        // The heading blue reads well past 4.5:1 on the card.
+        action.setTextColor(palette.heading);
+        action.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        action.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        action.setGravity(Gravity.CENTER);
+        action.setMinWidth(dp(64));
+        action.setMinimumWidth(dp(64));
+        action.setMinHeight(dp(48));
+        action.setMinimumHeight(dp(48));
+        action.setPaddingRelative(dp(12), 0, dp(12), 0);
+        action.setFocusable(true);
+        action.setClickable(true);
+        GradientDrawable focus = new GradientDrawable();
+        focus.setColor(android.graphics.Color.TRANSPARENT);
+        focus.setCornerRadius(dp(12));
+        focus.setStroke(dp(2), palette.interactionOutline(android.graphics.Color.TRANSPARENT));
+        action.setBackground(new RippleDrawable(ScreenColors.interactionRipple(palette.heading), focus, null));
+        action.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        return action;
+    }
+
+    /** The notice's one line under its title: what the red ! means. */
+    static String shortRiskText() {
+        return L10n.t("Pinterest can see the switches with a red !, so leave those off if you're worried.");
+    }
+
+    /**
+     * See them: the list Switches Pinterest can see opens, every switch with the red ! ticked while
+     * it's on, with Turn them all off.
+     */
+    private void seeMarkedSwitches() {
+        PinterestSeesPreference list = markedList();
+        if (list != null) list.show();
+    }
+
+    /** Whether the build has a switch with a red ! for See them to list. */
+    private boolean marksInBuild() {
+        return markedList() != null;
+    }
+
+    /** The Privacy page's Switches Pinterest can see row, or null when the build has none. */
+    @Nullable
+    private PinterestSeesPreference markedList() {
+        HushPinterestPreferenceFragment page = page();
+        Preference row = page == null ? null : page.findPreference(PinterestSeesPreference.KEY);
+        return row instanceof PinterestSeesPreference ? (PinterestSeesPreference) row : null;
+    }
+
+    /**
+     * The whole note, in the dialog About your account under About opens. Nobody has reported a
+     * Pinterest ban for these patches, so it says so.
+     */
     static String riskText() {
         return L10n.t("Pinterest doesn't allow changed versions of its app. So far we haven't seen any reports of "
                 + "Pinterest accounts being banned for using these patches. Switches with a red ! change what the app "
@@ -517,8 +575,11 @@ public final class SettingsDialog extends DialogFragment {
     private void dismissRiskNotice() {
         BaseSettings.RISK_NOTICE_DISMISSED.save(true);
         riskNotice.setVisibility(View.GONE);
-        // Focus was on Got it, which is gone: the search under it is next in line.
-        searchBox.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED);
+        // Focus was on Got it, which is gone: the first row under it is next in line, the search
+        // field being folded away.
+        ListView list = getView() == null ? null : getView().findViewById(android.R.id.list);
+        View next = list == null ? null : list.getChildAt(0);
+        if (next != null) next.performAccessibilityAction(AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
     }
 
     /**
@@ -553,7 +614,7 @@ public final class SettingsDialog extends DialogFragment {
         bar.setCompoundDrawablesRelative(tile, null, chevron, null);
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(RESTART_GREEN);
-        surface.setCornerRadius(dp(ScreenColors.CARD_RADIUS_DP));
+        surface.setCornerRadius(dp(RESTART_RADIUS_DP));
         bar.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(RESTART_TINT), surface, surface));
         bar.setElevation(dp(6));
         bar.setFocusable(true);
@@ -687,8 +748,8 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * A category page's chips under its search, [current] outlined, held under the bar while the
-     * page scrolls; null [chips] takes them away.
+     * A category page's tabs at the top of its page, [current] underlined, held under the bar while
+     * the page scrolls; null [chips] takes them away.
      */
     void showChips(@Nullable java.util.List<CategoryStrip.Chip> chips, String current,
                    java.util.function.Consumer<String> pick) {
@@ -705,7 +766,7 @@ public final class SettingsDialog extends DialogFragment {
         strip.pin(column.stuck());
     }
 
-    /** Lets the header follow [list]: it slides up under the bar as the rows scroll. */
+    /** Lets the notice and the search follow [list]: they slide up under the bar as the rows scroll. */
     void followList(ListView list) {
         if (column != null) column.follow(list);
     }
@@ -725,29 +786,114 @@ public final class SettingsDialog extends DialogFragment {
         if (column != null) column.leaveRow();
     }
 
-    /** Brings the header, the notice and the search back into view, as a new page opens. */
+    /** Brings the notice and the search back into view, as a new page opens. */
     void expandHeader() {
         if (column != null) column.expand();
     }
 
     /**
-     * The bar leaves the name off while the main page's header under it shows it, and names the
-     * page again once the header has scrolled away. A category page names itself in its own row at
-     * the top, so the bar keeps only Back there. While a search is typed it says so. Invisible
-     * rather than gone, so the bar keeps its height.
+     * The bar names what's on show: "Search settings" while a search is typed, else a category's
+     * name beside Back on its page, or HushPinterest's logo and name on the main page and on the
+     * page that says the settings couldn't open. One shows at a time, and the search button stays
+     * at the bar's end on every page that has the search.
      */
     private void showBarTitle() {
-        if (pageTitle == null || column == null || header == null) return;
-        boolean searching = !mountFailed && searchBox.getVisibility() == View.VISIBLE && search.length() > 0;
-        CharSequence text = mountFailed ? "HushPinterest" : searching ? L10n.t("Search settings") : pageName;
-        if (!TextUtils.equals(text, pageTitle.getText())) pageTitle.setText(text);
-        // "Search settings" names what the screen is doing, not the page; the header's name, which
-        // stays during a search, is the page's heading then.
-        if (pageTitle.isAccessibilityHeading() == searching) pageTitle.setAccessibilityHeading(!searching);
-        boolean nameShows = !mountFailed && !searching && (!onHome || header.getVisibility() == View.VISIBLE
-                && (!column.isLaidOut() || header.getBottom() > column.getScrollY() + column.pinnedBottom()));
-        int shown = nameShows ? View.INVISIBLE : View.VISIBLE;
-        if (pageTitle.getVisibility() != shown) pageTitle.setVisibility(shown);
+        if (pageTitle == null || nameInBar == null || brand == null || search == null) return;
+        boolean searching = !mountFailed && search.length() > 0;
+        boolean named = !mountFailed && !searching && !onHome;
+        if (named && !TextUtils.equals(pageName, nameInBar.getText())) nameInBar.setText(pageName);
+        showIfChanged(pageTitle, searching);
+        showIfChanged(nameInBar, named);
+        showIfChanged(brand, !searching && !named);
+        showIfChanged(searchButton, !mountFailed);
+    }
+
+    /** The name the bar shows now: the search's title, a category's name, or HushPinterest's. */
+    @Nullable
+    View barName() {
+        if (pageTitle != null && pageTitle.getVisibility() == View.VISIBLE) return pageTitle;
+        if (nameInBar != null && nameInBar.getVisibility() == View.VISIBLE) return nameInBar;
+        return brand == null ? null : brand.findViewWithTag(SettingsHeader.NAME);
+    }
+
+    private static void showIfChanged(View view, boolean shown) {
+        int visibility = shown ? View.VISIBLE : View.GONE;
+        if (view.getVisibility() != visibility) view.setVisibility(visibility);
+    }
+
+    /** A name in the bar beside Back: 20 sp medium in the title color, on one line, a heading. */
+    private TextView barLabel(ScreenColors palette) {
+        TextView label = new TextView(getContext());
+        label.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        label.setTextColor(palette.title);
+        label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        label.setTextSize(TypedValue.COMPLEX_UNIT_SP, SettingsHeader.NAME_SP);
+        label.setIncludeFontPadding(false);
+        label.setPaddingRelative(dp(8), dp(8), dp(8), dp(8));
+        SettingsHeader.fitName(label);
+        label.setAccessibilityHeading(true);
+        label.setVisibility(View.GONE);
+        return label;
+    }
+
+    /** The bar's search button, read as a button by a screen reader. */
+    private android.widget.ImageButton searchButton(ScreenColors palette) {
+        android.widget.ImageButton find = new android.widget.ImageButton(getContext());
+        find.setTag(SEARCH_BUTTON);
+        android.graphics.drawable.Drawable glass = SettingsIcons.icon(getContext(), SettingsIcons.SEARCH, palette.title);
+        glass.setBounds(0, 0, dp(24), dp(24));
+        find.setImageDrawable(glass);
+        find.setPadding(dp(12), dp(12), dp(12), dp(12));
+        find.setBackground(ScreenColors.iconButtonBackground(find));
+        find.setMinimumWidth(dp(48));
+        find.setMinimumHeight(dp(48));
+        find.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        find.setOnClickListener(tapped -> openSearch());
+        return find;
+    }
+
+    /**
+     * The bar's search button: the field opens at the top of the page, with the focus and the
+     * keyboard in it.
+     */
+    void openSearch() {
+        if (mountFailed) return;
+        searchOpened = true;
+        showSearchBox();
+        if (column != null) column.expand();
+        search.requestFocus();
+        android.view.inputmethod.InputMethodManager keyboard =
+                getContext().getSystemService(android.view.inputmethod.InputMethodManager.class);
+        if (keyboard != null) keyboard.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    /**
+     * Folds an opened search field with nothing typed in it away again. Answers whether one was
+     * open, so Back folds it before it leaves the page.
+     */
+    boolean foldSearch() {
+        if (!searchOpened || search.length() > 0) return false;
+        searchOpened = false;
+        search.clearFocus();
+        hideKeyboard();
+        showSearchBox();
+        return true;
+    }
+
+    /** Whether the search field is folded away, as it is until the bar's button opens it. */
+    boolean searchFolded() {
+        return searchBox.getVisibility() != View.VISIBLE;
+    }
+
+    /** The field shows while it's open or holds words. */
+    private void showSearchBox() {
+        showIfChanged(searchBox, !mountFailed && (searchOpened || search.length() > 0));
     }
 
     private void buildSearch(LinearLayout root) {
@@ -768,7 +914,7 @@ public final class SettingsDialog extends DialogFragment {
         search.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         search.setBackground(null);
         search.setTextColor(palette.title);
-        search.setHintTextColor(palette.summary);
+        search.setHintTextColor(palette.hint);
         ScreenColors.searchField(search);
         search.setPaddingRelative(dp(12), dp(10), 0, dp(10));
         search.setMinimumHeight(dp(48));
@@ -795,6 +941,9 @@ public final class SettingsDialog extends DialogFragment {
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {
                 clear.setVisibility(text.length() == 0 ? View.INVISIBLE : View.VISIBLE);
                 if (!settingSearch) mountedQuery = text.toString();
+                // Words typed open the field; it stays open once cleared, until Back folds it.
+                if (!settingSearch && text.length() > 0) searchOpened = true;
+                if (!settingSearch) showSearchBox();
                 showBarTitle();
                 HushPinterestPreferenceFragment page = page();
                 if (!settingSearch && page != null && page.navigation != null) page.navigation.search(text.toString());
@@ -808,7 +957,7 @@ public final class SettingsDialog extends DialogFragment {
         });
         LinearLayout.LayoutParams layout = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        // On the 18 dp line the cards stand on.
+        // On the 16 dp line the cards stand on.
         layout.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(4), dp(ScreenColors.CARD_SIDE_DP), dp(4));
         root.addView(searchBox, layout);
         buildViewToggle(root, palette);
@@ -1006,6 +1155,9 @@ public final class SettingsDialog extends DialogFragment {
         backButton.setContentDescription(L10n.t(getContext(), "Back"));
         backButton.setTooltipText(backButton.getContentDescription());
         labelSearch();
+        pageTitle.setText(L10n.t(getContext(), "Search settings"));
+        searchButton.setContentDescription(L10n.t(getContext(), "Search settings"));
+        searchButton.setTooltipText(searchButton.getContentDescription());
         clearButton.setContentDescription(L10n.t("Clear search"));
         clearButton.setTooltipText(clearButton.getContentDescription());
         if (undoBar != null) ((TextView) undoBar.findViewWithTag(UNDO_ACTION)).setText(L10n.t("Undo"));
@@ -1019,7 +1171,7 @@ public final class SettingsDialog extends DialogFragment {
     /**
      * HushPinterest's language was changed from the page on show. Every row of that page was built
      * in the other language, so a new page takes its place on the same route and at the same place
-     * in its list, and the bar, the header and the notice are labelled again. Nothing is restarted
+     * in its list, and the bar and the notice are labelled again. Nothing is restarted
      * and no configuration changes: Pinterest's own language is the same as before.
      */
     void languageChanged() {
@@ -1027,7 +1179,7 @@ public final class SettingsDialog extends DialogFragment {
         if (root == null) return;
         root.setLayoutDirection(L10n.layoutDirection());
         labelBar();
-        relabelTop();
+        relabelNotice();
         // The last check's result was worded in the other language. The new page counts restarts itself.
         showCheckResult(null);
         // Undo is for the rows of the page that goes.
@@ -1037,42 +1189,38 @@ public final class SettingsDialog extends DialogFragment {
         mountPage(true);
     }
 
-    /** The header and the notice again, in the language just picked, where they were. */
-    private void relabelTop() {
-        int at = column.indexOfChild(header);
-        boolean headerShown = header.getVisibility() == View.VISIBLE;
+    /** The notice again, in the language just picked, where it was. */
+    private void relabelNotice() {
+        int at = column.indexOfChild(riskNotice);
         boolean noticeShown = riskNotice.getVisibility() == View.VISIBLE;
-        column.removeView(header);
         column.removeView(riskNotice);
-        View newHeader = SettingsHeader.addTo(column, ScreenColors.DEFAULT);
-        column.removeView(newHeader);
-        column.addView(newHeader, at);
         View newNotice = buildRiskNotice(column, ScreenColors.DEFAULT);
         LinearLayout.LayoutParams place = (LinearLayout.LayoutParams) newNotice.getLayoutParams();
         column.removeView(newNotice);
-        column.addView(newNotice, at + 1, place);
-        header = newHeader;
+        column.addView(newNotice, at, place);
         riskNotice = newNotice;
-        header.setVisibility(headerShown ? View.VISIBLE : View.GONE);
         riskNotice.setVisibility(noticeShown ? View.VISIBLE : View.GONE);
     }
 
     /**
-     * Shows the main page ([home]) with its header and notice, or a category page, whose name the
-     * bar shows. Both have the search, which reaches any setting from wherever it starts.
+     * Shows the main page ([home]) with its notice, or a category page, named in the bar beside
+     * Back. Both fold their search field away until the bar's search button opens it, and a new
+     * page folds it again. The search reaches any setting from wherever it starts.
      */
     void showPage(CharSequence title, boolean home, String query) {
+        boolean samePage = onHome == home && TextUtils.equals(pageName, title);
         mountedQuery = query;
         showTitle(title, home);
         if (mountFailed) return;
-        searchBox.setVisibility(View.VISIBLE);
         // showViewToggle brings it back on the main page's long list.
         if (!home) viewToggle.setVisibility(View.GONE);
         settingSearch = true;
         if (!search.getText().toString().equals(query)) search.setText(query);
         settingSearch = false;
+        if (query.isEmpty() && !samePage) searchOpened = false;
+        showSearchBox();
         showBarTitle();
-        if (query.isEmpty()) {
+        if (query.isEmpty() && !searchOpened) {
             search.clearFocus();
             hideKeyboard();
         }
@@ -1085,11 +1233,10 @@ public final class SettingsDialog extends DialogFragment {
         if (mountFailed) return;
         pageName = title;
         onHome = home;
-        // The header belongs to the main page, and stays there while a search is typed.
-        int shown = home ? View.VISIBLE : View.GONE;
-        if (header.getVisibility() != shown) header.setVisibility(shown);
         int notice = home && riskNoticeDue() ? View.VISIBLE : View.GONE;
         if (riskNotice.getVisibility() != notice) riskNotice.setVisibility(notice);
+        int see = notice == View.VISIBLE && marksInBuild() ? View.VISIBLE : View.GONE;
+        if (seeThem.getVisibility() != see) seeThem.setVisibility(see);
         showBarTitle();
     }
 
@@ -1171,10 +1318,10 @@ public final class SettingsDialog extends DialogFragment {
         if (container == null) return;
         if (recovery != null) container.removeView(recovery);
         // The recovery page says what went wrong in its own words, under the bar's name.
-        header.setVisibility(View.GONE);
         riskNotice.setVisibility(View.GONE);
         column.expand();
         showBarTitle();
+        searchOpened = false;
         searchBox.setVisibility(View.GONE);
         viewToggle.setVisibility(View.GONE);
         showChips(null, "", null);

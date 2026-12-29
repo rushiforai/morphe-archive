@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Read-only inventory. A merge or new tag is a reason to retest, not a login result.
+# 上流の変更を読み取り専用で調べる。マージや新しいタグを見つけたら、ログインの可否は再テストで確認する。
 set -euo pipefail
 export GH_PROMPT_DISABLED=1
 snapshot() {
@@ -7,7 +7,7 @@ snapshot() {
         gh api "repos/microg/GmsCore/pulls/$number" |
             jq -ce '{kind:"pr",url:.html_url,number,title,state,merged,head:.head.sha}'
     done
-    for repo in microg/GmsCore MorpheApp/MicroG-RE; do
+    for repo in microg/GmsCore MorpheApp/morphe-microg; do
         gh api "repos/$repo/releases?per_page=30" |
             jq -ce --arg repo "$repo" '
                 map(select(.draft == false)) | sort_by(.published_at) | reverse |

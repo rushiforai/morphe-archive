@@ -22,53 +22,43 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import app.hushpinterest.extension.shared.L10n;
 import app.hushpinterest.extension.shared.Logger;
-import app.hushpinterest.extension.shared.Utils;
 
 /**
- * The top of the main settings page: HushPinterest's logo at the start, with its name and the
- * version line beside it, over the notice, the search and the rows. Nothing on it
- * can be tapped. HushGram's is a row of its list; this list's rows are counted and placed by
- * position, so the row goes straight into the page's {@link HeaderColumn}, which slides it up
- * under the bar as the list scrolls.
+ * The main settings page's name in the bar beside Back (the 2026-12-28 redesign): HushPinterest's
+ * logo and its name on one line. Back sat alone on a bar over a header row of its own, and the two
+ * took about 100 dp before the first setting. The version and build sit under About.
  */
 final class SettingsHeader {
     /** Tags of its parts, for the tests. */
     static final String ICON = "hushpinterest-header-icon";
     static final String NAME = "hushpinterest-header-name";
-    static final String VERSION = "hushpinterest-header-version";
     /** The drawable the settings patch adds for the icon, as SettingsLogo.kt names it. */
     static final String LOGO = "hushpinterest_settings_logo";
 
     private SettingsHeader() {
     }
 
-    /** The row holding all three. */
+    /** The row holding both. */
     static final String ROW = "hushpinterest-header";
     /** The logo's size, and the room between it and the name. */
-    static final int LOGO_DP = 44;
-    static final int LOGO_GAP_DP = 12;
+    static final int LOGO_DP = 26;
+    static final int LOGO_GAP_DP = 10;
+    /** The name's size, the same as a category page's name in the bar. */
+    static final int NAME_SP = 20;
     /**
-     * The least the name goes down to, here and in the bar. At 12 it lost its end at twice the text
-     * size on a screen 262 dp wide, which a zoomed display comes close to.
+     * The least a name in the bar goes down to. At 12 the main page's name lost its end at twice the
+     * text size on a screen 262 dp wide, which a zoomed display comes close to.
      */
     static final int NAME_LEAST_SP = 8;
 
-    /**
-     * Adds the header to [column], in [colors]: the logo at the start, with the name and the version
-     * line beside it, so the page's rows start higher up. Returns the row.
-     */
-    static LinearLayout addTo(LinearLayout column, ScreenColors colors) {
-        Context context = column.getContext();
+    /** The logo and the name, in [colors], for the bar. */
+    static LinearLayout brand(Context context, ScreenColors colors) {
         float density = context.getResources().getDisplayMetrics().density;
-        int side = Math.round((ScreenColors.CARD_SIDE_DP + 14) * density);
-
         LinearLayout row = new LinearLayout(context);
         row.setTag(ROW);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPaddingRelative(side, Math.round(12 * density), side, Math.round(8 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
@@ -80,40 +70,30 @@ final class SettingsHeader {
         LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(size, size);
         iconSpace.setMarginEnd(Math.round(LOGO_GAP_DP * density));
         row.addView(icon, iconSpace);
-
-        LinearLayout text = new LinearLayout(context);
-        text.setOrientation(LinearLayout.VERTICAL);
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        // Past 130% the name needs the logo's room to stay whole between Back and the search button.
+        if (context.getResources().getConfiguration().fontScale > 1.3f) icon.setVisibility(View.GONE);
 
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText("HushPinterest");
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        // One word, so it can't wrap: at large text it gets smaller rather than losing its end.
-        name.setMaxLines(1);
-        name.setAutoSizeTextTypeUniformWithConfiguration(NAME_LEAST_SP, 22, 1, TypedValue.COMPLEX_UNIT_SP);
-        name.setAccessibilityHeading(true);
+        // Plain, in the title color on one line, as a category's name is beside Back.
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, NAME_SP);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setTextColor(colors.title);
-        text.addView(name, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView version = new TextView(context);
-        version.setTag(VERSION);
-        version.setText(L10n.f("Version %1$s for Pinterest %2$s",
-                L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
-        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        version.setTextColor(colors.summary);
-        version.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        versionSpace.topMargin = Math.round(2 * density);
-        text.addView(version, versionSpace);
-
-        column.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        fitName(name);
+        name.setAccessibilityHeading(true);
+        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         return row;
+    }
+
+    /**
+     * One line that shrinks to fit rather than cut a word off, for a long translated page name at a
+     * large font size: the bar has no room for a second line.
+     */
+    static void fitName(TextView name) {
+        name.setMaxLines(1);
+        name.setAutoSizeTextTypeUniformWithConfiguration(NAME_LEAST_SP, NAME_SP, 1, TypedValue.COMPLEX_UNIT_SP);
     }
 
     /**

@@ -14,7 +14,9 @@ import static org.junit.Assert.assertTrue;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.preference.Preference;
+import android.widget.FrameLayout;
 import android.widget.ListView;
+import android.widget.TextView;
 
 import org.junit.After;
 import org.junit.Before;
@@ -65,8 +67,11 @@ public class LongPostSizeRowTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
-            assertEquals("About a screen. Tap to change.", String.valueOf(row.getSummary()));
+            assertEquals("About a screen", String.valueOf(row.getSummary()));
             SettingsL10nTest.openPageOf(page, ROW);
+            // The saved length sits at the end of the title's line, before the chevron.
+            TextView value = row.getView(null, new FrameLayout(controller.get())).findViewById(android.R.id.summary);
+            assertTrue("the length isn't at the end of the title's line", ScreenColors.atEnd(value));
 
             row.getOnPreferenceClickListener().onPreferenceClick(row);
             settle();
@@ -86,7 +91,7 @@ public class LongPostSizeRowTest {
             settle();
             assertFalse("a pick closes the list", list.isShowing());
             assertEquals("10", TextSettings.LONG_POST_SIZE.persistedValue());
-            assertEquals("About 10 lines. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
+            assertEquals("About 10 lines", String.valueOf(page.findPreference(ROW).getSummary()));
             assertNull(SettingsFeedbackTest.message(row));
 
             // The next time the list opens, the new length is the marked one.
@@ -115,7 +120,7 @@ public class LongPostSizeRowTest {
             settle();
             assertFalse(list.isShowing());
             assertEquals("80", TextSettings.LONG_POST_SIZE.persistedValue());
-            assertEquals("About two screens. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
+            assertEquals("About two screens", String.valueOf(page.findPreference(ROW).getSummary()));
         }
     }
 
@@ -128,7 +133,7 @@ public class LongPostSizeRowTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
-            assertEquals("About a screen. Tap to change.", String.valueOf(row.getSummary()));
+            assertEquals("About a screen", String.valueOf(row.getSummary()));
             row.getOnPreferenceClickListener().onPreferenceClick(row);
             settle();
             AlertDialog list = ShadowAlertDialog.getLatestAlertDialog();

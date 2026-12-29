@@ -27,6 +27,8 @@ import app.morphe.patches.pinedrama.interaction.sharesheet.ownedShareActionsPatc
 import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.pinedrama.misc.settings.settingsPatch
+import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patches.pinedrama.shared.isDeclaredBuildVersion
 import app.morphe.patches.pinedrama.shared.requireLocals
 import app.morphe.patches.pinedrama.shared.shipsStories
 import app.morphe.util.getReference
@@ -300,7 +302,7 @@ val advancedDownloadsPatch = bytecodePatch(
     description = "Adds more ways to save: pick the video quality, save full-size photos, the " +
         "sound on its own or a photo post as one video, hold a profile picture or story to save " +
         "it, save a story or a video's cover from the share sheet, and pick videos on a profile " +
-        "grid to save in one run. Starts off. Turn it on in " +
+        "grid or episodes in a drama's episode list to save in one run. Starts off. Turn it on in " +
         "HushPine settings > Downloads.",
 ) {
     category("Downloads")
@@ -399,6 +401,16 @@ val advancedDownloadsPatch = bytecodePatch(
         ProfileGridHolderBindFingerprint.method.hookGridPick { classDefByOrNull(it)?.superclass }
         // A Favorites collection folder draws its posts with a holder of its own.
         CollectionGridHolderBindFingerprint.method.hookGridPickFromField { classDefByOrNull(it)?.superclass }
+        // A drama's episode lists, its detail page and the list form of its Episodes sheet. An
+        // episode the account hasn't unlocked takes no circle there (the extension's PaidLock).
+        // A build without these cells keeps the rest of the patch; a declared one fails without them.
+        val declaredBuild = isDeclaredBuildVersion(packageMetadata.versionName)
+        val superclassOf = { type: String -> classDefByOrNull(type)?.superclass }
+        listOf(SeriesEpisodeRowBindFingerprint, EpisodePanelRowBindFingerprint).forEach { fingerprint ->
+            val bind = if (declaredBuild) fingerprint.method else fingerprint.methodOrNull ?: return@forEach
+            if (!declaredBuild && bind.episodeRowPickProblem(superclassOf) != null) return@forEach
+            bind.hookEpisodeRowPick(superclassOf)
+        }
 
         SettingsStatusLoadFingerprint.method.addInstruction(0,
             "invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableAdvancedDownloads()V")

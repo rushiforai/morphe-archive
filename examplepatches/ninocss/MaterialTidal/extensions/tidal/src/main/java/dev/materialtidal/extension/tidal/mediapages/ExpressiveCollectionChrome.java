@@ -48,6 +48,9 @@ final class ExpressiveCollectionChrome {
     }
 
     static Typeface typeface(int weight) {
+        if (dev.materialtidal.extension.tidal.theme.ExpressiveFontEngine.isOverrideActive()) {
+            return dev.materialtidal.extension.tidal.theme.ExpressiveFontEngine.resolveTypeface(weight, false);
+        }
         if (Build.VERSION.SDK_INT >= 28) {
             return Typeface.create(Typeface.SANS_SERIF, weight, false);
         }

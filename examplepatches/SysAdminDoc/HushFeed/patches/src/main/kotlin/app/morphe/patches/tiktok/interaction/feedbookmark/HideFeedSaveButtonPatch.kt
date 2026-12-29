@@ -47,7 +47,7 @@ internal object FeedFavoriteStateFingerprint : Fingerprint(
 @Suppress("unused")
 val hideFeedSaveButtonPatch = bytecodePatch(
     name = "Hide feed save button",
-    description = "Removes the save button from the right side of the feed, for a cleaner " +
+    description = "Removes the Favorites button from the right side of the feed, for a cleaner " +
         "screen. Starts off. Turn it on in Hushfeed settings > Feed screen.",
     default = true,
 ) {
@@ -66,7 +66,7 @@ val hideFeedSaveButtonPatch = bytecodePatch(
     }
 }
 
-/** 48.3.3 can draw from cached views or look them up again. Both paths show the same root. */
+/** 48.4.2 can draw from cached views or look them up again. Both paths show the same root. */
 internal fun MutableMethod.hideFeedSaveButton() {
     findInstructionIndicesReversedOrThrow { showsFavoriteRoot() }.forEach { index ->
         val visibility = getInstruction<FiveRegisterInstruction>(index).registerC

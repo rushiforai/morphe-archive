@@ -23,6 +23,7 @@ import java.util.Set;
 import java.util.function.LongPredicate;
 
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.Setting;
@@ -283,7 +284,7 @@ public final class HiddenPhotos {
                 LocalIds.nativeDismiss(menu);
                 if (SettingsLock.refuses()) return;
                 Context context = clicked.getContext();
-                Toast.makeText(context, toggle(context, account, userId), Toast.LENGTH_SHORT).show();
+                ToastText.show(context, toggle(context, account, userId), Toast.LENGTH_SHORT);
             } catch (Throwable failure) {
                 HookStatus.threw(FAMILY, "hide profile picture toggle", failure);
             }

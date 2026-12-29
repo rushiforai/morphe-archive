@@ -1,9 +1,11 @@
 package app.aapam.patches.zee5.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.patch
 import app.aapam.patches.zee5.shared.Constants
 import app.aapam.patches.zee5.shared.MediaSourceFactoryFingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
 
 @Suppress("unused")
 val disableAdsPatch = patch(
@@ -24,6 +26,6 @@ val disableAdsPatch = patch(
 
         // At this point v0 holds the DefaultMediaSourceFactory already configured
         // with the DRM session manager provider, so returning it is safe.
-        method.addInstructions(index, "return-object v0\n")
+        method.addInstruction(index, BuilderInstruction11x(Opcode.RETURN_OBJECT, 0))
     }
 }

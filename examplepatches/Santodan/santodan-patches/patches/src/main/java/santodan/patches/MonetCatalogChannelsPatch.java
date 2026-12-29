@@ -13,6 +13,7 @@ import kotlin.Unit;
 /** Channel-aware custom media rows without changing native item ownership or navigation. */
 public final class MonetCatalogChannelsPatch {
     public static final String NAME = "Monet - Individual Nuvio catalog rows";
+    public static final String EXPERIMENTAL_NAME = NAME + " (Experimental, any version)";
     static final String EXTENSION = "Lsoftware/santodan/extension/monetchannels/MonetCatalogChannels;";
     static final String READER = "La/fi5;->k(Landroid/content/Context;Landroid/net/Uri;ILjava/lang/Long;)La/ec5;";
     static final String PROGRAMS = "La/fi5;->e(Ljava/util/List;)Ljava/util/List;";
@@ -41,15 +42,19 @@ public final class MonetCatalogChannelsPatch {
         Map.entry("La/fi5;->l(La/ai5;La/te4;Ljava/util/List;J)La/zo0;", "76b6c57395aa376380481c022a8268a1144fe56d57ef317a28be9794de98559f"));
     private MonetCatalogChannelsPatch() {}
 
+    public static BytecodePatch getMonetCatalogChannelsPatch() { return create(false); }
+    public static BytecodePatch getMonetCatalogChannelsExperimentalPatch() { return create(true); }
+
     @SuppressWarnings({"unchecked", "deprecation"})
-    public static BytecodePatch getMonetCatalogChannelsPatch() {
-        return PatchKt.bytecodePatch(NAME,
-            "Select individual NuvioTV catalogs in the app's content picker, with Nuvio icons and refresh independent of Recommendations.",
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? EXPERIMENTAL_NAME : NAME,
+            experimental ? "Select individual NuvioTV catalogs as content rows on any Monet version whose media row code can be recognised. If anything needed is missing, it stops without changing the app. Use the regular patch for a listed version. Select only one variant."
+                : "Select individual NuvioTV catalogs in the app's content picker, with Nuvio icons and refresh independent of Recommendations.",
             false, builder -> {
                 builder.compatibleWith(new Compatibility("com.klevico.monet", "Monet", null, ApkFileType.APK,
-                    null, null, Arrays.asList(new AppTarget("1.0.97", null, false, 26, null),
+                    null, null, experimental ? List.of(new AppTarget(null, null, true, 26, null)) : Arrays.asList(new AppTarget("1.0.97", null, false, 26, null),
                         new AppTarget("1.1.0", null, false, 26, null), new AppTarget("1.1.1", null, false, 26, null),
-                        new AppTarget("1.1.2", null, false, 26, null)), FormFactor.TV, false));
+                        new AppTarget("1.1.2", null, false, 26, null), new AppTarget("1.1.10", null, false, 26, null)), FormFactor.TV, false));
                 builder.extendWith(() -> {
                     var input = MonetCatalogChannelsPatch.class.getClassLoader().getResourceAsStream("extensions/monet-catalog-channels.mpe");
                     if (input == null) throw new IllegalStateException("Missing Monet catalog channels extension");
@@ -57,47 +62,76 @@ public final class MonetCatalogChannelsPatch {
                 });
                 builder.execute(context -> {
                     if (!"com.klevico.monet".equals(context.getPackageMetadata().getPackageName())
-                        || !Set.of("1.0.97","1.1.0","1.1.1","1.1.2").contains(context.getPackageMetadata().getVersionName())) throw unsupported("Unexpected package/version");
+                        || !experimental && !Set.of("1.0.97","1.1.0","1.1.1","1.1.2","1.1.10").contains(context.getPackageMetadata().getVersionName())) throw unsupported("Unexpected package/version");
                     List<ClassDef> classes = new ArrayList<>();
                     context.classDefForEach(c -> { classes.add(c); return Unit.INSTANCE; });
-                    if ("1.1.2".equals(context.getPackageMetadata().getVersionName())) {
-                        Map<String,Method> reviewed = MonetCatalogChannels112.validate(classes);
-                        MonetCatalogChannels110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels112.LAYOUT));
-                        MonetCatalogChannels112.selectLayout(context.mutableClassDefBy(MonetCatalogChannels112.LAYOUT));
-                        for (String signature : MonetCatalogChannels112.TARGETS) {
-                            Method original = reviewed.get(signature);
-                            MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
-                                .filter(m -> m.equals(original)).findFirst().orElseThrow();
-                            MonetCatalogChannels112.apply(target);
-                        }
-                        return Unit.INSTANCE;
-                    }
-                    boolean latest = "1.1.1".equals(context.getPackageMetadata().getVersionName());
-                    if (latest) {
-                        Map<String,Method> reviewed = MonetCatalogChannels111.validate(classes);
-                        MonetCatalogChannels110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels111.LAYOUT));
-                        MonetCatalogChannels111.selectLayout(context.mutableClassDefBy(MonetCatalogChannels111.LAYOUT));
-                        for (String signature : MonetCatalogChannels111.TARGETS) {
-                            Method original = reviewed.get(signature);
-                            MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
-                                .filter(m -> m.equals(original)).findFirst().orElseThrow();
-                            MonetCatalogChannels111.apply(target);
-                        }
-                        return Unit.INSTANCE;
-                    }
-                    boolean modern="1.1.0".equals(context.getPackageMetadata().getVersionName());
-                    Map<String, Method> contracts = modern?MonetCatalogChannels110.validate(classes):validate(classes);
-                    if (modern) MonetCatalogChannels110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels110.LAYOUT));
-                    for (String signature : modern?MonetCatalogChannels110.TARGETS:TARGETS) {
-                        Method original = contracts.get(signature);
-                        MutableMethod method = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
-                            .filter(m -> m.equals(original)).findFirst().orElseThrow();
-                        if (modern) MonetCatalogChannels110.apply(method); else apply(method);
-                    }
+                    if (experimental) applyAny(context, classes);
+                    else applyReviewed(context, classes, context.getPackageMetadata().getVersionName());
                     return Unit.INSTANCE;
                 });
                 return Unit.INSTANCE;
             });
+    }
+    /** Any version: an exact older layout by contract, otherwise the media row pipeline by structure. */
+    private static void applyAny(BytecodePatchContext context, List<ClassDef> classes) {
+        String reviewed = reviewedLayout(classes);
+        if (reviewed != null) applyReviewed(context, classes, reviewed);
+        else MonetCatalogChannelsAny.resolve(classes).commit(context, MonetCatalogChannelsAny.LAYOUT);
+    }
+    /** The reviewed layout these classes match completely, whatever version the APK declares. */
+    static String reviewedLayout(List<? extends ClassDef> classes) {
+        Map<String,Runnable> layouts = new LinkedHashMap<>();
+        layouts.put("1.1.1", () -> MonetCatalogChannels111.validate(classes)); layouts.put("1.1.0", () -> MonetCatalogChannels110.validate(classes));
+        layouts.put("1.0.97", () -> validate(classes));
+        return MonetBytecode.reviewed(layouts);
+    }
+    private static void applyReviewed(BytecodePatchContext context, List<ClassDef> classes, String version) {
+        if ("1.1.10".equals(version)) {
+            Map<String,Method> reviewed = MonetCatalogChannels1110.validate(classes);
+            MonetCatalogChannels110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels1110.LAYOUT));
+            MonetCatalogChannels1110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels1110.LAYOUT));
+            for (String signature : MonetCatalogChannels1110.TARGETS) {
+                Method original = reviewed.get(signature);
+                MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                    .filter(m -> m.equals(original)).findFirst().orElseThrow();
+                MonetCatalogChannels1110.apply(target);
+            }
+            return;
+        }
+        if ("1.1.2".equals(version)) {
+            Map<String,Method> reviewed = MonetCatalogChannels112.validate(classes);
+            MonetCatalogChannels110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels112.LAYOUT));
+            MonetCatalogChannels112.selectLayout(context.mutableClassDefBy(MonetCatalogChannels112.LAYOUT));
+            for (String signature : MonetCatalogChannels112.TARGETS) {
+                Method original = reviewed.get(signature);
+                MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                    .filter(m -> m.equals(original)).findFirst().orElseThrow();
+                MonetCatalogChannels112.apply(target);
+            }
+            return;
+        }
+        boolean latest = "1.1.1".equals(version);
+        if (latest) {
+            Map<String,Method> reviewed = MonetCatalogChannels111.validate(classes);
+            MonetCatalogChannels110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels111.LAYOUT));
+            MonetCatalogChannels111.selectLayout(context.mutableClassDefBy(MonetCatalogChannels111.LAYOUT));
+            for (String signature : MonetCatalogChannels111.TARGETS) {
+                Method original = reviewed.get(signature);
+                MutableMethod target = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                    .filter(m -> m.equals(original)).findFirst().orElseThrow();
+                MonetCatalogChannels111.apply(target);
+            }
+            return;
+        }
+        boolean modern="1.1.0".equals(version);
+        Map<String, Method> contracts = modern?MonetCatalogChannels110.validate(classes):validate(classes);
+        if (modern) MonetCatalogChannels110.selectLayout(context.mutableClassDefBy(MonetCatalogChannels110.LAYOUT));
+        for (String signature : modern?MonetCatalogChannels110.TARGETS:TARGETS) {
+            Method original = contracts.get(signature);
+            MutableMethod method = context.mutableClassDefBy(original.getDefiningClass()).getMethods().stream()
+                .filter(m -> m.equals(original)).findFirst().orElseThrow();
+            if (modern) MonetCatalogChannels110.apply(method); else apply(method);
+        }
     }
     static IllegalStateException unsupported(String reason) {
         return new IllegalStateException("Unsupported Monet catalog channels bytecode: " + reason + ". Use a supported original Monet APK.");

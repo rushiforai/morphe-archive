@@ -21,7 +21,11 @@ import java.lang.ref.WeakReference;
  * <p>With the switch on, every video the viewer opens plays without sound until a volume key, a
  * full volume call or the editor's own sound button gives that player its sound. The next video
  * gets a new player and starts silent again. Round videos and the videos playing in a chat never
- * reach the viewer and stay Telegram's. All of it runs on the main thread.
+ * reach the viewer and stay Telegram's.
+ *
+ * <p>The viewer's mute button ({@link VideoMuteButton}, #185) mutes one player the same way, and
+ * Telegram telling that player about its sound again keeps it muted until the button or a volume
+ * key gives the sound back. All of it runs on the main thread.
  */
 public final class VideoSound {
     private VideoSound() {}
@@ -35,6 +39,11 @@ public final class VideoSound {
     private static WeakReference<Object> mutedByTelegram = new WeakReference<>(null);
     /** The player the switch last kept silent: the one a volume key gives its sound to. */
     private static WeakReference<Object> silenced = new WeakReference<>(null);
+    /** The player the mute button muted. */
+    private static WeakReference<Object> buttonMuted = new WeakReference<>(null);
+    /** The last player told about its sound, and whether it was muted. */
+    private static WeakReference<Object> told = new WeakReference<>(null);
+    private static boolean toldMuted;
 
     /**
      * Called in place of the viewer telling its player whether to be muted.
@@ -43,7 +52,9 @@ public final class VideoSound {
      * @param mute 1 when Telegram mutes it anyway: a video sent without sound, or one on a cast device
      */
     public static void setMute(Object player, int mute) {
-        stockSetMute(player, muted(player, mute != 0));
+        boolean muted = muted(player, mute != 0);
+        stockSetMute(player, muted);
+        tell(player, muted);
     }
 
     /**
@@ -55,26 +66,30 @@ public final class VideoSound {
     public static void setVolume(Object player, float volume) {
         if (volume > 0f) given(player);
         stockSetVolume(player, volume);
+        tell(player, volume <= 0f);
     }
 
     /**
      * Called first in the viewer window's key dispatch, before Telegram handles the key as usual. A
-     * press of either volume key gives the video the switch kept silent its sound.
+     * press of either volume key gives the video the switch kept silent, or the mute button muted,
+     * its sound.
      *
      * @param player the viewer's video player, or null with no video open
      * @param event the key the window got
      */
     public static void volumeKey(Object player, KeyEvent event) {
-        if (player == null || event == null || silenced.get() != player) return;
+        if (player == null || event == null || (silenced.get() != player && buttonMuted.get() != player)) return;
         if (event.getAction() != KeyEvent.ACTION_DOWN || event.getRepeatCount() != 0) return;
         int key = event.getKeyCode();
         if (key != KeyEvent.KEYCODE_VOLUME_UP && key != KeyEvent.KEYCODE_VOLUME_DOWN) return;
         silenced = new WeakReference<>(null);
+        buttonMuted = new WeakReference<>(null);
         given(player);
         stockSetMute(player, false);
+        tell(player, false);
     }
 
-    /** What the player is told: Telegram's own mute, or none until this player was given its sound. */
+    /** What the player is told: Telegram's own mute, the button's, or none until this player was given its sound. */
     static boolean muted(Object player, boolean telegramMutes) {
         if (telegramMutes) {
             mutedByTelegram = new WeakReference<>(player);
@@ -87,9 +102,45 @@ public final class VideoSound {
             mutedByTelegram = new WeakReference<>(null);
             given(player);
         }
+        if (buttonMuted.get() == player) return true;
         boolean silent = heard.get() != player && startsSilent();
         silenced = new WeakReference<>(silent ? player : null);
         return silent;
+    }
+
+    /**
+     * The mute button's tap: mutes the player, or gives a muted one its sound.
+     *
+     * @return whether the player is muted now
+     */
+    static boolean toggle(Object player) {
+        boolean mute = !isMuted(player);
+        if (mute) {
+            buttonMuted = new WeakReference<>(player);
+        } else {
+            buttonMuted = new WeakReference<>(null);
+            if (silenced.get() == player) silenced = new WeakReference<>(null);
+            given(player);
+        }
+        stockSetMute(player, mute);
+        tell(player, mute);
+        return mute;
+    }
+
+    /** Whether the player was last told to be muted, or given no volume. */
+    static boolean isMuted(Object player) {
+        return player != null && told.get() == player && toldMuted;
+    }
+
+    /** Whether Telegram's own mute, a cast or a video sent without sound, holds the player. */
+    static boolean heldByTelegram(Object player) {
+        return player != null && mutedByTelegram.get() == player;
+    }
+
+    private static void tell(Object player, boolean muted) {
+        told = new WeakReference<>(player);
+        toldMuted = muted;
+        VideoMuteButton.told(player);
     }
 
     private static void given(Object player) {
@@ -114,6 +165,9 @@ public final class VideoSound {
         heard = new WeakReference<>(null);
         mutedByTelegram = new WeakReference<>(null);
         silenced = new WeakReference<>(null);
+        buttonMuted = new WeakReference<>(null);
+        told = new WeakReference<>(null);
+        toldMuted = false;
     }
 
     /** The player's own mute. Replaced with the player's method when patching. */

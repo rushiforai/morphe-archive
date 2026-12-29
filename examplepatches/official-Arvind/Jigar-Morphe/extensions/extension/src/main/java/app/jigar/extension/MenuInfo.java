@@ -161,6 +161,7 @@ public final class MenuInfo {
             rows.add(new String[]{"Unlock mode picker (Gemini)", flag(flags, "app.jigar.menu.geminimodepicker")});
             rows.add(new String[]{"Hide disclaimers and upsells (Gemini)", flag(flags, "app.jigar.menu.geminiclean")});
             rows.add(new String[]{"Native Jigar Morphe settings (Gemini)", flag(flags, "app.jigar.menu.geminisettings")});
+            rows.add(new String[]{"Unlock Gemini thinking levels (Normal & Task)", flag(flags, "app.jigar.menu.geminithinking")});
         } else if (pkg.startsWith("com.google.android.apps.photos")) {
             rows.add(new String[]{"Unlimited backup (Pixel XL)", flag(flags, "app.jigar.menu.pixelspoof")});
             rows.add(new String[]{"Only real camera photos count as Camera", flag(flags, "app.jigar.menu.dcimcamera")});

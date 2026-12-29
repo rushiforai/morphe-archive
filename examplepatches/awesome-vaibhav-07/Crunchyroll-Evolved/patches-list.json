@@ -1,17 +1,17 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.6.2",
+  "version": "1.8.0",
   "patches": [
     {
       "name": "18dp Rounded Posters & Glass Edge Glow",
       "description": "Adds frosted two-pass glass edge glow (PosterGlowDrawer + clipPoster) and standardizes 18dp rounded corners across Home, Continue Watching, Browse, Watchlist, Downloads, History, Manga, and Search cards while keeping hero banners untouched.",
       "default": true,
-      "category": "Liquid Glass UI",
+      "category": "Home & Browse",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -30,15 +30,96 @@
       "options": []
     },
     {
-      "name": "Account MOD Settings & Profile Glass",
-      "description": "Injects MOD Settings category in both Compose ProfileContent and Fragment Settings (Liquid Glass Style live switch, optional creator credits row, Download Location chooser: Internal / SD Card / OTG) and Liquid Glass Account/Settings redesign.",
+      "name": "3-Button Navigation Bar Fix",
+      "description": "Applies proper bottom navigation insets to android.R.id.content on Compose MobileMainActivity and View screens when 3-button or 2-button navigation is active.",
       "default": true,
-      "category": "Liquid Glass UI",
+      "category": "Navigation",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Account & Settings Glass Redesign",
+      "description": "Styles Account and Settings screens with atmospheric glass backgrounds, translucent pill rows, and Crunchyroll-orange switches.",
+      "default": true,
+      "category": "Account & Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Account Avatar Nav Tab Styling",
+      "description": "Preserves full-color profile photo tinting with a glowing circular selection ring on the Account bottom navigation tab.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Aspect Ratio & Custom Zoom/Pan",
+      "description": "5 aspect ratio/crop modes (Fit, Full, 100%, Stretch, Custom Zoom & Pan) with quick cycle button, selector dialog, and pinch/drag pan persistence.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -65,7 +146,34 @@
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Brightness & Volume Swipe HUD",
+      "description": "Vertical edge swipe gestures for brightness (left) and volume (right) with an animated percentage pill HUD using original sensitivity.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -87,12 +195,12 @@
       "name": "Browse Default Sort: Newly Added",
       "description": "Changes default Browse & Category sort fallback from Popularity to NewlyAdded while keeping Popularity selectable in the sort picker.",
       "default": true,
-      "category": "Browse & Discovery",
+      "category": "Home & Browse",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -111,96 +219,15 @@
       "options": []
     },
     {
-      "name": "Continue Watching Glass Menus & Filter",
-      "description": "Restyles Continue Watching overflow menus with dark glass (#F0191A1D) and minimal vector icons, persists Remove/Mark-as-Watched dismissals, hides empty headers, and clears on replay.",
-      "default": true,
-      "category": "Liquid Glass UI",
-      "compatiblePackages": [
-        {
-          "packageName": "com.crunchyroll.crunchyroid",
-          "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
-          "apkFileType": "APK",
-          "appIconColor": "#F47521",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.132.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Floating Liquid Glass NavBar & Search",
-      "description": "Floating translucent bottom navigation bar (View + Compose MobileBottomNavigation), top search/icon pills (MainTopAppBar), and Search toolbar with GPU RenderEffect/AGSL refraction (API 29+) and StackBlur fallback.",
-      "default": true,
-      "category": "Navigation",
-      "compatiblePackages": [
-        {
-          "packageName": "com.crunchyroll.crunchyroid",
-          "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
-          "apkFileType": "APK",
-          "appIconColor": "#F47521",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.132.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Liquid Glass Core",
-      "description": "Core Liquid Glass UI runtime for Player, Navigation Bar, Account, Show Page, Watch Screen, and Continue Watching.",
-      "default": true,
-      "category": "Liquid Glass UI",
-      "compatiblePackages": [
-        {
-          "packageName": "com.crunchyroll.crunchyroid",
-          "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
-          "apkFileType": "APK",
-          "appIconColor": "#F47521",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "3.132.1",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Liquid Glass Player Controls & PiP",
-      "description": "50% translucent obsidian bottom toolbar (portrait 8-col & landscape 3-section), Netflix-style Settings & More Options slide-in panels, custom PiP button + receiver, screen lock pill, and fixed Previous Episode switching.",
+      "name": "Center Double-Tap Play/Pause",
+      "description": "Double-tap the center region of the video player to toggle play/pause with an animated center badge.",
       "default": true,
       "category": "Video Player",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -219,15 +246,582 @@
       "options": []
     },
     {
-      "name": "Show Page, Episodes, Season Picker & Music Glass",
-      "description": "Liquid Glass Anime Details redesign: ambient bokeh poster backdrop with scroll blur, centered top-right overflow glass circle, episode Dub/Sub availability indicators (bottom-left thumbnail badge), season picker dialog, ShowCta pill, and Featured Music carousel.",
+      "name": "Continue Watching Dark Glass Menus",
+      "description": "Restyles Continue Watching overflow menus with dark translucent glass (#F0191A1D) and minimal vector icons.",
       "default": true,
-      "category": "Liquid Glass UI",
+      "category": "Home & Browse",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Continue Watching Remove/Watched Filter",
+      "description": "Persists Remove and Mark-as-Watched dismissals, hides empty Continue Watching headers, and clears automatically on replay.",
+      "default": true,
+      "category": "Home & Browse",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Double-Tap Glowing Skip Overlay",
+      "description": "Replaces the gray half-screen skip semicircle with a compact floating glowing chevron & perspective ripple overlay supporting unlimited multi-taps, direction-switch commit, boundary clamping, buffering suppression, and HUD dismissal.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Episode Dub/Sub Thumbnail Badges",
+      "description": "Adds compact dark translucent liquid-glass headphones/CC availability badges at the bottom-left corner of each episode thumbnail based on per-episode metadata.",
+      "default": true,
+      "category": "Show Page & Episodes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Floating Liquid Glass Bottom NavBar",
+      "description": "Floating translucent bottom navigation bar (View + Compose MobileBottomNavigation) with GPU RenderEffect/AGSL refraction (API 29+) and StackBlur fallback.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Hold & Swipe Speed Boost",
+      "description": "Long-press and swipe horizontally on the video player to smoothly adjust playback speed on the fly.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Liquid Glass Player Controls",
+      "description": "50% translucent obsidian bottom toolbar (portrait 8-col & landscape 3-section), balanced medium icons (42dp/46dp), and restyled orange timeline.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MOD Settings: Download Location Chooser",
+      "description": "Enables the Download Location chooser dialog (Internal Storage / SD Card / OTG) inside Account → MOD Settings.",
+      "default": true,
+      "category": "Account & Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "MOD Settings: Liquid Glass Live Toggle",
+      "description": "Injects the live Liquid Glass Style switch inside Account → MOD Settings to toggle Liquid Glass on/off without re-patching.",
+      "default": true,
+      "category": "Account & Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Netflix-Style Settings Panel",
+      "description": "Replaces stock player settings popups with a sleek translucent right slide-in Settings panel.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Next Episode Card Dub/Sub Label",
+      "description": "Displays dynamic upcoming episode availability (◆ Dub | Sub, ◆ Dub, ◆ Sub, or hidden) directly beneath the episode title on the Next Episode card via ViewOverlay.",
+      "default": true,
+      "category": "Watch Screen",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Picture-in-Picture (PiP) Button & Controls",
+      "description": "Adds a custom PiP button next to fullscreen with broadcast receiver and Previous, Play/Pause, and Next PiP remote actions.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Playback Speed Slider (0.25x-4x)",
+      "description": "Direct playback speed slider overlay (0.25x-4.00x) accessible from the bottom toolbar and Settings menu with saved speed persistence.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Player More Options Slide Panel",
+      "description": "Adds the right slide-in More Options panel (•••) in the video player bottom toolbar.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Player Screen Lock Pill",
+      "description": "Adds the Screen Lock button to the player bottom toolbar and a floating translucent Unlock pill to prevent accidental touches.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Previous Episode Switch Fix",
+      "description": "Fixes Previous Episode switching from the player controls toolbar using the WatchScreen adjacent episode resolver.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Search Toolbar & Recent Searches Glass",
+      "description": "Applies translucent Liquid Glass pill styling to the Search toolbar and Recent Search items.",
+      "default": true,
+      "category": "Navigation",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "SeekBar Thumb Edge Fix",
+      "description": "Adds 10dp horizontal inset and disables clipping on timeline parents so the orange SeekBar thumb stays fully circular at 0:00 and end-of-video.",
+      "default": true,
+      "category": "Video Player",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Page Ambient Bokeh Backdrop",
+      "description": "Renders a blurred ambient poster backdrop with scroll-reactive blur behind Anime Details.",
+      "default": true,
+      "category": "Show Page & Episodes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Page Featured Music Glass",
+      "description": "Applies rounded Liquid Glass styling to the Featured Music carousel on Anime Details.",
+      "default": true,
+      "category": "Show Page & Episodes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Page Header & Overflow Circle",
+      "description": "Liquid Glass styling for the Show Page summary, top navigation pills, centered top-right overflow (⋮) circle, content tabs, and sticky ShowCta pill.",
+      "default": true,
+      "category": "Show Page & Episodes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Show Page Season Picker & Episode Rows",
+      "description": "Applies Liquid Glass capsule styling to the season picker, Download All / sort toolbar pills, season navigation pills, and episode rows.",
+      "default": true,
+      "category": "Show Page & Episodes",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -254,7 +848,7 @@
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -273,15 +867,15 @@
       "options": []
     },
     {
-      "name": "Speed (0.25x-4x), Aspect Ratio & Gestures HUD",
-      "description": "Direct playback speed slider (0.25x-4.00x) with hold-and-swipe boost, 5 aspect ratio/crop modes with zoom & pan, center double-tap play/pause, subtitle drag zone, and vertical brightness/volume swipe HUD.",
+      "name": "Subtitle Auto-Lift Above Controls",
+      "description": "Automatically lifts subtitles smoothly above the player controls bar whenever HUD controls become visible.",
       "default": true,
       "category": "Video Player",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -300,15 +894,15 @@
       "options": []
     },
     {
-      "name": "Subtitle Drag, Pinch Resize & Auto-Lift",
-      "description": "Long-press subtitles to drag vertical offset and pinch-resize scale with separate portrait/landscape persistence and dynamic lifting above player controls.",
+      "name": "Subtitle Drag & Pinch Resize",
+      "description": "Long-press subtitles to drag vertical offset and pinch-resize scale with separate portrait and landscape persistence.",
       "default": true,
       "category": "Video Player",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,
@@ -327,15 +921,96 @@
       "options": []
     },
     {
-      "name": "Watch Screen Portrait Glass Details",
-      "description": "Liquid Glass styling for portrait WatchScreenActivity: glowing episode header/actions card, Content Advisory warm-orange rim glow card, clean Next Episode section header with dynamic Dub/Sub availability label, and centered All Episodes pill.",
+      "name": "Tap-to-Toggle Remaining Time",
+      "description": "Tap the player elapsed time, separator, or duration label to toggle between total duration and remaining time (e.g. 17:15 / -6:25).",
       "default": true,
-      "category": "Liquid Glass UI",
+      "category": "Video Player",
       "compatiblePackages": [
         {
           "packageName": "com.crunchyroll.crunchyroid",
           "name": "Crunchyroll",
-          "description": "Crunchyroll Android app with full Liquid Glass UI redesign and custom player features.",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Watch Screen All Episodes Pill & Next Card",
+      "description": "Styles the Next Episode card, clean section header, rounded thumbnail/progress tint, and centered orange-rimmed All Episodes pill button.",
+      "default": true,
+      "category": "Watch Screen",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Watch Screen Content Advisory Card",
+      "description": "Styles the Content Advisory section on portrait WatchScreenActivity with a warm-orange rim glow Liquid Glass card.",
+      "default": true,
+      "category": "Watch Screen",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
+          "apkFileType": "APK",
+          "appIconColor": "#F47521",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.132.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": "Exact verified target for all Dec 20 Liquid Glass hooks, Compose redesigns, gestures, Downloads tab, and fixes."
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Watch Screen Episode Header Card",
+      "description": "Applies Liquid Glass glowing card styling to the episode title, rating, like/dislike, and download actions section on portrait WatchScreenActivity.",
+      "default": true,
+      "category": "Watch Screen",
+      "compatiblePackages": [
+        {
+          "packageName": "com.crunchyroll.crunchyroid",
+          "name": "Crunchyroll",
+          "description": "Crunchyroll Android app with modular Liquid Glass UI redesign and custom player features.",
           "apkFileType": "APK",
           "appIconColor": "#F47521",
           "signatures": null,

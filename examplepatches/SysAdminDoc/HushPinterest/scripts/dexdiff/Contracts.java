@@ -130,7 +130,7 @@ final class Contracts {
             Map.entry("boardTabCovers", 1),
             Map.entry("closeupGate", 1), Map.entry("highlightRing", 1), Map.entry("visualSearchThumbnails", 1), Map.entry("relatedPinsFold", 3), Map.entry("screenSleep", 3), Map.entry("ownAuthorities", 1), Map.entry("reportedPackage", 1),
             Map.entry("fontResource", 1), Map.entry("holidayLaunch", 1), Map.entry("alwaysAsk", 4), Map.entry("savesFirst", 1), Map.entry("windowWatch", 4), Map.entry("listPages", 4),
-            Map.entry("messagesTab", 2));
+            Map.entry("messagesTab", 2), Map.entry("barNames", 1));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's

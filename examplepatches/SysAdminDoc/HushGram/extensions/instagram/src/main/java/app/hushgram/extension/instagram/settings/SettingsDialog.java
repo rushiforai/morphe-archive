@@ -74,6 +74,12 @@ public final class SettingsDialog extends DialogFragment {
     private boolean closing;
     private Button retry;
     private TextView heading;
+    /** The name of the category on show, plain, in place of HushGram's while a page is open. */
+    private TextView pageName;
+    /** Opens the search field, which folds away on the main page and on a category's. */
+    private ImageButton searchButton;
+    /** The main page's logo, name and version line, beside Back. */
+    private LinearLayout brand;
     private TextView restart;
     private UndoBar undoBar;
     private ImageButton backArrow;
@@ -201,7 +207,7 @@ public final class SettingsDialog extends DialogFragment {
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         // Start and end, not left and right: in a right-to-left language the bar is mirrored.
-        bar.setPaddingRelative(dp(4), dp(4), dp(18), dp(4));
+        bar.setPaddingRelative(dp(4), dp(4), dp(4), dp(4));
 
         ImageButton back = new ImageButton(getContext());
         backArrow = back;
@@ -236,7 +242,49 @@ public final class SettingsDialog extends DialogFragment {
         // Next to the back arrow in a right-to-left layout too, not at the bar's far end.
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         title.setAccessibilityHeading(true);
+        // The search's title: the main page has the logo and name, a category its own name.
+        title.setVisibility(View.GONE);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        // A category's name, in plain text by Back (the 2026-12-28 redesign): the gradient is
+        // HushGram's own, and the page used to carry its name in a row of its own under the tabs.
+        TextView name = new TextView(getContext());
+        pageName = name;
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        name.setMaxLines(1);
+        name.setEllipsize(TextUtils.TruncateAt.END);
+        name.setPaddingRelative(dp(8), 0, 0, 0);
+        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        name.setAccessibilityHeading(true);
+        name.setTextColor(palette.title);
+        name.setVisibility(View.GONE);
+        bar.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        // The main page's logo and name. One of it, the search's title and a page's name shows at a time.
+        LinearLayout logoAndName = SettingsHeader.brand(getContext(), palette);
+        brand = logoAndName;
+        logoAndName.setPaddingRelative(dp(4), 0, 0, 0);
+        bar.addView(logoAndName, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        ImageButton find = new ImageButton(getContext());
+        searchButton = find;
+        find.setPadding(dp(12), dp(12), dp(12), dp(12));
+        paintSearchButton(find, palette);
+        find.setContentDescription(L10n.t(getContext(), "Search settings"));
+        find.setAccessibilityDelegate(new View.AccessibilityDelegate() {
+            @Override
+            public void onInitializeAccessibilityNodeInfo(View host, AccessibilityNodeInfo info) {
+                super.onInitializeAccessibilityNodeInfo(host, info);
+                info.setClassName(Button.class.getName());
+            }
+        });
+        find.setOnClickListener(v -> {
+            Fragment page = getChildFragmentManager().findFragmentById(CONTAINER_ID);
+            if (page instanceof HushgramPreferenceFragment) ((HushgramPreferenceFragment) page).openSearch();
+        });
+        find.setVisibility(View.GONE);
+        bar.addView(find, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(bar);
 
         FrameLayout container = new FrameLayout(getContext());
@@ -309,6 +357,16 @@ public final class SettingsDialog extends DialogFragment {
         });
         bar.setVisibility(View.GONE);
         return bar;
+    }
+
+    /** The bar's magnifier in [palette]'s title colour. */
+    private void paintSearchButton(ImageButton button, ScreenColors palette) {
+        android.graphics.drawable.Drawable glass = SettingsIcons.icon(getContext(), SettingsIcons.SEARCH, palette.title);
+        glass.setBounds(0, 0, dp(24), dp(24));
+        button.setImageDrawable(glass);
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(ScreenColors.half(palette.heading)), null,
+                new android.graphics.drawable.ColorDrawable(Color.WHITE)));
     }
 
     /** The Back arrow in [palette]'s title colour, mirrored in a right-to-left language. */
@@ -394,6 +452,9 @@ public final class SettingsDialog extends DialogFragment {
             palette.paintBars(window);
         }
         if (backArrow != null) paintBack(backArrow, palette);
+        if (searchButton != null) paintSearchButton(searchButton, palette);
+        if (pageName != null) pageName.setTextColor(palette.title);
+        if (brand != null) SettingsHeader.paint(brand, getContext(), palette);
         if (restart != null) paintRestart(restart);
         if (undoBar != null) undoBar.paint(palette);
         if (heading != null) heading.invalidate();
@@ -403,7 +464,7 @@ public final class SettingsDialog extends DialogFragment {
         LinearLayout.LayoutParams space = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         // The cards' and the search field's 18dp side inset, so the bar lines up with them.
-        space.setMargins(dp(18), dp(8), dp(18), dp(8));
+        space.setMargins(dp(ScreenColors.CARD_SIDE_DP), dp(8), dp(ScreenColors.CARD_SIDE_DP), dp(8));
         return space;
     }
 
@@ -414,19 +475,47 @@ public final class SettingsDialog extends DialogFragment {
     }
 
     /**
-     * Shows the search title, and HushGram again for null. While [pageHeader], the page's own header
-     * has HushGram's name and icon on the screen, so the bar leaves the name off rather than show it
-     * twice. Once the header scrolls away the bar names the screen again. Runs on every scroll.
+     * Shows the search title, and the main page's logo and name for null. [listed] says a page of
+     * settings is on show, so the search button has something to open. Runs on every scroll.
      */
-    void showTitle(@androidx.annotation.Nullable CharSequence title, boolean pageHeader) {
+    void showTitle(@androidx.annotation.Nullable CharSequence title, boolean listed) {
+        showTitle(title, listed, null);
+    }
+
+    /**
+     * The same, naming the category on show while [page] isn't null: its name in plain text in
+     * place of HushGram's logo and name. The search button sits at the bar's end on the main page
+     * and on a category's, since both fold their search field away (the 2026-12-28 review).
+     */
+    void showTitle(@androidx.annotation.Nullable CharSequence title, boolean listed,
+                   @androidx.annotation.Nullable CharSequence page) {
         TextView bar = heading;
         if (bar == null) return;
-        CharSequence text = title == null ? SettingsHeader.name() : title;
+        boolean named = title == null && page != null;
+        boolean home = title == null && page == null;
+        if (pageName != null) {
+            if (named && !TextUtils.equals(page, pageName.getText())) pageName.setText(page);
+            int shown = named ? View.VISIBLE : View.GONE;
+            if (pageName.getVisibility() != shown) pageName.setVisibility(shown);
+        }
+        if (brand != null) {
+            int shown = home ? View.VISIBLE : View.GONE;
+            if (brand.getVisibility() != shown) {
+                if (home) SettingsHeader.paint(brand, brand.getContext(), ScreenColors.current());
+                brand.setVisibility(shown);
+            }
+        }
+        if (searchButton != null) {
+            int shown = (named || home) && listed ? View.VISIBLE : View.GONE;
+            if (searchButton.getVisibility() != shown) searchButton.setVisibility(shown);
+        }
+        if (title == null) {
+            if (bar.getVisibility() != View.GONE) bar.setVisibility(View.GONE);
+            return;
+        }
         // A new text asks for a layout, which a scroll in the middle of one shouldn't.
-        if (!TextUtils.equals(text, bar.getText())) bar.setText(text);
-        // Invisible rather than gone, so the bar keeps its height and a search doesn't move the rows.
-        int shown = title == null && pageHeader ? View.INVISIBLE : View.VISIBLE;
-        if (bar.getVisibility() != shown) bar.setVisibility(shown);
+        if (!TextUtils.equals(title, bar.getText())) bar.setText(title);
+        if (bar.getVisibility() != View.VISIBLE) bar.setVisibility(View.VISIBLE);
     }
 
     /** Clears a search before Back closes the dialog. Expanding a section adds no Back level. */
@@ -780,9 +869,9 @@ public final class SettingsDialog extends DialogFragment {
                 TextView barTitle = heading;
                 owner.post(() -> {
                     if (!canOpenPage(owner) || failed || heading != barTitle) return;
-                    // The bar's title, or the header's name while the page shows it in its place.
-                    View pageHeading = barTitle.getVisibility() == View.VISIBLE
-                            ? barTitle : container.findViewWithTag(SettingsHeader.NAME);
+                    // The search's title, or the main page's name beside it in the bar.
+                    View pageHeading = barTitle.getVisibility() == View.VISIBLE ? barTitle
+                            : brand == null ? null : brand.findViewWithTag(SettingsHeader.NAME);
                     if (pageHeading != null) {
                         pageHeading.performAccessibilityAction(
                                 AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);

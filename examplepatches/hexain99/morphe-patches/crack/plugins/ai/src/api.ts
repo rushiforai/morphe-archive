@@ -121,14 +121,15 @@ export interface Ai extends AiHelpers, AiPicker {
    * The model to store once the user chooses the connection with the ID: `model` when the connection
    * can be asked for it, and otherwise the connection's default, or its first model when its account
    * lacks that too. A name the connection does not list is a typed one and stays, unless `from` says
-   * it was chosen under another provider. `AiModelPicker` asks this itself; a plugin that keeps
+   * it was chosen under another provider, or null, under one that cannot be told while names are not
+   * typed. `AiModelPicker` asks this itself; a plugin that keeps
    * several models on one connection asks it for each when `AiConnectionRow` reports a choice.
    */
   offeredModel: (
     operation: AiOperation,
     connection: string,
     model: string,
-    from?: Provider,
+    from?: Provider | null,
   ) => string;
   /**
    * Calls back after the connections or the custom models change, and when stored ones have loaded.

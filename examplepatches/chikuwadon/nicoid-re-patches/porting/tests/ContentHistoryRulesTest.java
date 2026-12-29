@@ -46,8 +46,8 @@ public final class ContentHistoryRulesTest {
         longInvalid.append('x');
         check(longInvalid.toString().equals(HistoryRules.id(longInvalid.toString())),
                 "malformed oversized watch IDs are processed without regex backtracking");
-        check(HistoryRules.watchUrl(longInvalid.toString(), true),
-                "watch URL routing keeps the original permissive suffix behavior");
+        check(HistoryRules.watchUrl(longInvalid.toString(), true) != Boolean.getBoolean("nicoid.test.current"),
+                "current routing must reject malformed suffixes; the old source historically accepted them");
         HashSet<String> selected = new HashSet<>(Arrays.asList("https://www.nicovideo.jp/watch/sm123", "http://www.nicovideo.jp/watch/so456"));
         check(HistoryRules.contains(selected, "sm123"), "bulk bare ID deletion");
         check(HistoryRules.contains(selected, "so456"), "bulk multiple deletion");

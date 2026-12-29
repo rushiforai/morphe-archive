@@ -95,7 +95,8 @@ final class NationalList {
         for (Camera c : now) {
             // A row with a limit for each way is two.
             if (c.type != was.type || now.size() > 1 && c.heading != was.heading) continue;
-            return new Camera(was.id, false, true, was.county, was.lat, was.lng, was.heading, was.width, c.limit, c.road, c.level, c.kinds);
+            return new Camera(was.id, false, true, was.county, was.reported, was.lat, was.lng, was.heading, was.width, c.limit,
+                    c.limit == was.limit ? was.slow : 0, c.road, c.level, c.kinds);
         }
         return null;
     }

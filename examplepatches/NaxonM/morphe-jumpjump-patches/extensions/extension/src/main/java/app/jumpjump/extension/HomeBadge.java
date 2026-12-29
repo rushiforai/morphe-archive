@@ -1,10 +1,15 @@
 package app.jumpjump.extension;
 
 import android.app.Activity;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -20,10 +25,19 @@ import static app.jumpjump.extension.ModChangelogSplash.dp;
 // after transitions and hide the overlay whenever the sample is inconclusive.
 final class HomeBadge extends FrameLayout {
     private final Activity activity;
-    private final ModCopy copy;
+    private ModCopy copy;
     private final TextView label;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable sample = this::sampleHome;
+    private final Runnable sampleLate = this::sampleHome;
+    private final Runnable sampleFinal = this::sampleHome;
+    private ConnectivityManager cm;
+    private ConnectivityManager.NetworkCallback vpnCallback;
+    private final int[] pixelBuf = new int[96 * 64];
+    private long lastTouchSampleMs;
+    private float downX;
+    private float downY;
+    private final int touchSlop;
     // Flutter can spend several seconds on its network-dependent splash.
     // Stop as soon as Home is recognized, on detach, or after a bounded wait.
     private int attempts;
@@ -54,9 +68,11 @@ final class HomeBadge extends FrameLayout {
         setVisibility(INVISIBLE);
         setFocusable(true);
         setOnClickListener(v -> open.run());
+        touchSlop = ViewConfiguration.get(activity).getScaledTouchSlop();
     }
 
-    void render(boolean update, boolean unread) {
+    void render(ModCopy latestCopy, boolean update, boolean unread) {
+        this.copy = latestCopy;
         label.setText(update ? "MOD ↑" : unread ? "MOD •" : "MOD");
         label.setTextColor(update ? 0xFF94F5C5 : 0xFFE1EAFD);
         GradientDrawable bg = new GradientDrawable();
@@ -84,14 +100,60 @@ final class HomeBadge extends FrameLayout {
         });
         requestApplyInsets();
         window.setCallback(new HomeCheckCallback(window.getCallback()));
+        registerVpnCallback();
         main.postDelayed(startup, 900);
     }
 
     @Override protected void onDetachedFromWindow() {
         generation++;
+        unregisterVpnCallback();
         main.removeCallbacks(sample);
+        main.removeCallbacks(sampleLate);
+        main.removeCallbacks(sampleFinal);
         main.removeCallbacks(startup);
         super.onDetachedFromWindow();
+    }
+
+    private void registerVpnCallback() {
+        try {
+            cm = (ConnectivityManager) activity.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) return;
+            NetworkRequest req = new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    .build();
+            vpnCallback = new ConnectivityManager.NetworkCallback() {
+                @Override public void onAvailable(Network network) { scheduleVpnTransition(); }
+                @Override public void onLost(Network network) { scheduleVpnTransition(); }
+            };
+            cm.registerNetworkCallback(req, vpnCallback);
+        } catch (Throwable t) {
+            Log.d("JJ_SPLASH", "VPN callback unavailable", t);
+            vpnCallback = null;
+        }
+    }
+
+    private void unregisterVpnCallback() {
+        if (cm != null && vpnCallback != null) {
+            try {
+                cm.unregisterNetworkCallback(vpnCallback);
+            } catch (Throwable ignored) {
+            }
+            vpnCallback = null;
+        }
+    }
+
+    // Connecting... dismisses automatically when the tunnel comes up without firing a touch event.
+    private void scheduleVpnTransition() {
+        main.post(() -> {
+            if (!isAttachedToWindow()) return;
+            main.removeCallbacks(sample);
+            main.removeCallbacks(sampleLate);
+            main.removeCallbacks(sampleFinal);
+            main.postDelayed(sample, 450L);
+            main.postDelayed(sampleLate, 1300L);
+            main.postDelayed(sampleFinal, 2500L);
+        });
     }
 
     private void schedule(long delay) {
@@ -138,11 +200,11 @@ final class HomeBadge extends FrameLayout {
         }
     }
 
-    private static boolean matchesHome(Bitmap bmp, boolean legacy) {
+    private boolean matchesHome(Bitmap bmp, boolean legacy) {
         int upperDark = 0, upperTotal = 0;
         int logoBlue = 0, logoTotal = 0;
         int lowerDark = 0, lowerTotal = 0;
-        int[] pixels = new int[96 * 64];
+        int[] pixels = pixelBuf;
         bmp.getPixels(pixels, 0, 96, legacy ? 32 : 0, legacy ? 45 : 0, 96, 64);
 
         for (int y = 0; y < 64; y++) {
@@ -209,8 +271,21 @@ final class HomeBadge extends FrameLayout {
         @Override
         public boolean dispatchTouchEvent(MotionEvent event) {
             boolean res = wrapped != null && wrapped.dispatchTouchEvent(event);
-            if (event != null && event.getActionMasked() == MotionEvent.ACTION_UP) {
-                schedule(320L);
+            if (event != null) {
+                int act = event.getActionMasked();
+                if (act == MotionEvent.ACTION_DOWN) {
+                    downX = event.getX();
+                    downY = event.getY();
+                } else if (act == MotionEvent.ACTION_UP) {
+                    float dx = event.getX() - downX;
+                    float dy = event.getY() - downY;
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if ((dx * dx + dy * dy) <= (float) (touchSlop * touchSlop * 4)
+                            && (now - lastTouchSampleMs) >= 600L) {
+                        lastTouchSampleMs = now;
+                        schedule(320L);
+                    }
+                }
             }
             return res;
         }
@@ -231,6 +306,11 @@ final class HomeBadge extends FrameLayout {
             if (wrapped != null) wrapped.onWindowFocusChanged(hasFocus);
             if (hasFocus) {
                 schedule(300L);
+            } else {
+                generation++;
+                main.removeCallbacks(sample);
+                main.removeCallbacks(sampleLate);
+                main.removeCallbacks(sampleFinal);
             }
         }
         @Override public void onAttachedToWindow() { if (wrapped != null) wrapped.onAttachedToWindow(); }

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gboard_patches_rambler_bangla_title">Rambler Bangla</string>
+    <string name="gboard_patches_material_3_expressive_look_bangla_title">Material 3 Expressive Look Bangla</string>
+    <string name="gboard_patches_key_bounce_bangla_title">Key Bounce Bangla</string>
+    <string name="gboard_patches_quick_insert_title">शीघ्र निवेश</string>
+    <string name="gboard_patches_quick_insert_error_title">शीघ्र निवेश सेटिंग उपलब्धा नास्ति</string>
+    <string name="gboard_patches_quick_insert_error_summary">शीघ्र निवेश सेटिंग्स पटलं लोड् कर्तुं न शक्तम्। Gboard सेटिंग्स पुनः उद्घाटय ततः पुनः प्रयत्नं कुरु।</string>
+    <string name="gboard_patches_quick_insert_section_feature">विशेषता</string>
+    <string name="gboard_patches_access_points_menu_title">Access Points मेनू शैली</string>
+    <string name="gboard_patches_access_points_menu_toggle_title">नवीन Access Points मेनू शैली सक्रिय करें</string>
+    <string name="gboard_patches_access_points_preview_legacy">पुरातन Access Points मेनू</string>
+    <string name="gboard_patches_access_points_preview_redesigned">नवीन Access Points मेनू</string>
+</resources>

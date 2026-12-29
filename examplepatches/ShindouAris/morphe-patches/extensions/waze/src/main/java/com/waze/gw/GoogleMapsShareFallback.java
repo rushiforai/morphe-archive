@@ -37,8 +37,17 @@ final class GoogleMapsShareFallback {
     private static final Pattern DATA_COORDINATES = Pattern.compile(
             "!3d(-?\\d{1,2}(?:\\.\\d+)?)!4d(-?\\d{1,3}(?:\\.\\d+)?)",
             Pattern.CASE_INSENSITIVE);
+    private static final Pattern DESTINATION = Pattern.compile(
+            "(?:^|[?&])destination=(-?\\d{1,2}(?:\\.\\d+)?)[,\\s]+"
+                    + "(-?\\d{1,3}(?:\\.\\d+)?)(?:$|[&#])",
+            Pattern.CASE_INSENSITIVE);
     private static final Pattern QUERY_COORDINATES = Pattern.compile(
-            "(?:^|[?&])(?:query|destination|q|ll)=(-?\\d{1,2}(?:\\.\\d+)?)[,\\s]+"
+            "(?:^|[?&])(?:query|q)=(-?\\d{1,2}(?:\\.\\d+)?)[,\\s]+"
+                    + "(-?\\d{1,3}(?:\\.\\d+)?)(?:$|[&#])",
+            Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern CENTER = Pattern.compile(
+            "(?:^|[?&])ll=(-?\\d{1,2}(?:\\.\\d+)?)[,\\s]+"
                     + "(-?\\d{1,3}(?:\\.\\d+)?)(?:$|[&#])",
             Pattern.CASE_INSENSITIVE);
 
@@ -211,15 +220,18 @@ final class GoogleMapsShareFallback {
         return false;
     }
 
-    private static double[] parseCoordinates(String value) {
+    static double[] parseCoordinates(String value) {
         if (value == null) return null;
         String decoded = value;
         try {
             decoded = URLDecoder.decode(value, "UTF-8");
         } catch (Throwable ignored) { }
-        double[] coordinate = match(decoded, AT_COORDINATES);
+        // A Maps link often contains both the pin and a different viewport center.
+        double[] coordinate = match(decoded, DESTINATION);
         if (coordinate == null) coordinate = match(decoded, DATA_COORDINATES);
         if (coordinate == null) coordinate = match(decoded, QUERY_COORDINATES);
+        if (coordinate == null) coordinate = match(decoded, AT_COORDINATES);
+        if (coordinate == null) coordinate = match(decoded, CENTER);
         return coordinate;
     }
 
@@ -257,7 +269,7 @@ final class GoogleMapsShareFallback {
                     | Intent.FLAG_ACTIVITY_CLEAR_TOP
                     | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             context.startActivity(intent);
-            Log.i(TAG, "Opened Waze coordinate preview after empty shared search: " + ll);
+            Log.i(TAG, "Opened Waze coordinate preview after empty shared search");
             clear(token);
         } catch (Throwable error) {
             Log.w(TAG, "Unable to open Waze coordinate preview", error);

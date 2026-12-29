@@ -1,8 +1,8 @@
 {
-  "created_at": "2026-12-23T14:42:00",
-  "page_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.7.27-gigaam-mods",
-  "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nHotfix: Text editing panel now matches the actual keyboard_frame height across small/default/tall keyboards and number row, scales icons and labels dynamically to avoid clipping on ultra-low heights, uses WindowInsets bottom inset, and tunes swipe-down threshold (26dp) for low keyboards. Plus all 0.7.26 features (spacebar-only swipe-down hitbox, 19 patches, GigaAM ONNX/GGUF/Ukrainian, 5x6 Text editing panel, custom layout import/export, RU/EN/ES UI, 29 custom layouts, 67 extra themes, iOS sounds, compact ~100 MB APKs).",
-  "download_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/download/v0.7.27-gigaam-mods/swiftkey-clipboard-patches-0.7.27.mpp",
+  "created_at": "2026-12-29T01:45:00",
+  "page_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/tag/v0.8.1",
+  "description": "Author: ElectroUndead · source: https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice\n\nSwiftKey Reborn 0.8.1 (for Microsoft SwiftKey 9.13.21.4, com.touchtype.swiftkey): adds built-in downloading and offline dictation support for GigaAM Multilingual v2 (21 languages with auto-detection, punctuation & capitalization, ~757 MB) in voice settings and the inline dictation overlay, plus Uzbek & CIS TinyASR language packs and pause-button clipping fix.",
+  "download_url": "https://github.com/ElectroUndead/SwiftKey-GigaAM-Offline-Voice/releases/download/v0.8.1/swiftkey-reborn-patches-0.8.1.mpp",
   "signature_download_url": "",
-  "version": "0.7.27"
+  "version": "0.8.1"
 }

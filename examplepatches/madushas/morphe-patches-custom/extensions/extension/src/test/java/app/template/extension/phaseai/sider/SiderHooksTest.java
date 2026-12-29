@@ -44,6 +44,15 @@ public class SiderHooksTest {
     }
 
     @Test
+    public void onlyProfileSettingsTabsMatchTheFabRoute() {
+        assertTrue(SiderHooks.isSettingsRouteName("a8d"));
+        assertTrue(SiderHooks.isSettingsRouteName("h5d"));
+        assertFalse(SiderHooks.isSettingsRouteName("home"));
+        SiderHooks.onTab(null);
+        assertFalse(SiderHooks.settingsRouteVisible());
+    }
+
+    @Test
     public void analyticsAndTrackerGatesRequireStatus() {
         PhaseAiSettings.setBoolean(PhaseAiSettings.TELEMETRY, true);
         assertFalse(SiderHooks.telemetryDisabled());

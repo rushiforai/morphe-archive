@@ -8,6 +8,7 @@
 package app.smtgpm.patches.belote.game
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
@@ -67,19 +68,25 @@ private val keepConnectionManifestPatch = resourcePatch {
  * Unity's own pause and resume are unchanged: skipping them left the game frozen on return.
  */
 @Suppress("unused")
-val keepConnectionPatch = bytecodePatch(
+val keepConnectionPatch = keepConnection(COMPATIBILITY_BELOTE)
+
+internal fun keepConnection(target: Compatibility) = bytecodePatch(
     name = "Keep the game connection in the background",
     description = "Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_BELOTE)
+    compatibleWith(target)
 
-    dependsOn(resignFixPatch, keepConnectionManifestPatch)
+    dependsOn(keepConnectionManifestPatch)
+    if (target == COMPATIBILITY_BELOTE) dependsOn(resignFixPatch)
 
     extendWith("extensions/extension.mpe")
 
     execute {
         val player = mutableClassDefBy(UNITY_PLAYER)
+        if (player.fields.none { it.name == "mActivity" && it.type == "Landroid/app/Activity;" }) {
+            throw PatchException("UnityPlayer.mActivity not found")
+        }
         fun method(name: String) = player.methods.firstOrNull { it.name == name && it.parameterTypes.isEmpty() }
             ?: throw PatchException("UnityPlayer.$name() not found")
 

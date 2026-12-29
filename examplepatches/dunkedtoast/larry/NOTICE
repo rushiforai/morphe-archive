@@ -1,0 +1,41 @@
+Larry NOTICE
+
+https://github.com/dunkedtoast/larry
+
+Larry is a modified version of piko. It was changed by dunkedtoast from
+December 2026 on; the commit history lists each change. It is distributed under
+the same GNU General Public License v3. The original piko notice follows.
+The Instagram files it mentions are no longer part of Larry.
+
+=============
+
+Piko NOTICE
+
+https://github.com/crimera/piko
+
+=============
+
+7b. Attribution Requirement
+---------------------------
+
+This NOTICE file must be preserved and retained in all distributions
+of the Source Code and any Derivative Works.
+
+=============
+
+Third-party code: material-color-utilities
+-------------------------------------------
+
+The files under extensions/instagram/src/main/java/app/morphe/extension/instagram/theme/mcu/
+and extensions/instagram/src/test/java/app/morphe/extension/instagram/theme/mcu/
+are derived from material-color-utilities (https://github.com/material-foundation/material-color-utilities,
+java/, commit fac5217ed82f8e9674d4b23e590afd33862fcd2b).
+They were modified by piko: their package and imports were changed. Each modified file
+says so below its license header.
+SeedPalette.averageArgb is adapted from TonalPalette.averageArgb (Copyright 2021 Google LLC).
+
+Copyright Google LLC
+Licensed under the Apache License, Version 2.0. The full license text is in
+extensions/instagram/src/main/java/app/morphe/extension/instagram/theme/mcu/LICENSE.
+The patch bundle includes it at licenses/material-color-utilities/LICENSE.
+These files are not covered by the GPLv3 terms of the rest of this project.

@@ -88,6 +88,13 @@ internal object MainActivityOnCreateFingerprint : Fingerprint(
     returnType = "V",
 )
 
+internal object LauncherActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/aspiro/wamp/launcher/LauncherActivity;",
+    name = "onCreate",
+    parameters = listOf("Landroid/os/Bundle;"),
+    returnType = "V",
+)
+
 internal object MainFragmentPresenterReplaceFingerprint : Fingerprint(
     parameters = listOf("Landroid/os/Bundle;", "Landroid/content/Intent;", "Z"),
     returnType = "V",
@@ -264,5 +271,68 @@ internal object ComposeIndeterminateCircularIndicatorFingerprint : Fingerprint(
         "J",
         "Landroidx/compose/ui/graphics/drawscope/Stroke;",
     ),
+    returnType = "V",
+)
+
+internal object ComposeM3PullToRefreshArrowDrawFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material3/pulltorefresh/PullToRefreshKt\$CircularArrowProgressIndicator\$2\$1;",
+    name = "invoke",
+    parameters = listOf("Landroidx/compose/ui/graphics/drawscope/DrawScope;"),
+    returnType = "V",
+)
+
+internal object ComposeM3PullToRefreshContainerColorFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material3/pulltorefresh/PullToRefreshDefaults;",
+    name = "getContainerColor",
+    parameters = listOf("Landroidx/compose/runtime/Composer;", "I"),
+    returnType = "J",
+)
+
+internal object ComposeM3PullToRefreshIndicatorColorFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material3/pulltorefresh/PullToRefreshDefaults;",
+    name = "getIndicatorColor",
+    parameters = listOf("Landroidx/compose/runtime/Composer;", "I"),
+    returnType = "J",
+)
+
+internal object ComposeM2IndeterminateCircularIndicatorFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material/ProgressIndicatorKt;",
+    name = "drawIndeterminateCircularIndicator-hrjfTZI",
+    parameters = listOf(
+        "Landroidx/compose/ui/graphics/drawscope/DrawScope;",
+        "F",
+        "F",
+        "F",
+        "J",
+        "Landroidx/compose/ui/graphics/drawscope/Stroke;",
+    ),
+    returnType = "V",
+)
+
+internal object ComposeM2PullRefreshArrowDrawFingerprint : Fingerprint(
+    definingClass = "Landroidx/compose/material/pullrefresh/PullRefreshIndicatorKt\$CircularArrowIndicator\$2\$1;",
+    name = "invoke",
+    parameters = listOf("Landroidx/compose/ui/graphics/drawscope/DrawScope;"),
+    returnType = "V",
+)
+
+internal object MarketPullRefreshArrowDrawFingerprint : Fingerprint(
+    definingClass = "Lcom/squareup/ui/market/components/pullrefresh/MarketPullRefreshIndicatorKt\$CircularArrowIndicator\$2\$1;",
+    name = "invoke",
+    parameters = listOf("Landroidx/compose/ui/graphics/drawscope/DrawScope;"),
+    returnType = "V",
+)
+
+internal object SwipeRefreshCircularProgressDrawFingerprint : Fingerprint(
+    definingClass = "Landroidx/swiperefreshlayout/widget/CircularProgressDrawable;",
+    name = "draw",
+    parameters = listOf("Landroid/graphics/Canvas;"),
+    returnType = "V",
+)
+
+internal object SwipeRefreshLayoutCreateProgressViewFingerprint : Fingerprint(
+    definingClass = "Landroidx/swiperefreshlayout/widget/SwipeRefreshLayout;",
+    name = "createProgressView",
+    parameters = emptyList(),
     returnType = "V",
 )

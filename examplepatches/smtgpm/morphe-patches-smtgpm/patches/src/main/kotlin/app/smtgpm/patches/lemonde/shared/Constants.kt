@@ -14,8 +14,8 @@ import app.morphe.patcher.patch.SupportedAbi
 
 internal object Constants {
     const val PACKAGE_NAME = "com.lemonde.androidapp"
-    const val VERSION = "9.30"
-    const val VERSION_CODE = 910020240
+    const val VERSION = "9.31.1"
+    const val VERSION_CODE = 910020242
 
     val COMPATIBILITY_LEMONDE = Compatibility(
         name = "Le Monde",

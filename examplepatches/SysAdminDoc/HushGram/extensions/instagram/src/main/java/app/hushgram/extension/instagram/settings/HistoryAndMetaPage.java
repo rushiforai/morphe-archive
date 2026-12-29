@@ -586,6 +586,7 @@ abstract class HistoryAndMetaPage extends LockAndChatRows {
         entry.setKey(META_PAGE_KEY);
         entry.setTitle(L10n.t("Settings Meta can see"));
         entry.setSummary(L10n.t("Every switch with the red ! in one list, each with the category it's in."));
+        entry.explained = entry.getSummary();
         entry.setPersistent(false);
         entry.setOrder(META_ORDER);
         // MetaSees paints its red "!" over this as it binds.
@@ -607,6 +608,8 @@ abstract class HistoryAndMetaPage extends LockAndChatRows {
         off.setPersistent(false);
         off.setOrder(0);
         mark(off, SettingsIcons.BLOCK);
+        // It acts the moment it's tapped, with Undo under the page, so no chevron.
+        off.actsAtOnce = true;
         off.setOnPreferenceClickListener(tapped -> {
             turnMetaOff();
             return true;

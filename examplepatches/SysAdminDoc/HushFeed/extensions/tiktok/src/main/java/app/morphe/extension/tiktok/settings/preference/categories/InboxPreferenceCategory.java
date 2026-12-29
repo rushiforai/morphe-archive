@@ -15,6 +15,7 @@ import app.morphe.extension.shared.settings.preference.ImmediateAction;
 import app.morphe.extension.tiktok.inbox.AutoStreak;
 import app.morphe.extension.tiktok.inbox.InboxKinds;
 import app.morphe.extension.tiktok.inbox.KeepUnsent;
+import app.morphe.extension.tiktok.inbox.LocalMessageEdits;
 import app.morphe.extension.tiktok.inbox.NoticeKinds;
 import app.morphe.extension.tiktok.inbox.StreakCardEditor;
 import app.morphe.extension.tiktok.inbox.StreakPicker;
@@ -25,6 +26,7 @@ import app.morphe.extension.tiktok.settings.SettingsStatus;
 import app.morphe.extension.tiktok.settings.preference.ChoicePreference;
 import app.morphe.extension.tiktok.settings.preference.ClearActivityLogPreference;
 import app.morphe.extension.tiktok.settings.preference.ClearKeptMessagesPreference;
+import app.morphe.extension.tiktok.settings.preference.ClearLocalMessageEditsPreference;
 import app.morphe.extension.tiktok.settings.preference.ClockTimePreference;
 import app.morphe.extension.tiktok.settings.preference.InputTextPreference;
 import app.morphe.extension.tiktok.settings.preference.MissedStreakPreference;
@@ -34,6 +36,7 @@ import app.morphe.extension.tiktok.settings.preference.SectionHeadingPreference;
 import app.morphe.extension.tiktok.settings.preference.SendStreakNowPreference;
 import app.morphe.extension.tiktok.settings.preference.ShowActivityLogPreference;
 import app.morphe.extension.tiktok.settings.preference.ShowBlocksPreference;
+import app.morphe.extension.tiktok.settings.preference.ShowNotificationLogPreference;
 import app.morphe.extension.tiktok.settings.preference.TogglePreference;
 
 @SuppressWarnings("deprecation")
@@ -524,6 +527,16 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                             + "as before.",
                     Settings.SWIPE_IN_APP_ALERTS_AWAY
             ));
+            addPreference(new TogglePreference(
+                    context,
+                    "Keep a notification log",
+                    "Keeps the time, title and text of each notification TikTok shows, on this "
+                            + "phone only. A like or follow request that's taken back stays in the "
+                            + "log after TikTok removes its notification. Uploads, LIVEs and other "
+                            + "ongoing ones are left out.",
+                    Settings.NOTIFICATION_LOG
+            ));
+            addPreference(new ShowNotificationLogPreference(context));
         }
         if (SettingsStatus.expandActivityListEnabled) {
             addPreference(new TogglePreference(
@@ -770,6 +783,23 @@ public final class InboxPreferenceCategory extends ConditionalPreferenceCategory
                         + "from the rest.",
                 Settings.MARK_KEPT_UNSENT_MESSAGES
         ));
+        addPreference(new TogglePreference(
+                context,
+                "Mark with a bin instead",
+                "A kept message ends with a small bin instead of the word (unsent), so it takes less room.",
+                Settings.MARK_KEPT_UNSENT_WITH_BIN
+        ));
         addPreference(new ClearKeptMessagesPreference(context, refresh));
+        TogglePreference edits = new TogglePreference(
+                context,
+                "Change messages on this phone",
+                "Holding a message adds Edit on this phone, and on your own messages Show as theirs. "
+                        + "Only this phone shows the changes. Nothing is sent to TikTok.",
+                Settings.LOCAL_MESSAGE_EDITS
+        );
+        Runnable editsRefresh = () -> edits.showExtraLine(LocalMessageEdits.statusLine());
+        editsRefresh.run();
+        addPreference(edits);
+        addPreference(new ClearLocalMessageEditsPreference(context, editsRefresh));
     }
 }

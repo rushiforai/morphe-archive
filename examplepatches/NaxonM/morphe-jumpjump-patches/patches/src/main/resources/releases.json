@@ -1,4 +1,36 @@
 {
+  "1.6.0": {
+    "en": [
+      "Added support for JumpJump VPN 3.6.6 (arm64-v8a & armeabi-v7a) alongside 3.6.5 with inline Go string stubs (leaving .rodata/GCData untouched) and dynamic ELF/.gopclntab resolution.",
+      "Removed 62,806 non-VPN classes (-75.6%, 1 DEX dropped) using a full dependency graph while keeping Firebase Remote Config (jj_xconfig_urls), webview_flutter, share_plus, file_picker (tika), and NOTICES.Z.",
+      "Hardened Stop/Restart notification control, cross-process Quick Settings state, canonical IPv4 DNS validation, Xray/Sing-box routing (incl. split proxy-tcp/udp catch-all), background last_app.log cleanup, and @naxworks Telegram banner."
+    ],
+    "fa": [
+      "پشتیبانی از JumpJump VPN نسخه 3.6.6 (۶۴ و ۳۲ بیتی `armeabi-v7a`) کنار 3.6.5 با استاب‌های inline (بدون دستکاری `.rodata`/`GCData`) و حل پویای ELF/.gopclntab اضافه شد.",
+      "۶۲٬۸۰۶ کلاس غیر VPN (`-75.6%` و ۱ DEX کمتر) با گراف وابستگی کامل حذف شدند و Firebase Remote Config (`jj_xconfig_urls`)، `webview_flutter`، `share_plus`، `file_picker` و `NOTICES.Z` حفظ شدند.",
+      "کنترل Stop/Restart اعلان، وضعیت بین‌پروسه‌ای کاشی تنظیمات سریع، اعتبارسنجی DNS، مسیریابی Xray/Sing-box، پاک‌سازی `last_app.log` در پس‌زمینه و کارت تلگرام `@naxworks` مقاوم‌سازی شدند."
+    ],
+    "ar": [
+      "تمت إضافة دعم JumpJump VPN 3.6.6 (arm64-v8a وarmeabi-v7a) بجانب 3.6.5 مع تضمين نصوص Go داخل الدوال (دون المساس بـ `.rodata`/`GCData`) والتحليل الديناميكي لـ ELF/.gopclntab.",
+      "تمت إزالة 62,806 صنفاً غير ضروري (-75.6% وDEX أقل) عبر مخطط الاعتماديات مع الإبقاء على Firebase Remote Config و`webview_flutter` و`share_plus` و`file_picker` و`NOTICES.Z`.",
+      "تم تعزيز التحكم في Stop/Restart للإشعار، وحالة الإعدادات السريعة بين العمليات، والتحقق من DNS، وتوجيه Xray/Sing-box، وتنظيف `last_app.log` بالخلفية، وبطاقة تيليجرام `@naxworks`."
+    ],
+    "ru": [
+      "Добавлена поддержка JumpJump VPN 3.6.6 (arm64-v8a и armeabi-v7a) наряду с 3.6.5 со встроенными Go-строками (без изменения `.rodata`/`GCData`) и динамическим разбором ELF/.gopclntab.",
+      "Удалено 62 806 лишних классов (-75.6%, минус 1 DEX) через граф зависимостей; сохранены Firebase Remote Config, `webview_flutter`, `share_plus`, `file_picker` и `NOTICES.Z`.",
+      "Улучшены Stop/Restart уведомления, межпроцессное состояние плитки быстрых настроек, проверка DNS, маршрутизация Xray/Sing-box, очистка `last_app.log` в фоне и карточка Telegram `@naxworks`."
+    ],
+    "tr": [
+      "3.6.5 yanında JumpJump VPN 3.6.6 (arm64-v8a ve armeabi-v7a) desteği, `.rodata`/`GCData` dokunulmadan inline Go dizeleri ve dinamik ELF/.gopclntab çözümlemesiyle eklendi.",
+      "Bağımlılık grafiğiyle 62.806 gereksiz sınıf silindi (-%75.6, 1 DEX azaldı); Firebase Remote Config, `webview_flutter`, `share_plus`, `file_picker` ve `NOTICES.Z` korundu.",
+      "Bildirim Stop/Restart kontrolü, süreçler arası Hızlı Ayarlar durumu, DNS doğrulaması, Xray/Sing-box yönlendirmesi, arka planda `last_app.log` temizliği ve `@naxworks` Telegram kartı güçlendirildi."
+    ],
+    "zh": [
+      "新增支持 JumpJump VPN 3.6.6（arm64-v8a 与 armeabi-v7a）并保留 3.6.5，采用函数内联 Go 字符串（不触碰 `.rodata`/`GCData`）和动态 ELF/.gopclntab 解析。",
+      "通过依赖图移除 62,806 个非 VPN 类（-75.6%，减少 1 个 DEX），同时保留 Firebase Remote Config、`webview_flutter`、`share_plus`、`file_picker` 和 `NOTICES.Z`。",
+      "加固通知 Stop/Restart 控制、跨进程快捷设置状态、IPv4 DNS 校验、Xray/Sing-box 路由、后台 `last_app.log` 清理及 `@naxworks` Telegram 卡片。"
+    ]
+  },
   "1.5.0": {
     "en": [
       "Added a silent v2rayNG-style VPN status notification with localized location, real exit IP, protocol, timer, and Stop / Restart.",

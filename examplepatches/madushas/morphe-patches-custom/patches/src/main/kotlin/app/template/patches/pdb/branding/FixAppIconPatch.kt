@@ -1,46 +1,50 @@
 package app.template.patches.pdb.branding
 
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
 import org.w3c.dom.Element
 
+private val ICON_FILES = listOf(
+    "res/mipmap-anydpi-v26/ic_logo.xml",
+    "res/mipmap-anydpi-v26/ic_logo_round.xml",
+)
+
 /**
- * Restores a visible launcher icon.
- *
- * The exported/base APK ships a deliberately blank default icon:
- * `res/mipmap-anydpi/ic_logo.xml` and `ic_logo_round.xml` are adaptive icons whose
- * `<foreground>` is `@null`. The visible icon normally comes from one of the ~58
- * theme aliases (`pdb.app.aliasZenlight`, …) that the app enables at runtime — on a
- * freshly exported or patched APK those states are lost and the launcher falls back
- * to the blank adaptive icon.
- *
- * This patch points the adaptive icons' foreground at the app's own brand glyph
- * (`img_big_logo` — a transparent-background logo bitmap; the adaptive background is
- * already white). The "Pdb Extras" icon switcher can still pick any of the theme
- * aliases at runtime.
+ * The base APK ships adaptive launcher icons whose `<foreground>` is `@null`
+ * (the visible icon normally comes from a theme activity-alias enabled at
+ * runtime). A freshly rebuilt / standalone install therefore has a blank icon.
+ * Reuse Pdb's own brand bitmap `@drawable/img_big_logo` as the foreground; the
+ * background stays the app's own `@color/bg_logo` white.
  */
 @Suppress("unused")
 val pdbFixAppIconPatch = resourcePatch(
     name = "Fix app icon",
-    description = "Gives the default launcher icon a real foreground. The base APK ships an " +
-        "adaptive icon with a null foreground (the visible icon normally comes from a theme " +
-        "alias enabled at runtime).",
+    description = "Restores a visible launcher icon: points the base APK's adaptive " +
+        "ic_logo/ic_logo_round foreground at Pdb's own brand logo bitmap (the stock " +
+        "base ships a null foreground; theme aliases would normally supply the icon).",
     default = true,
 ) {
+    category("Customisation")
     compatibleWith(PDB_COMPATIBILITY)
 
     execute {
-        for (path in listOf(
-            "res/mipmap-anydpi/ic_logo.xml",
-            "res/mipmap-anydpi/ic_logo_round.xml",
-        )) {
+        var changed = 0
+        for (path in ICON_FILES) {
             document(path).use { doc ->
                 val foregrounds = doc.getElementsByTagName("foreground")
+                if (foregrounds.length == 0) {
+                    throw PatchException("Pdb adaptive icon foreground missing in $path — re-audit")
+                }
                 for (i in 0 until foregrounds.length) {
                     val el = foregrounds.item(i) as? Element ?: continue
                     el.setAttribute("android:drawable", "@drawable/img_big_logo")
+                    changed++
                 }
             }
+        }
+        if (changed == 0) {
+            throw PatchException("Pdb adaptive icon foreground elements not found — re-audit")
         }
     }
 }

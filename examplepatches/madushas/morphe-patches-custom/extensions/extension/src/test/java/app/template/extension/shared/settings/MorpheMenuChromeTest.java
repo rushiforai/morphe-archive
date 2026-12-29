@@ -31,25 +31,57 @@ public class MorpheMenuChromeTest {
     }
 
     @Test
-    public void settingsMarkersMatchNativeRNSettingsTitles() {
-        assertTrue(MorpheMenuController.isMarkerText("Settings"));
-        assertTrue(MorpheMenuController.isMarkerText("App Settings"));
-        assertTrue(MorpheMenuController.isMarkerText("Capsule settings"));
-        assertTrue(MorpheMenuController.isMarkerText("Preferences"));
-        org.junit.Assert.assertFalse(MorpheMenuController.isMarkerText("Profile"));
-        org.junit.Assert.assertFalse(MorpheMenuController.isMarkerText(null));
+    public void fabNeverShowsOnHostMainHomeScreens() {
+        String[] mainScreens = {
+                "com.vmi.apneo.android.MainActivity",       // Capacitor WebView
+                "com.shuowang.stamina.MainActivity",        // React Native
+                "jooble.org.MainActivity",                  // Flutter
+                "com.thina.welovedeals.MainActivity",       // Flutter
+                "com.glassdoor.app.presentation.ui.MainActivity",
+                "com.pryshedko.mtisland.MainAppActivity",   // Compose single activity
+                "com.nike.plusgps.feed.memberhome.MemberHomeActivity",
+                "com.nike.plusgps.application.AppEntryActivity",
+                "com.microsoft.bing.MainSapphireActivity",
+                "com.microsoft.bing.SapphireMainActivity",
+                "com.piyush.island.MainActivity",
+                "com.deepseek.chat.MainActivity",
+                "com.moonshot.kimichat.MainActivity",
+                "com.google.android.apps.pixel.merlin.tiktok.app.MainActivity",
+                "com.runbuddyapp.MainActivity",
+                "app.ninjavpn.android.app.Dashboard",
+        };
+        for (String className : mainScreens) {
+            org.junit.Assert.assertFalse(className,
+                    MorpheMenuController.shouldShowFab(className, false, false));
+            org.junit.Assert.assertFalse(className + " route-gated",
+                    MorpheMenuController.shouldShowFab(className, false, true));
+        }
     }
 
     @Test
-    public void fallbackHostsAreOnlyTheWebViewAndReactNativeMainActivities() {
-        assertTrue(MorpheMenuController.isFallbackHostActivity(
-                "com.vmi.apneo.android.MainActivity"));
-        assertTrue(MorpheMenuController.isFallbackHostActivity(
-                "com.shuowang.stamina.MainActivity"));
-        org.junit.Assert.assertFalse(MorpheMenuController.isFallbackHostActivity(
-                "app.ninjavpn.android.app.popups.sheets.SheetSettings"));
-        org.junit.Assert.assertFalse(MorpheMenuController.isFallbackHostActivity(
-                "com.shuowang.stamina.SomeOtherActivity"));
+    public void fabShowsOnlyOnNativeSettingsScreensOrVisibleSettingsRoutes() {
+        assertTrue(MorpheMenuController.shouldShowFab(
+                "com.skillshare.Skillshare.client.main.tabs.profile.settings.settings.SettingsActivity",
+                false, false));
+        assertTrue(MorpheMenuController.shouldShowFab(
+                "com.nike.plusgps.profile.PreferencesActivity", false, false));
+        assertTrue(MorpheMenuController.shouldShowFab(
+                "com.google.android.apps.privacy.wildlife.settings.settingsui.compose.MainSettingsComposeActivity",
+                false, false));
+        org.junit.Assert.assertFalse(MorpheMenuController.shouldShowFab(
+                "ai.sider.MainActivity", true, false));
+        assertTrue(MorpheMenuController.shouldShowFab(
+                "ai.sider.MainActivity", true, true));
+    }
+
+    @Test
+    public void extensionScreensNeverGetTheFab() {
+        String className = "app.template.extension.shared.settings.HostMorpheSettingsActivity";
+        assertTrue(MorpheMenuController.isNativeSettingsActivityName(className));
+        assertTrue(MorpheMenuController.isExtensionActivityName(className));
+        org.junit.Assert.assertFalse(MorpheMenuController.shouldShowFab(className, false, true));
+        org.junit.Assert.assertFalse(MorpheMenuController.shouldShowFab(
+                "app.template.extension.phaseai.grok.GrokSettingsActivity", true, true));
     }
 
     @Test

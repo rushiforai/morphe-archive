@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
 import org.robolectric.util.ReflectionHelpers;
 
-/** The top of the screen: the logo, the name and the version, the warning card under them, and what's left at large text. */
+/** The top of the screen: the bar with the logo and the name, the warning card under it, and what's left at large text. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 30)
 @SuppressWarnings("deprecation")
@@ -49,13 +49,15 @@ public class SettingsMastheadTest {
         RuntimeEnvironment.setFontScale(1f);
     }
 
-    // A phone's height: at 480dp or less the header goes compact and the version and the notice wait.
+    // A phone's height: at 480dp or less the bar goes compact and the notice waits.
     @Test @Config(qualifiers = PHONE)
-    public void homeShowsTheLogoTheNameAsAHeadingAndBothVersions() {
+    public void homeShowsTheLogoAndTheNameInTheBarWithSearchAtItsEnd() {
         SettingsDialog dialog = show(1f);
         View header = dialog.getView().findViewWithTag(SettingsDialog.HEADER);
-        assertNotNull("no header", header);
+        assertNotNull("no logo and name", header);
         assertTrue(header.isShown());
+        ImageButton back = find(dialog.getView(), ImageButton.class);
+        assertEquals("the logo and name sit in the bar beside Back", back.getParent(), header.getParent());
         ImageView logo = find(header, ImageView.class);
         assertNotNull("no logo", logo);
         assertNotNull(logo.getDrawable());
@@ -64,19 +66,24 @@ public class SettingsMastheadTest {
         TextView title = text(header, "HushTumblr");
         assertNotNull(title);
         assertTrue(title.createAccessibilityNodeInfo().isHeading());
-        assertEquals(22f, title.getTextSize() / title.getResources().getDisplayMetrics().scaledDensity, 0.01f);
-        TextView version = text(header, L10n.f("Version %1$s for Tumblr %2$s",
-                L10n.isolate(app.hushtumblr.extension.shared.Utils.getPatchesReleaseVersion()),
-                L10n.isolate(app.hushtumblr.extension.shared.Utils.getAppVersionName())));
-        assertNotNull("no version line", version);
-        assertEquals(View.VISIBLE, version.getVisibility());
+        assertEquals(20f, title.getTextSize() / title.getResources().getDisplayMetrics().scaledDensity, 0.01f);
+        assertEquals("a version line came back beside the name", 2, ((ViewGroup) header).getChildCount());
         // The name a screen reader announces the window by. The attributes' own title is the
         // window manager's debug name, which Window.setTitle never touches.
         assertEquals("HushTumblr", String.valueOf(ReflectionHelpers.<CharSequence>getField(
                 dialog.getDialog().getWindow().getAttributes(), "accessibilityTitle")));
-        // The way back is all the bar holds.
-        ImageButton back = find(dialog.getView(), ImageButton.class);
-        assertEquals(1, ((ViewGroup) back.getParent()).getChildCount());
+        assertFalse(dialog.getView().findViewWithTag(SettingsDialog.PAGE_NAME).isShown());
+        assertFalse(dialog.getView().findViewWithTag(SettingsDialog.SEARCH_TITLE).isShown());
+        // The search button at the bar's end, and the field folded until it's tapped.
+        ImageButton find = dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON);
+        assertTrue(find.isShown());
+        assertEquals(back.getParent(), find.getParent());
+        assertEquals(L10n.t("Search settings"), String.valueOf(find.getContentDescription()));
+        assertEquals(android.widget.Button.class.getName(),
+                String.valueOf(find.createAccessibilityNodeInfo().getClassName()));
+        assertTrue(find.getLayoutParams().width >= dp(48));
+        assertTrue(dialog.searchFolded());
+        assertFalse(find(dialog.getView(), EditText.class).isShown());
     }
 
     @Test @Config(qualifiers = PHONE)
@@ -86,19 +93,23 @@ public class SettingsMastheadTest {
         assertNotNull("no warning card", notice);
         assertTrue(notice.isShown());
         // No HushTumblr user has reported a suspended or banned account, so the card makes no ban
-        // claim and gives no spare-account advice, and it explains the red "!" its switches carry.
+        // claim and gives no spare-account advice. Its one line explains the red "!" its switches carry.
         assertNotNull(text(notice, L10n.t("About your Tumblr account")));
-        assertNotNull(text(notice, L10n.t("Tumblr's terms don't allow changed versions of its app like this one, "
-                + "but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using "
-                + "HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind "
-                + "Tumblr, so it can see when they're on.")));
+        assertNotNull(text(notice, "Tumblr can see the switches with a red !, so leave those off if you'd rather keep that private."));
+        assertFalse("the card still talks about bans", allText(notice).contains("banned"));
         assertNull(text(notice, L10n.t("Your account could be suspended")));
+        TextView seeThem = dialog.getView().findViewWithTag(SettingsDialog.RISK_SEE_THEM);
         TextView gotIt = dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE_DISMISS);
+        assertEquals("See them", seeThem.getText().toString());
+        assertTrue(seeThem.isShown());
+        assertEquals("See them sits beside Got it", seeThem.getParent(), gotIt.getParent());
         assertEquals(L10n.t("Got it"), gotIt.getText().toString());
-        AccessibilityNodeInfo node = gotIt.createAccessibilityNodeInfo();
-        assertEquals(android.widget.Button.class.getName(), String.valueOf(node.getClassName()));
-        assertTrue(gotIt.getMinHeight() >= dp(48));
-        assertTrue(gotIt.isClickable());
+        for (TextView action : new TextView[] {seeThem, gotIt}) {
+            AccessibilityNodeInfo node = action.createAccessibilityNodeInfo();
+            assertEquals(android.widget.Button.class.getName(), String.valueOf(node.getClassName()));
+            assertTrue(action.getMinHeight() >= dp(48));
+            assertTrue(action.isClickable());
+        }
 
         assertTrue(gotIt.performClick());
         ShadowLooper.idleMainLooper();
@@ -116,30 +127,114 @@ public class SettingsMastheadTest {
         assertTrue(again.getView().findViewWithTag(SettingsDialog.HEADER).isShown());
     }
 
+    /**
+     * See them opens Search with the red line, which lists exactly the switches Tumblr can see, and
+     * the whole note waits under About for good.
+     */
     @Test @Config(qualifiers = PHONE)
-    public void theHeaderAndNoticeShowOnlyOnTheMainPage() {
+    public void seeThemListsTheRedSwitchesAndAboutKeepsTheWholeNote() {
+        SettingsDialog dialog = show(1f);
+        TextView seeThem = dialog.getView().findViewWithTag(SettingsDialog.RISK_SEE_THEM);
+        assertTrue(seeThem.performClick());
+        ShadowLooper.idleMainLooper();
+        EditText search = find(dialog.getView(), EditText.class);
+        assertTrue("the search field stayed folded", search.isShown());
+        assertEquals(TumblrSees.line(), search.getText().toString());
+        android.widget.ListView list = dialog.getView().findViewById(android.R.id.list);
+        java.util.Set<String> found = new java.util.HashSet<>();
+        for (int i = 0; i < list.getCount(); i++) {
+            Object item = list.getItemAtPosition(i);
+            if (item instanceof android.preference.SwitchPreference) found.add(((android.preference.Preference) item).getKey());
+        }
+        assertEquals(TumblrSees.KEYS, found);
+
+        HushTumblrPreferenceFragment page = pageOf(dialog);
+        android.preference.Preference account = page.findPreference(HushTumblrPreferenceFragment.ABOUT_ACCOUNT);
+        assertNotNull("no About your Tumblr account row", account);
+        assertEquals(L10n.t("About your Tumblr account"), String.valueOf(account.getTitle()));
+        account.getOnPreferenceClickListener().onPreferenceClick(account);
+        ShadowLooper.idleMainLooper();
+        android.app.AlertDialog note = org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull(note);
+        assertTrue(note.isShowing());
+        String message = String.valueOf(org.robolectric.Shadows.shadowOf(note).getMessage());
+        assertEquals(SettingsDialog.riskText(), message);
+        assertTrue(message.contains("haven't seen any reports of Tumblr accounts being suspended or banned"));
+        note.dismiss();
+    }
+
+    private static String allText(View view) {
+        StringBuilder all = new StringBuilder();
+        if (view instanceof TextView) all.append(((TextView) view).getText()).append('\n');
+        if (view instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) all.append(allText(group.getChildAt(i)));
+        }
+        return all.toString();
+    }
+
+    @Test @Config(qualifiers = PHONE)
+    public void theBarNamesEachPageAndBackFoldsTheSearchBeforeLeaving() {
         SettingsDialog dialog = show(1f);
         HushTumblrPreferenceFragment page = pageOf(dialog);
         View header = dialog.getView().findViewWithTag(SettingsDialog.HEADER);
         View notice = dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE);
+        TextView pageName = dialog.getView().findViewWithTag(SettingsDialog.PAGE_NAME);
+        View searchTitle = dialog.getView().findViewWithTag(SettingsDialog.SEARCH_TITLE);
+        View find = dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON);
         EditText search = find(dialog.getView(), EditText.class);
         assertTrue(header.isShown());
         assertTrue(notice.isShown());
-        assertTrue("Search is under the notice on the main page", search.isShown());
+        assertFalse("the main page's search isn't folded", search.isShown());
 
         page.navigation.navigate("Feed");
         assertFalse(header.isShown());
         assertFalse(notice.isShown());
-        assertTrue("a category's page lost Search", search.isShown());
+        assertTrue("the bar doesn't name the page", pageName.isShown());
+        assertEquals(L10n.t("Feed"), pageName.getText().toString());
+        assertTrue(pageName.createAccessibilityNodeInfo().isHeading());
+        assertTrue("a category's page lost the search button", find.isShown());
+        assertFalse(search.isShown());
 
-        page.navigation.navigate("");
+        assertTrue(find.performClick());
+        ShadowLooper.idleMainLooper();
+        assertTrue("the button didn't open the field", search.isShown());
+        assertTrue(search.isFocused());
         search.setText("ads");
         ShadowLooper.idleMainLooper();
+        assertTrue("the bar doesn't say a search is on", searchTitle.isShown());
+        assertFalse(pageName.isShown());
         assertFalse("the header stayed over search results", header.isShown());
-        search.setText("");
+
+        // Back ends the search and folds the field, on the page it started from.
+        dialog.getDialog().onBackPressed();
         ShadowLooper.idleMainLooper();
+        assertEquals("", search.getText().toString());
+        assertTrue(dialog.searchFolded());
+        assertEquals("Feed", page.navigation.route());
+        assertTrue(pageName.isShown());
+        // An open field with nothing in it folds before Back leaves the page.
+        assertTrue(find.performClick());
+        dialog.getDialog().onBackPressed();
+        ShadowLooper.idleMainLooper();
+        assertTrue(dialog.searchFolded());
+        assertEquals("Feed", page.navigation.route());
+        dialog.getDialog().onBackPressed();
+        ShadowLooper.idleMainLooper();
+        assertEquals("", page.navigation.route());
         assertTrue(header.isShown());
         assertTrue(notice.isShown());
+        assertTrue(dialog.getDialog().isShowing());
+
+        // Clearing the words with the field's own X keeps it open for new ones.
+        assertTrue(find.performClick());
+        search.setText("ads");
+        search.setText("");
+        ShadowLooper.idleMainLooper();
+        assertFalse(dialog.searchFolded());
+        // Another page starts folded.
+        page.navigation.navigate("Posts");
+        assertTrue(dialog.searchFolded());
     }
 
     @Test public void aResizedViewportKeepsBackSearchAndTheNativeListReachableAtTwiceTextSize() {
@@ -148,7 +243,7 @@ public class SettingsMastheadTest {
         EditText search = find(root, EditText.class);
         assertNotNull(search);
         View notice = root.findViewWithTag(SettingsDialog.RISK_NOTICE);
-        TextView version = versionLine(root);
+        View find = root.findViewWithTag(SettingsDialog.SEARCH_BUTTON);
         measure(root, 320, 360);
 
         ImageButton back = find(root, ImageButton.class);
@@ -157,15 +252,15 @@ public class SettingsMastheadTest {
         assertNotNull(list);
         assertTrue(back.getHeight() >= dp(48));
         assertWithin(root, back);
-        assertWithin(root, search);
-        assertTrue("the header leaves no usable native list", list.getHeight() >= dp(48));
-        // Tight: the version line and the notice wait for more room, the logo and name stay.
-        assertEquals(View.GONE, version.getVisibility());
+        assertWithin(root, find);
+        assertTrue("the bar leaves no usable native list", list.getHeight() >= dp(48));
+        // Tight: the notice waits for more room, the name stays.
         assertEquals(View.GONE, notice.getVisibility());
         assertTrue(text(root, "HushTumblr").isShown());
+        // Past 130% text the logo steps aside so the name keeps its room.
+        assertEquals(View.GONE, find(root.findViewWithTag(SettingsDialog.HEADER), ImageView.class).getVisibility());
 
         measure(root, 320, 800);
-        assertEquals(View.VISIBLE, version.getVisibility());
         assertEquals(View.VISIBLE, notice.getVisibility());
         assertTrue(list.getHeight() >= dp(48));
 
@@ -194,7 +289,6 @@ public class SettingsMastheadTest {
         assertWithin(root, find(root, ImageButton.class));
 
         measure(root, 360, 900);
-        assertEquals(View.VISIBLE, versionLine(root).getVisibility());
         assertTrue(list.getHeight() >= dp(48));
     }
 
@@ -222,9 +316,12 @@ public class SettingsMastheadTest {
         TextView hideAds = text(dialog.getView(), L10n.t("Hide ads"));
         assertNotNull("Retry lost the Feed preferences", hideAds);
         assertTrue(hideAds.isShown());
-        assertFalse("the main page's header came back over a category", dialog.getView()
+        assertFalse("the main page's logo and name came back over a category", dialog.getView()
                 .findViewWithTag(SettingsDialog.HEADER).isShown());
-        assertTrue("the chips didn't come back", dialog.getView().findViewWithTag(SettingsDialog.CHIPS).isShown());
+        TextView pageName = dialog.getView().findViewWithTag(SettingsDialog.PAGE_NAME);
+        assertTrue(pageName.isShown());
+        assertEquals(L10n.t("Feed"), pageName.getText().toString());
+        assertTrue("the tabs didn't come back", dialog.getView().findViewWithTag(SettingsDialog.CHIPS).isShown());
         assertFalse(controller.get().isFinishing());
     }
 
@@ -244,12 +341,6 @@ public class SettingsMastheadTest {
                 dialog.getChildFragmentManager().findFragmentById(SettingsDialog.CONTAINER_ID);
         assertNotNull(page);
         return page;
-    }
-
-    /** The line under the name: the second text in the header. */
-    private static TextView versionLine(View root) {
-        ViewGroup names = (ViewGroup) text(root.findViewWithTag(SettingsDialog.HEADER), "HushTumblr").getParent();
-        return (TextView) names.getChildAt(1);
     }
 
     private void measure(View root, int width, int height) {

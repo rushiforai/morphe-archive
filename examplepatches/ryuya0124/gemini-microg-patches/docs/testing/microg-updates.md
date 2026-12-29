@@ -4,9 +4,9 @@
 
 ## 判定と再確認
 
-- 同じプロファイルの有効な選択先の versionName と MorpheApp/MicroG-RE の GitHub Releases 最新安定版タグを数値で比較する。固定の最低版は設けない。タグは v 付きも可。0.x 系、形式不明、公開前、プレリリースは対象外。
+- 同じプロファイルで有効な microG の versionName と、[配布元](https://github.com/MorpheApp/morphe-microg/releases)の直近100件のうち同じ系列で最も新しいタグを比較する。7系は安定版のみ、8系は開発版も含む。0.x 系、形式不明、ドラフトは対象外。
 - Gemini の MainActivity 作成時に別スレッドで確認する。成功時は24時間キャッシュし、失敗時は1時間以上あけた次の起動で再試行する。定期実行サービスは使わない。
-- Google クローンの morphe_microg_updates（8系は末尾に _morphe8）に次回判定時刻 next、取得済みの stable、ユーザーが閉じた版 seen を記録する。権限説明中や画面破棄で見えなかった場合は既読にしない。
+- Google クローンの morphe_microg_updates（8系は末尾に _morphe8）に次回判定時刻 nextById、取得済みの latest、ユーザーが閉じた版 seen を記録する。権限説明中や画面破棄で見えなかった場合は既読にしない。
 - 配布元がタグ形式やパッケージ名を変えたら MicrogUpdates.java と scripts/java/VerifyMicrogUpdates.java を見直す。ビルド時に数値比較の境界と不正なタグを検査する。APK ごとの組み込みは VerifyPermissionSetup.kt で確認する。
 
 ## 2026-12-12 の検証
@@ -109,4 +109,23 @@ bash scripts/emulator/test-gms-routing.sh emulator-5620 8
 
 - Android 14 AOSP に公開済み v0.3.35 の既定設定を適用した Google 17.85.20.ve と Gemini 444 を導入。8.0.0-dev.2 でアカウント権限の許可後に Gemini を開き直すと、8.0.0 への更新案内が出た。microG だけを正式版へ上書きし、再起動後に案内が消えた。People と Phenotype の接続先、Phenotype の変更通知も確認した。新規ログインとチャット送受信はこの試験に含まない。
 - v0.3.35 ではどちらも未導入の場合に 7系を案内していた。次版の自動選択では未導入時に 8系を案内する。実際に導入ボタンから公式 8.0.0 の URL が開くことを確認した。7.6.2 または 8.0.0 だけが無効な場合は、それぞれの有効化案内を確認した。
-- 安定版の導入先を変更する際は MicrogConfig.java の自動選択と scripts/compile-patches.sh の固定選択をそろえる。更新通知の取得は導入用タグとは独立している。
+- 当時の安定版の導入先を変更する際は MicrogConfig.java の自動選択と scripts/compile-patches.sh の固定選択をそろえる。更新通知の取得は導入用タグとは独立している。
+
+## 2026-12-28　配布元の改名と更新通知の復旧
+
+v0.3.37 にある旧 API は HTTP 301 を返し、リダイレクトを許可していないため更新情報を取得できなかった。[リポジトリ ID で指定した API](https://api.github.com/repositories/725874642/releases?per_page=100) は HTTP 200。リダイレクトは引き続き無効。更新ボタンは対象タグ、未導入の自動選択と8系固定は最新安定版、7系固定は 7.6.2 のページを開く。
+
+古い next は初回に破棄し、アップデート直後から問い合わせる。取得失敗時に latest が空でも毎回問い合わせないようにし、再試行は1時間後の起動時、成功後は24時間後の起動時。既読タグ seen は引き継ぐ。
+
+### 0.3.38-dev.1 の確認
+
+- Android 14 AOSP、Google 17.86.11.sa、Gemini 444。Morphe MicroG 8.0.1 で旧版の案内が出ない状態から両アプリを上書きし、[8.0.2-dev.1](https://github.com/MorpheApp/morphe-microg/releases/tag/8.0.2-dev.1) の更新案内と遷移先を確認。MicroG だけを更新すると再起動後の案内は消えた。未導入のボタンは /releases/latest を開いた。7.6.1 は 7.6.2 を案内し、7.6.2 に上書きすると消えた。ログインとチャットの送受信は今回の試験に含めていない。
+- [Manager 2.14.0-dev.2](https://github.com/MorpheApp/morphe-manager/releases/tag/v2.14.0-dev.2)（Patcher 2.10.0-dev.3）でローカル MPP を読み込み、Google 17.86.11.sa は25件、Gemini 444 は7件を既定選択で適用し、どちらも警告なし。Gemini では361の案内を閉じ、444のAPKを指定した。
+- Desktop 2.9.0 と [2.10.0-dev.2](https://github.com/MorpheApp/morphe-desktop/releases/tag/v2.10.0-dev.2) で、各18入力に既定パッチを適用。Google 11入力については両方で VerifyPermissionSetup を実行。Google 17.86.11.sa は7系固定と8系固定も検査。Morphe patches 2.8.0 の Clone app との併用も Google と Gemini で検証。
+- コンパイル対象の Patcher API は 2.5.0、通常の適用は Desktop 2.9.0 のまま。ビルド時の R8 は 9.6.3。再現用のファイルは Mac の local/update1228 にある。
+
+### v0.3.38 正式版の再確認
+
+- Desktop 2.9.0 と 2.10.0-dev.2 で各18本（Google 11本、Gemini 7本）に既定パッチを適用。全36件で失敗なし。
+- Android 14 AOSP の新規 AVD で Google 17.86.11.sa と Gemini 444 を使用。未導入の案内、8.0.1 → 8.0.2-dev.1、7.6.1 → 7.6.2 の更新通知を確認。各系列で microG のみ更新し、アプリの再起動後に通知が消えてログイン案内に進むことを確認。ログインとチャット送受信は今回の再確認に含まない。
+- Mac の local/update1228/release38 に適用結果と画面の文言を保存。

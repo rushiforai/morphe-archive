@@ -31,6 +31,7 @@ MODULES = {
     "rambler-enhancements": "rambler-enhancements.rve",
     "gintype": "gintype.rve",
     "voice": "gboard-voice.rve",
+    "panta-mozkey": "panta-mozkey.rve",
 }
 
 PACKAGE_RE = re.compile(r"(?m)^\s*package\s+([\w.$]+)\s*;")

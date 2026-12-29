@@ -56,8 +56,9 @@ final class Destroyer05 {
         Bundle values = new Bundle();
         values.putStringArray("order", order(preferences).toArray(new String[0]));
         values.putStringArray("hidden", hidden.toArray(new String[0]));
-        values.putString("colour", preferences.getString(COLOUR, COLOURS[0][0]));
-        values.putBoolean("sunroof", preferences.getBoolean(SUNROOF, info.getBoolean("has_sunroof")));   // the trim has one (Premium), until chosen here
+        String fromServices = info == null ? null : info.getString("car_colour");
+        values.putString("colour", fromServices != null && !fromServices.isEmpty() ? fromServices : COLOURS[0][0]);
+        values.putBoolean("sunroof", info != null && info.getBoolean("has_sunroof"));
         values.putString("trim", info.getString("car_trim"));   // null before BYD Destroyer Services 1.3.0
         values.putBoolean("litres", preferences.getBoolean(LITRES, true));
         return values;
@@ -88,18 +89,12 @@ final class Destroyer05 {
         return column;
     }
 
-    /** A change on the settings page: "colour:id", "sunroof:true", "litres:true", "show:part:true" or "move:part:up". */
+    /** A change on the settings page: "litres:true", "show:part:true" or "move:part:up". Colour and sunroof come from Services. */
     static void change(SharedPreferences preferences, String action) {
         String[] parts = action.split(":");
         boolean on = Boolean.parseBoolean(parts[parts.length - 1]);
         SharedPreferences.Editor editor = preferences.edit();
         switch (parts[0]) {
-            case "colour":
-                editor.putString(COLOUR, parts[1]);
-                break;
-            case "sunroof":
-                editor.putBoolean(SUNROOF, on);
-                break;
             case "litres":
                 editor.putBoolean(LITRES, on);
                 break;

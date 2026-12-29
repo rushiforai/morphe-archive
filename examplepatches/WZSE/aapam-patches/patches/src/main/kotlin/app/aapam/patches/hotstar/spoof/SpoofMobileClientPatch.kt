@@ -1,17 +1,26 @@
 package app.aapam.patches.hotstar.spoof
 
 import app.aapam.patches.hotstar.shared.Constants
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
 import app.morphe.patcher.patch.mutableClassDefByOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 private const val HEADER_SPOOF_HELPER =
     "Lapp/aapam/extension/hotstar/HeaderSpoofHelper;"
@@ -45,14 +54,20 @@ private fun hookRequestBuilderHeaders(method: MutableMethod) {
         "No Request.Builder header calls found in ${method.definingClass}->${method.name}"
     }
 
+    val spoofRef = ImmutableMethodReference(
+        HEADER_SPOOF_HELPER,
+        "spoofHeaderValue",
+        listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+        "Ljava/lang/String;",
+    )
     for ((index, regs) in hookIndices.asReversed()) {
         val (nameReg, valueReg) = regs
         method.addInstructions(
             index,
-            """
-                invoke-static { v$nameReg, v$valueReg }, $HEADER_SPOOF_HELPER->spoofHeaderValue(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v$valueReg
-            """,
+            listOf(
+                BuilderInstruction35c(Opcode.INVOKE_STATIC, 2, nameReg, valueReg, 0, 0, 0, spoofRef),
+                BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, valueReg),
+            ),
         )
     }
 }
@@ -63,25 +78,48 @@ val spoofMobileClientPatch = patch(
     description = "Makes the Android TV app appear as the mobile app during playback so mobile-only plans work on TV.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_HOTSTAR_TV)
+    category("Android TV")
     extendWith("extensions/extension.mpe")
 
     execute {
         val commonIntercept = CommonHeaderInterceptorFingerprint.method
         // Capture current request URL from Chain (p1) before any headers are added.
-        commonIntercept.addInstructions(
+        commonIntercept.addInstruction(
             0,
-            "invoke-static { p1 }, $HEADER_SPOOF_HELPER->setCurrentChain(Ljava/lang/Object;)V",
+            BuilderInstruction35c(
+                Opcode.INVOKE_STATIC,
+                1,
+                commonIntercept.p0Register + 1,
+                0,
+                0,
+                0,
+                0,
+                ImmutableMethodReference(
+                    HEADER_SPOOF_HELPER,
+                    "setCurrentChain",
+                    listOf("Ljava/lang/Object;"),
+                    "V",
+                ),
+            ),
         )
         hookRequestBuilderHeaders(commonIntercept)
         val returnIndices = commonIntercept.instructions.mapIndexedNotNull { index, instruction ->
             if (instruction.opcode == Opcode.RETURN_OBJECT) index else null
         }
+        val clearRef = ImmutableMethodReference(
+            HEADER_SPOOF_HELPER,
+            "clearCurrentUrl",
+            listOf("Ljava/lang/Object;"),
+            "V",
+        )
         for (index in returnIndices.asReversed()) {
             val reg = (commonIntercept.instructions[index] as OneRegisterInstruction).registerA
-            commonIntercept.addInstructions(
-                index,
-                "invoke-static { v$reg }, $HEADER_SPOOF_HELPER->clearCurrentUrl(Ljava/lang/Object;)V",
-            )
+            val invokeInsn = if (reg < 16) {
+                BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, reg, 0, 0, 0, 0, clearRef)
+            } else {
+                BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, reg, 1, clearRef)
+            }
+            commonIntercept.addInstruction(index, invokeInsn)
         }
         hookRequestBuilderHeaders(UserAgentInterceptorFingerprint.method)
 
@@ -107,10 +145,10 @@ val spoofMobileClientPatch = patch(
             if (notImplIndex >= 0) {
                 onKeyMethod.addInstructions(
                     notImplIndex,
-                    """
-                        const/4 v0, 0x0
-                        return v0
-                    """,
+                    listOf(
+                        BuilderInstruction11n(Opcode.CONST_4, 0, 0),
+                        BuilderInstruction11x(Opcode.RETURN, 0),
+                    ),
                 )
             }
 
@@ -121,14 +159,38 @@ val spoofMobileClientPatch = patch(
                         if (retIdx >= 0) {
                             initMethod.addInstructions(
                                 retIdx,
-                                """
-                                    const-class v0, $unsupportedItemType
-                                    invoke-static { v0 }, $HEADER_SPOOF_HELPER->setUnsupportedPlayerItemClass(Ljava/lang/Class;)V
-                                """,
+                                listOf(
+                                    BuilderInstruction21c(
+                                        Opcode.CONST_CLASS,
+                                        0,
+                                        ImmutableTypeReference(unsupportedItemType),
+                                    ),
+                                    BuilderInstruction35c(
+                                        Opcode.INVOKE_STATIC,
+                                        1,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        0,
+                                        ImmutableMethodReference(
+                                            HEADER_SPOOF_HELPER,
+                                            "setUnsupportedPlayerItemClass",
+                                            listOf("Ljava/lang/Class;"),
+                                            "V",
+                                        ),
+                                    ),
+                                ),
                             )
                         }
                     }
 
+                    val filterRef = ImmutableMethodReference(
+                        HEADER_SPOOF_HELPER,
+                        "filterUnsupportedPlayerItems",
+                        listOf("Ljava/lang/Object;", "Ljava/util/List;"),
+                        "Ljava/util/List;",
+                    )
                     adapterClass.methods.forEach { method ->
                         val listSubmitIndices = method.instructions.mapIndexedNotNull { index, insn ->
                             if (insn.opcode != Opcode.INVOKE_VIRTUAL) return@mapIndexedNotNull null
@@ -143,10 +205,19 @@ val spoofMobileClientPatch = patch(
                         for ((index, listReg) in listSubmitIndices.asReversed()) {
                             method.addInstructions(
                                 index,
-                                """
-                                    invoke-static { p0, v$listReg }, $HEADER_SPOOF_HELPER->filterUnsupportedPlayerItems(Ljava/lang/Object;Ljava/util/List;)Ljava/util/List;
-                                    move-result-object v$listReg
-                                """,
+                                listOf(
+                                    BuilderInstruction35c(
+                                        Opcode.INVOKE_STATIC,
+                                        2,
+                                        method.p0Register,
+                                        listReg,
+                                        0,
+                                        0,
+                                        0,
+                                        filterRef,
+                                    ),
+                                    BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, listReg),
+                                ),
                             )
                         }
                     }
@@ -167,12 +238,23 @@ val spoofMobileClientPatch = patch(
                 val regs = ctaMethod.instructions[initIdx] as? FiveRegisterInstruction
                 if (regs != null) {
                     val listReg = regs.registerD
+                    val rewriteActionsRef = ImmutableMethodReference(
+                        HEADER_SPOOF_HELPER,
+                        "rewriteDetailCtaActions",
+                        listOf("Ljava/util/List;"),
+                        "Ljava/util/List;",
+                    )
+                    val invokeInsn = if (listReg < 16) {
+                        BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, listReg, 0, 0, 0, 0, rewriteActionsRef)
+                    } else {
+                        BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, listReg, 1, rewriteActionsRef)
+                    }
                     ctaMethod.addInstructions(
                         initIdx,
-                        """
-                            invoke-static { v$listReg }, $HEADER_SPOOF_HELPER->rewriteDetailCtaActions(Ljava/util/List;)Ljava/util/List;
-                            move-result-object v$listReg
-                        """,
+                        listOf(
+                            invokeInsn,
+                            BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, listReg),
+                        ),
                     )
                 }
             }
@@ -192,10 +274,24 @@ val spoofMobileClientPatch = patch(
                     val labelReg = regs.registerD
                     bindMethod.addInstructions(
                         setLabelIdx,
-                        """
-                            invoke-static { p1, v$labelReg }, $HEADER_SPOOF_HELPER->rewriteDetailCtaLabel(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
-                            move-result-object v$labelReg
-                        """,
+                        listOf(
+                            BuilderInstruction35c(
+                                Opcode.INVOKE_STATIC,
+                                2,
+                                bindMethod.p0Register + 1,
+                                labelReg,
+                                0,
+                                0,
+                                0,
+                                ImmutableMethodReference(
+                                    HEADER_SPOOF_HELPER,
+                                    "rewriteDetailCtaLabel",
+                                    listOf("Ljava/lang/Object;", "Ljava/lang/String;"),
+                                    "Ljava/lang/String;",
+                                ),
+                            ),
+                            BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, labelReg),
+                        ),
                     )
                 }
             }

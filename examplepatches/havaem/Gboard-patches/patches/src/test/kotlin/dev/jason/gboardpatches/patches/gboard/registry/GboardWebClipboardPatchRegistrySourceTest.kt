@@ -108,9 +108,8 @@ class GboardWebClipboardPatchRegistrySourceTest {
         const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
         const val TARGET_VERSION = "18.8.3.1022711984-release-arm64-v8a"
         const val WEB_CLIPBOARD_DESCRIPTION =
-            "新增手機自架的 Web Clipboard，支援瀏覽器同步、配對碼與快速設定開關\n" +
-                "Add the phone-hosted Web Clipboard with browser sync, pairing, and a " +
-                "Quick Settings Tile."
+            "Add the phone-hosted Web Clipboard with browser sync, pairing, and a Quick Settings Tile.\n" +
+                "Thêm Web Clipboard chạy ngay trên điện thoại, có đồng bộ với trình duyệt, ghép nối và ô Cài đặt nhanh."
         const val BINDINGS_JSON_PATH =
             "patches/src/main/resources/gboard/gboard-version-bindings.json"
         const val BINDINGS_KOTLIN_PATH =

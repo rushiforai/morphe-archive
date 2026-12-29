@@ -1,8 +1,12 @@
 package app.template.extension.pdb;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
 import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
@@ -11,19 +15,12 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
-import app.template.extension.BuildConfig;
+import java.util.List;
 
 /**
- * The native Soul history screen: every Soul profile you saw or liked, newest
- * first, straight from the local record the "Soul history" patch maintains
- * ({@link PdbUi} upsert log in the app's MMKV). Unlike the in-app rewind
- * sheet, this list is not bounded by the server's short feed window.
- *
- * <p>Rows are styled with the app's own resources (content_bg_r8 cards, the
- * gray_01/main palette) so the screen reads native. Per row: tap opens the
- * profile (pdb://u/{id}), the Chat pill opens a 1:1 chat when a channel exists
- * locally ({@link PdbTools#openChat} → pdb://chat/{type}:{id}), long-press
- * copies the id.
+ * Native local Soul history screen: every Soul profile recorded by the
+ * extension (newest first). Tap opens the profile deep link; long-press copies
+ * the profile id. Local only; nothing is uploaded.
  */
 public final class SoulHistoryActivity extends Activity {
 
@@ -34,7 +31,6 @@ public final class SoulHistoryActivity extends Activity {
             PdbMmkv.init(this);
             setContentView(buildScreen());
         } catch (Throwable t) {
-            PdbTools.toast(this, "Soul history: " + t);
             finish();
         }
     }
@@ -46,35 +42,39 @@ public final class SoulHistoryActivity extends Activity {
         page.setPadding(pad, PdbUi.dp(this, 12), pad, 0);
         page.setBackgroundColor(PdbUi.pageBg(this));
 
-        TextView title = PdbUi.text(this, "Soul history", 22,
-            null, PdbUi.mainText(this));
-        title.setPadding(0, 0, 0, PdbUi.dp(this, 2));
+        TextView title = new TextView(this);
+        title.setText("Soul history");
+        title.setTextSize(22);
+        title.setTextColor(PdbUi.mainText(this));
+        title.setPadding(0, 0, 0, PdbUi.dp(this, 4));
         page.addView(title);
 
-        TextView sub = PdbUi.text(this,
-            "Local record \u00b7 newest first \u00b7 tap = profile \u00b7 "
-                + "long-press = copy id",
-            12, null, PdbUi.subText(this));
-        sub.setPadding(0, 0, 0, PdbUi.dp(this, 6));
+        TextView sub = new TextView(this);
+        sub.setText("Local record \u00b7 newest first \u00b7 tap = open profile \u00b7 long-press = copy id");
+        sub.setTextSize(12);
+        sub.setTextColor(PdbUi.subText(this));
+        sub.setPadding(0, 0, 0, PdbUi.dp(this, 8));
         page.addView(sub);
 
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
 
-        java.util.List<PdbUi.SoulRow> rows = PdbUi.soulHistory();
+        List<PdbUi.SoulRow> rows = PdbUi.soulHistory();
         if (rows.isEmpty()) {
-            LinearLayout emptyCard = PdbUi.themedCard(this);
-            emptyCard.setPadding(PdbUi.dp(this, 16), PdbUi.dp(this, 16),
-                PdbUi.dp(this, 16), PdbUi.dp(this, 16));
-            emptyCard.addView(PdbUi.text(this,
-                "No history yet \u2014 swipe the Soul feed and come back.",
-                14, null, PdbUi.subText(this)));
-            list.addView(emptyCard, PdbUi.cardParams(this));
+            LinearLayout empty = PdbUi.themedCard(this);
+            int ep = PdbUi.dp(this, 16);
+            empty.setPadding(ep, ep, ep, ep);
+            TextView message = new TextView(this);
+            message.setText("No Soul history yet \u2014 browse the Soul feed and come back.");
+            message.setTextSize(14);
+            message.setTextColor(PdbUi.subText(this));
+            empty.addView(message);
+            list.addView(empty, cardParams());
         }
         int shown = 0;
-        for (final PdbUi.SoulRow r : rows) {
+        for (final PdbUi.SoulRow row : rows) {
             if (shown++ >= 200) break;
-            list.addView(row(r), PdbUi.cardParams(this));
+            list.addView(historyRow(row), cardParams());
         }
 
         ScrollView scroll = new ScrollView(this);
@@ -85,73 +85,66 @@ public final class SoulHistoryActivity extends Activity {
         return page;
     }
 
-    /** One card row: who + when, tap = profile, long-press = copy, Chat/Profile pill.
-     *  Honest UX: the pill says "Chat" only when a local channel exists (checked on
-     *  a worker thread); otherwise it says "Profile" and opens the profile — the
-     *  same place you complete the chat via the app's own button. No dead ends. */
-    private View row(final PdbUi.SoulRow r) {
-        LinearLayout row = PdbUi.themedCard(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = PdbUi.dp(this, 14);
-        row.setPadding(pad, PdbUi.dp(this, 10), PdbUi.dp(this, 10), PdbUi.dp(this, 10));
+    private LinearLayout.LayoutParams cardParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        int margin = PdbUi.dp(this, 12);
+        lp.setMargins(0, margin, 0, 0);
+        return lp;
+    }
 
-        LinearLayout textCol = new LinearLayout(this);
-        textCol.setOrientation(LinearLayout.VERTICAL);
+    private View historyRow(final PdbUi.SoulRow row) {
+        LinearLayout card = PdbUi.themedCard(this);
+        card.setOrientation(LinearLayout.HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        int h = PdbUi.dp(this, 14);
+        int v = PdbUi.dp(this, 10);
+        card.setPadding(h, v, h, v);
 
-        TextView name = PdbUi.text(this,
-            (r.action.equals("like") ? "\uD83E\uDDE1 " : "") + r.name,
-            15, null, PdbUi.mainText(this));
-        name.setTypeface(name.getTypeface(), r.action.equals("like")
-            ? Typeface.BOLD : Typeface.NORMAL);
-        textCol.addView(name);
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
 
-        String when = android.text.format.DateUtils.getRelativeTimeSpanString(
-            r.ts).toString();
-        TextView meta = PdbUi.text(this,
-            "#" + r.id + "  \u00b7  " + when, 12, null, PdbUi.subText(this));
+        TextView name = new TextView(this);
+        name.setText((row.action.equals("like") ? "\uD83E\uDDE1 " : "") + row.name);
+        name.setTextSize(15);
+        name.setTextColor(PdbUi.mainText(this));
+        if (row.action.equals("like")) name.setTypeface(Typeface.DEFAULT_BOLD);
+        texts.addView(name);
+
+        TextView meta = new TextView(this);
+        meta.setText("#" + row.id + "  \u00b7  "
+            + android.text.format.DateUtils.getRelativeTimeSpanString(row.ts));
+        meta.setTextSize(12);
+        meta.setTextColor(PdbUi.subText(this));
         meta.setPadding(0, PdbUi.dp(this, 2), 0, 0);
-        textCol.addView(meta);
+        texts.addView(meta);
 
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
-            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        tp.rightMargin = PdbUi.dp(this, 10);
-        row.addView(textCol, tp);
-
-        final TextView chat = new TextView(this);
-        chat.setText("Profile");
-        chat.setTextSize(13);
-        chat.setTypeface(chat.getTypeface(), Typeface.BOLD);
-        chat.setTextColor(0xFFFFFFFF);
-        chat.setPadding(PdbUi.dp(this, 18), PdbUi.dp(this, 8),
-            PdbUi.dp(this, 18), PdbUi.dp(this, 8));
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(0xFF6C5CE7);
-        pill.setCornerRadius(PdbUi.dp(this, 20));
-        chat.setBackground(pill);
-        final Runnable openChat = () -> PdbTools.openChat(this, r.id);
-        final Runnable openProfile = () ->
-            PdbNav.openLink(this, "pdb://pdb.app/u/" + r.id);
-        chat.setOnClickListener(v -> {
-            if ("Chat".contentEquals(chat.getText())) openChat.run();
-            else openProfile.run();
-        });
-        row.addView(chat, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        // Resolve the channel off the UI thread, then label the pill honestly.
-        PdbTools.DB_EXECUTOR.execute(() -> {
-            boolean hasChannel = PdbDatabase.channelForUser(this, r.id) != null;
-            if (hasChannel) {
-                runOnUiThread(() -> chat.setText("Chat"));
-            }
-        });
-
-        row.setOnClickListener(v -> PdbNav.openLink(this, "pdb://pdb.app/u/" + r.id));
-        row.setOnLongClickListener(v -> {
-            PdbTools.copyToClipboard(this, r.id);
-            PdbTools.toast(this, "Copied " + r.id);
+        card.addView(texts, new LinearLayout.LayoutParams(
+            0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        card.setOnClickListener(v1 -> openProfile(row.id));
+        card.setOnLongClickListener(v1 -> {
+            copy(row.id);
             return true;
         });
-        return row;
+        return card;
+    }
+
+    private void openProfile(String id) {
+        try {
+            Intent intent = new Intent(Intent.ACTION_VIEW,
+                Uri.parse("pdb://pdb.app/u/" + id));
+            intent.setPackage(getPackageName());
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(intent);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void copy(String text) {
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("pdb-extras", text));
+        } catch (Throwable ignored) {
+        }
     }
 }

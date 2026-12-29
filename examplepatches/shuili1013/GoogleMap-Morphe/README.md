@@ -15,7 +15,7 @@ Formerly **Maps-AA-AnyMode-Morphe**, renamed Pamogug as of 27 December 2026.
 - With v2 you do not install Morphe Manager or KingInstaller separately. You patch and install right in Pamogug.
 - For now, the alerts for speed cameras, average-speed zones and technology enforcement only have data for Taiwan.
 
-**[Download Pamogug v2.0.0](https://github.com/shuili1013/Pamogug/releases)** · [Installation](#installation) · [Known limits](#known-limits)
+**[Download Pamogug v2.0.1](https://github.com/shuili1013/Pamogug/releases)** · [Installation](#installation) · [Known limits](#known-limits)
 
 The old version [v1.0.3](https://github.com/shuili1013/Pamogug/releases/tag/v1.0.3) is for Google Maps 26.44, is patched with Morphe Manager, and does not have the speed and enforcement alerts of v2. Its description and source code are kept in [archive/v1.0.3](archive/v1.0.3/README.md).
 
@@ -25,7 +25,7 @@ Unless noted otherwise, everything below is about v2.
 > - Pamogug is an independent project. It is not affiliated with Google and not endorsed by Google.
 > - This project does not provide any Google APK. Download the APKM of the supported Google Maps version yourself from APKMirror.
 > - The position, direction and speed limit of an enforcement point may be wrong. The signs, markings, signals and speed limits on the road decide.
-> - Some features are still experimental. Earlier test versions were used on real roads; v2.0.0 itself was so far only tested with simulated drives. Try it while parked before you ride or drive, see [What has been tested](#what-has-been-tested). This software comes without any warranty.
+> - Some features are still experimental. Earlier test versions were used on real roads; v2.0.0 was tested with simulated drives, and what is new in v2.0.1 so far only on an emulator. Try it while parked before you ride or drive, see [What has been tested](#what-has-been-tested). This software comes without any warranty.
 
 ## Features
 
@@ -200,7 +200,7 @@ To keep the patched Maps of a certain version, use **Save APK** after patching.
 
 "Simulated" in the table below means an Android emulator, or simulated driving positions played on a real phone. It does not mean a test on a real road.
 
-**Before its release, v2.0.0 was tested with motorcycle navigation in a simulated drive on a real phone and a car screen connected by cable.** The alerts for speed cameras, technology enforcement, average-speed zones and speeding all worked, and nothing crashed. Earlier test versions were used on real roads, v2.0.0 itself not yet. Some of the other records for the real phone and car screen below come from earlier test versions.
+**Before its release, v2.0.0 was tested with motorcycle navigation in a simulated drive on a real phone and a car screen connected by cable.** The alerts for speed cameras, technology enforcement, average-speed zones and speeding all worked, and nothing crashed. Earlier test versions were used on real roads, v2.0.0 itself not yet. What is new in v2.0.1 (where the speed stands on the car screen, limits of the slow lane, points reported by users) was only tested on an emulator, on its phone and Android Auto screens. Some of the other records for the real phone and car screen below come from earlier test versions.
 
 | Item | Real phone (Galaxy S25, Android 16) | Real car screen | Emulator |
 |---|---|---|---|
@@ -239,7 +239,7 @@ Other phones, car screens and Android versions have not been tested, so we canno
 
 ### Alerts
 
-- They only use fixed enforcement points published by the government. There are no alerts for mobile speed traps or temporary checks.
+- They use fixed enforcement points published by the government, and a few confirmed reports by users. There are no alerts for mobile speed traps or temporary checks.
 - The data may be outdated or miss new enforcement points, and a position or direction may be wrong. A camera that was removed may still give an alert.
 - There are 3,306 points at present, and 3,250 of them give alerts. 39 are waiting to be confirmed, and another 17 have not started yet or are suspended. Points with a published starting date turn on by themselves, by the date of the phone.
 - 139 points are no longer in the newer notices of the police departments, most of them in New Taipei and Pingtung County. They may have been removed, but for now they still give alerts.
@@ -310,7 +310,7 @@ Please do not. The patched APK still contains Google's software. Let them downlo
 
 ## Data sources
 
-The following data was published by government agencies and has been compiled and modified by this project. It is not covered by this project's GPLv3 licence, and the agencies do not endorse this project. All of it is used under the [Open Government Data License, version 1.0](https://data.gov.tw/en/license), except for the notices on the websites of police departments, which are used under the terms of each website.
+Enforcement points and corrections marked "Reported by users" are not government data. The other data was published by government agencies and has been compiled and modified by this project. It is not covered by this project's GPLv3 licence, and the agencies do not endorse this project. All of it is used under the [Open Government Data License, version 1.0](https://data.gov.tw/en/license), except for the notices on the websites of police departments, which are used under the terms of each website.
 
 - **Speed cameras and some average-speed zones**: National Police Agency, Ministry of the Interior (內政部警政署) [2026] [測速執法設置點](https://data.gov.tw/dataset/7320)
 - **Technology enforcement, average-speed zones and other fixed cameras**: 58 datasets provided by 國道公路警察局, 臺北市政府警察局交通警察大隊, 新北市政府警察局, 基隆市警察局, 桃園市政府警察局, 新竹市警察局, 新竹縣政府警察局, 苗栗縣警察局, 臺中市政府警察局, 彰化縣警察局, 南投縣政府, 雲林縣警察局, 嘉義縣警察局, 嘉義市政府, 高雄市政府警察局, 屏東縣政府警察局, 宜蘭縣政府, 臺東縣政府, 澎湖縣政府, 金門縣警察局. The name, update date and address of each are in [SOURCE.txt](patch/patches/src/main/resources/tw_tech_enforcement/SOURCE.txt)

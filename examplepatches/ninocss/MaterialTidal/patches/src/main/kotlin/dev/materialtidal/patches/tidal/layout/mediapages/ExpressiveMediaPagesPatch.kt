@@ -192,9 +192,10 @@ private fun hookFadingToolbarAlpha(
 @Suppress("unused")
 val expressiveMediaPagesPatch = patch(
     name = "M3 albums, artists & library",
-    description = "Extends M3 design (fading hero artwork, adaptive Monet colors, pill controls, and a Bento-style Collection tile grid) to Albums, Artists, My Tracks, and your Library.",
+    description = "Extends the M3 look to album, artist, My Tracks, and Library pages with a Bento grid.",
     default = true,
 ) {
+    category("Layout")
     dependsOn(materialYouThemePatch, expressivePlaylistPatch)
 
     compatibleWith(COMPATIBILITY_TIDAL)
@@ -205,7 +206,7 @@ val expressiveMediaPagesPatch = patch(
         key = "expressiveAlbums",
         default = true,
         title = "Expressive Album pages",
-        description = "Apply fading hero artwork, adaptive Monet colors, pill controls, and connected action bars to Album pages and My Albums (also adjustable live in Settings → MaterialTidal).",
+        description = "Applies M3 styling to album pages and My Albums.",
         required = true,
     )
 
@@ -213,7 +214,7 @@ val expressiveMediaPagesPatch = patch(
         key = "expressiveArtists",
         default = true,
         title = "Expressive Artist pages",
-        description = "Apply fading portrait heroes, adaptive Monet colors, contributor chips, pill controls, and connected action bars to Artist pages and My Artists (also adjustable live in Settings → MaterialTidal).",
+        description = "Applies M3 styling to artist pages and My Artists.",
         required = true,
     )
 
@@ -221,7 +222,7 @@ val expressiveMediaPagesPatch = patch(
         key = "expressiveMyTracks",
         default = true,
         title = "Expressive My Tracks screen",
-        description = "Apply Monet pill Play/Shuffle controls, a tonal Offline Download card, and polished track rows to My Tracks (also adjustable live in Settings → MaterialTidal).",
+        description = "Adds Monet pill controls, an offline card, and polished rows to My Tracks.",
         required = true,
     )
 
@@ -229,7 +230,7 @@ val expressiveMediaPagesPatch = patch(
         key = "expressiveCollection",
         default = true,
         title = "Expressive Collection tile grid",
-        description = "Redesigns the Library collection menu into a Bento-style tile grid with circular tonal top-bar buttons (also toggleable in Settings → MaterialTidal).",
+        description = "Turns the Library collection menu into a Bento-style tile grid.",
         required = true,
     )
 
@@ -342,6 +343,40 @@ val expressiveMediaPagesPatch = patch(
             MyArtistsViewOnViewCreatedFingerprint.matchSingle().method,
             "$EXPRESSIVE_MEDIA_PAGES_BRIDGE_CLASS->onMyArtistsViewCreated(Landroid/view/View;)V",
         )
+
+        // 6b. MediaItemViewHolder.c(MediaItem)V -> style Liked Songs / Tracks @id/listFormat artwork
+        //     after ViewStub inflation so covers match Playlist rows. Coexists with TrackSwipeGesturesPatch
+        //     (which hooks index 0 of the same method).
+        MediaItemViewHolderBindForCoversFingerprint.matchSingle().method.let { m ->
+            val (cloned, added) = m.addFreeRegisters(1)
+            val saveReg = cloned.implementation!!.registerCount - 1
+            val thisAfterPrologue = cloned.p0Register - 1
+            cloned.addInstructions(
+                added,
+                "move-object/from16 v$saveReg, v$thisAfterPrologue",
+            )
+            val retIndices = cloned.instructions.withIndex()
+                .filter { it.index > added && it.value.opcode == Opcode.RETURN_VOID }
+                .map { it.index }
+                .sortedDescending()
+            if (retIndices.isEmpty()) {
+                throw PatchException("No return-void found in ${cloned.definingClass}.${cloned.name}")
+            }
+            for (retIdx in retIndices) {
+                cloned.replaceInstruction(
+                    retIdx,
+                    "move-object/from16 v0, v$saveReg",
+                )
+                cloned.addInstructions(
+                    retIdx + 1,
+                    """
+                        iget-object v0, v0, Landroidx/recyclerview/widget/RecyclerView${'$'}ViewHolder;->itemView:Landroid/view/View;
+                        invoke-static { v0 }, $EXPRESSIVE_MEDIA_PAGES_BRIDGE_CLASS->onMediaItemViewHolderBound(Landroid/view/View;)V
+                        return-void
+                    """.trimIndent(),
+                )
+            }
+        }
 
         // 7. Compose Profile / Artist Page v2 hero cover fade, Monet action buttons, Light Mode theme & tabs.
         patchComposeProfileHeaderView(ProfileHeaderViewFingerprint.matchSingle().method)

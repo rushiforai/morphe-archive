@@ -41,7 +41,8 @@ public final class ThemeColorResolver {
     private static final int TIKTOK_PAGE_BACKGROUND = 0x7f06001c;
     private static final int TIKTOK_PAGE_FLAT_BACKGROUND = 0x7f06039b;
 
-    /** Resource ids are stable for the process; semantic role stays stable across palette changes. */
+    // Cache only semantic assignments. Inferred colors vary between light and dark Context wrappers.
+    private static final int INFER = -1;
     private static final ConcurrentHashMap<Integer, Integer> ROLE_CACHE = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<Class<?>, Method> CONVERTER_METHOD_CACHE =
             new ConcurrentHashMap<>();
@@ -114,35 +115,23 @@ public final class ThemeColorResolver {
     }
 
     private static Integer resolveMappedColor(int tokenId, Context context) {
-        Integer cachedRole = ROLE_CACHE.get(tokenId);
-        int role;
+        Integer cached = ROLE_CACHE.get(tokenId);
         String name = null;
-        Integer stockColor = null;
-
-        if (cachedRole != null) {
-            role = cachedRole;
-        } else {
+        if (cached == null) {
             name = resourceName(tokenId, context);
-            role = tokenId == TIKTOK_PAGE_BACKGROUND || tokenId == TIKTOK_PAGE_FLAT_BACKGROUND
-                    ? ROLE_BACKGROUND : classifyName(name);
-
-            // dev.8 proved that 46.7.3 normally exposes only obfuscated names. In that case use the
-            // actual color TikTok resolves for the attribute. This keeps the hook independent of R
-            // entry names while still leaving colorful status/media colors untouched.
-            if (role == ROLE_NONE) {
-                stockColor = resolveStockColor(tokenId, context);
-                role = classifyStockColor(stockColor, context);
-            }
-            ROLE_CACHE.put(tokenId, role);
-            logTokenSample(name, stockColor, role);
+            cached = nameRole(tokenId, name);
+            ROLE_CACHE.put(tokenId, cached);
         }
+        if (cached == ROLE_NONE) return null;
+        Integer stockColor = resolveStockColor(tokenId, context);
+        int role = cached == INFER ? classifyStockColor(stockColor, context) : cached;
+        if (name != null) logTokenSample(name, stockColor, role);
 
         Integer mapped = colorForRole(role, context);
         if (mapped == null) return null;
 
         // Preserve stronger transparency from TikTok tokens. Theme surfaces may intentionally have
         // their own alpha (Liquid Glass), so use the smaller alpha rather than forcing opacity.
-        if (stockColor == null) stockColor = resolveStockColor(tokenId, context);
         if (stockColor != null) {
             int stockAlpha = Color.alpha(stockColor);
             int mappedAlpha = Color.alpha(mapped);
@@ -156,6 +145,18 @@ public final class ThemeColorResolver {
             }
         }
         return mapped;
+    }
+
+    private static int nameRole(int tokenId, String name) {
+        // The same ids are ex/a34 on 48.4.2. Do not assign roles by legacy id alone there.
+        if ((tokenId == TIKTOK_PAGE_BACKGROUND && ("bx".equals(name) || name.isEmpty()))
+                || (tokenId == TIKTOK_PAGE_FLAT_BACKGROUND && "a04".equals(name))) {
+            return ROLE_BACKGROUND;
+        }
+        if (containsAny(normalize(name), "imageoverlay", "brandtiktok", "success", "warning",
+                "danger", "error", "info")) return ROLE_NONE;
+        int role = classifyName(name);
+        return role == ROLE_NONE ? INFER : role;
     }
 
     private static Integer colorForRole(int role, Context context) {
@@ -265,6 +266,14 @@ public final class ThemeColorResolver {
 
     private static boolean stockDarkMode(Context context) {
         try {
+            // A user can select Light in TikTok while the device is in night mode.
+            TypedValue bg = new TypedValue();
+            if (context.getTheme().resolveAttribute(android.R.attr.colorBackground, bg, true)
+                    && bg.type >= TypedValue.TYPE_FIRST_COLOR_INT && bg.type <= TypedValue.TYPE_LAST_COLOR_INT
+                    && Color.alpha(bg.data) >= 240) {
+                double level = perceivedLightness(bg.data);
+                if (level < 0.25 || level > 0.75) return level < 0.25;
+            }
             int mode = context.getResources().getConfiguration().uiMode
                     & Configuration.UI_MODE_NIGHT_MASK;
             return mode == Configuration.UI_MODE_NIGHT_YES;
@@ -339,11 +348,6 @@ public final class ThemeColorResolver {
         if (!containsAny(token,
                 "bg", "ui", "text", "shape", "page", "sheet", "divider", "separator",
                 "border", "stroke", "accent", "placeholder")) {
-            return ROLE_NONE;
-        }
-
-        if (containsAny(token,
-                "imageoverlay", "brandtiktok", "success", "warning", "danger", "error", "info")) {
             return ROLE_NONE;
         }
 

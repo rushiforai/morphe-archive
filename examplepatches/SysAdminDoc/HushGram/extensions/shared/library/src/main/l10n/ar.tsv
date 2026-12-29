@@ -4009,3 +4009,57 @@ Adds View transcript to the menu a reel's three dots open when the reel has capt
 View transcript	عرض النص
 Transcript	النص
 Turn on captions first.	شغّل الترجمة المرئية أولاً.
+# context: Feed switch Post priority and its summary; the list row reuses Stories priority's Priority accounts strings (#1279)
+Post priority	أولوية المنشورات
+Moves new posts from the accounts on your list to the top of each page of Home that Instagram sends, in the order of the list. A post counts as new for a day after it's posted, until you like it or it's been moved up once. The rest of Home keeps Instagram's order, and so do Following and Favorites.	ينقل المنشورات الجديدة من الحسابات الموجودة في قائمتك إلى أعلى كل صفحة من الرئيسية يرسلها Instagram، بترتيب القائمة. يُعدّ المنشور جديدًا لمدة يوم بعد نشره، حتى تُعجب به أو يُنقل إلى الأعلى مرة واحدة. يحتفظ باقي الرئيسية بترتيب Instagram، وكذلك Following والمفضلة.
+# context: Reels page switch Fly the heart to the Like button and its summary, under the like animation rows; Like is Instagram's Like button label (#1280)
+Fly the heart to the Like button	انقل القلب إلى زر الإعجاب
+After the heart pops up on a double tap, it flies to the post's Like button and shrinks into it, the way Instagram does on iPhone. Works on feed posts and reels. Where the Like button doesn't show, the heart plays as usual.	بعد أن يظهر القلب عند النقر مرتين، يطير إلى زر الإعجاب في المنشور ويصغر داخله، كما يفعل Instagram على iPhone. يعمل مع منشورات الصفحة الرئيسية وReels. إذا لم يظهر زر الإعجاب، يُعرض القلب كالمعتاد.
+# context: Toast for saves that finished close together, the one form (#792); only shown for two or more
+A save finished	انتهى حفظ واحد
+# context: One toast counting saves that finished close together, in place of a Saved toast each (#792)
+%1$d saves finished	عدد عمليات الحفظ المكتملة: %1$d
+# context: Downloads > switch: a ring round the Download icon fills while its save runs (#792)
+Show progress on the Download icon	إظهار التقدم على أيقونة التنزيل
+# context: Downloads > Show progress on the Download icon summary (#792)
+A green ring around the Download icon beside a post or a reel, or on a story, fills as its save runs. It goes when the save ends.	تمتلئ حلقة خضراء حول أيقونة التنزيل بجانب المنشور أو الريل، أو على القصة، أثناء الحفظ. وتختفي عند انتهاء الحفظ.
+# context: Download log > tab: the saves running or waiting now, the download queue (#792)
+Saving now	قيد الحفظ الآن
+# context: Download log > Saving now tab, empty (#792)
+Nothing is saving or waiting.	لا يوجد شيء قيد الحفظ أو في الانتظار.
+# context: Download log > hint above the tabs while Saving now is picked (#792)
+Tap a save to cancel it.	انقر على عملية حفظ لإلغائها.
+# context: Tab bar > row and list title: pick tabs whose dot or count stays off
+Hide badges on tabs	إخفاء الشارات على علامات التبويب
+# context: Tab bar > Hide badges on tabs summary with no tab picked
+Takes the dot or count off each tab you tick. Notifications still come. Restart Instagram to see the change.	يزيل النقطة أو العدد من كل علامة تبويب تحددها. تظل الإشعارات تصل. أعد تشغيل Instagram لرؤية التغيير.
+# context: Tab bar > Hide badges on tabs summary; %1$s is the picked tabs' names joined with commas
+Badges stay off %1$s. Restart Instagram to see the change.	تبقى الشارات مخفية عن %1$s. أعد تشغيل Instagram لرؤية التغيير.
+# context: Profiles: toast after Export usernames saved its CSV file, when exactly one username was saved; %1$d is the number (#1254)
+Saved %1$d username.	تم حفظ %1$d اسم مستخدم.
+# context: the same toast for any other count; %1$d is how many usernames were saved
+Saved %1$d usernames.	أسماء المستخدمين المحفوظة: %1$d.
+# context: Profiles: toast after Export usernames saved its file; only the accounts the Following list has loaded so far are in it, and scrolling that list further loads more (#1254)
+Scroll further to load more.	مرّر أكثر لتحميل المزيد.
+# context: Stories settings: switch title for a speaker button HushGram adds on each story that mutes or unmutes the story playing (discussion #1278)
+Sound button on stories	زر الصوت على القصص
+# context: Stories settings > summary of Sound button on stories; Like and Share are Instagram's buttons at the bottom right of a story, media volume is the phone's volume for music and video
+A speaker button on each story, by Like and Share, that mutes or unmutes it. At zero media volume, unmuting turns the volume up a step.	زر مكبّر صوت على كل قصة، بجانب الإعجاب والمشاركة، يكتم صوتها أو يعيده. إذا كان صوت الوسائط على الصفر، فإن إعادة الصوت ترفعه درجة واحدة.
+# context: Feed settings, under Corner size; a switch that draws rounded posts, reels and stories a little smaller so a gap shows at each side and the rounded shape is centered
+Inset rounded media	وسائط مستديرة بهامش
+# context: Feed settings > summary of Inset rounded media; the gap is as wide as the rounded corner, taps and swipes still reach the picture where it's drawn
+Draws each rounded post, reel and story a little smaller, with a gap as wide as the corner on its left and right, so the rounded shape sits in the middle. Taps and swipes still land where you see them.	يعرض كل منشور وReel وقصة بحواف دائرية أصغر قليلًا، مع فراغ بعرض الزاوية على يساره ويمينه، فيستقر الشكل المستدير في المنتصف. وتبقى النقرات والسحب حيث تراها.
+# context: Messages settings, after Message box buttons; a switch that lets the keyboard's GIF and sticker panels (Gboard, SwiftKey) send into an Instagram chat
+Keyboard GIFs and stickers in chats	صور GIF والملصقات من لوحة المفاتيح في المحادثات
+# context: Messages settings > summary of Keyboard GIFs and stickers in chats; a GIF from the keyboard's GIF search goes into the chat as Instagram's own GIF message, which plays in the chat; the send screen is the one Instagram opens when a picture is shared into a chat from another app; Send is Instagram's button
+Lets you pick a GIF or sticker in your keyboard while you write in a chat. A GIF from your keyboard's GIF search goes straight to the chat and plays there. Anything else opens Instagram's send screen and goes when you tap Send.	يتيح لك اختيار صورة GIF أو ملصق من لوحة المفاتيح أثناء الكتابة في محادثة. صورة GIF من بحث GIF في لوحة المفاتيح تصل إلى المحادثة مباشرة وتعمل هناك. أي شيء آخر يفتح شاشة الإرسال في Instagram ويصل عندما تضغط على إرسال.
+# context: toast when a GIF or sticker picked in the keyboard couldn't be read or Instagram's send screen couldn't open
+Couldn't add this GIF or sticker	تعذّرت إضافة صورة GIF أو الملصق هذا
+# context: the short red line under a settings switch Meta can see, after a red ! mark
+Meta can see this.	يمكن لـ Meta رؤية هذا.
+# context: one line at the top of the settings page that lists every switch Meta can see
+Meta can see when these are on. Using them can get your account suspended.	يمكن لـ Meta أن ترى متى تكون هذه مفعّلة. قد يؤدي استخدامها إلى تعليق حسابك.
+# context: the one-line body of the risk notice at the top of the settings, under its title 'Your account could get banned'; the red ! is the mark on switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	يمكن لـ Meta رؤية المفاتيح التي تحمل علامة ! حمراء، لذا اتركها متوقفة إذا كنت قلقًا.
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	شغّل %s أولًا.

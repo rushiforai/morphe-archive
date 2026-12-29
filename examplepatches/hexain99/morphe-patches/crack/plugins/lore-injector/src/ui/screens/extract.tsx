@@ -578,7 +578,8 @@ function Extract(props: { ui: Ui }) {
   async function reloadPacks() {
     const list = listPacks(app.store);
     setPacks(list);
-    if (packName && isPack(packName, list)) {
+    // Read now: the user may have named another pack while the run went on.
+    if (isPack(await app.state.autoExtPack(chatKey, title), list)) {
       setNaming(false);
     }
     setDefaultName(await app.state.defaultPackName(chatKey, title));

@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Akış, gönderileri
 The feed will hide posts with more than %1$s reactions.	Akış, %1$s tepkiden fazlası olan gönderileri gizleyecek.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Daha önce gördüğün gönderileri gizle
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Üzerinden kaydırdığınız gönderiler akış yeniden yüklendiğinde görünmez. Liste bu telefonda kalır. Bunu kapatmak listeyi boşaltır.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Üzerinden kaydırdığınız veya tepki verdiğiniz gönderiler akış yeniden yüklendiğinde görünmez. Liste bu telefonda kalır. Bunu kapatmak listeyi boşaltır.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Görülen gönderilerin gizli kalma süresi
 Turn on %1$s to use this.	Bunu kullanmak için %1$s seçeneğini açın.
@@ -1971,7 +1971,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	Üst çubuğu gizle
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Ana Sayfa'nın üst çubuğunu kapladığı alanla birlikte tamamen kaldırır, böylece akış ekranın en üstünden başlar. Çubuktaki her şey onunla gider; sekmeler üstteyse kalır. Çubukta “Menü” varsa çubuk kalır. Hushfacebook ayarları Facebook uygulama simgesindeki kısayoldan açılmaya devam eder. Değişikliği görmek için Facebook'u yeniden başlatın.
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Ana Sayfa'nın üst çubuğunu kapladığı alanla birlikte tamamen kaldırır, böylece akış ekranın en üstünden başlar. Çubuktaki her şey onunla gider; sekmeler üstteyse kalır. “Menü” de gider, ama diğer her sekmenin üstünde kalır. Hushfacebook ayarları Facebook uygulama simgesindeki kısayoldan açılmaya devam eder. Değişikliği görmek için Facebook'u yeniden başlatın.
 Hide the Create button	Oluştur düğmesini gizle
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Gönderi, reels ve hikâye oluşturmak için kullanılan + düğmesini üst çubuktan kaldırır. Değişikliği görmek için Facebook'u yeniden başlatın.
 Hide the search button	Arama düğmesini gizle
@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	Henüz tür görülmedi. Ana Sayfa'da biraz gezinip geri gel.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	Gizlenecek akış türleri listen boş olacak.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	Tüm tepkiler önizlemelerde görünecek.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	Önizlemelerde gösterilmeyecekler: %1$s.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	Gizlenecek akış türleri listen %1$d tür içerecek.
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2804,6 +2808,8 @@ Block	Engelle
 Couldn't open Block for this comment.	Bu yorum için Engelle açılamadı.
 Block button on reaction lists	Tepki listelerinde Engelle düğmesi
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Bir gönderiye tepki verenler listesinde her satırdaki düğme, örneğin Arkadaş ekle veya Mesaj, Engelle olur. Bir dokunuş Facebook'un kendi engelleme ekranını açar.
+Hold a profile picture to see it bigger	Profil resmini büyük görmek için basılı tut
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Bir gönderiye tepki verenler listesinde, birinin resmini büyük görmek için basılı tut. Bir dokunuş veya Geri onu kapatır, normal bir dokunuş ise yine profilini açar. Bu açıkken liste daha büyük resimler yükler.
 Couldn't open Block for this person.	Bu kişi için Engelle açılamadı.
 this person	bu kişi
 Most viewed on profile Reels	Profil Reels'te en çok izlenenler
@@ -2902,7 +2908,6 @@ Open in Facebook from the share menu	Paylaş menüsünde Open in Facebook
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	Messenger'ın tarayıcısından ya da başka bir uygulamadan bir Facebook bağlantısı paylaşıp Open in Facebook'u seç, burada açılsın.
 GmsCore support	GmsCore desteği
 Clone install under another package name	Başka bir paket adıyla klon kurulumu
-Version %1$s for Facebook %2$s	Facebook %2$s için sürüm %1$s
 Show all settings as a list	Tüm ayarları liste olarak göster
 Show settings by category	Ayarları kategoriye göre göster
 Story play button	Hikaye oynatma düğmesi
@@ -3592,8 +3597,8 @@ Sections as tiles	Bölümler kutucuk olarak
 Descriptions behind an info button	Açıklamalar bilgi düğmesinin arkasında
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Hesabın hakkında
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook, uygulamasının değiştirilmiş sürümlerine izin vermez. Şimdiye kadar bu yamaları kullandığı için yasaklanan bir Facebook hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar uygulamanın Meta'ya söylediklerini değiştirir, bu yüzden Meta açık olduklarını görebilir. Bunu gizli tutmayı tercih ediyorsan kapalı bırak.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Şimdiye kadar Facebook yasağı bildirilmedi, ancak Meta kırmızı ! işaretli anahtarları açık olduklarında görebilir.
 # context: button that closes the notice under the settings header for good
 Got it	Anladım
 Show About your account	“Hesabın hakkında” kartını göster
@@ -3783,7 +3788,7 @@ Upload photos in HD	Fotoğrafları HD yükle
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Akışında paylaştığın fotoğraflar Facebook'un kendi HD yüklemesiyle, uzun kenarda 2048 yerine 6144 piksele kadar yüklenir. Paylaşacağın bir sonraki fotoğraftan itibaren geçerlidir.
 Appear offline	Çevrimdışı görün
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Facebook'u kullanırken arkadaşların seni etkin görmez, sen de kimin etkin olduğunu görmeye devam edersin. Facebook bir sonraki sefer arka plana geçtiğinde ya da geri geldiğinde geçerli olur.
-Show them	Göster
+See them	Göster
 Turn them all off	Hepsini kapat
 None of them are on.	Hiçbiri açık değil.
 Switches Meta can see are off.	Meta'nın görebildiği anahtarlar kapalı.
@@ -4047,6 +4052,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	Daha önce izlediğin reels videolarını gizle
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Birkaç saniye oynattığınız reels videoları, Reels sekmesinde ve Ana Sayfa'dan açtığınız bir videodan sonra yüklenen videolar arasında yeniden görünmez. Açtığınız video ve şu an oynayan video kalır.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	Kaydırıp geçtiğiniz reels videolarını say
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	Ekranınızda yaklaşık bir saniye oynayan bir reels videosu da izlenmiş sayılır, böylece bir göz atıp kaydırdığınız video da dışarıda kalır.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Reels'te yeniden görünmemeleri için Akış bölümünde %1$s seçeneğini açın.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4120,3 +4129,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s kaydetme
 %1$s saves	%1$s kaydetme
+Run Reels behind the tab bar	Reels sekme çubuğunun arkasında
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	Saydam çubuklar veya Yuvarlak sekme çubuğu açıkken ve sekmeler alttayken reel ekranın alt kenarına oturur, sekme çubuğunun arkasında kalır ve Facebook'un siyah şeridi açıklamanın altı yerine üstüne geçer. Dokunmayı bekleyen bir reel, oynatılana kadar kapağını Facebook'un koyduğu yerde gösterir. "Reels ekranı doldursun" açıkken ekranı dolduran bir Reels videosu zaten sekme çubuğunun arkasındadır, bu yüzden bu ayar yalnızca ekranı doldurmayan videoları taşır.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Önizlemelerde gösterilmeyecek tepkiler
+None picked. Every reaction shows in the previews.	Hiçbiri seçilmedi. Tüm tepkiler önizlemelerde görünür.
+Left out: %s	Gösterilmeyenler: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Önce %1$s seçeneğini açın.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Tepki simgesi boyutu
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Gönderilerin altındaki, yorumların üstündeki ve yorumlardaki tepki simgelerinin ne kadar büyük olduğu, Facebook'un boyutunun yüzdesi olarak, %1$s ile %2$s arası. %3$s için boş bırak. Bir değişiklik, ondan sonra gösterilen gönderilerde görünür.
+Reaction faces show at %1$s percent of Facebook's size.	Tepki simgeleri Facebook'un boyutunun yüzde %1$s kadarıyla görünür.

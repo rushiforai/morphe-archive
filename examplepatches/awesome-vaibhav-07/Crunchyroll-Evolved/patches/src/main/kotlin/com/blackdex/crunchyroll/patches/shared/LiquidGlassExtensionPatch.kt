@@ -14,14 +14,11 @@ private val cleanLegacyModClassesPatch = patch {
     }
 }
 
-@Suppress("unused")
-val liquidGlassExtensionPatch = patch(
-    name = "Liquid Glass Core",
-    description = "Core Liquid Glass UI runtime for Player, Navigation Bar, Account, Show Page, Watch Screen, and Continue Watching.",
-    default = true
-) {
-    category(Constants.CATEGORY_UI)
-    compatibleWith(Constants.COMPATIBILITY_CRUNCHYROLL)
+/**
+ * Hidden core runtime dependency automatically included whenever any
+ * Liquid Glass feature patch is selected.
+ */
+internal val liquidGlassExtensionPatch = patch {
     dependsOn(cleanLegacyModClassesPatch)
     extendWith(Constants.LG_HELPERS_PATH)
     extendWith(Constants.COMPOSE_EXTRAS_PATH)

@@ -155,9 +155,11 @@ public final class CustomizationActivity extends Activity {
                 Shapes.playingMediaPatched(), "Follow playing media",
                 Shapes.anyMediaPatched(), "Media apps in navigation",
                 Shapes.navVoiceFocusPatched(), "Don't duck media for voice guidance",
+                Shapes.mediaSwipePatched(), "Swipe to switch media app",
                 Shapes.whatsAppButtonPatched(), "WhatsApp button",
                 Shapes.localityPatched(), "Current locality",
-                Shapes.homeChipPatched(), "Home chip"));
+                Shapes.homeChipPatched(), "Home chip",
+                Shapes.youTabOpensSavedPatched(), "You tab opens Local saved"));
     }
 
     /** A section's row: its title, what it holds, and its page when tapped. Left out when it holds nothing. */
@@ -431,6 +433,14 @@ public final class CustomizationActivity extends Activity {
             noDuck.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setNavVoiceNoDuckEnabled(this, on));
         }
 
+        if (Shapes.mediaSwipePatched()) {
+            Switch swipe = new Switch(this);
+            swipe.setChecked(Shapes.mediaSwipeEnabled(this));
+            body.addView(toggleRow("Swipe to switch media app", "Swipe left/right on the media controls to switch apps", swipe));
+            // read on each touch, so no restart
+            swipe.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setMediaSwipeEnabled(this, on));
+        }
+
         if (Shapes.whatsAppButtonPatched()) {
             Switch whatsapp = new Switch(this);
             whatsapp.setChecked(Shapes.whatsAppButtonEnabled(this));
@@ -453,6 +463,14 @@ public final class CustomizationActivity extends Activity {
             body.addView(toggleRow("Home chip", "\"Home\" / \"Work\" under the search bar, for Local saved's Home and Work", homeChip));
             // read when the home screen next resumes, so no restart
             homeChip.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setHomeChipEnabled(this, on));
+        }
+
+        if (Shapes.youTabOpensSavedPatched()) {
+            Switch youTab = new Switch(this);
+            youTab.setChecked(Shapes.youTabOpensSavedEnabled(this));
+            body.addView(toggleRow("You tab opens Local saved", "Signed out, the You tab only asks to sign in", youTab));
+            // read live by the hook itself, so no restart
+            youTab.setOnCheckedChangeListener((CompoundButton b, boolean on) -> Shapes.setYouTabOpensSavedEnabled(this, on));
         }
     }
 

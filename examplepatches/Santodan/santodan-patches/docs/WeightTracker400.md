@@ -1,4 +1,21 @@
-# Simple Weight Tracker 4.0.0
+# Simple Weight Tracker premium (4.3.1 and 4.0.0)
+
+## 4.3.1 (latest)
+
+Package `com.gmail.makasewicz.maciej`, **4.3.1 / 399**, arm64 XAPK
+`OriginalApps/Simple_Weight_Tracker-4.3.1-arm64.xapk`; evidence in
+`Skills/inspection-evidence/.inspect-swt-4.3.1`. The gates are still `LZ0/f;->e()Z` and
+`f()Z`, with `h()Z` left unpatched. Readers of `e()` are now `Lc1/c;->h`,
+`BugReporting->A0`, `MainActivity->U0`, `Le1/F;->r` and `Lf1/k;->q2`; readers of `f()`
+are `BugReporting->A0`, `MainActivity->U0`, `Le1/b0;->l`, `Le1/q;->l` and `Lf1/x;->v2`.
+
+Checked with Morphe Desktop 2.9.0 (bundle 0.24.0, `--validate`), premium and import
+together: both applied, the patched DEX returns true from `e()` and `f()`, and
+`attach` is the first instruction of `RecordsActivity.onCreate`. Unsigned test output:
+`Apps/Simple Weight Tracker/Simple Weight Tracker-4.3.1-patches-0.24.0-unsigned.apk`.
+Not signed, installed or device-tested.
+
+The rest of this file records the original 4.0.0 review.
 
 Package `com.gmail.makasewicz.maciej`, version **4.0.0**, versionCode **392**,
 minSdk 29, targetSdk 36. Supplied as a split bundle (`.xapk`).
@@ -18,8 +35,10 @@ minSdk 29, targetSdk 36. Supplied as a split bundle (`.xapk`).
 
 ## Patch
 
-- **Simple Weight Tracker - Unlock premium**: version-pinned to 4.0.0 and
-  additionally pinned to the two reviewed gate descriptors. Disabled by default.
+- **Simple Weight Tracker - Unlock premium**: supports 4.0.0 and 4.3.1, with
+  the same two reviewed gate descriptors in both releases. Disabled by default.
+- **Simple Weight Tracker - Unlock premium (Experimental, any version)** uses the
+  same structural checks without a version pin. Select only one variant.
 
 ## Reviewed native contract
 

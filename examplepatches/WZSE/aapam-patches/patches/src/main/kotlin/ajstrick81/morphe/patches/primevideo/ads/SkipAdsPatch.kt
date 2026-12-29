@@ -1,12 +1,26 @@
 package ajstrick81.morphe.patches.primevideo.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import ajstrick81.morphe.patches.primevideo.misc.extension.primeVideoExtensionPatch
 import ajstrick81.morphe.patches.primevideo.shared.Constants
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.p0Register
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
+
+private const val SKIP_ADS_EXTENSION_CLASS = "Lajstrick81/morphe/extension/primevideo/ads/SkipAdsPatch;"
+private const val IMMUTABLE_MAP_TYPE = "Lcom/google/common/collect/ImmutableMap;"
+private const val UPLOAD_RESULT_TYPE = "Lcom/amazon/minerva/client/thirdparty/transport/UploadResult;"
 
 @Suppress("unused")
-val skipAdsPatch = bytecodePatch(
+val skipAdsPatch = patch(
     name = "Skip ads",
     description = "Multi-layer ad suppression targeting the SSAI schedule, impression reporting, and the Volley network chokepoint.",
 ) {
@@ -25,12 +39,24 @@ val skipAdsPatch = bytecodePatch(
         // Strips all AdGroups from the incoming SSAI ad schedule before
         // ExoPlayer sees it. Absent entirely from 6.24.5.
         // ─────────────────────────────────────────────────────────────────────
-        SetAdPlaybackStatesMedia3Fingerprint.method.addInstructions(
+        val media3Method = SetAdPlaybackStatesMedia3Fingerprint.method
+        val media3P1 = media3Method.p0Register + 1
+        media3Method.addInstructions(
             0,
-            """
-                invoke-static/range {p1 .. p1}, Lajstrick81/morphe/extension/primevideo/ads/SkipAdsPatch;->skipAllMedia3AdGroups(Lcom/google/common/collect/ImmutableMap;)Lcom/google/common/collect/ImmutableMap;
-                move-result-object p1
-            """
+            listOf(
+                BuilderInstruction3rc(
+                    Opcode.INVOKE_STATIC_RANGE,
+                    media3P1,
+                    1,
+                    ImmutableMethodReference(
+                        SKIP_ADS_EXTENSION_CLASS,
+                        "skipAllMedia3AdGroups",
+                        listOf(IMMUTABLE_MAP_TYPE),
+                        IMMUTABLE_MAP_TYPE,
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, media3P1),
+            ),
         )
 
         // ─────────────────────────────────────────────────────────────────────
@@ -38,12 +64,24 @@ val skipAdsPatch = bytecodePatch(
         //
         // Same strategy for the GMS Ads SDK ExoPlayer2 variant.
         // ─────────────────────────────────────────────────────────────────────
-        SetAdPlaybackStatesExo2Fingerprint.method.addInstructions(
+        val exo2Method = SetAdPlaybackStatesExo2Fingerprint.method
+        val exo2P1 = exo2Method.p0Register + 1
+        exo2Method.addInstructions(
             0,
-            """
-                invoke-static/range {p1 .. p1}, Lajstrick81/morphe/extension/primevideo/ads/SkipAdsPatch;->skipAllExo2AdGroups(Lcom/google/common/collect/ImmutableMap;)Lcom/google/common/collect/ImmutableMap;
-                move-result-object p1
-            """
+            listOf(
+                BuilderInstruction3rc(
+                    Opcode.INVOKE_STATIC_RANGE,
+                    exo2P1,
+                    1,
+                    ImmutableMethodReference(
+                        SKIP_ADS_EXTENSION_CLASS,
+                        "skipAllExo2AdGroups",
+                        listOf(IMMUTABLE_MAP_TYPE),
+                        IMMUTABLE_MAP_TYPE,
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, exo2P1),
+            ),
         )
 
         // ─────────────────────────────────────────────────────────────────────
@@ -52,18 +90,48 @@ val skipAdsPatch = bytecodePatch(
         // Returns a fake SUCCESS UploadResult without making any network
         // request, so Amazon receives no impression delivery data.
         //
-        // Inline smali constructs UploadResult("SUCCESS", "ok") directly —
-        // no extension class needed since UploadResult is in the app's own DEX.
+        // Constructs UploadResult("SUCCESS", "ok") directly — no extension
+        // class needed since UploadResult is in the app's own DEX.
         // ─────────────────────────────────────────────────────────────────────
-        MetricsTransporterTransmitFingerprint.method.addInstructions(
+        val transmitMethod = MetricsTransporterTransmitFingerprint.method
+        require(transmitMethod.implementation!!.registerCount >= 3) {
+            "MetricsTransporter.transmit requires at least 3 registers"
+        }
+        transmitMethod.addInstructions(
             0,
-            """
-                new-instance v0, Lcom/amazon/minerva/client/thirdparty/transport/UploadResult;
-                const-string v1, "SUCCESS"
-                const-string v2, "ok"
-                invoke-direct {v0, v1, v2}, Lcom/amazon/minerva/client/thirdparty/transport/UploadResult;-><init>(Ljava/lang/String;Ljava/lang/String;)V
-                return-object v0
-            """
+            listOf(
+                BuilderInstruction21c(
+                    Opcode.NEW_INSTANCE,
+                    0,
+                    ImmutableTypeReference(UPLOAD_RESULT_TYPE),
+                ),
+                BuilderInstruction21c(
+                    Opcode.CONST_STRING,
+                    1,
+                    ImmutableStringReference("SUCCESS"),
+                ),
+                BuilderInstruction21c(
+                    Opcode.CONST_STRING,
+                    2,
+                    ImmutableStringReference("ok"),
+                ),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_DIRECT,
+                    3,
+                    0,
+                    1,
+                    2,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        UPLOAD_RESULT_TYPE,
+                        "<init>",
+                        listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+                        "V",
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+            ),
         )
 
         // ─────────────────────────────────────────────────────────────────────
@@ -77,11 +145,21 @@ val skipAdsPatch = bytecodePatch(
         // libcurl, which never touches Volley. That call is handled by the
         // native hook instead.
         // ─────────────────────────────────────────────────────────────────────
-        BasicNetworkPerformRequestFingerprint.method.addInstructions(
+        val performRequestMethod = BasicNetworkPerformRequestFingerprint.method
+        val performRequestP1 = performRequestMethod.p0Register + 1
+        performRequestMethod.addInstruction(
             0,
-            """
-                invoke-static {p1}, Lajstrick81/morphe/extension/primevideo/ads/SkipAdsPatch;->enforceAdBlock(Lcom/android/volley/Request;)V
-            """
+            BuilderInstruction3rc(
+                Opcode.INVOKE_STATIC_RANGE,
+                performRequestP1,
+                1,
+                ImmutableMethodReference(
+                    SKIP_ADS_EXTENSION_CLASS,
+                    "enforceAdBlock",
+                    listOf("Lcom/android/volley/Request;"),
+                    "V",
+                ),
+            ),
         )
     }
 }

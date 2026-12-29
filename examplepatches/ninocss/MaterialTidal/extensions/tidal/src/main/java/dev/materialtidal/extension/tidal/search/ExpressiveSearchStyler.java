@@ -53,6 +53,7 @@ public final class ExpressiveSearchStyler {
         final int searchSrcText;
         final int searchMagIcon;
         final int searchCloseBtn;
+        final int searchBar;
         final int searchEditFrame;
         final int searchPlate;
         final int submitArea;
@@ -61,6 +62,7 @@ public final class ExpressiveSearchStyler {
             searchSrcText = resolveId(ctx, "search_src_text", 0);
             searchMagIcon = resolveId(ctx, "search_mag_icon", 0);
             searchCloseBtn = resolveId(ctx, "search_close_btn", 0);
+            searchBar = resolveId(ctx, "search_bar", 0);
             searchEditFrame = resolveId(ctx, "search_edit_frame", 0);
             searchPlate = resolveId(ctx, "search_plate", 0);
             submitArea = resolveId(ctx, "submit_area", 0);
@@ -141,16 +143,35 @@ public final class ExpressiveSearchStyler {
         int padTop = searchView.getPaddingTop();
         int padEnd = searchView.getPaddingEnd();
         int padBottom = searchView.getPaddingBottom();
-        // TIDAL XML sets paddingStart/End=-12dp; normalize negative padding while preserving any top inset padding
-        int targetStart = padStart < 0 ? dp(density, 6f) : padStart;
-        int targetEnd = padEnd < 0 ? dp(density, 6f) : padEnd;
-        if (targetStart != padStart || targetEnd != padEnd) {
-            searchView.setPaddingRelative(
-                    targetStart,
-                    Math.max(0, padTop),
-                    targetEnd,
-                    Math.max(0, padBottom)
-            );
+        // TIDAL XML sets paddingStart/End=-12dp on UnifiedSearchView and paddingBottom=16dp on
+        // playlist/collection search views. Normalize asymmetric bottom padding into bottomMargin
+        // so the pill outline and hint/query text stay vertically centered.
+        int targetStart = padStart < 0 ? dp(density, 10f) : Math.max(padStart, dp(density, 8f));
+        int targetEnd = padEnd < 0 ? dp(density, 10f) : Math.max(padEnd, dp(density, 8f));
+        int targetTop;
+        int targetBottom;
+        if (padBottom > 0 && padTop == 0) {
+            targetTop = 0;
+            targetBottom = 0;
+            if (searchView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams sMlp =
+                        (ViewGroup.MarginLayoutParams) searchView.getLayoutParams();
+                int minBottomMargin = dp(density, 10f);
+                if (sMlp.bottomMargin < minBottomMargin) {
+                    sMlp.bottomMargin = minBottomMargin;
+                    searchView.setLayoutParams(sMlp);
+                }
+            }
+        } else {
+            targetTop = Math.max(0, padTop);
+            targetBottom = Math.max(0, padBottom);
+        }
+        if (targetStart != padStart || targetTop != padTop
+                || targetEnd != padEnd || targetBottom != padBottom) {
+            searchView.setPaddingRelative(targetStart, targetTop, targetEnd, targetBottom);
+        }
+        if (searchView instanceof LinearLayout) {
+            ((LinearLayout) searchView).setGravity(Gravity.CENTER_VERTICAL);
         }
 
         int targetMinH = dp(density, interactiveFocus ? 48f : 52f);
@@ -158,12 +179,24 @@ public final class ExpressiveSearchStyler {
             searchView.setMinimumHeight(targetMinH);
         }
 
-        clearLegacyBackground(ExpressiveMediaStyleKit.findView(searchView, ids.searchPlate));
+        View searchBar = ExpressiveMediaStyleKit.findView(searchView, ids.searchBar);
+        if (searchBar != null) {
+            clearLegacyBackground(searchBar);
+            centerSearchInnerContainer(searchBar);
+        }
+
+        View searchPlate = ExpressiveMediaStyleKit.findView(searchView, ids.searchPlate);
+        if (searchPlate != null) {
+            clearLegacyBackground(searchPlate);
+            centerSearchInnerContainer(searchPlate);
+        }
+
         clearLegacyBackground(ExpressiveMediaStyleKit.findView(searchView, ids.submitArea));
 
         View editFrame = ExpressiveMediaStyleKit.findView(searchView, ids.searchEditFrame);
         if (editFrame != null) {
             clearLegacyBackground(editFrame);
+            centerSearchInnerContainer(editFrame);
             if (editFrame.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
                 ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) editFrame.getLayoutParams();
                 int margin = dp(density, 4f);
@@ -181,6 +214,26 @@ public final class ExpressiveSearchStyler {
 
         if (srcTextView instanceof TextView) {
             TextView tv = (TextView) srcTextView;
+            tv.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            tv.setIncludeFontPadding(false);
+            tv.setPaddingRelative(
+                    Math.max(tv.getPaddingStart(), dp(density, 6f)),
+                    0,
+                    Math.max(tv.getPaddingEnd(), dp(density, 6f)),
+                    0
+            );
+            if (tv.getMinimumHeight() < targetMinH) {
+                tv.setMinimumHeight(targetMinH);
+            }
+            ViewGroup.LayoutParams tlp = tv.getLayoutParams();
+            if (tlp instanceof LinearLayout.LayoutParams) {
+                LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) tlp;
+                if (llp.gravity != Gravity.CENTER_VERTICAL || llp.height != ViewGroup.LayoutParams.MATCH_PARENT) {
+                    llp.gravity = Gravity.CENTER_VERTICAL;
+                    llp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                    tv.setLayoutParams(llp);
+                }
+            }
             tv.setTextColor(palette.onSurface);
             tv.setHintTextColor(MaterialYouColorEngine.withAlpha(palette.onSurfaceVariant, 0xCC));
             tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
@@ -1104,6 +1157,26 @@ public final class ExpressiveSearchStyler {
     private static TextView findTextView(View root, int id) {
         View v = ExpressiveMediaStyleKit.findView(root, id);
         return (v instanceof TextView) ? (TextView) v : null;
+    }
+
+    private static void centerSearchInnerContainer(View v) {
+        if (v == null) {
+            return;
+        }
+        if (v.getPaddingTop() != 0 || v.getPaddingBottom() != 0) {
+            v.setPaddingRelative(v.getPaddingStart(), 0, v.getPaddingEnd(), 0);
+        }
+        if (v instanceof LinearLayout) {
+            ((LinearLayout) v).setGravity(Gravity.CENTER_VERTICAL);
+        }
+        ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
+            if (llp.gravity != Gravity.CENTER_VERTICAL) {
+                llp.gravity = Gravity.CENTER_VERTICAL;
+                v.setLayoutParams(llp);
+            }
+        }
     }
 
     private static void clearLegacyBackground(View v) {

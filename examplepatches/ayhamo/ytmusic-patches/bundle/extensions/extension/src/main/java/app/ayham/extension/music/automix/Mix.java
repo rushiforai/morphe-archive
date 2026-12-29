@@ -28,6 +28,8 @@ public final class Mix {
     public double t0, D;
     /** B's late entry (mix-file.md rule 2): the incoming deck is silent and unstarted before this mix second; 0: from t0. */
     public double inStart;
+    /** The songs' voice and drums this mix is drawn with (MixParts), or null: whole songs. */
+    MixParts.Row parts;
     /** The speed YT's player plays the next song at once it takes over: its playlist speed, else x1. */
     public double home = 1;
     /** YT moves to the next song; its player takes over from the incoming deck no earlier than [elementAt]. */
@@ -68,6 +70,8 @@ public final class Mix {
         return PULSE_REST + (1 - PULSE_REST) * shape * shape;
     }
 
+    static final double REST_SEC = 0.06;
+
     /** One automation lane, like a Web Audio AudioParam's events: set / linear ramp / exponential ramp. */
     public static final class Lane {
         final List<double[]> pts = new ArrayList<>(); // {time, value, kind}: 0 set, 1 linear, 2 exponential
@@ -97,6 +101,15 @@ public final class Mix {
             pts.add(new double[]{t, c[0], 0});
             for (int i = 1; i < c.length; i++) pts.add(new double[]{t + d * i / (c.length - 1), c[i], 1});
             return this;
+        }
+
+        /** From [end] on back at rest, over REST_SEC when it ends away from it: a step clicks (crossfade.js toRest). */
+        void toRest(double end) {
+            if (pts.isEmpty()) return;
+            double[] last = pts.get(pts.size() - 1);
+            if (last[1] == rest) return;
+            double from = Math.max(end, last[0]);
+            set(last[1], from).lin(rest, from + REST_SEC);
         }
 
         public boolean empty() {
@@ -483,22 +496,29 @@ public final class Mix {
         List<double[]> ik = new ArrayList<>();
         ik.add(new double[]{m.t0 + late, deckIn});
         double it = m.t0 + m.D, ip = deckIn + (m.D - late) * rate;
+        // (a jump may set B's speed from there on: a knot at each, and what follows starts from the last one's)
+        double[][] jumps = p.cuesIn;
+        double end = jumps == null || jumps.length == 0 ? rate : Planner.cueSpeed(jumps[jumps.length - 1], rate);
+        if (jumps != null && jumps.length > 0 && jumps[jumps.length - 1].length > 3) {
+            for (int k = 0; k < jumps.length; k++) ik.add(new double[]{m.t0 + jumps[k][0], m.in.cueV[k + 1]});
+            ip = m.in.cueV[jumps.length] + (m.D - jumps[jumps.length - 1][0]) * end;
+        }
         ik.add(new double[]{it, ip});
         // (B at a playlist speed glides back to it, not to x1: spotify-mixes.md rule 10)
         double home = m.home;
-        if (Math.abs(home - 1) < 1e-9 ? Math.abs(rate - 1) < 0.002 : Math.abs(rate - home) < 1e-9) {
-            ik.add(new double[]{it + 0.5, ip + 0.5 * rate});
+        if (Math.abs(home - 1) < 1e-9 ? Math.abs(end - 1) < 0.002 : Math.abs(end - home) < 1e-9) {
+            ik.add(new double[]{it + 0.5, ip + 0.5 * end});
             it += 0.5;
         } else {
             // (1% a second; Sync's plan says its own, Spotify's 0.5%: editor.md §4)
             double step = p.glideBackPerSec > 0 ? p.glideBackPerSec * GLIDE_STEP_SEC : GLIDE_STEP;
-            int steps = Math.max(1, (int) Math.ceil(Math.abs(rate - home) / step));
-            double r = rate;
+            int steps = Math.max(1, (int) Math.ceil(Math.abs(end - home) / step));
+            double r = end;
             for (int i = 1; i <= steps; i++) {
                 it += GLIDE_STEP_SEC;
                 ip += GLIDE_STEP_SEC * r;
                 ik.add(new double[]{it, ip});
-                r = i == steps ? home : rate + (home - rate) * i / (double) steps;
+                r = i == steps ? home : end + (home - end) * i / (double) steps;
             }
             // ...and on at its own speed to the takeover
             ik.add(new double[]{it + 0.5, ip + 0.5 * home});
@@ -531,7 +551,7 @@ public final class Mix {
 
     /**
      * B's cue jumps (mix-file.md rule 2, plan cuesIn) on the incoming deck [d]: its seconds laid out as
-     * one line (Deck.cueV), B's mix-in, each cue's stretch at the plan's rate, then the last cue's on,
+     * one line (Deck.cueV), B's mix-in, each cue's stretch at its own speed or the plan's rate, then the last cue's on,
      * where the deck's seconds are the song's (+ cueShift). Returns the deck's second of B's mix-in
      * (the mix-in itself without cues).
      */
@@ -541,7 +561,7 @@ public final class Mix {
         int n = c.length;
         double[] v = new double[n + 1], s = new double[n + 1], l = new double[n + 1];
         v[n] = c[n - 1][1];
-        for (int j = n - 1; j >= 1; j--) v[j] = v[j + 1] - (c[j][0] - c[j - 1][0]) * rate;
+        for (int j = n - 1; j >= 1; j--) v[j] = v[j + 1] - (c[j][0] - c[j - 1][0]) * Planner.cueSpeed(c[j - 1], rate);
         v[0] = v[1] - Math.max(0, c[0][0] - late) * rate;
         // (kept 2 s above 0: its pre-roll a second before the mix-in, and a deck reads no negative seconds)
         double shift = Math.max(0, 2 - v[0]);
@@ -663,6 +683,8 @@ public final class Mix {
         play(m.out.midDb, c.out.get("midDb"), m.t0, P, m.D, false, null);
         play(m.in.midDb, c.in.get("midDb"), m.t0, P, m.D, false, null);
         m.mid = !m.out.midDb.empty() || !m.in.midDb.empty();
+        // B's effects are over with the window: one drawn to end away from rest would stay on until YT takes over
+        for (Lane l : new Lane[]{m.in.lowDb, m.in.midDb, m.in.highDb, m.in.hpHz, m.in.lpHz}) l.toRest(m.t0 + m.D);
         extras(m, p, c, P);
     }
 
@@ -680,9 +702,13 @@ public final class Mix {
                 double[][] pts = (side == 0 ? c.out : c.in).get(keys[k]);
                 if (pts == null || pts.length == 0) continue;
                 play(lanes[k], pts, m.t0, P, m.D, false, null);
-                lanes[k].set(0, m.t0 + m.D + 0.002);
-                if (k == 0) m.noise = true;
-                else m.fx = true;
+                if (k == 0) {
+                    lanes[k].set(0, m.t0 + m.D + 0.002);
+                    m.noise = true;
+                } else {
+                    lanes[k].toRest(m.t0 + m.D);
+                    m.fx = true;
+                }
             }
         }
         if (c.fxTime != null) {

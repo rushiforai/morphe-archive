@@ -20,12 +20,16 @@
     <string name="markdownlinks_description">Shows markdown links that Reddit leaves as raw text, such as links to u/name, as links.</string>
     <string name="medialinks">Fix media links</string>
     <string name="medialinks_description">Opens reddit.com/media links and Reddit\'s video player links as the image or video they show.</string>
+    <string name="random">Fix Random</string>
+    <string name="random_description">Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick.</string>
     <string name="redgifs">Fix Redgifs</string>
-    <string name="redgifs_description">Fixes Redgifs videos not loading.</string>
+    <string name="redgifs_description">Fixes Redgifs videos not loading, and plays those with sound like Reddit videos.</string>
     <string name="youtube">Fix YouTube player</string>
     <string name="youtube_description">Fixes the built-in YouTube player, which showed a black screen and error code 0.</string>
     <string name="typedtext">Keep typed text in view</string>
     <string name="typedtext_description">Keeps the line being typed in view when writing a long reply.</string>
+    <string name="commentimages">Show images in comments</string>
+    <string name="commentimages_description">Shows still images uploaded to Reddit in comments, where their links were, when the thumbnails setting allows it.</string>
     <string name="spoofclient">Spoof client</string>
     <string name="spoofclient_description">Restores login and browsing by using another app\'s Reddit OAuth client.</string>
     <string name="spoofclient_clientid">OAuth client ID</string>

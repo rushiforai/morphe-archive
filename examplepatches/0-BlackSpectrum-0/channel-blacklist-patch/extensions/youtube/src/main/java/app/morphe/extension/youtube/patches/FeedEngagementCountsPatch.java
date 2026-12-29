@@ -63,7 +63,9 @@ public final class FeedEngagementCountsPatch {
 
     private static final boolean RYD_ENABLED = Settings.RYD_ENABLED.get();
     private static final FeedLikes FEED_LIKES = RYD_ENABLED ? Settings.RYD_FEED_LIKES.get() : FeedLikes.OFF;
-    private static final boolean LIKE_COUNT = FEED_LIKES == FeedLikes.COUNT || FEED_LIKES == FeedLikes.BOTH;
+    private static final boolean DISLIKE_COUNT = FEED_LIKES == FeedLikes.LIKE_DISLIKE;
+    private static final boolean LIKE_COUNT = DISLIKE_COUNT
+            || FEED_LIKES == FeedLikes.COUNT || FEED_LIKES == FeedLikes.BOTH;
     private static final boolean LIKE_RATIO = FEED_LIKES == FeedLikes.PERCENTAGE || FEED_LIKES == FeedLikes.BOTH;
     public static final boolean ENABLED = LIKE_COUNT || LIKE_RATIO;
     /**
@@ -94,7 +96,8 @@ public final class FeedEngagementCountsPatch {
         OFF,
         COUNT,
         PERCENTAGE,
-        BOTH
+        BOTH,
+        LIKE_DISLIKE
     }
 
     /**
@@ -200,6 +203,9 @@ public final class FeedEngagementCountsPatch {
 
     /** A little darker than the duration badge, for the smaller texts. */
     private static final int BACKGROUND_COLOR = 0xA6000000;
+    /** Opacity of the background of the counts, from the setting. Also used by the joined view count. */
+    static final int BACKGROUND_ALPHA = Math.round(255
+            * Math.max(0, Math.min(100, Settings.RYD_FEED_COUNTS_OPACITY.get())) / 100f);
     private static final int TEXT_COLOR = 0xFFFFFFFF;
     private static final int LIKE_BAR_COLOR = 0xFF2BA640;
     private static final int DISLIKE_BAR_COLOR = 0xFFE53935;
@@ -343,7 +349,8 @@ public final class FeedEngagementCountsPatch {
     /**
      * What a like count badge draws.
      */
-    private record Drawn(boolean loading, @Nullable String countText, @Nullable String ratioText, float likeFraction,
+    private record Drawn(boolean loading, @Nullable String countText, @Nullable String dislikeText,
+                         @Nullable String ratioText, float likeFraction,
                          boolean compact, boolean row, boolean joined, boolean joinedAtRight,
                          float rowContentLeft, float rowDividerX, float rowTextSize,
                          int left, int top, int right, int bottom) {
@@ -375,6 +382,9 @@ public final class FeedEngagementCountsPatch {
         private String videoId;
         @Nullable
         private String countText;
+        /** The dislike count, only shown with the "Like and dislike count" option. */
+        @Nullable
+        private String dislikeText;
         /** The like ratio of the video. */
         @Nullable
         private String videoRatioText;
@@ -435,7 +445,7 @@ public final class FeedEngagementCountsPatch {
             density = host.getResources().getDisplayMetrics().density;
             final float scaledDensity = density * host.getResources().getConfiguration().fontScale;
 
-            backgroundPaint.setColor(BACKGROUND_COLOR);
+            backgroundPaint.setColor((BACKGROUND_COLOR & 0x00FFFFFF) | (BACKGROUND_ALPHA << 24));
 
             countPaint.setColor(TEXT_COLOR);
             countPaint.setTextAlign(Paint.Align.CENTER);
@@ -470,6 +480,7 @@ public final class FeedEngagementCountsPatch {
             if (!newVideoId.equals(videoId)) {
                 videoId = newVideoId;
                 countText = null;
+                dislikeText = null;
                 videoRatioText = null;
                 ratioText = null;
                 likeFraction = -1;
@@ -480,7 +491,14 @@ public final class FeedEngagementCountsPatch {
                 endFadeIn();
             }
 
-            if (!hasContent()) {
+            if (!hasContent() && DISLIKE_COUNT) {
+                long[] votes = FeedVoteCounts.cached(newVideoId);
+                if (votes != null) {
+                    setVotes(votes);
+                } else if (failedFetchRetry == null) {
+                    requestFetch(host, newVideoId, 0);
+                }
+            } else if (!hasContent()) {
                 ReturnYouTubeDislike cached = ReturnYouTubeDislike.getFetchForVideoIdOrNull(newVideoId);
                 RYDVoteData data = cached == null || !cached.fetchCompleted() ? null : cached.getFetchData(0);
                 if (data != null) {
@@ -535,6 +553,14 @@ public final class FeedEngagementCountsPatch {
          * @param wait The number of waits for the same fetch before this one, see {@link #MAX_FETCH_WAITS}.
          */
         private void fetch(View host, String fetchVideoId, int wait) {
+            if (DISLIKE_COUNT) {
+                fetching = true;
+                Utils.runOnBackgroundThread(() -> {
+                    long[] votes = FeedVoteCounts.fetch(fetchVideoId);
+                    Utils.runOnMainThread(() -> onVotesResult(host, fetchVideoId, votes));
+                });
+                return;
+            }
             if (ReturnYouTubeDislikeAPI.isApiCallsPaused()) {
                 // No request is sent while the API calls are paused, such as after the API limited the requests.
                 // The fetch fails at once, so the badge is not shown as loading for a moment on every card.
@@ -585,7 +611,8 @@ public final class FeedEngagementCountsPatch {
                         }
                     };
                     failedFetchRetry = retry;
-                    handler.postDelayed(retry, FAILED_FETCH_RETRY_DELAY_MS);
+                    handler.postDelayed(retry,
+                            DISLIKE_COUNT ? FeedVoteCounts.RETRY_DELAY_MILLIS : FAILED_FETCH_RETRY_DELAY_MS);
                     NetworkReconnect.runWhenOnline(RETRY_FAILED_FETCHES);
                 }
                 // The counts replace the loading spinner, or the badge is removed if the fetch failed.
@@ -593,6 +620,26 @@ public final class FeedEngagementCountsPatch {
             } catch (Exception ex) {
                 Logger.printException(() -> "Feed counts update failure", ex);
             }
+        }
+
+        private void onVotesResult(View host, String fetchVideoId, @Nullable long[] votes) {
+            if (!fetchVideoId.equals(videoId) || getBadges(getColumn()).get(host) != this) {
+                return;
+            }
+            if (votes == null) {
+                // Tried again later, the same as a failed fetch of the other options.
+                onFetchResult(host, fetchVideoId, MAX_FETCH_WAITS, null, true);
+                return;
+            }
+            fetching = false;
+            setVotes(votes);
+            startFadeIn();
+            place(host);
+        }
+
+        private void setVotes(long[] votes) {
+            countText = votes[0] > 0 ? ReturnYouTubeDislike.formatLikeCount(votes[0]) : null;
+            dislikeText = votes[0] > 0 && votes[1] > 0 ? ReturnYouTubeDislike.formatLikeCount(votes[1]) : null;
         }
 
         private void setData(RYDVoteData data) {
@@ -670,6 +717,10 @@ public final class FeedEngagementCountsPatch {
             if (countText != null) {
                 contentWidth = Math.max(contentWidth, countPaint.measureText(countText));
                 contentHeight += px(ICON_DP) + gap + (countMetrics.descent - countMetrics.ascent);
+            }
+            if (dislikeText != null) {
+                contentWidth = Math.max(contentWidth, countPaint.measureText(dislikeText));
+                contentHeight += gap * 2 + px(ICON_DP) + gap + (countMetrics.descent - countMetrics.ascent);
             }
             if (ratioText != null) {
                 contentWidth = Math.max(contentWidth, ratioPaint.measureText(ratioText));
@@ -752,7 +803,9 @@ public final class FeedEngagementCountsPatch {
             // as the duration badge.
             final boolean atRight = MIDDLE_RIGHT ? !rtl : rtl && this.frame != null;
             // At the right edge, the badge is below the Watch later button, or the menu of a Short.
-            final int cornerTop = thumbnailTop + margin;
+            final int cornerTop = thumbnailTop + margin
+                    // The channel badge of a Short is in the same corner.
+                    + (MIDDLE_RIGHT ? 0 : ShortsChannelBadge.topInset(videoId, this.frame, density));
             final int minTop = cornerTop + (MIDDLE_RIGHT ? px(TOP_BUTTON_DP) : 0);
             // The badge does not overlap the row of the duration badge, which can also have the view count.
             compact = minTop + height > bottom;
@@ -778,6 +831,9 @@ public final class FeedEngagementCountsPatch {
                 } else {
                     if (countText != null) {
                         compactWidth += countPaint.measureText(countText);
+                    }
+                    if (dislikeText != null) {
+                        compactWidth += gap * 2 + px(COMPACT_ICON_DP) + gap + countPaint.measureText(dislikeText);
                     }
                     if (ratioText != null) {
                         compactWidth += (countText != null ? gap * 2 : 0) + ratioPaint.measureText(ratioText);
@@ -819,7 +875,7 @@ public final class FeedEngagementCountsPatch {
          */
         private Drawn getDrawn(boolean loading) {
             Rect bounds = getBounds();
-            return new Drawn(loading, countText, ratioText, likeFraction, compact, row, joined, joinedAtRight,
+            return new Drawn(loading, countText, dislikeText, ratioText, likeFraction, compact, row, joined, joinedAtRight,
                     rowContentLeft, rowDividerX, rowPaint.getTextSize(),
                     bounds.left, bounds.top, bounds.right, bounds.bottom);
         }
@@ -969,6 +1025,9 @@ public final class FeedEngagementCountsPatch {
                 if (countText != null) {
                     content += rowPaint.measureText(countText);
                 }
+                if (dislikeText != null) {
+                    content += px(ROW_GROUP_GAP_DP) + iconSize + gap + rowPaint.measureText(dislikeText);
+                }
                 if (ratioText != null) {
                     if (countText != null) {
                         content += px(ROW_GROUP_GAP_DP);
@@ -1090,6 +1149,16 @@ public final class FeedEngagementCountsPatch {
                     canvas.drawText(countText, x + textWidth / 2, centerY - (metrics.ascent + metrics.descent) / 2, countPaint);
                     x += textWidth + gap * 2;
                 }
+                if (dislikeText != null) {
+                    final int iconSize = px(COMPACT_ICON_DP);
+                    drawDislikeIcon(canvas, x, centerY, iconSize);
+                    x += iconSize + gap;
+                    final float textWidth = countPaint.measureText(dislikeText);
+                    Paint.FontMetrics metrics = countPaint.getFontMetrics();
+                    canvas.drawText(dislikeText, x + textWidth / 2,
+                            centerY - (metrics.ascent + metrics.descent) / 2, countPaint);
+                    x += textWidth + gap * 2;
+                }
                 if (ratioText != null) {
                     final float textWidth = ratioPaint.measureText(ratioText);
                     Paint.FontMetrics metrics = ratioPaint.getFontMetrics();
@@ -1147,6 +1216,15 @@ public final class FeedEngagementCountsPatch {
                 canvas.drawText(countText, centerX, y - metrics.ascent, countPaint);
                 y += metrics.descent - metrics.ascent;
             }
+            if (dislikeText != null) {
+                y += gap * 2;
+                final int iconSize = px(ICON_DP);
+                drawDislikeIcon(canvas, centerX - iconSize / 2f, y + iconSize / 2f, iconSize);
+                y += iconSize + gap;
+                Paint.FontMetrics metrics = countPaint.getFontMetrics();
+                canvas.drawText(dislikeText, centerX, y - metrics.ascent, countPaint);
+                y += metrics.descent - metrics.ascent;
+            }
 
             if (ratioText != null) {
                 if (countText != null) {
@@ -1190,6 +1268,14 @@ public final class FeedEngagementCountsPatch {
             }
         }
 
+        /** The like icon turned upside down is the dislike icon. */
+        private static void drawDislikeIcon(Canvas canvas, float left, float centerY, int size) {
+            canvas.save();
+            canvas.rotate(180, left + size / 2f, centerY);
+            drawLikeIcon(canvas, left, centerY, size);
+            canvas.restore();
+        }
+
         private void drawSpinner(Canvas canvas, float left, float centerY, float size) {
             rect.set(left, centerY - size / 2, left + size, centerY + size / 2);
             FeedVideoCardsPatch.drawSpinner(canvas, rect, spinnerPaint);
@@ -1200,6 +1286,9 @@ public final class FeedEngagementCountsPatch {
         private void drawBackground(Canvas canvas) {
             View host = hostRef.get();
             if (host == null || !glass.draw(canvas, host, rect, radii, 0, 0, 255)) {
+                if (row) {
+                    GlassThumbnailBadgesPatch.roundWithoutGlass(radii, rect.height());
+                }
                 backgroundPath.reset();
                 backgroundPath.addRoundRect(rect, radii, Path.Direction.CW);
                 canvas.drawPath(backgroundPath, backgroundPaint);
@@ -1251,6 +1340,14 @@ public final class FeedEngagementCountsPatch {
             if (countText != null) {
                 canvas.drawText(countText, x, baseline, rowPaint);
                 x += rowPaint.measureText(countText);
+            }
+            if (dislikeText != null) {
+                x += px(ROW_GROUP_GAP_DP);
+                final int iconSize = Math.round(textSize * ROW_ICON_OF_TEXT);
+                drawDislikeIcon(canvas, x, centerY, iconSize);
+                x += iconSize + gap;
+                canvas.drawText(dislikeText, x, baseline, rowPaint);
+                x += rowPaint.measureText(dislikeText);
             }
 
             if (ratioText != null) {

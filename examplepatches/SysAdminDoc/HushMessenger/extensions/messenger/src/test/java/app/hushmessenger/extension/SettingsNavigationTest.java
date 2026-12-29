@@ -96,8 +96,8 @@ public class SettingsNavigationTest {
             assertFalse(root.findViewWithTag("typing").isShown());
             assertFalse(root.findViewWithTag("light").isShown());
             assertTrue(root.findViewWithTag("page_hero").isShown());
-            assertEquals("Inbox", ((TextView) root.findViewWithTag("page_hero_title")).getText().toString());
-            assertTrue(root.findViewWithTag("page_hero_title").createAccessibilityNodeInfo().isHeading());
+            assertEquals("Inbox", ((TextView) root.findViewWithTag("page_name")).getText().toString());
+            assertTrue(root.findViewWithTag("page_name").createAccessibilityNodeInfo().isHeading());
             // The page shows its header, not the name over its card.
             assertFalse(root.findViewWithTag("section_inbox").isShown());
             assertFalse(root.findViewWithTag("home_groups").isShown());
@@ -199,7 +199,7 @@ public class SettingsNavigationTest {
             View root = screen.get().getWindow().getDecorView();
             assertTrue(root.findViewWithTag("people").isShown());
             assertFalse(root.findViewWithTag("typing").isShown());
-            assertEquals("Inbox", ((TextView) root.findViewWithTag("page_hero_title")).getText().toString());
+            assertEquals("Inbox", ((TextView) root.findViewWithTag("page_name")).getText().toString());
         }
         // One this build doesn't have opens the main page.
         intent.putExtra(SettingsActivity.OPEN_EXTRA, "no_such_category");
@@ -218,7 +218,7 @@ public class SettingsNavigationTest {
             android.view.ViewGroup groups = root.findViewWithTag("home_groups");
             java.util.List<String> labels = new java.util.ArrayList<>();
             for (int i = 0; i < groups.getChildCount(); i++) if (groups.getChildAt(i) instanceof TextView label) labels.add(label.getText().toString());
-            assertEquals(java.util.List.of("PRIVACY", "CONTENT", "MEDIA AND STORAGE", "LOOK", "APP"), labels);
+            assertEquals(java.util.List.of("Privacy", "Content", "Media and storage", "Look", "App"), labels);
             assertTrue(root.findViewWithTag("home_group_privacy").createAccessibilityNodeInfo().isHeading());
             java.util.List<String> app = rowTags(root.findViewWithTag("home_card_app"));
             java.util.List<String> expected = new java.util.ArrayList<>(java.util.List.of("category_pause", "category_quick_access"));
@@ -271,7 +271,7 @@ public class SettingsNavigationTest {
             View root = screen.get().getWindow().getDecorView();
             android.widget.LinearLayout group = root.findViewWithTag("photos_videos");
             android.widget.LinearLayout heading = (android.widget.LinearLayout) group.getChildAt(0);
-            assertEquals("PHOTOS AND VIDEOS", ((TextView) heading.getChildAt(0)).getText().toString());
+            assertEquals("Photos and videos", ((TextView) heading.getChildAt(0)).getText().toString());
             for (String key : new String[] {"original_photo", "strip_photo_details", "original_video", "xhe_audio", "media_caption", "recent_media", "share_story", "system_camera", "external_gallery", "gallery_to_chat", "paste_photo", "instant_gallery", "view_once_anywhere", "save_stories"})
                 assertTrue(key + " should sit in Photos and videos", inside(root.findViewWithTag(key), group));
             assertFalse(inside(root.findViewWithTag("typing"), group));
@@ -279,30 +279,30 @@ public class SettingsNavigationTest {
             assertEquals("0/14",((TextView) heading.getChildAt(1)).getText().toString());
             // The voice message switches have a section of their own right after it.
             android.widget.LinearLayout voice = root.findViewWithTag("voice_messages");
-            assertEquals("VOICE MESSAGES", ((TextView) ((android.widget.LinearLayout) voice.getChildAt(0)).getChildAt(0)).getText().toString());
+            assertEquals("Voice messages", ((TextView) ((android.widget.LinearLayout) voice.getChildAt(0)).getChildAt(0)).getText().toString());
             for (String key : new String[] {"save_voice", "save_voice_menu", "voice_autoplay", "voice_keep_playing", "copy_transcript"})
                 assertTrue(key + " should sit in Voice messages", inside(root.findViewWithTag(key), voice));
         }
     }
 
-    /** English headings keep English capitals on a phone whose own would dot the I, here Azerbaijani, which has no table. */
-    @Test @org.robolectric.annotation.Config(qualifiers = "az-rAZ") public void headingsUseEnglishCapitalsOnATurkishPhone() {
+    /**
+     * Headings read in sentence case, as written, since the 2026-12-28 redesign: no capitals of any language's own, so a
+     * phone whose capitals would dot the I (Azerbaijani, which has no table, so English) shows the words unchanged.
+     */
+    @Test @org.robolectric.annotation.Config(qualifiers = "az-rAZ") public void headingsReadInSentenceCaseOnATurkishPhone() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-            assertEquals("LINKS AND BUBBLES", heading(screen.get(), "links_bubbles"));
-            assertEquals("PRIVACY", heading(screen.get(), "privacy"));
+            assertEquals("Links and bubbles", heading(screen.get(), "links_bubbles"));
+            assertEquals("Privacy", heading(screen.get(), "privacy"));
         }
     }
 
-    /** Turkish headings take Turkish capitals: the i in Gizlilik keeps its dot. */
-    @Test @org.robolectric.annotation.Config(qualifiers = "tr-rTR") public void turkishHeadingsUseTurkishCapitals() {
+    /** Turkish headings show the translation as it's written, the i in Gizlilik plain. */
+    @Test @org.robolectric.annotation.Config(qualifiers = "tr-rTR") public void turkishHeadingsShowTheirOwnWords() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-            assertEquals("BAĞLANTILAR VE BALONLAR", heading(screen.get(), "links_bubbles"));
-            assertEquals("G" + DOTTED_I + "ZL" + DOTTED_I + "L" + DOTTED_I + "K", heading(screen.get(), "privacy"));
+            assertEquals("Bağlantılar ve balonlar", heading(screen.get(), "links_bubbles"));
+            assertEquals("Gizlilik", heading(screen.get(), "privacy"));
         }
     }
-
-    /** Turkish capital dotted I, written by number so the source stays plain. */
-    private static final char DOTTED_I = (char) 0x0130;
 
     private static String heading(SettingsActivity activity, String section) {
         android.widget.LinearLayout group = activity.getWindow().getDecorView().findViewWithTag(section);
@@ -327,9 +327,9 @@ public class SettingsNavigationTest {
                 assertEquals(ui.accentFill, ui.selected);
                 // The banner and its "Make Messenger yours" line are gone: the header is the name.
                 assertFalse(SettingsText.ENGLISH.containsKey("tagline"));
-                TextView wordmark = root.findViewWithTag("wordmark");
-                assertEquals(1, wordmark.getMaxLines());
-                assertEquals(TextView.AUTO_SIZE_TEXT_TYPE_UNIFORM, wordmark.getAutoSizeTextType());
+                TextView pageName = root.findViewWithTag("page_name");
+                assertEquals(1, pageName.getMaxLines());
+                assertEquals(TextView.AUTO_SIZE_TEXT_TYPE_UNIFORM, pageName.getAutoSizeTextType());
             }
         }
     }
@@ -389,7 +389,7 @@ public class SettingsNavigationTest {
             // The search ends on the page it was typed on.
             search.setText("");
             assertTrue(root.findViewWithTag("light").isShown());
-            assertEquals("Appearance", ((TextView) root.findViewWithTag("page_hero_title")).getText().toString());
+            assertEquals("Appearance", ((TextView) root.findViewWithTag("page_name")).getText().toString());
         }
     }
 
@@ -459,21 +459,28 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** #207: Page up and Page down end the bar and move the page showing, and Restart is there with nothing waiting. */
-    @Test @Config(qualifiers = "w411dp-h891dp-mdpi") public void pageUpPageDownAndRestartEndTheBar() {
+    /**
+     * #207: Page up and Page down move the page showing, and Restart is there with nothing waiting. Since the bar holds
+     * the page's name and search, they end the tabs, so a category's page has them and the main page, with no tabs, doesn't.
+     */
+    @Test @Config(qualifiers = "w411dp-h891dp-mdpi") public void pageUpPageDownAndRestartEndTheTabs() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
             SettingsText text = new SettingsText(screen.get());
-            View bar = (View) root.findViewWithTag("back").getParent();
             ImageButton up = root.findViewWithTag("page_up");
             ImageButton down = root.findViewWithTag("page_down");
             ImageButton restart = root.findViewWithTag("restart_icon");
             assertEquals("Page up", up.getContentDescription().toString());
             assertEquals(text.get("page_down"), down.getContentDescription().toString());
             assertEquals(text.get("restart"), restart.getContentDescription().toString());
+            assertFalse("No tabs on the main page, so no tools", restart.isShown());
+
+            root.findViewWithTag("category_conversations").performClick();
+            View tabs = root.findViewWithTag("tabs_row");
+            View strip = root.findViewWithTag("category_strip");
             for (ImageButton icon : new ImageButton[] {up, down, restart}) {
-                assertSame("Beside the bar, in its row", bar.getParent(), icon.getParent().getParent());
-                assertTrue("after Back and the name", ((View) icon.getParent()).getLeft() >= bar.getRight());
+                assertSame("In the tabs' row", tabs, icon.getParent().getParent());
+                assertTrue("after the tabs", ((View) icon.getParent()).getLeft() >= strip.getRight());
                 assertFalse("Up stays up in right-to-left languages", icon.getDrawable().isAutoMirrored());
                 assertEquals(icon.getContentDescription(), icon.getTooltipText());
             }
@@ -481,19 +488,22 @@ public class SettingsNavigationTest {
             assertTrue(restart.isShown());
 
             ScrollView controls = scrollOf(root, "controls_page");
+            settle(controls);
+            assertEquals("A category's page opens at its top", 0, controls.getScrollY());
             int viewport = controls.getHeight() - controls.getPaddingTop() - controls.getPaddingBottom();
             int step = viewport * 9 / 10;
-            int end = controls.getChildAt(0).getHeight() - viewport;
-            assertTrue("The list is longer than two pages", step > 0 && end > 2 * step);
+            int end = Math.max(0, controls.getChildAt(0).getHeight() - viewport);
+            assertTrue("The page is longer than a screen: " + end + " past " + step, step > 0 && end > step);
             down.performClick();
             settle(controls);
             assertEquals("Nine tenths of a page, so the last rows stay to read on from", step, controls.getScrollY());
             down.performClick();
             settle(controls);
-            assertEquals(2 * step, controls.getScrollY());
+            int twice = Math.min(2 * step, end);
+            assertEquals(twice, controls.getScrollY());
             up.performClick();
             settle(controls);
-            assertEquals(step, controls.getScrollY());
+            assertEquals(twice - step, controls.getScrollY());
             for (int i = 0; i < 3; i++) {
                 up.performClick();
                 settle(controls);
@@ -505,47 +515,37 @@ public class SettingsNavigationTest {
             }
             assertEquals("Not past the bottom", end, controls.getScrollY());
 
-            // A category's page opens at its top, and the buttons move it the same way, as far as it goes.
-            root.findViewWithTag("category_privacy").performClick();
-            settle(controls);
-            assertEquals(0, controls.getScrollY());
-            // The chips over a category's page leave the list a little less of the window, and a step is nine tenths of that.
-            int pageViewport = controls.getHeight() - controls.getPaddingTop() - controls.getPaddingBottom();
-            assertTrue(pageViewport < viewport);
-            int pageEnd = Math.max(0, controls.getChildAt(0).getHeight() - pageViewport);
-            down.performClick();
-            settle(controls);
-            assertEquals(Math.min(pageViewport * 9 / 10, pageEnd), controls.getScrollY());
-
             restart.performClick();
             Intent next = Shadows.shadowOf(screen.get()).getNextStartedActivity();
             assertEquals(RestartActivity.class.getName(), next.getComponent().getClassName());
-            assertEquals("Back on the page it was tapped on", "privacy", next.getStringExtra(SettingsReopen.EXTRA));
+            assertEquals("Back on the page it was tapped on", "conversations", next.getStringExtra(SettingsReopen.EXTRA));
         }
     }
 
-    /** #207 under large text (or under 360 dp): the bar keeps the whole width, and the icons go under it, at its end. */
+    /** #207 under large text (or under 360 dp): the tabs keep the whole width, and the icons go under them, at their end. */
     @Test public void largeTextGivesThePageToolsTheirOwnStrip() {
         RuntimeEnvironment.setQualifiers("w320dp-h800dp-mdpi");
         RuntimeEnvironment.setFontScale(2f);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
+            root.findViewWithTag("category_privacy").performClick();
             root.measure(View.MeasureSpec.makeMeasureSpec(320, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY));
             root.layout(0, 0, 320, 800);
-            View bar = (View) root.findViewWithTag("back").getParent();
+            View strip = root.findViewWithTag("category_strip");
             View tools = root.findViewWithTag("page_tools");
-            assertEquals("Back and the name only", 2, ((ViewGroup) bar).getChildCount());
-            assertSame(bar.getParent(), tools.getParent());
-            int[] barSpot = new int[2], toolsSpot = new int[2];
-            bar.getLocationInWindow(barSpot);
+            assertSame(strip.getParent(), tools.getParent());
+            int[] stripSpot = new int[2], toolsSpot = new int[2];
+            strip.getLocationInWindow(stripSpot);
             tools.getLocationInWindow(toolsSpot);
-            assertTrue("Under the bar", toolsSpot[1] >= barSpot[1] + bar.getHeight());
-            assertEquals("At the bar's end", barSpot[0] + bar.getWidth(), toolsSpot[0] + tools.getWidth());
+            assertTrue("Under the tabs", toolsSpot[1] >= stripSpot[1] + strip.getHeight());
+            assertTrue("At the tabs' end", toolsSpot[0] + tools.getWidth() >= stripSpot[0] + strip.getWidth() - 4);
             for (String tag : new String[] {"page_up", "page_down", "restart_icon"}) {
                 assertEquals(tag, 48, root.findViewWithTag(tag).getWidth());
                 assertEquals(tag, 48, root.findViewWithTag(tag).getHeight());
             }
+        } finally {
+            RuntimeEnvironment.setFontScale(1f);
         }
     }
 
@@ -583,89 +583,23 @@ public class SettingsNavigationTest {
         }
     }
 
-    // #157: on a 411 dp phone at a 1.15 font scale, Put gallery picks in the chat left its badge a sliver and
-    // Experimental wrapped two letters per line into a tall empty bar beside the title.
-    @Test @Config(sdk = 36) @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void experimentalBadgesStayOneWholeLineBesideOrUnderTheirTitles() {
-        RuntimeEnvironment.setQualifiers("w411dp-h891dp-xxhdpi");
-        RuntimeEnvironment.setFontScale(1.15f);
+    // #157 kept an amber Experimental badge on the title line. HushGram's redesign moved it behind the "?": an
+    // experimental switch starts its description with "Experimental." and its title line holds only its name.
+    @Test public void experimentalSwitchesSayItFirstInTheirDescriptionInsteadOfABadge() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = screen.get().getWindow().getDecorView();
-            root.measure(View.MeasureSpec.makeMeasureSpec(411 * 3, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(891 * 3, View.MeasureSpec.EXACTLY));
-            root.layout(0, 0, 411 * 3, 891 * 3);
-            int checked = 0, stacked = 0;
+            int checked = 0;
             for (String key : SettingsActivity.EXPERIMENTAL) {
-                TextView badge = root.findViewWithTag("badge_" + key);
-                if (badge == null || badge.getWidth() == 0) continue;
-                SettingsUi.TitleLine line = root.findViewWithTag("title_line_" + key);
-                stacked += badgeSitsWhole(key, line, badge) ? 0 : 1;
+                assertNull(key, root.findViewWithTag("badge_" + key));
+                View line = root.findViewWithTag("title_line_" + key);
+                if (line == null) continue;
+                assertEquals(key + " holds only its name", 1, ((ViewGroup) line).getChildCount());
+                ViewGroup labels = (ViewGroup) line.getParent();
+                TextView summary = (TextView) labels.getChildAt(labels.indexOfChild(line) + 1);
+                assertTrue(key + ": " + summary.getText(), summary.getText().toString().startsWith("Experimental."));
                 checked++;
             }
             assertTrue(checked + " rows", checked >= 10);
-            assertTrue(root.<View>findViewWithTag("badge_gallery_to_chat").getWidth() > 0);
-            assertTrue("no long title moved its badge under it", stacked > 0);
-            assertTrue("every badge moved under its title", stacked < checked);
         }
-    }
-
-    @Test @Config(sdk = 36) @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void aBadgeGoesUnderItsTitleOnlyWhenTheTwoDontFitSideBySide() {
-        // Under 360 dp the page uses its large-text layout, so a phone-sized screen.
-        RuntimeEnvironment.setQualifiers("w411dp-h891dp-xxhdpi");
-        SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), false);
-        SettingsUi.TitleLine line = ui.titleLine();
-        line.addView(ui.text("Put gallery picks in the chat", 16, ui.text, true), new android.widget.LinearLayout.LayoutParams(-2, -2));
-        TextView badge = ui.text("Experimental", 11, ui.warning, false);
-        line.badge(badge);
-        boolean wasBeside = false;
-        for (int width = 120; width <= 480; width += 20) {
-            line.measure(View.MeasureSpec.makeMeasureSpec(ui.dp(width), View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-            line.layout(0, 0, line.getMeasuredWidth(), line.getMeasuredHeight());
-            boolean beside = badgeSitsWhole(width + " dp", line, badge);
-            // A narrow 120 dp line stacks them, a wide 480 dp one has room for both, and widening never stacks them again.
-            if (width == 120) assertFalse(beside);
-            if (width == 480) assertTrue(beside);
-            assertFalse(width + " dp stacked again", wasBeside && !beside);
-            wasBeside = beside;
-        }
-        // Narrowing it again puts the badge back under the title at the line's start, not indented by the old gap.
-        line.measure(View.MeasureSpec.makeMeasureSpec(ui.dp(120), View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        line.layout(0, 0, line.getMeasuredWidth(), line.getMeasuredHeight());
-        assertFalse(badgeSitsWhole("120 dp again", line, badge));
-        assertEquals(0, badge.getLeft());
-        // Large text keeps its own layout: the badge always under the title, at the line's start.
-        RuntimeEnvironment.setFontScale(1.5f);
-        SettingsUi large = new SettingsUi(RuntimeEnvironment.getApplication(), false);
-        SettingsUi.TitleLine stacked = large.titleLine();
-        stacked.addView(large.text("Landscape", 16, large.text, true), new android.widget.LinearLayout.LayoutParams(-2, -2));
-        TextView stackedBadge = large.text("Experimental", 11, large.warning, false);
-        stacked.badge(stackedBadge);
-        stacked.measure(View.MeasureSpec.makeMeasureSpec(large.dp(480), View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
-        stacked.layout(0, 0, stacked.getMeasuredWidth(), stacked.getMeasuredHeight());
-        assertFalse(badgeSitsWhole("large text", stacked, stackedBadge));
-        assertEquals(0, stackedBadge.getLeft());
-    }
-
-    /** Asserts the badge reads as one whole line, beside a one-line title or under the title; true when beside. */
-    private static boolean badgeSitsWhole(String what, SettingsUi.TitleLine line, TextView badge) {
-        TextView title = (TextView) line.getChildAt(0);
-        assertEquals(what, 1, badge.getLayout().getLineCount());
-        assertTrue(what + " badge cut to " + badge.getWidth() + " px",
-            badge.getWidth() >= badge.getPaddingLeft() + badge.getPaddingRight() + badge.getLayout().getLineWidth(0));
-        assertTrue(what + " badge spills past its line", badge.getRight() <= line.getWidth());
-        if (line.sideBySide()) {
-            assertEquals(what, 1, title.getLayout().getLineCount());
-            // Beside it, the badge keeps an 8 dp gap from the title, even on a line that was stacked before.
-            int gap = (int) (8 * line.getResources().getDisplayMetrics().density);
-            assertTrue(what + " badge " + (badge.getLeft() - title.getRight()) + " px from its title",
-                badge.getLeft() - title.getRight() >= gap);
-            return true;
-        }
-        assertTrue(what, badge.getTop() >= title.getBottom());
-        return false;
     }
 }

@@ -33,8 +33,8 @@ export interface ChatContext {
   /** The newest messages, oldest first. */
   recent: ReadonlyArray<Turn> | null;
   memory: ChatMemories | null;
-  /** The texts of the chat's messages that nothing was learned from yet. */
-  tail?: ReadonlyArray<string>;
+  /** The chat's messages that nothing was learned from yet, oldest first. */
+  tail?: ReadonlyArray<{ id: string; text: string }>;
   /** The hashes of the chat's messages as the learner last read them, oldest first. */
   hashes?: ReadonlyArray<string>;
 }
@@ -90,6 +90,12 @@ function isCovered(
   return [draft, reply, ...lastExchange.map((turn) => turn.content), ...fresh].some((text) =>
     fold(text).includes(said),
   );
+}
+
+/** The chat without the unlearned messages from this one on. What was read of it apart from them stays. */
+export function chatBefore(context: ChatContext, messageId: string | undefined): ChatContext {
+  const at = context.tail?.findIndex(({ id }) => id === messageId) ?? -1;
+  return at < 0 ? context : { ...context, tail: context.tail?.slice(0, at) };
 }
 
 /** The text of the story's newest reply among the messages, or '' when they hold none. */
@@ -235,7 +241,10 @@ export function recall(
 ): Array<Recalled> {
   const matches = semantic ? [] : view.matches(draft);
   const qualified = matches.filter((match) => match.terms.length >= WORDS_NEEDED);
-  const unsure = unsureOf(view, context.tail || []);
+  const unsure = unsureOf(
+    view,
+    (context.tail || []).map(({ text }) => text),
+  );
   const passes = (entry: Entry) =>
     !unsure.has(entry.revision) && !skip(entry) && !isCovered(entry, draft, context, reply);
   const answered = new Set<string>();

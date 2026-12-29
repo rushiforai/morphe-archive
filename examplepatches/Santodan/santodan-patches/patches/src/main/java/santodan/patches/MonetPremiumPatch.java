@@ -27,8 +27,9 @@ public final class MonetPremiumPatch {
         REVIEWED.put("1.1.0", "La/dl5;->a()Z");
         REVIEWED.put("1.1.1", "La/ov5;->a()Z");
         REVIEWED.put("1.1.2", "La/dz5;->a()Z");
+        REVIEWED.put("1.1.10", "La/a87;->a()Z");
     }
-    static final String LATEST = "1.1.2";
+    static final String LATEST = "1.1.10";
 
     @SuppressWarnings({"unchecked", "deprecation"})
     private static BytecodePatch create(boolean experimental) {

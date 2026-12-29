@@ -1,0 +1,99 @@
+name: Bug report
+description: Report a bug, crash, UI issue, or patching error in VibeGram Patches.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### VibeGram bug report
+
+        You can write the description in **English or Russian**.
+        Before submitting:
+        - Check [existing bug reports](https://github.com/AlexRahvalov/VibeGram-Patches/issues?q=is%3Aissue+label%3Abug) to avoid duplicates.
+        - **Never include personal data**: hide usernames, phone numbers, chat messages, API hashes, tokens, or device serial numbers.
+  - type: input
+    id: versions
+    attributes:
+      label: VibeGram and Telegram versions
+      description: Filled automatically when opened from VibeGram Settings -> About -> Report a bug.
+      placeholder: "VibeGram 1.2.0 on Telegram 13.4.6 (74211)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      description: Device model, Android version, and ABI (filled automatically from the app).
+      placeholder: "Model, Android 15 (API 35, arm64-v8a)"
+    validations:
+      required: true
+  - type: dropdown
+    id: manager
+    attributes:
+      label: Patching tool
+      options:
+        - Morphe Manager (Android)
+        - Morphe CLI / Desktop
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation method
+      options:
+        - Standard install (re-signed APK)
+        - Updated over an existing patched Telegram
+        - Root mount
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: affected_area
+    attributes:
+      label: Affected area
+      options:
+        - VibeGram Settings
+        - AMOLED Theme
+        - Ghost Mode / Deferred Send
+        - Hide Sponsored Messages
+        - Unlock Content Restrictions
+        - Hide Stories
+        - Patching (Morphe Manager)
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostic
+    attributes:
+      label: Diagnostic summary
+      description: Filled automatically from VibeGram Settings -> About -> Report a bug (or paste from "Copy diagnostics"). Contains only non-personal module and toggle states.
+      render: text
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe what went wrong and what you expected instead. Screenshots are helpful (redact private chats/names first).
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the exact steps starting from opening Telegram.
+      placeholder: |
+        1. Open Telegram
+        2. Enable setting X in VibeGram Settings
+        3. Open a chat -> observe issue
+    validations:
+      required: true
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I removed all personal data (usernames, phone numbers, chat content, API hashes, tokens, device IDs).
+          required: true

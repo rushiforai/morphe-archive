@@ -37,6 +37,7 @@ import app.hushtelegram.extension.shared.settings.BooleanSetting;
 import app.hushtelegram.extension.shared.settings.PauseForTests;
 import app.hushtelegram.extension.shared.settings.Setting;
 import app.hushtelegram.extension.shared.settings.preference.AbstractPreferenceFragment;
+import app.hushtelegram.extension.shared.ui.ShimmerTitle;
 
 import org.junit.After;
 import org.junit.Before;
@@ -87,35 +88,40 @@ public class SettingsPagesTest {
         PauseForTests.resume();
     }
 
-    /** The main page opens under the app's logo, name and versions, which a category page leaves out. */
-    @Test public void theHeaderNamesTheAppAndItsVersionsOnTheMainPageOnly() {
-        View header = dialog.getView().findViewWithTag(SettingsHeader.ROW);
-        assertNotNull("no header", header);
-        assertEquals(View.VISIBLE, header.getVisibility());
-        TextView name = header.findViewWithTag(SettingsHeader.NAME);
+    /**
+     * The main page's bar holds the app's logo and name beside Back, in the title colour with no
+     * gradient, and a category page's bar names that page with no logo. No header row or version
+     * line sits under the bar.
+     */
+    @Test public void theBarNamesTheAppOnTheMainPageAndTheCategoryOnItsPage() {
+        TextView name = dialog.getView().findViewWithTag(SettingsDialog.PAGE_TITLE);
         assertEquals("HushTelegram", name.getText().toString());
-        TextView version = header.findViewWithTag(SettingsHeader.VERSION);
-        assertTrue(version.getText().toString(), version.getText().toString().startsWith("Version "));
-        assertTrue(version.getText().toString(), version.getText().toString().contains(" for Telegram "));
-        ImageView logo = header.findViewWithTag(SettingsHeader.ICON);
+        assertEquals(ScreenColors.DEFAULT.title, name.getCurrentTextColor());
+        assertFalse("the bar's name still wears a gradient", ShimmerTitle.wears(name));
+        ImageView logo = dialog.getView().findViewWithTag(SettingsHeader.ICON);
         assertNotNull("no logo", logo.getDrawable());
+        assertEquals(View.VISIBLE, logo.getVisibility());
+        assertSame("the logo isn't in the bar", name.getParent(), logo.getParent());
+        assertFalse("a version line still shows", allText(dialog.getView()).contains("Version "));
         page.navigation.navigate("Privacy");
-        assertEquals("the header showed on a category page", View.GONE, header.getVisibility());
+        assertEquals("Privacy", name.getText().toString());
+        assertEquals("the logo showed on a category page", View.GONE, logo.getVisibility());
         page.navigation.navigate("");
-        assertEquals(View.VISIBLE, header.getVisibility());
+        assertEquals("HushTelegram", name.getText().toString());
+        assertEquals(View.VISIBLE, logo.getVisibility());
     }
 
     /**
-     * About your account sits under the header on the main page only, says no bans have been seen
-     * and what the red ! means, and its Got it takes it away for good.
+     * About your account sits under the bar on the main page only, says in one line what the red !
+     * means, with no claim about bans, and its Got it takes it away for good.
      */
     @Test public void theRiskNoticeStaysOnTheMainPageUntilGotIt() {
         View notice = dialog.getView().findViewWithTag(SettingsDialog.RISK_NOTICE);
         assertNotNull("no About your account notice", notice);
         assertEquals(View.VISIBLE, notice.getVisibility());
         assertTrue(allText(notice).contains("About your account"));
-        assertTrue(allText(notice).contains("So far we haven't seen any reports of Telegram accounts being banned"));
-        assertTrue(allText(notice).contains("red !"));
+        assertTrue(allText(notice).contains("Telegram can see the switches with a red !"));
+        assertFalse("the card still talks about bans", allText(notice).contains("banned"));
         page.navigation.navigate("Privacy");
         assertEquals("the notice showed on a category page", View.GONE, notice.getVisibility());
         page.navigation.navigate("");
@@ -194,8 +200,8 @@ public class SettingsPagesTest {
     }
 
     /**
-     * Under a category page's search, a chip per category goes straight to another one, the open
-     * one outlined. The main page and search results have none, and a link to a setting opens the
+     * At the top of a category page, a tab per category goes straight to another one, the open one
+     * underlined. The main page and search results have none, and a link to a setting opens the
      * page it's on.
      */
     @Test public void theChipsAndSettingLinksGoStraightToAnotherPage() {
@@ -256,8 +262,11 @@ public class SettingsPagesTest {
         assertEquals(0, list().getFirstVisiblePosition());
         assertTrue(list().getItemAtPosition(0) instanceof SettingsNavigation.Hero);
         assertEquals(0, column.getScrollY());
-        TextView name = list().getChildAt(0).findViewWithTag(PageHero.NAME);
+        assertTrue("the page starts with a header row", list().getChildAt(0).getHeight()
+                <= Math.round(PageHero.HEIGHT_DP * list().getResources().getDisplayMetrics().density));
+        TextView name = dialog.getView().findViewWithTag(SettingsDialog.PAGE_TITLE);
         assertEquals("About", name.getText().toString());
+        assertEquals(View.VISIBLE, name.getVisibility());
         assertTrue(name.isAccessibilityHeading());
 
         assertTrue(page.navigation.back());

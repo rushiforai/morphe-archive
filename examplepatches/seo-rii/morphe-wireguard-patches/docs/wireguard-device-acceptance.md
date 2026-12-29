@@ -24,9 +24,12 @@ setup being tested.
   `Network proxy` by default. WireGuard requires YouTube 20.47.62 or newer.
   Test the oldest and latest eligible recommended targets for each app. Record
   the results of any experimental targets separately.
-  Both apps require `arm64-v8a` or `x86_64` only.
-  Use a normal APK installation, not root mounting. Confirm the installed process
-  ABI matches the packaged `libmorphewireguard.so` and there is no JNI/load error.
+  Test a universal APK that contains both 32-bit and 64-bit libraries. Compare
+  the output to the input to confirm it retains every original app ABI and
+  adds `libmorphewireguard.so` only for the supported 64-bit ABIs in the APK.
+  Use a regular APK installation. On a 64-bit process, verify that the
+  matching library loads. On a 32-bit process, verify that the app starts
+  and keeps WireGuard routing disabled.
 - [ ] **NOT YET RUN:** Verify the settings Activity is not exported, no
   `VpnService` was added, no VPN approval dialog appears, and enabling the feature
   does not add a VPN entry/key icon. With routing disabled, confirm no native

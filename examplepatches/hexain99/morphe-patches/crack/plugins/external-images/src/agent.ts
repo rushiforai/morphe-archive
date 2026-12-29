@@ -11,7 +11,7 @@ import { timedOut, timeoutSignal } from '../../lib/timeout.ts';
 import { parametersOf } from '../../lib/tool-schema.ts';
 import { errorMessage } from '../../lib/util.ts';
 import type { AuthorNotes, CrackGet } from './comments.ts';
-import { checkDraft, draftOf, isClean, sourcesOf, storyParts } from './draft.ts';
+import { absentFrom, checkDraft, draftOf, isClean, sourcesOf, storyParts } from './draft.ts';
 import type { DraftCheck } from './draft.ts';
 import { mergeable, templatesOf } from './template.ts';
 import { wikiLinks } from '../../lib/story-wiki.ts';
@@ -111,7 +111,7 @@ export function draftTools(
   const addSource = (added: string) => {
     text += `\n${added}`;
     if (latest) {
-      latest.unsourced = latest.unsourced.filter((code) => !text.includes(code));
+      latest.unsourced = absentFrom(text, latest.unsourced);
     }
   };
   const tools: Record<string, AgentTool> = {

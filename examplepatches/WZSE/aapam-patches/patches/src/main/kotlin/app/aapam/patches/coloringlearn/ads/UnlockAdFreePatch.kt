@@ -1,27 +1,31 @@
 package app.aapam.patches.coloringlearn.ads
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
 import app.aapam.patches.coloringlearn.shared.Constants
 import app.aapam.patches.coloringlearn.shared.CoronaRuntimeWillLoadMainFingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.patch
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
 
 @Suppress("unused")
-val unlockAdFreePatch = bytecodePatch(
+val unlockAdFreePatch = patch(
     name = "Unlock ad-free",
-    description = "Hooks CoronaRuntime.onWillLoadMain() to execute a Lua bootstrap script that " +
-        "stubs in-app purchases (Tienda.ProductoComprado returning 'S'), hides promo/ad UI buttons, " +
-        "and stubs libads.",
+    description = "Unlocks the ad-free experience and hides promo and ad buttons.",
 ) {
     compatibleWith(Constants.COMPATIBILITY_COLORING_LEARN)
 
     execute {
         val luaScript = """
-print('[AAPAM_LOG] Lua bootstrap running')
-
 local function patchTienda(mod)
     if type(mod) == 'table' then
         mod.ProductoComprado = function(...)
-            print('[AAPAM_LOG] ProductoComprado returning S')
             return 'S'
         end
     end
@@ -31,11 +35,9 @@ end
 local function patchLibads(mod)
     if type(mod) == 'table' then
         mod.ShowRope = function(...)
-            print('[AAPAM_LOG] libads.ShowRope stubbed')
             return false
         end
         mod.ShowAds = function(...)
-            print('[AAPAM_LOG] libads.ShowAds stubbed')
             return false
         end
     end
@@ -83,7 +85,7 @@ local orig_require = require
 _G.require = function(modname)
     local ok, res = pcall(orig_require, modname)
     local lower = type(modname) == 'string' and string.lower(modname) or ''
-    if lower == 'tienda' then
+    if lower == 'purchases.tienda' or lower == 'tienda' then
         if not ok or type(res) ~= 'table' then
             res = {}
         end
@@ -92,7 +94,7 @@ _G.require = function(modname)
             package.loaded[modname] = res
         end
         return res
-    elseif lower == 'libads' then
+    elseif lower == 'libadsorange.libads_orange' or lower == 'libads_orange' or lower == 'libads' then
         if not ok or type(res) ~= 'table' then
             res = {}
         end
@@ -130,9 +132,8 @@ if display then
     local orig_newImage = display.newImage
     if orig_newImage then
         display.newImage = function(...)
-            local matched, name = checkFilename(...)
+            local matched = checkFilename(...)
             if matched then
-                print('[AAPAM_LOG] display.newImage blocked: ' .. tostring(name))
                 local g = display.newGroup()
                 g.isVisible = false
                 return g
@@ -144,9 +145,8 @@ if display then
     local orig_newImageRect = display.newImageRect
     if orig_newImageRect then
         display.newImageRect = function(...)
-            local matched, name = checkFilename(...)
+            local matched = checkFilename(...)
             if matched then
-                print('[AAPAM_LOG] display.newImageRect blocked: ' .. tostring(name))
                 local g = display.newGroup()
                 g.isVisible = false
                 return g
@@ -157,29 +157,68 @@ if display then
 end
 """.trimIndent()
 
-        val escapedLua = luaScript
-            .replace("\\", "\\\\")
-            .replace("\"", "\\\"")
-            .replace("\r\n", "\n")
-            .replace("\n", "\\n")
+        val method = CoronaRuntimeWillLoadMainFingerprint.method
+        val impl = method.implementation
+            ?: error("CoronaRuntime.onWillLoadMain() has no implementation")
+        check(impl.registerCount >= 3) {
+            "Expected at least 3 registers in onWillLoadMain(), found ${impl.registerCount}"
+        }
 
-        CoronaRuntimeWillLoadMainFingerprint.method.addInstructions(
+        val luaStateReg = 0
+        val scratchReg = 1
+        val thisReg = impl.registerCount - 1
+        val skipBootstrapLabel = impl.newLabelForIndex(0)
+
+        val fLuaStateRef = ImmutableFieldReference(
+            "Lcom/ansca/corona/CoronaRuntime;",
+            "fLuaState",
+            "Lcom/naef/jnlua/LuaState;",
+        )
+        val luaLoadRef = ImmutableMethodReference(
+            "Lcom/naef/jnlua/LuaState;",
+            "load",
+            listOf("Ljava/lang/String;", "Ljava/lang/String;"),
+            "V",
+        )
+        val luaCallRef = ImmutableMethodReference(
+            "Lcom/naef/jnlua/LuaState;",
+            "call",
+            listOf("I", "I"),
+            "V",
+        )
+
+        method.addInstructions(
             0,
-            """
-                const-string v0, "[AAPAM_LOG]"
-                const-string v1, "CoronaRuntime.onWillLoadMain() reached"
-                invoke-static {v0, v1}, Landroid/util/Log;->d(Ljava/lang/String;Ljava/lang/String;)I
-
-                iget-object v0, p0, Lcom/ansca/corona/CoronaRuntime;->fLuaState:Lcom/naef/jnlua/LuaState;
-                if-eqz v0, :cond_skip_bootstrap
-
-                const-string v1, "$escapedLua"
-                invoke-virtual {v0, v1, v1}, Lcom/naef/jnlua/LuaState;->load(Ljava/lang/String;Ljava/lang/String;)V
-                const/4 v1, 0x0
-                invoke-virtual {v0, v1, v1}, Lcom/naef/jnlua/LuaState;->call(II)V
-
-                :cond_skip_bootstrap
-            """,
+            listOf(
+                BuilderInstruction22c(Opcode.IGET_OBJECT, luaStateReg, thisReg, fLuaStateRef),
+                BuilderInstruction21t(Opcode.IF_EQZ, luaStateReg, skipBootstrapLabel),
+                BuilderInstruction21c(
+                    Opcode.CONST_STRING,
+                    scratchReg,
+                    ImmutableStringReference(luaScript),
+                ),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_VIRTUAL,
+                    3,
+                    luaStateReg,
+                    scratchReg,
+                    scratchReg,
+                    0,
+                    0,
+                    luaLoadRef,
+                ),
+                BuilderInstruction11n(Opcode.CONST_4, scratchReg, 0),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_VIRTUAL,
+                    3,
+                    luaStateReg,
+                    scratchReg,
+                    scratchReg,
+                    0,
+                    0,
+                    luaCallRef,
+                ),
+            ),
         )
     }
 }

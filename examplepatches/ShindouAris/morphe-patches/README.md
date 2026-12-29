@@ -12,7 +12,7 @@ Patches for two navigation apps:
 - **Waze**: the Waze Mod, which adds speed limit signs, speed warnings, HUD Link, an Android Auto
   overlay and more, with optional microG sign-in. See [Waze Mod](#waze-mod).
 
-Each app is pinned to one version: Google Maps **26.44.06.1006895251** and Waze **5.27.90.900**, both as an
+Each app is pinned to one version: Google Maps **26.44.06.1006895251** and Waze **5.30.5.0**, both as an
 APKM from APKMirror. The classes the patches target are obfuscated and renamed on every build, so other
 versions are not expected to work.
 
@@ -52,10 +52,10 @@ widget can supply speed, speed limits and upcoming alerts to the Maps overlay.
 
 ## Waze Mod
 
-The **Waze Mod** patch adds the Waze Mod features to Waze (`com.waze`) **5.27.90.900**: speed limit
-signs and speed warnings, HUD Link, an Android Auto overlay, alert sounds, xADAS, a darker map and a
-settings screen of its own, found in the Waze menu as **Mod settings**. It has no Vietnam-only parts, apart
-from the recorded Vietnamese voice clips and a support QR code that is shown only to users in Vietnam.
+Use the **ARM64 APKM** of Waze **5.30.5.0** (`com.waze`). The **Waze Mod** patch adds speed limit
+signs, spoken alerts, HUD Link, Android Auto overlays, xADAS and a live Share Drive marker.
+Open **Mod settings** in the Waze menu to customize the display or turn off the OLED night palette.
+Mod reports require a verified email address on your Waze profile.
 
 Two optional patches let you sign in with Google without Google Play services:
 **Add microG-RE support for Waze** (for [microG-RE](https://github.com/MorpheApp/MicroG-RE)) and
@@ -74,12 +74,12 @@ and Brazilian Portuguese.
 ## Patches list
 
 <!-- PATCHES_START -->
-> **[v1.20.0](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.20.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**43 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v1.22.0](https://github.com/ShindouAris/morphe-patches/releases/tag/v1.22.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**43 patches** across **3 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
 | 1 | [**Google Maps**](PATCHES.md#google-maps-comgoogleandroidappsmaps) | 34 | `26.44.06.1006895251` | [`com.google.android.apps.maps`](https://play.google.com/store/apps/details?id=com.google.android.apps.maps) |
-| 2 | [**Waze**](PATCHES.md#waze-comwaze) | 4 | `5.27.90.900` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
+| 2 | [**Waze**](PATCHES.md#waze-comwaze) | 4 | `5.30.5.0` | [`com.waze`](https://play.google.com/store/apps/details?id=com.waze) |
 | 3 | [**WYN**](PATCHES.md#wyn-comwynautowyn) | 5 | `2.3.0` | [`com.wynauto.wyn`](https://play.google.com/store/apps/details?id=com.wynauto.wyn) |
 <!-- PATCHES_END -->
 

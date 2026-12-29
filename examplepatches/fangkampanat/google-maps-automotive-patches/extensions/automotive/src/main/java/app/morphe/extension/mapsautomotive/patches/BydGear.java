@@ -37,7 +37,7 @@ final class BydGear {
             if (!distinct(park, reverse, neutral, drive)) return status = "gear_values_equal";
             getter = type.getMethod("getGearboxAutoModeType");
             device = type.getMethod("getInstance", Context.class)
-                    .invoke(null, new ReadContext(context.getApplicationContext()));
+                    .invoke(null, new ReadContext(context.getApplicationContext(), ALLOWED));
             return status = device == null ? "gearbox_null" : "ok";
         } catch (Throwable error) {
             device = null;
@@ -113,9 +113,13 @@ final class BydGear {
         }
     }
 
-    private static final class ReadContext extends ContextWrapper {
-        ReadContext(Context base) {
+    /** The app's context for one BYD device class: it answers the permission checks of the given names with yes. */
+    static final class ReadContext extends ContextWrapper {
+        private final String[] accepted;
+
+        ReadContext(Context base, String... accepted) {
             super(base);
+            this.accepted = accepted;
         }
 
         @Override
@@ -148,9 +152,9 @@ final class BydGear {
             return allowed(permission) ? PackageManager.PERMISSION_GRANTED : super.checkPermission(permission, pid, uid);
         }
 
-        private static boolean allowed(String permission) {
-            for (String accepted : ALLOWED) {
-                if (accepted.equals(permission)) return true;
+        private boolean allowed(String permission) {
+            for (String name : accepted) {
+                if (name.equals(permission)) return true;
             }
             return false;
         }

@@ -24,20 +24,44 @@ export interface PageRules {
  */
 const PART = 300;
 
-/** The lines in parts of at most `PART` code points, where a table that goes on in another part repeats its first row. */
-function parts(lines: ReadonlyArray<string>): Array<string> {
+/** A line of a section. A row of a table holds the line breaks of its cells. */
+interface Line {
+  text: string;
+  /** Whether it is a row of a table. */
+  row: boolean;
+  /** Whether it is the first row of its table, which names the columns. */
+  heads: boolean;
+}
+
+/**
+ * The lines in parts of at most `PART` code points, where a table that goes on in another part repeats
+ * its first row. A row longer than a part is split at the line breaks of its cells.
+ */
+function parts(lines: ReadonlyArray<Line>): Array<string> {
   const all: Array<Array<string>> = [];
   let part: Array<string> = [];
   let header = '';
-  for (const line of lines) {
-    const row = line.startsWith('|');
-    const heads = row && !header;
-    header = row ? header || line : '';
-    if (part.length && size([...part, line].join('\n')) > PART) {
-      all.push(part);
-      part = row && !heads ? [header] : [];
+  /** Whether the part ends with a table's first row, which goes to the next part with the row after it. */
+  let bare = false;
+  for (const { text, row, heads } of lines) {
+    const pieces = size(text) > PART ? text.split('\n') : [text];
+    const goesOn = row && !heads;
+    if (!goesOn) {
+      header = heads ? pieces[0] : '';
     }
-    part.push(line);
+    for (const piece of pieces) {
+      if (part.length && size([...part, piece].join('\n')) > PART) {
+        if (goesOn && bare) {
+          part.pop();
+        }
+        if (part.length) {
+          all.push(part);
+        }
+        part = goesOn ? [header] : [];
+      }
+      part.push(piece);
+      bare = heads && pieces.length === 1;
+    }
   }
   if (part.length) {
     all.push(part);
@@ -45,11 +69,19 @@ function parts(lines: ReadonlyArray<string>): Array<string> {
   return all.map((each) => each.join('\n'));
 }
 
+const ROW = /^\s*\|/;
+/** What stands under the first row of a table. */
+const RULE = /^[\s|:]*-[\s|:-]*$/;
+/** A line break in a cell, which does not end the row. */
+const BREAK = '\v';
+
 /** The sections of a page that hold text: the page and headings each stands under, and its lines. */
-function sections(name: string, content: string): Array<{ path: string; lines: Array<string> }> {
-  const found: Array<{ path: string; lines: Array<string> }> = [];
+function sections(name: string, content: string): Array<{ path: string; lines: Array<Line> }> {
+  const found: Array<{ path: string; lines: Array<Line> }> = [];
   const headings: Array<string> = [];
-  let lines: Array<string> = [];
+  let lines: Array<Line> = [];
+  /** Whether the next row is the first of its table. */
+  let fresh = true;
   const close = () => {
     const names = [name, ...headings].filter(Boolean);
     const path = names.filter((name, at) => name !== names[at - 1]).join(' › ');
@@ -58,19 +90,27 @@ function sections(name: string, content: string): Array<{ path: string; lines: A
     }
     lines = [];
   };
-  for (const line of withoutHtml(content).split('\n')) {
+  const source = withoutHtml(
+    content.replace(/^[ \t]*\|.*$/gm, (row) => row.replace(/<\/p>|<br\s*\/?>/gi, BREAK)),
+  ).split('\n');
+  source.forEach((line, at) => {
     const heading = /^(#{1,6})\s+(.*)$/.exec(line);
     if (heading) {
       close();
       headings.length = Math.min(headings.length, heading[1].length - 1);
       headings[heading[1].length - 1] = plainLine(heading[2]);
-    } else {
-      const text = plainLine(line);
-      if (text) {
-        lines.push(text);
-      }
+      fresh = true;
+      return;
     }
-  }
+    const row = ROW.test(line);
+    // As in Markdown, a rule starts a table only under the first of the rows that stand together.
+    fresh ||= row && !ROW.test(source[at - 1]) && RULE.test(source[at + 1]);
+    const text = line.split(BREAK).map(plainLine).filter(Boolean).join('\n');
+    if (text) {
+      lines.push({ text, row, heads: row && fresh });
+      fresh = !row;
+    }
+  });
   close();
   return found;
 }

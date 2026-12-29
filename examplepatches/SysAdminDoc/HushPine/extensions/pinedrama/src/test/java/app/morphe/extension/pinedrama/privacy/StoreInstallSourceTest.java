@@ -49,6 +49,7 @@ public class StoreInstallSourceTest {
     }
 
     @After public void tearDown() {
+        StoreIdentityTest.setPaused(false);
         Settings.STORE_IDENTITY.save(Settings.STORE_IDENTITY.defaultValue);
         Settings.STORE_IDENTITY_INSTALLER.save(Settings.STORE_IDENTITY_INSTALLER.defaultValue);
     }
@@ -93,6 +94,21 @@ public class StoreInstallSourceTest {
         } finally {
             BaseSettings.DEBUG.save(false);
             StoreIdentity.loggedInstaller = null;
+        }
+    }
+
+    /** Paused, PineDrama still reads a store install, the way stock PineDrama from the store does. */
+    @Test public void pausedTheInstallSourceStillReadsAsTheStore() throws Exception {
+        Settings.STORE_IDENTITY.resetToDefault();
+        Settings.STORE_IDENTITY_INSTALLER.resetToDefault();
+        StoreIdentityTest.setPaused(true);
+        try {
+            InstallSourceInfo info = StoreInstallSource.sourceFor(pm, ownPackage);
+            assertEquals(StoreIdentity.STORE, StoreInstallSource.installingOf(info));
+            assertEquals(StoreIdentity.STORE, StoreInstallSource.initiatingOf(info));
+            assertNull(StoreInstallSource.originatingOf(info));
+        } finally {
+            StoreIdentityTest.setPaused(false);
         }
     }
 

@@ -28,7 +28,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.accessibility.AccessibilityManager;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.ImageView;
 import android.widget.ListAdapter;
 import android.widget.ListView;
 import android.widget.Switch;
@@ -83,7 +82,8 @@ public class SwitchHelpTest {
 
     /**
      * The four switches that change what the app tells Pinterest end with a red "Pinterest can see
-     * this." and wear the red ! for their icon. No other switch says it.
+     * this." led by a red ! drawn in the line, and start with their names like every other row. No
+     * other switch says it.
      */
     @Test public void theSwitchesPinterestCanSeeEndWithTheRedLine() {
         assertEquals(4, PinterestSees.KEYS.size());
@@ -100,17 +100,24 @@ public class SwitchHelpTest {
             marked++;
             assertEquals(row.getKey(), View.VISIBLE, summary.getVisibility());
             assertTrue(row.getKey() + ": " + words, words.endsWith(LINE));
+            String shown = PinterestSees.BANG + " " + LINE;
             if (DescriptionInfo.behindInfo(row) && row.isEnabled()) {
-                assertEquals(row.getKey() + " shows its description beside the ?", LINE, words);
+                assertEquals(row.getKey() + " shows its description beside the ?", shown, words);
             }
             Spanned spans = (Spanned) text;
             ForegroundColorSpan[] red = spans.getSpans(words.length() - 1, words.length(), ForegroundColorSpan.class);
             assertEquals(row.getKey(), 1, red.length);
             assertEquals(row.getKey(), ScreenColors.DEFAULT.danger, red[0].getForegroundColor());
-            assertEquals("only the line is red on " + row.getKey(), words.length() - LINE.length(), spans.getSpanStart(red[0]));
-            ImageView icon = view.findViewById(android.R.id.icon);
-            assertTrue(row.getKey() + " has no red !", icon.getDrawable() instanceof PinterestSees.Bang);
-            assertEquals(ScreenColors.DEFAULT.danger, ((PinterestSees.Bang) icon.getDrawable()).color);
+            int start = words.length() - shown.length();
+            assertEquals("only the line is red on " + row.getKey(), start, spans.getSpanStart(red[0]));
+            // The ! is drawn in the line, in front of its words, where the row's icon was before.
+            PinterestSees.BangSpan[] bang = spans.getSpans(start, start + 1, PinterestSees.BangSpan.class);
+            assertEquals(row.getKey() + " has no red !", 1, bang.length);
+            assertEquals(ScreenColors.DEFAULT.danger, bang[0].color);
+            assertEquals(start, spans.getSpanStart(bang[0]));
+            View icon = view.findViewById(android.R.id.icon);
+            assertFalse(row.getKey() + " still starts with an icon", icon != null && icon.getVisibility() == View.VISIBLE
+                    && ((View) icon.getParent()).getVisibility() == View.VISIBLE);
         }
         assertEquals("a switch Pinterest can see is missing from the full build", 4, marked);
     }
@@ -177,7 +184,7 @@ public class SwitchHelpTest {
 
         Preference analytics = page.findPreference(Settings.DISABLE_ANALYTICS.key);
         String words = ((TextView) bound(analytics).findViewById(android.R.id.summary)).getText().toString();
-        assertEquals(analytics.getSummary() + "\n" + LINE, words);
+        assertEquals(analytics.getSummary() + "\n" + PinterestSees.BANG + " " + LINE, words);
     }
 
     /** A switch that doesn't change how Pinterest looks gets its sheet without a picture. */
@@ -223,7 +230,7 @@ public class SwitchHelpTest {
         boolean before = Settings.HIDE_ADS.savedValue();
         row.setEnabled(false);
         TextView title = bound(row).findViewById(android.R.id.title);
-        assertEquals(ScreenColors.dimmedWhenDisabled(ScreenColors.DEFAULT.title)
+        assertEquals(ScreenColors.titleWhenDisabled(ScreenColors.DEFAULT.title)
                 .getColorForState(new int[0], 0), title.getCurrentTextColor());
         Dialog settings = ShadowDialog.getLatestDialog();
         assertFalse("a touch on the name was taken", press(title, dp(8)));

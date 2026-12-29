@@ -1,8 +1,8 @@
 # Glassdoor patches
 
-**App:** Glassdoor — Jobs & Careers (`com.glassdoor.app`) · **version 13.16.0** ·
-versionCode `125340` · minSdk 32 / targetSdk 36 · XAPK bundle
-(base + `config.arm64_v8a` + `config.en` + `config.mdpi` splits).
+**App:** Glassdoor — Jobs & Careers (`com.glassdoor.app`) · **targets 13.18.1** (versionCode
+`125682`, minSdk 32 / targetSdk 36) alongside 13.16.0 (125340) and 13.15.1 (125125) · XAPK
+bundle (base + `config.arm64_v8a` + `config.en` + `config.mdpi` splits).
 
 **Signer (SHA-256):** `417fbc259ee23a858641efaed3229cdca31cd9b514086c91fbe041b5c15fa952`.
 
@@ -83,6 +83,68 @@ narrow, documented boundary rather than a fingerprint failure.
 - **Device (RootEmu):** installs, launches, `topResumedActivity` =
   `com.glassdoor.app/.presentation.ui.MainActivity`, process alive, **0 `Fatal signal`,
   0 `FATAL EXCEPTION`**; the empty content is the documented VM-only residual above.
+
+## 13.18.1 target re-verification (2026-12-27)
+
+`GLASSDOOR_COMPATIBILITY` adds 13.18.1 (versionCode 125682, minSdk 32) with the unchanged
+Glassdoor signer (`417fbc25…5fa952`). Static apply of the 13.18.1 XAPK with the default patch
+set succeeds: PairIP bypass (`callerMethods=20 cleared=20`), Disable AppsFlyer, Disable tracker
+components, Morphe settings and Remove ads all apply with `failedPatches: []`.
+
+### 13.18.1 crash root cause and fix (2026-12-28)
+
+The prior static apply hid a runtime crash: R8 renames PairIP holder classes on every
+release, and **13.18.1 shares zero holder types with the committed `glassdoor` capture**
+(1531 strings / 3 method bindings). `restorePairIpHolders` fail-soft skipped every missing
+holder, so the patched APK shipped with no baked `<clinit>`s. On a cold launch
+`FirebaseInitProvider` touched `oqa.<init>` → `ahp.<clinit>`, which calls
+`Pattern.compile(xXtqHqiKmyB.KrQmdfo)`; `KrQmdfo` was null and the process died with
+`ExceptionInInitializerError` / `NullPointerException: pattern == null` before any UI.
+The same crash occurred when opening the Morphe settings shortcut because the process was
+still broken.
+
+Capture and fix:
+
+- Dumped the heap of the **original Play-signed 13.18.1 arm64** app (RootEmu) and captured
+  its 35 real PairIP holders: **1549 String fields + 3 reflective Method bindings** (the
+  three synthetic bridges: `MainApplication.onCreate$4hwIUwEG`,
+  `MainActivity.z$4B70bQJY`, `MainActivity.A$LUAFiHur`; `RevocationBoundService.onBind`
+  still has no bridge).
+- The capture also found 18 holder fields whose value is the **empty string** (`""`);
+  `gd_capture.py` had dropped zero-length primitive arrays, leaving those fields null and
+  causing a second NPE in the URL parser (`mbc.h → fqf.w`) once the first crash was fixed.
+  The 13.18.1 resource includes those `const-string ""` assignments.
+- Added `patches/src/main/resources/glassdoor-13.18.1/` and version-scoped selection in
+  `Bypass PairIP` (`glassdoorPairIpResourceDir`); legacy 13.16.0/13.15.1 targets keep the
+  existing `glassdoor` capture and fail-soft behavior.
+- 13.18.1 baking is **fail-closed** (`failOnMissingHolder = true`): a missing holder or
+  pre-existing `<clinit>` now raises `PatchException` at patch time instead of producing a
+  patched APK that crashes on first frame.
+- Tests: resource integrity (35 holders, 1549 strings, 3 methods, `KrQmdfo` regex,
+  volatile `""` fields), legacy/current holder disjointness, version selection, and an
+  opt-in `GLASSDOOR_DECODED` fixture test for the real 13.18.1 smali.
+
+### 13.18.1 device verification (2026-12-28)
+
+Real ZTE phone (armeabi-v7a, Android user build), install `-r` preserving app data:
+
+- **Before (old bundle):** `FATAL EXCEPTION: main` → `ExceptionInInitializerError` at
+  `oqa.<init>` / `FirebaseInitProvider.onCreate` → `NullPointerException: pattern == null`
+  at `Pattern.compile` / `ahp.<clinit>`; `evidence/before-logcat.txt`,
+  `evidence/before-screen.png`.
+- **After (this fix):** cold launch reaches `topResumedActivity =
+  com.glassdoor.app/.presentation.ui.MainActivity`, process alive, **0 `FATAL EXCEPTION`,
+  0 `ExceptionInInitializerError`, 0 `pattern == null`, 0 `Fatal signal`**;
+  `evidence/after-logcat.txt`, `evidence/after-activity.txt`, `evidence/after-screen.png`.
+  The launcher long-press **Morphe settings** shortcut opens
+  `HostMorpheSettingsActivity` with no crash (`evidence/morphe-settings-ui.xml`,
+  `evidence/morphe-settings-screen.png`).
+- **Remaining honest limit:** `MainActivity`'s `setContentView`/UI construction is still
+  in the PairIP VM-only program (the bridge body only does `super.onCreate` + splash), so
+  the app main screen is the documented empty dark root view; the Morphe settings screen
+  is usable, but job content does not render until the VM `setContentView` program is
+  captured/recovered. This is the same residual recorded for 13.16.0 above, not a new
+  regression.
 
 ## Independent 13.16.0 audit (2026-12-08)
 

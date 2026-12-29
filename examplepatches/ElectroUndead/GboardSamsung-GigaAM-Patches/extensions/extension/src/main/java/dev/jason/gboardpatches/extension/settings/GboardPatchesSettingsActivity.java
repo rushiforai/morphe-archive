@@ -4433,14 +4433,14 @@ public final class GboardPatchesSettingsActivity extends Activity
                 d,
                 dark,
                 GboardNewSettingsHighlight.ITEM_GITHUB_BADGE,
-                "GitHub (ElectroUndead/GboardSamsung-GigaAM-Patches)",
+                "GitHub (ElectroUndead/Gboard-ASR)",
                 GboardSettingsText.get(ctx, R.string.gboard_patches_badge_github_subtitle),
                 dark ? 0xFF291F3D : 0xFFF3ECFF,
                 dark ? 0xFF7E57C2 : 0xFFC9A7F5,
                 dark ? 0xFFC084FC : 0xFF6B21A8,
                 dark ? 0xFF94A3B8 : 0xFF475569,
                 dark ? 0xFFA78BFA : 0xFF7C3AED,
-                () -> GboardPatchesSettingsContract.openExternalUrl(host, "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches"));
+                () -> GboardPatchesSettingsContract.openExternalUrl(host, "https://github.com/ElectroUndead/Gboard-ASR"));
         container.addView(githubBadge);
 
         View spacer = new View(ctx);

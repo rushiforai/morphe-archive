@@ -48,6 +48,10 @@ door that is not bending has no filter at all.
 The value wheel's numbers bend while they turn. On Full glass they split red and blue too, with the wheel's band
 splitting at its edge, and both fade with the bend, so a resting number is crisp.
 
+What a press costs is kept low by three rules in `lqDraw`: everything is read from the page before the first write; the
+words' picture is painted only when the words change (fading words are in it in both colours, and the shader mixes them);
+a glass that holds still is not drawn at all.
+
 The wheel and the doors bend live page content, which WebGL can't read, so they keep the editor's own SVG map (`lensMap`
 in `layout.js`). Its bend falls to zero at the rim, unlike Morphe's, so bent and unbent content meet without a seam.
 
@@ -66,17 +70,18 @@ buttons.
 - How the glass is drawn: Morphe's liquid glass shader, from [Morphe Patches pull request 6768](https://github.com/MorpheApp/morphe-patches/pull/6768)
   (`LiquidGlassEngine.java`, GPLv3), translated from Android's AGSL to WebGL 2:
   - The words and icons of the control are painted as a picture on the screen's own pixels, again only when something
-    in it changes. The shader bends that picture on a canvas (`.lqgl`) over the control: refraction toward the rim,
+    in it changes. The shader bends that picture on a canvas (`.lqgl`) over the control: bent toward the rim,
     red and blue bent apart (five looks through the glass), the soft light from above, the lit rim.
   - A web page can't read back what is behind it, so where there are no words the glass is see-through and the
     control's own fill (`.lqbub`) shows. Morphe's tint, shadow and touch glow are left out: the page draws those.
-  - Stronger than Morphe's since Dec 28: twice the bend (`LENS_SHIFT` .44, Morphe .22) over a wider rim (`LENS_BAND`
-    .72, Morphe .6). Single buttons bend 20% more than before, as an icon melts sooner than a word.
-  - Along the straight sides of a wide glass the bend never moves a word further than the glass goes inward, so nothing
-    is read backwards (at twice the bend the words stood mirrored along the top and bottom edge). The wheel's and the
-    doors' maps (`lensMap`) follow the same rule. The bend's strength costs nothing: only its numbers change.
-  - The editor's own additions: the words grow evenly toward the glass's middle, those near its two ends split red
-    and blue a little more, and the rim splits too.
+  - The words' bend is the editor's own again since Dec 28, as in the glass before Morphe's: words are pulled out toward
+    the rim, more and more over the last 30 px (`WARP_BAND`), counted from where they end, by up to 12 px times the swell
+    (`WARP_PX`; 6 before Morphe's glass). `WARP_MOST` keeps it below the point where words would be read backwards, so
+    every letter stays whole. Morphe's refraction, made twice as strong, looked up a word's last letters so far inside
+    that they melted into spots of colour: on a quick tap, as the glass flew over both words, the text flashed.
+  - The word the glass goes to grows about its own middle as the glass reaches it; the word it leaves stays put.
+  - Blue bends 20% further than green and red 20% less (`WARP_SPLIT`), and the rim splits too.
+  - The wheel's and the doors' maps (`lensMap`) still follow Morphe's curve (`glassBend`) and never read backwards either.
   - The control's own words are hidden only where the glass draws them.
   - The canvas and its program are made while the screen is idle, and used again for every press.
 - Code: `editor/web/js/liquid.js` (how it moves, the words' picture) and `morpheglass.js` (the shader), with styles in

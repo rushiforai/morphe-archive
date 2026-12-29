@@ -11,7 +11,7 @@
 <p align="center">
   <img alt="Target App" src="https://img.shields.io/badge/Crunchyroll-3.132.1-F47521?style=flat-square&logo=crunchyroll&logoColor=white" />
   <img alt="Morphe Patcher" src="https://img.shields.io/badge/Morphe%20Patcher-2.9.0-6E56CF?style=flat-square" />
-  <img alt="Patches" src="https://img.shields.io/badge/Patches-13-00B894?style=flat-square" />
+  <img alt="Patches" src="https://img.shields.io/badge/Patches-38-00B894?style=flat-square" />
   <img alt="License" src="https://img.shields.io/badge/License-GPLv3-blue?style=flat-square" />
 </p>
 
@@ -144,44 +144,83 @@ https://github.com/awesome-vaibhav-07/Crunchyroll-Evolved
 
 ---
 
-## Included Patches (13 — All Enabled by Default)
+## Included Patches (38 — All Enabled by Default)
 
-Full per-patch documentation is available in [PATCHES.md](PATCHES.md).
+Every individual feature is now exposed as its own separate toggleable Morphe patch (backed by patch-time feature flags in `LiquidGlassFeatures` plus hidden internal hook dependencies). Full auto-generated manifest details are in [PATCHES.md](PATCHES.md).
 
-### Video Player
+### Video Player (17)
 | Patch | Highlights |
 | --- | --- |
-| **Liquid Glass Player Controls & PiP** | 50% translucent obsidian bottom toolbar (portrait 8-col / landscape 3-section), right slide-in Netflix-style Settings & More Options panels, custom PiP button + receiver, screen lock pill, and fixed **Previous Episode** switching. |
-| **Speed (0.25x-4x), Aspect Ratio & Gestures HUD** | Direct `0.25x`–`4.00x` speed slider & hold-and-swipe boost, 5 aspect ratio/crop modes (`Fit` / `Full` / `100%` / `Stretch` / `Custom Zoom + Pan`), center double-tap play/pause, subtitle drag zone, and vertical brightness (left) / volume (right) HUD. |
-| **Subtitle Drag, Pinch Resize & Auto-Lift** | Long-press subtitles to drag Y offset and pinch-resize scale with separate portrait/landscape persistence and dynamic lifting above player controls. |
+| **Liquid Glass Player Controls** | 50% translucent obsidian bottom toolbar (portrait 8-col / landscape 3-section), balanced medium icons (`42dp`/`46dp`), and restyled orange timeline. |
+| **Double-Tap Glowing Skip Overlay** | Compact floating glowing chevron & perspective ripple overlay with unlimited multi-taps, direction-switch commit, boundary clamping, buffering suppression, and HUD dismissal. |
+| **SeekBar Thumb Edge Fix** | `10dp` horizontal padding and unclipped timeline parents so the orange thumb stays circular at `0:00` and end-of-video. |
+| **Tap-to-Toggle Remaining Time** | Tap elapsed time, `/`, or duration to switch between total duration and remaining time. |
+| **Picture-in-Picture (PiP) Button & Controls** | Custom PiP button next to fullscreen with broadcast receiver and Prev/Play-Pause/Next PiP remote actions. |
+| **Netflix-Style Settings Panel** | Translucent right slide-in Settings panel replacing stock modal menus. |
+| **Player More Options Slide Panel** | Right slide-in More Options (`•••`) panel in the bottom toolbar. |
+| **Player Screen Lock Pill** | Screen Lock button and floating translucent Unlock pill. |
+| **Previous Episode Switch Fix** | Fixes Previous Episode switching using the WatchScreen adjacent episode resolver. |
+| **Playback Speed Slider (0.25x-4x)** | Direct `0.25x`–`4.00x` speed slider overlay with saved speed persistence. |
+| **Hold & Swipe Speed Boost** | Long-press and swipe horizontally on the player to adjust playback speed dynamically. |
+| **Aspect Ratio & Custom Zoom/Pan** | 5 modes (`Fit` / `Full` / `100%` / `Stretch` / `Custom Zoom & Pan`) with dialog and pinch/drag persistence. |
+| **Center Double-Tap Play/Pause** | Double-tap the center zone to toggle play/pause with an animated badge. |
+| **Brightness & Volume Swipe HUD** | Vertical edge swipe HUD for brightness (left) and volume (right) with original sensitivity. |
+| **Subtitle Drag & Pinch Resize** | Long-press subtitles to drag vertical offset and pinch-resize scale with portrait/landscape persistence. |
+| **Subtitle Auto-Lift Above Controls** | Smoothly lifts subtitles above the player controls bar when HUD controls are visible. |
 | **Skip Intro / Credits Translucent Glass** | 50% translucent frosted dark glass (`#8023252B` / `#80121620`) styling for Skip Intro / Credits / Recap / Preview buttons. |
 
-### Liquid Glass UI
+### Watch Screen (4)
 | Patch | Highlights |
 | --- | --- |
-| **Liquid Glass Core** | Core runtime bundling all 6 `LiquidGlass*` helpers + Compose extras for the Liquid Glass UI redesign. |
-| **Watch Screen Portrait Glass Details** | Glowing episode header/actions card, `Content Advisory` warm-orange rim glow card, clean `Next Episode` header, and centered `All Episodes` pill. |
-| **Show Page, Episodes, Season Picker & Music Glass** | Ambient bokeh poster backdrop with scroll blur, centered top-right overflow (`⋮`) glass circle, glowing episode items, season picker dialog, `ShowCta` pill, and Featured Music carousel. |
-| **Account MOD Settings & Profile Glass** | Injects **MOD Settings** in both Compose `ProfileContent` and Fragment `SettingsListFragment` (`Liquid Glass Style` live switch, optional credits row, Download Location chooser: `Internal` / `SD Card` / `OTG`) plus Account/Settings glass styling. |
-| **Continue Watching Glass Menus & Filter** | Dark glass (`#F0191A1D`) overflow menus with minimal vector icons, Remove/Mark-as-Watched persistence, empty header suppression, and automatic clear on replay. |
-| **18dp Rounded Posters & Glass Edge Glow** | Two-pass frosted glass edge glow (`PosterGlowDrawer` + `clipPoster`) and consistent `18dp` rounded corners across Home, Continue Watching, Browse, Watchlist, Downloads, History, Manga, and Search cards (hero banners untouched). |
+| **Watch Screen Episode Header Card** | Glowing Liquid Glass episode title, rating, like/dislike, and download actions card. |
+| **Watch Screen Content Advisory Card** | Warm-orange rim glow Liquid Glass card for Content Advisory. |
+| **Next Episode Card Dub/Sub Label** | Dynamic upcoming episode availability (`◆ Dub \| Sub`, `◆ Dub`, `◆ Sub`, or hidden) below the episode title via `ViewOverlay`. |
+| **Watch Screen All Episodes Pill & Next Card** | Next Episode card styling, clean section header, rounded thumbnail/progress tint, and centered orange-rimmed `All Episodes` pill. |
 
-### Navigation
+### Show Page & Episodes (5)
 | Patch | Highlights |
 | --- | --- |
-| **Floating Liquid Glass NavBar & Search** | Floating translucent bottom navigation bar (View + Compose `MobileBottomNavigation`), top bar search/icon pills (`MainTopAppBar`), and Search toolbar with GPU `RenderEffect`/AGSL refraction (API 29+) and StackBlur fallback (API 26–28). |
-| **Bottom Bar Downloads Tab** | Adds the **Downloads** tab between `Simulcasts` and `Account` with full route/switch wiring (`it0/t`, `it0/u`, `it0/u$a`, `it0/h3`, `it0/i3$a`, `au0/q$a`, `kn0/g0`) and the `l41/a` `isOffline` fragment argument crash fix. |
+| **Show Page Ambient Bokeh Backdrop** | Blurred ambient poster backdrop with scroll-reactive blur behind Anime Details. |
+| **Show Page Header & Overflow Circle** | Liquid Glass summary, top pills, centered top-right overflow (`⋮`) glass circle, tabs, and sticky `ShowCta` pill. |
+| **Episode Dub/Sub Thumbnail Badges** | Compact dark translucent `ViewOverlay` headphones/CC badges at the bottom-left corner of each episode thumbnail. |
+| **Show Page Season Picker & Episode Rows** | Capsule styling for season picker, Download All / sort toolbar pills, season navigation pills, and episode rows. |
+| **Show Page Featured Music Glass** | Rounded Liquid Glass styling for the Featured Music carousel. |
 
-### Browse & Discovery
+### Navigation (5)
 | Patch | Highlights |
 | --- | --- |
-| **Browse Default Sort: Newly Added** | Switches the default Browse/Category sort fallback from `Popularity` to `NewlyAdded` while keeping `Popularity` selectable in the sort picker. |
+| **Floating Liquid Glass Bottom NavBar** | Floating translucent bottom navigation bar (View + Compose `MobileBottomNavigation`) with GPU `RenderEffect`/AGSL refraction (API 29+) and StackBlur fallback. |
+| **3-Button Navigation Bar Fix** | Applies proper bottom insets to `android.R.id.content` on Compose `MobileMainActivity` and View screens when 3-button or 2-button navigation is active. |
+| **Search Toolbar & Recent Searches Glass** | Translucent Liquid Glass pill styling for the Search toolbar and Recent Search items. |
+| **Account Avatar Nav Tab Styling** | Preserves full-color profile photo tinting with a glowing circular selection ring on the Account tab. |
+| **Bottom Bar Downloads Tab** | Adds the **Downloads** tab between `Simulcasts` and `Account` with full route wiring and the `isOffline` fragment argument crash fix. |
+
+### Account & Settings (3)
+| Patch | Highlights |
+| --- | --- |
+| **MOD Settings: Liquid Glass Live Toggle** | Injects the live `Liquid Glass Style` switch inside Account → MOD Settings. |
+| **MOD Settings: Download Location Chooser** | Enables the Download Location chooser dialog (`Internal` / `SD Card` / `OTG`) inside Account → MOD Settings. |
+| **Account & Settings Glass Redesign** | Atmospheric glass backgrounds, translucent pill rows, and Crunchyroll-orange switches across Account and Settings. |
+
+### Home & Browse (4)
+| Patch | Highlights |
+| --- | --- |
+| **Continue Watching Dark Glass Menus** | Dark translucent glass (`#F0191A1D`) overflow menus with minimal vector icons. |
+| **Continue Watching Remove/Watched Filter** | Persists Remove/Mark-as-Watched dismissals, hides empty headers, and clears automatically on replay. |
+| **18dp Rounded Posters & Glass Edge Glow** | Two-pass frosted glass edge glow (`PosterGlowDrawer` + `clipPoster`) and `18dp` rounded corners across cards (hero banners untouched). |
+| **Browse Default Sort: Newly Added** | Switches the default Browse/Category sort fallback from `Popularity` to `NewlyAdded` while keeping `Popularity` selectable. |
 
 ---
 
-## Recent Fixes & Improvements (v1.6.2)
+## Recent Fixes & Improvements (v1.7.0)
 
-- **Fix Next Episode Dub/Sub Label Visibility**: Relaxed the overly strict thumbnail-to-title clearance check (`10dp` gap hid the label on standard `8dp`-spaced layouts) and right-boundary icon scan (`64dp` minimum offset) in `LiquidGlassWatchScreenHelper` so `◆ Dub | Sub` / `◆ Dub` / `◆ Sub` reliably renders directly beneath the upcoming episode title.
+- **Floating Glowing Double-Tap Skip Overlay (Unlimited Multi-Tap)**:
+  - Replaced the opaque gray half-screen semicircle with a compact 60fps `FloatingSkipOverlayView` (`~0.76x` scale: `22sp` tabular numeral label, sleek `3.2dp` chevrons with `#FFE2B0 → #FF9A3C → #FF6B00` gradient & `55ms` staggered wave, `38dp` elliptical perspective ripple rings pooled at max 5, and `10` pre-allocated fine drifting amber specks toggled by `ENABLE_SKIP_PARTICLES`).
+  - Unlimited consecutive multi-taps (`+10s` → `+20s` → `+120s`+, no 30s cap), instant direction-switch commit, accurate boundary clamping near `0:00` / end-of-video, same-frame scrubber & timestamp sync, buffering spinner suppression (`450ms` post-commit), safe rapid multi-tap streak handling on controls auto-show, and `10dp` SeekBar thumb inset to prevent edge clipping.
+  - Uses exact un-obfuscated Media3 `getCurrentPosition`/`getDuration` getters cross-checked against visible timeline `elapsedTv`/`SeekBar`/`durationTv` plus multi-method `seekTo` fallbacks.
+
+### Previous (v1.6.2)
+- **Fix Next Episode Dub/Sub Label Visibility**: Relaxed the thumbnail-to-title clearance check and right-boundary icon scan in `LiquidGlassWatchScreenHelper`.
 
 ### Previous (v1.6.1)
 - **Relocated Next Episode Dub/Sub Label**: Switched to `NextEpLangDrawable` rendered directly onto the Next Episode card's `ViewOverlay` at exact measured coordinates right beneath the episode title.

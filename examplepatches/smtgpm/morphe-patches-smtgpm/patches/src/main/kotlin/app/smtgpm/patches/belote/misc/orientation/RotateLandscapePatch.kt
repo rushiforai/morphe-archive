@@ -8,6 +8,7 @@
 package app.smtgpm.patches.belote.misc.orientation
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
@@ -32,19 +33,21 @@ private const val SCREEN_ORIENTATION_REVERSE_LANDSCAPE = 8
  * SENSOR_LANDSCAPE, so the game follows the phone in both landscape directions.
  */
 @Suppress("unused")
-val rotateLandscapePatch = bytecodePatch(
+val rotateLandscapePatch = rotateLandscape(COMPATIBILITY_BELOTE, GAME_ACTIVITY)
+
+internal fun rotateLandscape(target: Compatibility, activityType: String) = bytecodePatch(
     name = "Rotate in both landscape directions",
     description = "The game turns with the phone when it is held upside down in landscape.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_BELOTE)
+    compatibleWith(target)
 
-    dependsOn(resignFixPatch)
+    if (target == COMPATIBILITY_BELOTE) dependsOn(resignFixPatch)
 
     execute {
-        val activity = mutableClassDefBy(GAME_ACTIVITY)
+        val activity = mutableClassDefBy(activityType)
         if (activity.methods.any { it.name == "setRequestedOrientation" }) {
-            throw PatchException("BeloteActivity already overrides setRequestedOrientation")
+            throw PatchException("$activityType already overrides setRequestedOrientation")
         }
 
         activity.methods.add(

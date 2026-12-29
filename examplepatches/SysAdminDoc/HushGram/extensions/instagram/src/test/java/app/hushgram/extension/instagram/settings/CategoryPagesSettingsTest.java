@@ -135,8 +135,12 @@ public class CategoryPagesSettingsTest {
         return (TextView) bar.getChildAt(1);
     }
 
+    /** The name the bar shows: the search's title, or the main page's own name beside Back. */
     private String toolbarTitle() {
-        return toolbarTitleView().getText().toString();
+        if (toolbarTitleView().getVisibility() == View.VISIBLE) return toolbarTitleView().getText().toString();
+        LinearLayout bar = (LinearLayout) ((LinearLayout) dialog.getView()).getChildAt(0);
+        TextView name = bar.findViewWithTag(SettingsHeader.NAME);
+        return name != null && name.isShown() ? name.getText().toString() : "";
     }
 
     /**
@@ -433,6 +437,8 @@ public class CategoryPagesSettingsTest {
 
     @Test public void expansionAndSearchKeepTheSameLiveInput() throws Exception {
         openDialog();
+        page.openSearch();
+        layoutPage();
         EditText input = page.getView().findViewWithTag("hushgram-settings-search");
         tap(categoryRow("Feed"));
         layoutPage();
@@ -466,6 +472,7 @@ public class CategoryPagesSettingsTest {
         openDialog();
         tap(categoryRow("Feed"));
         tap(categoryRow("Notifications"));
+        page.openSearch();
         layoutPage();
         EditText input = page.getView().findViewWithTag("hushgram-settings-search");
         assertNotNull(input);
@@ -504,6 +511,8 @@ public class CategoryPagesSettingsTest {
      */
     @Test public void backClearsEveryViewOfTheSearchField() throws Exception {
         openDialog();
+        page.openSearch();
+        layoutPage();
         EditText input = page.getView().findViewWithTag("hushgram-settings-search");
         touchMode(input, true);
         assertTrue(input.requestFocus());
@@ -581,6 +590,8 @@ public class CategoryPagesSettingsTest {
         assertFalse(body.isFocusable());
         assertTrue("the focus a rest gives up goes to the rows: " + root.findFocus(), list.hasFocus());
 
+        page.openSearch();
+        layoutPage();
         EditText input = body.findViewWithTag("hushgram-settings-search");
         assertNotNull(input);
         assertTrue(input.requestFocus());
@@ -638,6 +649,9 @@ public class CategoryPagesSettingsTest {
         assertEquals(list.getPaddingTop(), list.getChildAt(0).getTop());
 
         touchMode(body, true);
+        // On a category page Search waits folded until the bar's search button opens it (2026-12-28).
+        page.openSearch();
+        layoutPage();
         EditText input = body.findViewWithTag("hushgram-settings-search");
         assertNotNull(input);
         assertTrue("a tap on Search still focuses it", input.requestFocus());
@@ -657,6 +671,8 @@ public class CategoryPagesSettingsTest {
     @Test public void startingASearchBringsItsFieldToTheTopOfTheList() throws Exception {
         PatchFamily.inBuildForTests = EnumSet.allOf(PatchFamily.class);
         openDialog();
+        page.openSearch();
+        layoutPage();
         ListView list = page.getView().findViewById(android.R.id.list);
         EditText input = page.getView().findViewWithTag("hushgram-settings-search");
         assertNotNull(input);

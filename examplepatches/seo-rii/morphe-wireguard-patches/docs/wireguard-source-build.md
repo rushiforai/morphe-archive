@@ -1,4 +1,4 @@
-# Building the unofficial v2.8.0 WireGuard bundle
+# Building the unofficial v2.8.1 WireGuard bundle
 
 The source is based on Morphe Patches `main` at
 `99002f12e624a9003d5379faf25a22adb9d04aa1`. This is the upstream v2.8.0 release
@@ -30,11 +30,12 @@ If needed, set `ANDROID_NDK_HOME` to the pinned NDK. Gradle downloads
 published dependencies. The source ZIP includes public source snapshots
 for provenance and inspection.
 
-The frozen source tree records the exact commands and released inputs.
-[Build and validation commands](https://github.com/seo-rii/morphe-patches/blob/5b7dbe36446815099c1fb290378c27758478ac98/docs/wireguard-source-build.md)
+The source ZIP includes the build and validation commands at
+`morphe-wireguard/docs/wireguard-source-build.md`.
+[Frozen build and validation commands](https://github.com/seo-rii/morphe-patches/blob/62786b8eb27484996541dd293deda0bf0b335b06/docs/wireguard-source-build.md)
 
-The [v2.8.0 report](wireguard-upstream-2.8.0.md) records the checks run against
+The [v2.8.1 report](wireguard-upstream-2.8.1.md) records the checks run against
 the release bundle.
 
-The [v2.2.0 source build instructions](https://github.com/seo-rii/morphe-wireguard-patches/blob/v2.2.0/docs/wireguard-source-build.md)
+The [v2.8.0 source build instructions](https://github.com/seo-rii/morphe-wireguard-patches/blob/v2.8.0/docs/wireguard-source-build.md)
 remain available with the earlier release.

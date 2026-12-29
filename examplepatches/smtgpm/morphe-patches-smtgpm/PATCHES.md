@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.13.0** (`main`) · **32 patches** across **7 apps** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.14.0** (`main`) · **43 patches** across **8 apps** · back to [README](README.md)
 
 ---
 
@@ -28,7 +28,7 @@
 | **Claim rewards automatically** | Claims the free daily wheel spin, opens every unopened card pack fast, and claims daily missions as soon as they are done. |
 | **Disable analytics and tracking** | Turns off Firebase Analytics, Adjust, Braze and the Facebook SDK's tracking, and hides the advertising ID. |
 | **Keep the game connection in the background** | Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table. |
-| **MicroG-RE support** | Allows Google sign-in through MicroG-RE (needed after patching). |
+| **MicroG support** | Allows Google sign-in through MicroG-Morphe 8+ or MicroG-RE 7.6.<br><sub>Options: MicroG provider</sub> |
 | **Remove full-screen ads** | Removes every full-screen ad in the game. Optional reward videos stay. |
 | **Rotate in both landscape directions** | The game turns with the phone when it is held upside down in landscape. |
 | **Show win rates at the table** | Shows each player's win rate under their name at the table, without opening their profile. |
@@ -48,6 +48,26 @@
 | **Disable over-the-air updates** | Keeps the app's built-in interface code instead of downloading newer code from Doctolib, so the patched app does not change behind your back. |
 | **Log network requests** | For development: writes the app's requests and responses, which contain your personal and health data, to the system log (tag DoctolibNetwork). |
 | **Refuse cookies and consent** | Refuses all cookies and data sharing purposes automatically, without showing the consent notice. |
+
+---
+
+## Exoty Belote (com.gampark.belote)
+
+**Supported versions:** `7.6.0`
+
+| Patch | Details |
+|---|---|
+| **Claim completed quests automatically** | Collect standard rewards when the game reports a newly completed quest. |
+| **Claim daily login automatically** | Collect the standard daily reward when available, without the video multiplier. |
+| **Disable analytics and tracking** | Disable Adjust and GameAnalytics startup, Firebase analytics, automatic Facebook events and advertising IDs. |
+| **Disable rewarded videos** | Stop loading optional video ads. Video bonuses will be unavailable. |
+| **Hide purchase promotions** | Hide automatic offers, post-game promotions, lobby sales widgets and the shop promotion badge. |
+| **Keep the game connection in the background** | Switching to another app for a few minutes, e.g. to read a message, no longer drops you from the table. |
+| **MicroG support** | Allows Google sign-in through MicroG-Morphe 8+ or MicroG-RE 7.6.<br><sub>Options: MicroG provider</sub> |
+| **Remove full-screen ads** | Stop interstitial requests. Optional rewarded videos remain available. |
+| **Rotate in both landscape directions** | The game turns with the phone when it is held upside down in landscape. |
+| **Skip first-run tutorial** | Go straight to the lobby without the welcome cinematic or guided first game. |
+| **Speed up reward animations** | Shorten both reward counters from one second to a quarter second. |
 
 ---
 
@@ -75,7 +95,7 @@
 
 ## Le Monde (com.lemonde.androidapp)
 
-**Supported versions:** `9.30`
+**Supported versions:** `9.31.1`
 
 | Patch | Details |
 |---|---|

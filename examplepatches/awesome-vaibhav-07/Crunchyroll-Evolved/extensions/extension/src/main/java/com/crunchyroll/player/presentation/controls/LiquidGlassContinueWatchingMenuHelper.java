@@ -120,6 +120,7 @@ public class LiquidGlassContinueWatchingMenuHelper {
 
     // Hooked from cz0/h.smali run()
     public static boolean maybeShowPopup(final Context ctx, final List<?> items, final View anchor, final Object dismissState) {
+        if (!LiquidGlassFeatures.isCwGlassMenus()) return false;
         if (ctx == null || items == null || anchor == null) return false;
         cacheContext(ctx);
 
@@ -408,6 +409,7 @@ public class LiquidGlassContinueWatchingMenuHelper {
 
     // Hooked from Lmy0/n;->S(Landroid/view/View;)Landroidx/appcompat/widget/a1;
     public static Object maybeShowNativeActionMenu(final Object my0n, final View anchor) {
+        if (!LiquidGlassFeatures.isCwGlassMenus()) return null;
         if (my0n == null || anchor == null) return null;
         try {
             final Context ctx = (Context) getFieldValue(my0n, "a");
@@ -492,6 +494,7 @@ public class LiquidGlassContinueWatchingMenuHelper {
 
     // Hooked from Lyo0/a;->show()V
     public static boolean maybeShowUiModelMenu(final Object yo0a) {
+        if (!LiquidGlassFeatures.isCwGlassMenus()) return false;
         if (yo0a == null) return false;
         try {
             final Context ctx = (Context) getFieldValue(yo0a, "a");
@@ -1065,6 +1068,7 @@ public class LiquidGlassContinueWatchingMenuHelper {
     // Hooked by Ler/b3;->reorderFeedBelowHero(Ljava/util/List;)Ljava/util/List;
     @SuppressWarnings("unchecked")
     public static List filterContinueWatchingList(List feedItems) {
+        if (!LiquidGlassFeatures.isCwDismissFilter()) return feedItems;
         if (feedItems == null || feedItems.isEmpty()) return feedItems;
         try {
             Context ctx = resolveAppContext(null);
@@ -1114,6 +1118,7 @@ public class LiquidGlassContinueWatchingMenuHelper {
 
     // Called from LiquidGlassHelper when a user explicitly starts playing an episode/series again
     public static void clearDismissedForPlayback(Context ctx, String... ids) {
+        if (!LiquidGlassFeatures.isCwDismissFilter()) return;
         if (ctx == null || ids == null || ids.length == 0) return;
         try {
             SharedPreferences prefs = ctx.getSharedPreferences(PREF_CW_DISMISSED, Context.MODE_PRIVATE);

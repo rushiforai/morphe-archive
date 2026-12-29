@@ -3,11 +3,9 @@ package app.hushtumblr.extension.tumblr.settings;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.app.Activity;
-import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.preference.SwitchPreference;
 import android.text.Spanned;
@@ -47,6 +45,8 @@ import app.hushtumblr.extension.shared.SettingsContextRule;
 @SuppressWarnings("deprecation")
 public class TumblrSeesTest {
     private static final String LINE = "Tumblr can see this.";
+    /** The line as a marked row shows it, after the red ! it's drawn over. */
+    private static final String MARKED = TumblrSees.BANG + " " + LINE;
 
     @Rule public final SettingsContextRule context = new SettingsContextRule();
     private ActivityController<Activity> controller;
@@ -104,36 +104,36 @@ public class TumblrSeesTest {
 
     private static void assertMarked(Preference row, View view, boolean descriptionInPlace) {
         int red = row.isEnabled() ? TumblrSees.red() : ScreenColors.half(TumblrSees.red());
+        // A category's rows start with their names: the red ! leads the line, not the row.
         ImageView icon = view.findViewById(android.R.id.icon);
-        Drawable mark = icon.getDrawable();
-        assertTrue(row.getKey() + ": the red ! in the icon's place", mark instanceof CategoryTiles.Glyph);
-        assertEquals(CategoryTiles.Glyph.BANG_RING, ((CategoryTiles.Glyph) mark).kind);
-        assertEquals(row.getKey(), red, ((CategoryTiles.Glyph) mark).color);
-        assertNull(row.getKey() + ": the page's tint went over the red", icon.getColorFilter());
-        assertEquals(View.VISIBLE, icon.getVisibility());
+        assertFalse(row.getKey() + ": an icon at the row's start", icon != null && icon.isShown());
         TextView summary = view.findViewById(android.R.id.summary);
         assertEquals(row.getKey(), View.VISIBLE, summary.getVisibility());
         // A row that can't be used yet keeps its description in sight, as a search does.
         boolean inPlace = (descriptionInPlace || !row.isEnabled()) && !TextUtils.isEmpty(row.getSummary());
-        String expected = inPlace ? row.getSummary() + "\n" + LINE : LINE;
+        String expected = inPlace ? row.getSummary() + "\n" + MARKED : MARKED;
         assertEquals(row.getKey(), expected, summary.getText().toString());
         Spanned text = (Spanned) summary.getText();
         TumblrSees.Line[] lines = text.getSpans(0, text.length(), TumblrSees.Line.class);
         assertEquals(1, lines.length);
-        assertEquals("only the last line is red", text.length() - LINE.length(), text.getSpanStart(lines[0]));
+        int start = text.length() - MARKED.length();
+        assertEquals("only the last line is red", start, text.getSpanStart(lines[0]));
         assertEquals(text.length(), text.getSpanEnd(lines[0]));
         assertEquals(red, lines[0].getForegroundColor());
+        TumblrSees.BangSpan[] bangs = text.getSpans(0, text.length(), TumblrSees.BangSpan.class);
+        assertEquals(row.getKey() + ": one red !", 1, bangs.length);
+        assertEquals("the ! starts the line", start, text.getSpanStart(bangs[0]));
+        assertEquals(red, bangs[0].color);
         // The row's own summary stays its own, so a search finds what it always found.
         assertFalse(String.valueOf(row.getSummary()).contains(LINE));
     }
 
     private static void assertUnmarked(Preference row, View view) {
-        ImageView icon = view.findViewById(android.R.id.icon);
-        if (icon != null && icon.getDrawable() instanceof CategoryTiles.Glyph) {
-            assertFalse(row.getKey() + " has the red !", ((CategoryTiles.Glyph) icon.getDrawable()).kind == CategoryTiles.Glyph.BANG_RING);
-        }
         TextView summary = view.findViewById(android.R.id.summary);
         assertFalse(row.getKey() + " says Tumblr can see it", summary.getText().toString().contains(LINE));
+        CharSequence text = summary.getText();
+        assertFalse(row.getKey() + " has the red !", text instanceof Spanned
+                && ((Spanned) text).getSpans(0, text.length(), TumblrSees.BangSpan.class).length > 0);
     }
 
     /** The seven switches whose change goes to Tumblr, and nothing that only changes this phone's screen. */
@@ -189,7 +189,7 @@ public class TumblrSeesTest {
         View view = row.getView(null, parent);
         view = row.getView(view, parent);
         view = row.getView(view, parent);
-        assertEquals(LINE, ((TextView) view.findViewById(android.R.id.summary)).getText().toString());
+        assertEquals(MARKED, ((TextView) view.findViewById(android.R.id.summary)).getText().toString());
     }
 
     /** A view handed from a marked row to an unmarked one shows only the unmarked row. */

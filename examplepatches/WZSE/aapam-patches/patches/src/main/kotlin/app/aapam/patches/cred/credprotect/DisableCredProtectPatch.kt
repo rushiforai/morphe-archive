@@ -2,17 +2,32 @@ package app.aapam.patches.cred.credprotect
 
 import app.aapam.patches.cred.manifest.manifestFixPatch
 import app.aapam.patches.cred.shared.Constants
-import app.aapam.patches.util.returnEarly
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.instructions
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.classDefByOrNull
+import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.util.p0Register
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.returnBoxedBooleanEarly
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction10x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11n
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21t
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction22c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction3rc
 import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Field
 import com.android.tools.smali.dexlib2.iface.Method
@@ -21,6 +36,10 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableFieldReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableStringReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 private const val SILENT_CP_MODEL =
     "Lcom/dreamplug/fabrik/ui/cards/credprotect/reactivation/SilentCredProtectModel;"
@@ -96,17 +115,17 @@ private val LIBAPP_NUDGE_REPLACEMENTS = listOf(
  * Neutralizes Flutter-side CRED Protect card nudge template keys in `libapp.so`
  * as a backup for responses or local caches not routed through PortalNetwork.
  */
-internal val disableCredProtectResourcePatch = rawResourcePatch {
+internal val disableCredProtectResourcePatch = patch {
     compatibleWith(Constants.COMPATIBILITY_CRED)
 
     execute {
-        val baseManifest = this["AndroidManifest.xml"]
+        val baseManifest = resourceFile("AndroidManifest.xml")
         val apkDir = baseManifest.parentFile ?: baseManifest
         val abiEntries = listOf("lib/arm64-v8a/libapp.so", "lib/armeabi-v7a/libapp.so")
 
         abiEntries.forEach { relPath ->
             val candidates = linkedSetOf(
-                this[relPath],
+                resourceFile(relPath),
                 apkDir.resolve(relPath),
                 apkDir.resolve("root/$relPath"),
             ).filter { it.exists() }
@@ -144,11 +163,11 @@ internal val disableCredProtectResourcePatch = rawResourcePatch {
 }
 
 @Suppress("unused")
-val disableCredProtectPatch = bytecodePatch(
+val disableCredProtectPatch = patch(
     name = "Disable CRED Protect",
     description = "Suppresses CRED Protect consent prompts before they open, forces CP consent shown " +
         "status to true, strips card CP nudge banners, and blocks gmail.readonly OAuth with clean cancellation callbacks.",
-    default = false,
+    default = true,
 ) {
     compatibleWith(Constants.COMPATIBILITY_CRED)
     dependsOn(manifestFixPatch, disableCredProtectResourcePatch)
@@ -211,23 +230,36 @@ val disableCredProtectPatch = bytecodePatch(
             "Unexpected register layout in Navigator lambda (state=$stateAbsReg, nav=$navAbsReg)"
         }
 
-        val navLocalsCount = navLambda.implementation!!.registerCount - parameterRegisterCount(navLambda)
-        val scratchReg = formatRegister(stateAbsReg, navLocalsCount)
-        val navReg = formatRegister(navAbsReg, navLocalsCount)
-
-        val navGuardInsns = buildString {
+        val insertIdx = igetNavIdx + 1
+        val navImpl = navLambda.implementation!!
+        val passLabel = navImpl.newLabelForIndex(insertIdx)
+        navImpl.addInstructions(
+            insertIdx,
+            listOf(
+                BuilderInstruction21c(
+                    Opcode.SGET_OBJECT,
+                    navAbsReg,
+                    ImmutableFieldReference("Lkotlin/Unit;", "INSTANCE", "Lkotlin/Unit;"),
+                ),
+                BuilderInstruction11x(Opcode.RETURN_OBJECT, navAbsReg),
+            ),
+        )
+        val blockLabel = navImpl.newLabelForIndex(insertIdx)
+        val navGuardInsns = buildList {
             cpNavClasses.forEach { navType ->
-                appendLine("instance-of $scratchReg, $navReg, $navType")
-                appendLine("if-nez $scratchReg, :aapam_cp_nav_block")
+                add(
+                    BuilderInstruction22c(
+                        Opcode.INSTANCE_OF,
+                        stateAbsReg,
+                        navAbsReg,
+                        ImmutableTypeReference(navType),
+                    ),
+                )
+                add(BuilderInstruction21t(Opcode.IF_NEZ, stateAbsReg, blockLabel))
             }
-            appendLine("goto :aapam_cp_nav_pass")
-            appendLine(":aapam_cp_nav_block")
-            appendLine("sget-object $navReg, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;")
-            appendLine("return-object $navReg")
-            appendLine(":aapam_cp_nav_pass")
-            append("nop")
+            add(BuilderInstruction10t(Opcode.GOTO, passLabel))
         }
-        navLambda.addInstructionsWithLabels(igetNavIdx + 1, navGuardInsns)
+        navImpl.addInstructions(insertIdx, navGuardInsns)
 
         // 3. Primary Flutter front-door block: CardsHandler.getCpConsentShownStatus() -> true
         resolvePigeonImplMethods(
@@ -250,13 +282,7 @@ val disableCredProtectPatch = bytecodePatch(
                 }
             }
 
-            targetMethod.addInstructions(
-                0,
-                """
-                    sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
-                    return-object v0
-                """,
-            )
+            targetMethod.returnBoxedBooleanEarly(true)
         }
 
         // 3b. Intercept Flutter CredProtectHostApi.triggerAuth bridges (CardManagement, Growth, Networth)
@@ -307,14 +333,43 @@ val disableCredProtectPatch = bytecodePatch(
         }
 
         authEntryMethods.forEach { m ->
+            val p0 = m.p0Register
             m.addInstructions(
                 0,
-                """
-                    const/4 v0, 0x0
-                    invoke-interface { p0, v0 }, $authHelperInterface->setAuthInProgress(Z)V
-                    invoke-interface { p0 }, $authHelperInterface->onUserCancelled()V
-                    return-void
-                """,
+                listOf(
+                    BuilderInstruction11n(Opcode.CONST_4, 0, 0),
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_INTERFACE,
+                        2,
+                        p0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            authHelperInterface,
+                            "setAuthInProgress",
+                            listOf("Z"),
+                            "V",
+                        ),
+                    ),
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_INTERFACE,
+                        1,
+                        p0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            authHelperInterface,
+                            "onUserCancelled",
+                            emptyList(),
+                            "V",
+                        ),
+                    ),
+                    BuilderInstruction10x(Opcode.RETURN_VOID),
+                ),
             )
         }
 
@@ -325,8 +380,12 @@ val disableCredProtectPatch = bytecodePatch(
                 m.returnType == "V" &&
                 m.parameterTypes.map { it.toString() } == listOf(navigatorClass, "Ljava/lang/String;", "I")
         } ?: error("Failed to locate popBackStack\$default on $navigatorClass")
-        val popDefaultRef = "${popDefaultMethod.definingClass}->${popDefaultMethod.name}" +
-            "(${navigatorClass}Ljava/lang/String;I)V"
+        val popDefaultRef = ImmutableMethodReference(
+            popDefaultMethod.definingClass,
+            popDefaultMethod.name,
+            listOf(navigatorClass, "Ljava/lang/String;", "I"),
+            "V",
+        )
 
         CP_UI_FRAGMENTS.forEach { fragType ->
             val fragClass = mutableClassDefByOrNull(fragType) ?: return@forEach
@@ -334,9 +393,9 @@ val disableCredProtectPatch = bytecodePatch(
                 m.parameterTypes.isEmpty() && m.returnType == navigatorClass
             } ?: return@forEach
             val invokeOp = if ((navGetter.accessFlags and AccessFlags.PRIVATE.value) != 0) {
-                "invoke-direct"
+                Opcode.INVOKE_DIRECT
             } else {
-                "invoke-virtual"
+                Opcode.INVOKE_VIRTUAL
             }
             val onViewCreated = fragClass.methods.firstOrNull { m ->
                 m.name == "onViewCreated" &&
@@ -348,16 +407,37 @@ val disableCredProtectPatch = bytecodePatch(
                 ins.opcode == Opcode.INVOKE_SUPER || ins.opcode == Opcode.INVOKE_SUPER_RANGE
             }
             if (superIdx >= 0) {
+                val p0 = onViewCreated.p0Register
+                val p1 = p0 + 1
+                val p2 = p0 + 2
                 onViewCreated.addInstructions(
                     superIdx + 1,
-                    """
-                        $invokeOp { p0 }, $fragType->${navGetter.name}()$navigatorClass
-                        move-result-object v0
-                        const/4 p1, 0x0
-                        const/4 p2, 0x3
-                        invoke-static { v0, p1, p2 }, $popDefaultRef
-                        return-void
-                    """,
+                    listOf(
+                        BuilderInstruction35c(
+                            invokeOp,
+                            1,
+                            p0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            ImmutableMethodReference(fragType, navGetter.name, emptyList(), navigatorClass),
+                        ),
+                        BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+                        BuilderInstruction11n(Opcode.CONST_4, p1, 0),
+                        BuilderInstruction11n(Opcode.CONST_4, p2, 3),
+                        BuilderInstruction35c(
+                            Opcode.INVOKE_STATIC,
+                            3,
+                            0,
+                            p1,
+                            p2,
+                            0,
+                            0,
+                            popDefaultRef,
+                        ),
+                        BuilderInstruction10x(Opcode.RETURN_VOID),
+                    ),
                 )
             }
         }
@@ -372,12 +452,22 @@ val disableCredProtectPatch = bytecodePatch(
                 ins.opcode == Opcode.INVOKE_SUPER || ins.opcode == Opcode.INVOKE_SUPER_RANGE
             } ?: -1
             if (onViewCreated != null && superIdx >= 0) {
+                val p0 = onViewCreated.p0Register
                 onViewCreated.addInstructions(
                     superIdx + 1,
-                    """
-                        invoke-virtual { p0 }, $HEADLESS_CP_FRAGMENT->onUserCancelled()V
-                        return-void
-                    """,
+                    listOf(
+                        BuilderInstruction35c(
+                            Opcode.INVOKE_VIRTUAL,
+                            1,
+                            p0,
+                            0,
+                            0,
+                            0,
+                            0,
+                            ImmutableMethodReference(HEADLESS_CP_FRAGMENT, "onUserCancelled", emptyList(), "V"),
+                        ),
+                        BuilderInstruction10x(Opcode.RETURN_VOID),
+                    ),
                 )
             }
         }
@@ -393,12 +483,22 @@ val disableCredProtectPatch = bytecodePatch(
                     ins.opcode == Opcode.INVOKE_SUPER || ins.opcode == Opcode.INVOKE_SUPER_RANGE
                 } ?: -1
                 if (onViewCreated != null && superIdx >= 0) {
+                    val p0 = onViewCreated.p0Register
                     onViewCreated.addInstructions(
                         superIdx + 1,
-                        """
-                            invoke-virtual { p0 }, $dialogType->dismissAllowingStateLoss()V
-                            return-void
-                        """,
+                        listOf(
+                            BuilderInstruction35c(
+                                Opcode.INVOKE_VIRTUAL,
+                                1,
+                                p0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                ImmutableMethodReference(dialogType, "dismissAllowingStateLoss", emptyList(), "V"),
+                            ),
+                            BuilderInstruction10x(Opcode.RETURN_VOID),
+                        ),
                     )
                 }
             }
@@ -406,7 +506,7 @@ val disableCredProtectPatch = bytecodePatch(
     }
 }
 
-private fun BytecodePatchContext.resolvePigeonImplMethods(
+private fun resolvePigeonImplMethods(
     pigeonSetup: Method,
     channelName: String,
     interfaceParams: List<String>,
@@ -473,7 +573,7 @@ private fun BytecodePatchContext.resolvePigeonImplMethods(
     return matches
 }
 
-private fun BytecodePatchContext.interceptTriggerAuthBridge(bridge: TriggerAuthBridge) {
+private fun interceptTriggerAuthBridge(bridge: TriggerAuthBridge) {
     val setupMethod = bridge.setupFingerprint.method
     val insns = setupMethod.instructions.toList()
     val channelStrIdx = insns.indexOfFirst { ins ->
@@ -511,85 +611,240 @@ private fun BytecodePatchContext.interceptTriggerAuthBridge(bridge: TriggerAuthB
 
         val providerCls = classDefBy(providerField.type)
         val providerInvokeOp = if ((providerCls.accessFlags and AccessFlags.INTERFACE.value) != 0) {
-            "invoke-interface"
+            Opcode.INVOKE_INTERFACE
         } else {
-            "invoke-virtual"
+            Opcode.INVOKE_VIRTUAL
         }
 
         val totalRegs = targetMethod.implementation!!.registerCount
-        val localsCount = totalRegs - parameterRegisterCount(targetMethod)
-        val messengerReg: String
-        val codecReg: String
-        val channelNameReg: String
-        val channelObjReg: String
+        val p0 = targetMethod.p0Register
+        val localsCount = p0
+        val messengerReg: Int
+        val codecReg: Int
+        val channelNameReg: Int
+        val channelObjReg: Int
         if (localsCount >= 4) {
-            messengerReg = "v0"
-            codecReg = "v1"
-            channelNameReg = "v2"
-            channelObjReg = "v3"
+            messengerReg = 0
+            codecReg = 1
+            channelNameReg = 2
+            channelObjReg = 3
         } else {
             require(localsCount >= 3 && localsCount + 1 < 16) {
                 "Unsupported register layout in ${implClass.type}.${targetMethod.name} (total=$totalRegs, locals=$localsCount)"
             }
-            messengerReg = "v0"
-            codecReg = "v1"
-            channelNameReg = "v2"
-            channelObjReg = "p1"
+            messengerReg = 0
+            codecReg = 1
+            channelNameReg = 2
+            channelObjReg = p0 + 1
         }
 
+        val basicMessageChannelType = "Lio/flutter/plugin/common/BasicMessageChannel;"
+        val sendRef = ImmutableMethodReference(
+            basicMessageChannelType,
+            "send",
+            listOf("Ljava/lang/Object;", "Lio/flutter/plugin/common/BasicMessageChannel\$Reply;"),
+            "V",
+        )
         val replyPayloadInsns = if (bridge.sendFailureMessage) {
-            """
-                const-string $messengerReg, "CRED Protect disabled"
-                invoke-static { $messengerReg }, Ljava/util/Collections;->singletonList(Ljava/lang/Object;)Ljava/util/List;
-                move-result-object $messengerReg
-                new-instance $codecReg, Ljava/util/ArrayList;
-                invoke-direct { $codecReg, $messengerReg }, Ljava/util/ArrayList;-><init>(Ljava/util/Collection;)V
-                const/4 $messengerReg, 0x0
-                invoke-virtual { $channelObjReg, $codecReg, $messengerReg }, Lio/flutter/plugin/common/BasicMessageChannel;->send(Ljava/lang/Object;Lio/flutter/plugin/common/BasicMessageChannel${'$'}Reply;)V
-            """.trimIndent()
+            listOf(
+                BuilderInstruction21c(
+                    Opcode.CONST_STRING,
+                    messengerReg,
+                    ImmutableStringReference("CRED Protect disabled"),
+                ),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC,
+                    1,
+                    messengerReg,
+                    0,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        "Ljava/util/Collections;",
+                        "singletonList",
+                        listOf("Ljava/lang/Object;"),
+                        "Ljava/util/List;",
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, messengerReg),
+                BuilderInstruction21c(
+                    Opcode.NEW_INSTANCE,
+                    codecReg,
+                    ImmutableTypeReference("Ljava/util/ArrayList;"),
+                ),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_DIRECT,
+                    2,
+                    codecReg,
+                    messengerReg,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        "Ljava/util/ArrayList;",
+                        "<init>",
+                        listOf("Ljava/util/Collection;"),
+                        "V",
+                    ),
+                ),
+                BuilderInstruction11n(Opcode.CONST_4, messengerReg, 0),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_VIRTUAL,
+                    3,
+                    channelObjReg,
+                    codecReg,
+                    messengerReg,
+                    0,
+                    0,
+                    sendRef,
+                ),
+            )
         } else {
-            """
-                const/4 $messengerReg, 0x0
-                invoke-virtual { $channelObjReg, $messengerReg, $messengerReg }, Lio/flutter/plugin/common/BasicMessageChannel;->send(Ljava/lang/Object;Lio/flutter/plugin/common/BasicMessageChannel${'$'}Reply;)V
-            """.trimIndent()
+            listOf(
+                BuilderInstruction11n(Opcode.CONST_4, messengerReg, 0),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_VIRTUAL,
+                    3,
+                    channelObjReg,
+                    messengerReg,
+                    messengerReg,
+                    0,
+                    0,
+                    sendRef,
+                ),
+            )
         }
 
         targetMethod.addInstructions(
             0,
-            """
-                iget-object $messengerReg, p0, ${implClass.type}->${providerField.name}:${providerField.type}
-                $providerInvokeOp { $messengerReg }, ${providerField.type}->${dartExecMethod.name}()$DART_EXECUTOR_TYPE
-                move-result-object $messengerReg
-                invoke-virtual { $messengerReg }, $DART_EXECUTOR_TYPE->getBinaryMessenger()$BINARY_MESSENGER_TYPE
-                move-result-object $messengerReg
-                invoke-static { }, ${codecGetter.definingClass}->${codecGetter.name}()$MESSAGE_CODEC_TYPE
-                move-result-object $codecReg
-                const-string $channelNameReg, "${bridge.flutterReplyChannel}"
-                new-instance $channelObjReg, Lio/flutter/plugin/common/BasicMessageChannel;
-                invoke-direct { $channelObjReg, $messengerReg, $channelNameReg, $codecReg }, Lio/flutter/plugin/common/BasicMessageChannel;-><init>(${BINARY_MESSENGER_TYPE}Ljava/lang/String;${MESSAGE_CODEC_TYPE})V
-                $replyPayloadInsns
-                return-void
-            """.trimIndent(),
+            buildList {
+                add(
+                    BuilderInstruction22c(
+                        Opcode.IGET_OBJECT,
+                        messengerReg,
+                        p0,
+                        ImmutableFieldReference(implClass.type, providerField.name, providerField.type),
+                    ),
+                )
+                add(
+                    BuilderInstruction35c(
+                        providerInvokeOp,
+                        1,
+                        messengerReg,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            providerField.type,
+                            dartExecMethod.name,
+                            emptyList(),
+                            DART_EXECUTOR_TYPE,
+                        ),
+                    ),
+                )
+                add(BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, messengerReg))
+                add(
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_VIRTUAL,
+                        1,
+                        messengerReg,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            DART_EXECUTOR_TYPE,
+                            "getBinaryMessenger",
+                            emptyList(),
+                            BINARY_MESSENGER_TYPE,
+                        ),
+                    ),
+                )
+                add(BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, messengerReg))
+                add(
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_STATIC,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        ImmutableMethodReference(
+                            codecGetter.definingClass,
+                            codecGetter.name,
+                            emptyList(),
+                            MESSAGE_CODEC_TYPE,
+                        ),
+                    ),
+                )
+                add(BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, codecReg))
+                add(
+                    BuilderInstruction21c(
+                        Opcode.CONST_STRING,
+                        channelNameReg,
+                        ImmutableStringReference(bridge.flutterReplyChannel),
+                    ),
+                )
+                add(
+                    BuilderInstruction21c(
+                        Opcode.NEW_INSTANCE,
+                        channelObjReg,
+                        ImmutableTypeReference(basicMessageChannelType),
+                    ),
+                )
+                add(
+                    BuilderInstruction35c(
+                        Opcode.INVOKE_DIRECT,
+                        4,
+                        channelObjReg,
+                        messengerReg,
+                        channelNameReg,
+                        codecReg,
+                        0,
+                        ImmutableMethodReference(
+                            basicMessageChannelType,
+                            "<init>",
+                            listOf(BINARY_MESSENGER_TYPE, "Ljava/lang/String;", MESSAGE_CODEC_TYPE),
+                            "V",
+                        ),
+                    ),
+                )
+                addAll(replyPayloadInsns)
+                add(BuilderInstruction10x(Opcode.RETURN_VOID))
+            },
         )
     }
 }
 
-private fun BytecodePatchContext.hookPortalCredProtectFilter() {
+private fun hookPortalCredProtectFilter() {
     // Hook binary / cache response builder (`PortalHelperPigeons$component2$A`)
     val bytesBuilderMethod = PortalBytesResponseBuilderFingerprint.method
     val bytesBuilderCls = bytesBuilderMethod.definingClass
     val bytesField = classDefBy(bytesBuilderCls).fields.firstOrNull { it.type == "[B" }
         ?: error("Failed to locate [B field on $bytesBuilderCls")
-    val bytesLocals = bytesBuilderMethod.implementation!!.registerCount - parameterRegisterCount(bytesBuilderMethod)
-    require(bytesLocals >= 1) { "Expected >= 1 local register in $bytesBuilderCls.${bytesBuilderMethod.name}" }
+    val bytesP0 = bytesBuilderMethod.p0Register
+    require(bytesP0 >= 1) { "Expected >= 1 local register in $bytesBuilderCls.${bytesBuilderMethod.name}" }
+    val bytesFieldRef = ImmutableFieldReference(bytesBuilderCls, bytesField.name, "[B")
     bytesBuilderMethod.addInstructions(
         0,
-        """
-            iget-object v0, p0, $bytesBuilderCls->${bytesField.name}:[B
-            invoke-static { v0 }, $CP_FILTER_HELPER->filterBytes([B)[B
-            move-result-object v0
-            iput-object v0, p0, $bytesBuilderCls->${bytesField.name}:[B
-        """,
+        listOf(
+            BuilderInstruction22c(Opcode.IGET_OBJECT, 0, bytesP0, bytesFieldRef),
+            BuilderInstruction35c(
+                Opcode.INVOKE_STATIC,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                ImmutableMethodReference(CP_FILTER_HELPER, "filterBytes", listOf("[B"), "[B"),
+            ),
+            BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 0),
+            BuilderInstruction22c(Opcode.IPUT_OBJECT, 0, bytesP0, bytesFieldRef),
+        ),
     )
 
     // Hook unified Portal envelope builder (`PortalHelperPigeons$getTopUpAmountannotations$copydefault`)
@@ -626,27 +881,47 @@ private fun BytecodePatchContext.hookPortalCredProtectFilter() {
                 m.returnType.startsWith(PORTAL_PIGEONS_PREFIX)
         } ?: return@classDefForEach
 
-        val buildLocals = buildMethod.implementation!!.registerCount - parameterRegisterCount(buildMethod)
-        require(buildLocals >= 2) { "Expected >= 2 locals in ${classDef.type}.${buildMethod.name}" }
-        buildMethod.addInstructionsWithLabels(
+        val buildP0 = buildMethod.p0Register
+        require(buildP0 >= 2) { "Expected >= 2 locals in ${classDef.type}.${buildMethod.name}" }
+        val buildImpl = buildMethod.implementation!!
+        val skipStrLabel = buildImpl.newLabelForIndex(0)
+        val bodyFieldRef = ImmutableFieldReference(targetWrapField.type, targetBodyField.name, "Ljava/lang/String;")
+        buildImpl.addInstructions(
             0,
-            """
-                iget-object v0, p0, ${classDef.type}->${targetWrapField.name}:${targetWrapField.type}
-                if-eqz v0, :aapam_portal_skip_str
-                iget-object v1, v0, ${targetWrapField.type}->${targetBodyField.name}:Ljava/lang/String;
-                invoke-static { v1 }, $CP_FILTER_HELPER->filterJson(Ljava/lang/String;)Ljava/lang/String;
-                move-result-object v1
-                iput-object v1, v0, ${targetWrapField.type}->${targetBodyField.name}:Ljava/lang/String;
-                :aapam_portal_skip_str
-                nop
-            """,
+            listOf(
+                BuilderInstruction22c(
+                    Opcode.IGET_OBJECT,
+                    0,
+                    buildP0,
+                    ImmutableFieldReference(classDef.type, targetWrapField.name, targetWrapField.type),
+                ),
+                BuilderInstruction21t(Opcode.IF_EQZ, 0, skipStrLabel),
+                BuilderInstruction22c(Opcode.IGET_OBJECT, 1, 0, bodyFieldRef),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC,
+                    1,
+                    1,
+                    0,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        CP_FILTER_HELPER,
+                        "filterJson",
+                        listOf("Ljava/lang/String;"),
+                        "Ljava/lang/String;",
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, 1),
+                BuilderInstruction22c(Opcode.IPUT_OBJECT, 1, 0, bodyFieldRef),
+            ),
         )
         hookedEnvelope = true
     }
     require(hookedEnvelope) { "Failed to locate PortalHelperPigeons response envelope builder" }
 }
 
-private fun BytecodePatchContext.hookNetworkManagerCredProtectFilter() {
+private fun hookNetworkManagerCredProtectFilter() {
     val nmClass = mutableClassDefBy(NetworkManagerHandlerFingerprint.classDef)
     var hookedCount = 0
 
@@ -660,7 +935,6 @@ private fun BytecodePatchContext.hookNetworkManagerCredProtectFilter() {
         }
         if (!hasResultSuccess) return@forEach
 
-        val localsCount = method.implementation!!.registerCount - parameterRegisterCount(method)
         for (i in 0 until insns.size - 1) {
             val ins = insns[i]
             val next = insns[i + 1]
@@ -668,30 +942,37 @@ private fun BytecodePatchContext.hookNetworkManagerCredProtectFilter() {
             val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: continue
             if (ref.definingClass != "Lokhttp3/ResponseBody;" || ref.parameterTypes.isNotEmpty()) continue
 
-            val targetReg = formatRegister((next as OneRegisterInstruction).registerA, localsCount)
-            when (ref.returnType) {
-                "Ljava/lang/String;" -> {
-                    method.addInstructions(
-                        i + 2,
-                        """
-                            invoke-static { $targetReg }, $CP_FILTER_HELPER->filterJson(Ljava/lang/String;)Ljava/lang/String;
-                            move-result-object $targetReg
-                        """,
-                    )
-                    hookedCount++
-                    break
+            val targetReg = (next as OneRegisterInstruction).registerA
+            val filterRef = when (ref.returnType) {
+                "Ljava/lang/String;" -> ImmutableMethodReference(
+                    CP_FILTER_HELPER,
+                    "filterJson",
+                    listOf("Ljava/lang/String;"),
+                    "Ljava/lang/String;",
+                )
+                "[B" -> ImmutableMethodReference(
+                    CP_FILTER_HELPER,
+                    "filterBytes",
+                    listOf("[B"),
+                    "[B",
+                )
+                else -> null
+            }
+            if (filterRef != null) {
+                val invokeInsn = if (targetReg < 16) {
+                    BuilderInstruction35c(Opcode.INVOKE_STATIC, 1, targetReg, 0, 0, 0, 0, filterRef)
+                } else {
+                    BuilderInstruction3rc(Opcode.INVOKE_STATIC_RANGE, targetReg, 1, filterRef)
                 }
-                "[B" -> {
-                    method.addInstructions(
-                        i + 2,
-                        """
-                            invoke-static { $targetReg }, $CP_FILTER_HELPER->filterBytes([B)[B
-                            move-result-object $targetReg
-                        """,
-                    )
-                    hookedCount++
-                    break
-                }
+                method.addInstructions(
+                    i + 2,
+                    listOf(
+                        invokeInsn,
+                        BuilderInstruction11x(Opcode.MOVE_RESULT_OBJECT, targetReg),
+                    ),
+                )
+                hookedCount++
+                break
             }
         }
     }
@@ -706,54 +987,132 @@ private const val CP_CRONET_HELPER =
 private const val CRONET_URL_REQUEST = "Lorg/chromium/net/UrlRequest;"
 private const val CRONET_URL_RESPONSE_INFO = "Lorg/chromium/net/UrlResponseInfo;"
 
-private fun BytecodePatchContext.hookCronetCredProtectFilter() {
+private fun hookCronetCredProtectFilter() {
     val proxyClass = mutableClassDefByOrNull("Lio/flutter/plugins/cronet_http/UrlRequestCallbackProxy;")
         ?: return
     val callbackField = proxyClass.fields.firstOrNull {
         (it.accessFlags and AccessFlags.STATIC.value) == 0
     } ?: return
 
-    proxyClass.methods.firstOrNull { it.name == "onResponseStarted" }?.addInstructions(
-        0,
-        """
-            iget-object v0, p0, ${proxyClass.type}->${callbackField.name}:${callbackField.type}
-            invoke-static { p1, p2, v0 }, $CP_CRONET_HELPER->onResponseStarted($CRONET_URL_REQUEST${CRONET_URL_RESPONSE_INFO}Ljava/lang/Object;)V
-        """,
-    )
+    proxyClass.methods.firstOrNull { it.name == "onResponseStarted" }?.let { method ->
+        val p0 = method.p0Register
+        val p1 = p0 + 1
+        val p2 = p0 + 2
+        method.addInstructions(
+            0,
+            listOf(
+                BuilderInstruction22c(
+                    Opcode.IGET_OBJECT,
+                    0,
+                    p0,
+                    ImmutableFieldReference(proxyClass.type, callbackField.name, callbackField.type),
+                ),
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC,
+                    3,
+                    p1,
+                    p2,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        CP_CRONET_HELPER,
+                        "onResponseStarted",
+                        listOf(CRONET_URL_REQUEST, CRONET_URL_RESPONSE_INFO, "Ljava/lang/Object;"),
+                        "V",
+                    ),
+                ),
+            ),
+        )
+    }
 
-    proxyClass.methods.firstOrNull { it.name == "onReadCompleted" }?.addInstructionsWithLabels(
-        0,
-        """
-            invoke-static { p1, p2, p3 }, $CP_CRONET_HELPER->onReadCompleted($CRONET_URL_REQUEST${CRONET_URL_RESPONSE_INFO}Ljava/nio/ByteBuffer;)Z
-            move-result v0
-            if-eqz v0, :aapam_cronet_pass_read
-            return-void
-            :aapam_cronet_pass_read
-            nop
-        """,
-    )
+    proxyClass.methods.firstOrNull { it.name == "onReadCompleted" }?.let { method ->
+        val p0 = method.p0Register
+        val p1 = p0 + 1
+        val p2 = p0 + 2
+        val p3 = p0 + 3
+        val impl = method.implementation!!
+        val passLabel = impl.newLabelForIndex(0)
+        impl.addInstructions(
+            0,
+            listOf(
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC,
+                    3,
+                    p1,
+                    p2,
+                    p3,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        CP_CRONET_HELPER,
+                        "onReadCompleted",
+                        listOf(CRONET_URL_REQUEST, CRONET_URL_RESPONSE_INFO, "Ljava/nio/ByteBuffer;"),
+                        "Z",
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.MOVE_RESULT, 0),
+                BuilderInstruction21t(Opcode.IF_EQZ, 0, passLabel),
+                BuilderInstruction10x(Opcode.RETURN_VOID),
+            ),
+        )
+    }
 
-    proxyClass.methods.firstOrNull { it.name == "onSucceeded" }?.addInstructionsWithLabels(
-        0,
-        """
-            invoke-static { p1, p2 }, $CP_CRONET_HELPER->onSucceeded($CRONET_URL_REQUEST$CRONET_URL_RESPONSE_INFO)Z
-            move-result v0
-            if-eqz v0, :aapam_cronet_pass_succ
-            return-void
-            :aapam_cronet_pass_succ
-            nop
-        """,
-    )
+    proxyClass.methods.firstOrNull { it.name == "onSucceeded" }?.let { method ->
+        val p0 = method.p0Register
+        val p1 = p0 + 1
+        val p2 = p0 + 2
+        val impl = method.implementation!!
+        val passLabel = impl.newLabelForIndex(0)
+        impl.addInstructions(
+            0,
+            listOf(
+                BuilderInstruction35c(
+                    Opcode.INVOKE_STATIC,
+                    2,
+                    p1,
+                    p2,
+                    0,
+                    0,
+                    0,
+                    ImmutableMethodReference(
+                        CP_CRONET_HELPER,
+                        "onSucceeded",
+                        listOf(CRONET_URL_REQUEST, CRONET_URL_RESPONSE_INFO),
+                        "Z",
+                    ),
+                ),
+                BuilderInstruction11x(Opcode.MOVE_RESULT, 0),
+                BuilderInstruction21t(Opcode.IF_EQZ, 0, passLabel),
+                BuilderInstruction10x(Opcode.RETURN_VOID),
+            ),
+        )
+    }
 
-    proxyClass.methods.firstOrNull { it.name == "onFailed" }?.addInstructions(
-        0,
-        """
-            invoke-static { p1 }, $CP_CRONET_HELPER->onFailed($CRONET_URL_REQUEST)V
-        """,
-    )
+    proxyClass.methods.firstOrNull { it.name == "onFailed" }?.let { method ->
+        val p1 = method.p0Register + 1
+        method.addInstruction(
+            0,
+            BuilderInstruction35c(
+                Opcode.INVOKE_STATIC,
+                1,
+                p1,
+                0,
+                0,
+                0,
+                0,
+                ImmutableMethodReference(
+                    CP_CRONET_HELPER,
+                    "onFailed",
+                    listOf(CRONET_URL_REQUEST),
+                    "V",
+                ),
+            ),
+        )
+    }
 }
 
-private fun BytecodePatchContext.findDartExecutorProvider(implClass: ClassDef): Pair<Field, Method>? {
+private fun findDartExecutorProvider(implClass: ClassDef): Pair<Field, Method>? {
     implClass.fields.forEach { field ->
         if ((field.accessFlags and AccessFlags.STATIC.value) != 0) return@forEach
         val fieldClass = classDefByOrNull(field.type) ?: return@forEach
@@ -776,6 +1135,3 @@ private fun parameterRegisterCount(method: Method): Int {
     }
     return count
 }
-
-private fun formatRegister(absReg: Int, localsCount: Int): String =
-    if (absReg < localsCount) "v$absReg" else "p${absReg - localsCount}"

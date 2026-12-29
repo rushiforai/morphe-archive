@@ -219,6 +219,12 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
 
     @Override public boolean actsOnTap() { return rowAction == UNDO; }
 
+    /** Which of {@link #EXPORT}, {@link #IMPORT} and {@link #UNDO} this row runs. */
+    int action() { return rowAction; }
+
+    /** The row's own line, shown while nothing is running or waiting to be undone. */
+    CharSequence restingSummary() { return restingSummary; }
+
     private static void observeUndo() {
         if (Setting.preferences == null || Setting.preferences.preferences == null) return;
         SharedPreferences current = Setting.preferences.preferences;
@@ -585,6 +591,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_comment_button": return L10n.t("Hide the comment button");
             case "hushtumblr_hide_share_button": return L10n.t("Hide the share button");
             case "hushtumblr_hide_save_button": return L10n.t("Hide the Save button");
+            case "hushtumblr_footer_buttons_right": return L10n.t("Footer buttons on the right");
             case "hushtumblr_hide_dashboard_count": return L10n.t("Hide the Dashboard count");
             case "hushtumblr_hide_communities_count": return L10n.t("Hide the Communities count");
             case "hushtumblr_hide_notifications_count": return L10n.t("Hide the Notifications count");
@@ -644,6 +651,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushtumblr_hide_video_posts": return L10n.t("Hide video posts");
             case "hushtumblr_hide_photo_posts": return L10n.t("Hide photo posts");
             case "hushtumblr_hide_text_posts": return L10n.t("Hide text posts");
+            case "hushtumblr_hide_asks": return L10n.t("Hide asks");
             case "hushtumblr_text_posts_only_followed": return L10n.t("Text posts only from blogs you follow");
             case "hushtumblr_hide_community_text_posts": return L10n.t("Hide text posts in communities");
             case "hushtumblr_hide_posts_with_words": return L10n.t("Hide posts with these words");

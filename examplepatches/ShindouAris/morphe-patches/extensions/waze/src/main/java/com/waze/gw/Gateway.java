@@ -502,16 +502,15 @@ public final class Gateway {
                 Log.i(TAG, "Shutdown gate open for background session expiry");
                 return false;
             }
-            // Waze only asks to shut down after an Android Auto disconnect when AA launched it.
-            if (AaSpeedo.surfaceEndedWithin(60_000L)) {
-                if (pref("aa_close_on_disconnect", true)) {
+            if (BackgroundSession.projectedSessionEndedWithin(60_000L)) {
+                if (pref("aa_close_on_disconnect", true)
+                        && !BackgroundLifecycleProvider.hasForegroundUserActivity()) {
                     // Honour that like an explicit exit instead of keeping the bubble alive.
                     Log.i(TAG, "Shutdown gate open: Android Auto disconnected");
                     requestExplicitShutdown();
                     return false;
                 }
-                // "Close the app when Android Auto disconnects" is off: Waze keeps running on the phone.
-                Log.i(TAG, "Shutdown gate closed: Android Auto disconnected, keeping Waze open");
+                Log.i(TAG, "Shutdown gate closed after Android Auto disconnect; keeping the phone app open");
                 return true;
             }
             Context c = ctx();
@@ -864,6 +863,12 @@ public final class Gateway {
      */
     public static android.graphics.Rect centerLandscapeMapViewport(
             android.graphics.Rect mapBounds, android.graphics.Rect viewport) {
+        if (FloatMap.active() && mapBounds != null && !mapBounds.isEmpty() && !AaSpeedo.isSurfaceActive()) {
+            // The full-size Waze panels are hidden. Leave space for the two compact PiP strips.
+            android.graphics.Rect pip = new android.graphics.Rect(mapBounds);
+            pip.inset(0, pip.height() / 6);
+            return pip;
+        }
         try {
             Context c = ctx();
             if (mapBounds == null || viewport == null || c == null
@@ -900,6 +905,7 @@ public final class Gateway {
 
     /** Keep the tracked vehicle clear of Waze's bottom search/ETA sheet on wide phone screens. */
     public static float raiseLandscapeMapAnchor(float originalY) {
+        if (FloatMap.active() && !AaSpeedo.isSurfaceActive()) return 0.62f;
         try {
             Context c = ctx();
             if (c == null || !pref("center_landscape_map", true)
@@ -1134,7 +1140,7 @@ public final class Gateway {
      */
 
     public static Object patchNativeReportMenuState(Object state) {
-        if (state == null || !trustedBuild() || !pref("mod_reports_enabled", true)) return state;
+        if (state == null) return state;
         try {
             if (!"com.waze.ui.v.b.ba".equals(state.getClass().getName())) return state; // Loaded
 
@@ -1143,9 +1149,13 @@ public final class Gateway {
                 return state; // only patch MainMenu, never a Waze submenu
             }
 
-            Object rawItems = reflectNoArg(menu, "j");
+            Object rawItems = reflectNoArg(menu, "g");
             if (!(rawItems instanceof java.util.List)) return state;
             java.util.List<?> original = (java.util.List<?>) rawItems;
+            if (!trustedBuild() || !quickReportsEnabled()) {
+                java.util.List<?> stock = withoutModReports(original, "i");
+                return stock == original ? state : copyPhoneReportState(state, menu, stock);
+            }
             Context c = ctx();
             if (c == null) return state;
             int wrongSpeedLabel = modResourceId(c, "mod_report_wrong_speed", "string");
@@ -1292,21 +1302,42 @@ public final class Gateway {
             merged.addAll((java.util.Collection<?>) original);
             if (merged.size() == original.size()) return state;
 
-            boolean disclaimer = Boolean.TRUE.equals(reflectNoArg(menu, "k"));
-            Class<?> menuBaseClass = Class.forName("com.waze.ui.f.w", true, loader);
-            Class<?> mainMenuClass = Class.forName("com.waze.ui.v.b.ao", true, loader);
-            Object patchedMenu = mainMenuClass.getConstructor(java.util.List.class, Boolean.TYPE)
-                    .newInstance(merged, disclaimer);
-
-            Object conversationalMode = reflectNoArg(state, "b");
-            Class<?> conversationalClass = Class.forName("com.waze.ui.i.h", true, loader);
-            Class<?> loadedClass = Class.forName("com.waze.ui.v.b.ba", true, loader);
-            return loadedClass.getConstructor(menuBaseClass, conversationalClass)
-                    .newInstance(patchedMenu, conversationalMode);
+            return copyPhoneReportState(state, menu, merged);
         } catch (Throwable t) {
             Log.w(TAG, "Unable to extend native report menu", t);
             return state;
         }
+    }
+
+    /** An updated Waze state may still contain entries from an earlier verified profile. */
+    private static java.util.List<?> withoutModReports(java.util.List<?> items, String keyGetter) {
+        java.util.ArrayList<Object> stock = null;
+        for (int i = 0; i < items.size(); i++) {
+            Object item = items.get(i);
+            Object key = reflectNoArg(item, keyGetter);
+            if (key instanceof String && ((String) key).startsWith("gw_mod:")) {
+                if (stock == null) stock = new java.util.ArrayList<>(items.subList(0, i));
+            } else if (stock != null) {
+                stock.add(item);
+            }
+        }
+        return stock == null ? items : stock;
+    }
+
+    private static Object copyPhoneReportState(Object state, Object menu, java.util.List<?> merged)
+            throws ReflectiveOperationException {
+        ClassLoader loader = state.getClass().getClassLoader();
+        boolean disclaimer = Boolean.TRUE.equals(reflectNoArg(menu, "h"));
+        Class<?> menuBaseClass = Class.forName("com.waze.ui.m.f", true, loader);
+        Class<?> mainMenuClass = Class.forName("com.waze.ui.v.b.ao", true, loader);
+        Object patchedMenu = mainMenuClass.getConstructor(java.util.List.class, Boolean.TYPE)
+                .newInstance(merged, disclaimer);
+
+        Object conversationalMode = reflectNoArg(state, "b");
+        Class<?> conversationalClass = Class.forName("com.waze.ui.q.a.a.o", true, loader);
+        Class<?> loadedClass = Class.forName("com.waze.ui.v.b.ba", true, loader);
+        return loadedClass.getConstructor(menuBaseClass, conversationalClass)
+                .newInstance(patchedMenu, conversationalMode);
     }
 
     /** Fragment lifecycle hook: prevent FloatSpeedo from covering Waze's native report surface. */
@@ -1495,14 +1526,18 @@ public final class Gateway {
                 "mod_report_icon_wrong_speed", groups.toArray(new AaModReportLeaf[0]));
     }
 
-    /** Add Mod categories to car_lib.q.db, shared by the V2 and legacy Android Auto screens. */
+    /** Add Mod categories to car_lib.a.df, shared by the V2 and legacy Android Auto screens. */
     public static Object patchAaReportMenuState(Object state) {
-        if (state == null || !trustedBuild() || !pref("mod_reports_enabled", true)
-                || !"com.waze.car_lib.a.dl".equals(state.getClass().getName())) return state;
+        if (state == null || !"com.waze.car_lib.a.df".equals(state.getClass().getName())) return state;
         try {
             Object raw = reflectNoArg(state, "d");
             if (!(raw instanceof java.util.List)) return state;
             java.util.List<?> nativeItems = (java.util.List<?>) raw;
+            if (!trustedBuild() || !quickReportsEnabled()) {
+                java.util.List<?> stock = withoutModReports(nativeItems, "b");
+                if (stock == nativeItems) return state;
+                return copyAaReportState(state, stock, null, null, null);
+            }
             for (Object item : nativeItems) {
                 Object id = reflectNoArg(item, "b");
                 if (id instanceof String && ((String) id).startsWith("gw_mod:")) return state;
@@ -1526,16 +1561,16 @@ public final class Gateway {
     /** Called before car_lib parses a root item id through reports_v2.b.p.valueOf(). */
     public static boolean openAaModReportCategory(Object coordinator, String id) {
         if (coordinator == null || id == null) return false;
-        if (id.startsWith("gw_mod:") && !pref("mod_reports_enabled", true)) return true;
+        if (id.startsWith("gw_mod:") && !quickReportsEnabled()) return true;
         if (!trustedBuild()) return false;
         AaModReportCategory category = aaModReportCategory(id);
         if (category == null) return false;
         onAaReportInteraction(coordinator);
         try {
             ClassLoader loader = coordinator.getClass().getClassLoader();
-            Class<?> groupClass = Class.forName("com.waze.reports_v2.b.o", true, loader);
-            Class<?> subtypeClass = Class.forName("com.waze.reports_v2.b.au", true, loader);
-            Class<?> categoryClass = Class.forName("com.waze.reports_v2.b.ad", true, loader);
+            Class<?> groupClass = Class.forName("com.waze.reports_v2.b.p", true, loader);
+            Class<?> subtypeClass = Class.forName("com.waze.reports_v2.b.av", true, loader);
+            Class<?> categoryClass = Class.forName("com.waze.reports_v2.b.af", true, loader);
             @SuppressWarnings({"rawtypes", "unchecked"})
             Object placeholderGroup = java.lang.Enum.valueOf((Class) groupClass, "TRAFFIC");
             @SuppressWarnings({"rawtypes", "unchecked"})
@@ -1557,11 +1592,13 @@ public final class Gateway {
 
     /** Replace the placeholder subtype state with the real Mod leaf labels/icons/ids. */
     public static Object patchAaSubReportState(Object nativeCategory, Object state) {
-        if (nativeCategory == null || state == null || !trustedBuild()
-                || !pref("mod_reports_enabled", true)) return state;
+        if (nativeCategory == null || state == null || !trustedBuild()) return state;
         AaModReportCategory category = AA_MOD_REPORT_CATEGORIES.get(nativeCategory);
         if (category == null) return state;
         try {
+            // A stale Mod category must never expose Waze's TRAFFIC_DEFAULT placeholders.
+            if (!quickReportsEnabled()) return copyAaReportState(state,
+                    java.util.Collections.emptyList(), "", Boolean.TRUE, null);
             Context context = ctx();
             if (context == null) return state;
             ClassLoader loader = state.getClass().getClassLoader();
@@ -1581,7 +1618,7 @@ public final class Gateway {
     /** Called before car_lib parses a subtype id through reports_v2.b.aw.valueOf(). */
     public static boolean handleAaModReportLeaf(Object coordinator, String key) {
         if (key == null || !key.startsWith("gw_mod:")) return false;
-        if (!pref("mod_reports_enabled", true)) return true;
+        if (!quickReportsEnabled()) return true;
         onAaReportInteraction(coordinator);
         if (key.startsWith("gw_mod:category:"))
             return openAaModReportCategory(coordinator, key);
@@ -1711,13 +1748,13 @@ public final class Gateway {
     }
 
     /** Preserve every state field except those explicitly replaced. */
-    private static Object copyAaReportState(Object state, java.util.List<Object> items,
+    private static Object copyAaReportState(Object state, java.util.List<?> items,
                                             String title, Boolean closeButton, Object ignored)
             throws Exception {
         ClassLoader loader = state.getClass().getClassLoader();
-        Class<?> stateClass = Class.forName("com.waze.car_lib.a.dl", true, loader);
-        Class<?> agentClass = Class.forName("com.waze.car_lib.a.cg", true, loader);
-        Class<?> conversationClass = Class.forName("com.waze.ads.c.a.d", true, loader);
+        Class<?> stateClass = Class.forName("com.waze.car_lib.a.df", true, loader);
+        Class<?> agentClass = Class.forName("com.waze.car_lib.a.ca", true, loader);
+        Class<?> conversationClass = Class.forName("com.waze.car_lib.a.de", true, loader);
         Class<?> modeClass = Class.forName("com.waze.reports_v2.d", true, loader);
         String resolvedTitle = title == null ? String.valueOf(reflectNoArg(state, "c")) : title;
         boolean resolvedClose = closeButton == null
@@ -1788,21 +1825,24 @@ public final class Gateway {
             if ("com.waze.ui.v.b.c".equals(actionClass)) {
                 String selectedKey = selectedNativeModReportKey(fragment);
                 if (selectedKey == null) return false;
-                if (!pref("mod_reports_enabled", true)) return true;
+                if (!quickReportsEnabled()) {
+                    closeNativeReportViewModel(nativeReportViewModel(fragment));
+                    return true;
+                }
                 return closeAndSubmitNativeModReport(fragment, selectedKey);
             }
 
             if (!"com.waze.ui.v.b.h".equals(actionClass)) return false; // ItemClicked
-            Object item = reflectNoArg(action, "b");
+            Object item = reflectNoArg(action, "d");
             if (isNativeModReportCategory(item)) {
-                if (!pref("mod_reports_enabled", true)) return true;
+                if (!quickReportsEnabled()) return true;
                 return openNativeModReportSubmenu(fragment, item);
             }
             Object rawKey = reflectNoArg(item, "i");
             if (!(rawKey instanceof String)) return false;
             final String key = (String) rawKey;
             if (!key.startsWith("gw_mod:")) return false;
-            if (!pref("mod_reports_enabled", true)) return true;
+            if (!quickReportsEnabled()) return true;
 
             // Inside a native submenu, let Waze update the selected/checkmarked child. Actual
             // submission is intercepted above when the user presses the native Report button.
@@ -1832,7 +1872,7 @@ public final class Gateway {
 
     private static Object currentNativeReportMenu(Object fragment) {
         Object viewModel = nativeReportViewModel(fragment);
-        Object stateFlow = reflectNoArg(viewModel, "p");
+        Object stateFlow = reflectNoArg(viewModel, "q");
         Object loadedState = reflectNoArg(stateFlow, "d");
         return reflectNoArg(loadedState, "a");
     }
@@ -1840,7 +1880,7 @@ public final class Gateway {
     private static String selectedNativeModReportKey(Object fragment) {
         Object menu = currentNativeReportMenu(fragment);
         if (menu == null || !"com.waze.ui.v.b.ap".equals(menu.getClass().getName())) return null;
-        Object selected = reflectNoArg(menu, "n");
+        Object selected = reflectNoArg(menu, "k");
         Object rawKey = reflectNoArg(selected, "i");
         if (!(rawKey instanceof String)) return null;
         String key = (String) rawKey;
@@ -1855,10 +1895,10 @@ public final class Gateway {
         if (!(rawActivity instanceof android.app.Activity)) return true;
         final android.app.Activity activity = (android.app.Activity) rawActivity;
 
-        // 5.27: the stock close button runs the fragment's private x() (stop sound/speech, then dispatch the
+        // 5.30: the stock close button runs the fragment's private x() (stop sound/speech, then dispatch the
         // Closed action). Stop the send countdown first so the auto-send cannot fire after we close.
         if (!closeNativeReportViewModel(nativeReportViewModel(fragment))) {
-            // 5.24's ReportMenuFragment.m() no longer closes the sheet; the 5.27 fragment close x() is the last resort.
+            // Fall back to the close button handler if the view model is gone.
             if (!closeNativeReportFragment(fragment)) activity.onBackPressed();
         }
 
@@ -1881,15 +1921,15 @@ public final class Gateway {
     public static boolean onNativeReportSend(Object viewModel) {
         if (viewModel == null || !trustedBuild()) return false;
         try {
-            java.lang.reflect.Method current = viewModel.getClass().getDeclaredMethod("A");
+            java.lang.reflect.Method current = viewModel.getClass().getDeclaredMethod("B");
             current.setAccessible(true);
             Object menu = current.invoke(viewModel);
             if (menu == null || !"com.waze.ui.v.b.ap".equals(menu.getClass().getName())) return false;
-            Object rawKey = reflectNoArg(reflectNoArg(menu, "n"), "i");
+            Object rawKey = reflectNoArg(reflectNoArg(menu, "k"), "i");
             if (!(rawKey instanceof String) || !((String) rawKey).startsWith("gw_mod:")) return false;
             final String key = (String) rawKey;
             closeNativeReportViewModel(viewModel);
-            if (pref("mod_reports_enabled", true)) {
+            if (quickReportsEnabled()) {
                 new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
                     @Override public void run() {
                         try {
@@ -1905,7 +1945,7 @@ public final class Gateway {
         }
     }
 
-    /** 5.27: cancel the countdown job, then run the fragment's own close routine x(). */
+    /** 5.30: cancel the countdown job, then run the fragment's own close routine x(). */
     private static boolean closeNativeReportFragment(Object fragment) {
         try {
             Object viewModel = nativeReportViewModel(fragment);
@@ -1914,7 +1954,7 @@ public final class Gateway {
             job.setAccessible(true);
             Object running = job.get(viewModel);
             if (running != null) {
-                running.getClass().getMethod("s", java.util.concurrent.CancellationException.class)
+                running.getClass().getMethod("u", java.util.concurrent.CancellationException.class)
                         .invoke(running, (Object) null);
             }
             java.lang.reflect.Method close = fragment.getClass().getDeclaredMethod("x");
@@ -1928,61 +1968,21 @@ public final class Gateway {
         }
     }
 
-    /** Mirror cv.E()'s teardown without sending: stop the countdown job, then cv.C() closes. */
+    /** Waze 5.30 cancels the countdown and clears its map bridge in E.
+     *  The null report subtype closes the sheet without publishing a native report. */
     private static boolean closeNativeReportViewModel(Object viewModel) {
         if (viewModel == null) return false;
         try {
             Class<?> type = viewModel.getClass();
-            java.lang.reflect.Field job = type.getDeclaredField("n");
-            job.setAccessible(true);
-            Object running = job.get(viewModel);
-            if (running != null) {
-                running.getClass().getMethod("s", java.util.concurrent.CancellationException.class)
-                        .invoke(running, (Object) null);
-            }
-            // 5.27: the stock "send" teardown is D(boolean, reports_v2.b.o, reports_v2.b.au): it clears the report
-            // menu flag (cn.a(), which NativeManager.reportMenuShown() reads), cancels the countdown, clears the
-            // map bridge, closes the presenter and launches the coroutine that tells the host to dismiss. With no
-            // group/subtype it submits nothing, so it is exactly "close like Waze does after a send".
-            try {
-                ClassLoader loader = type.getClassLoader();
-                java.lang.reflect.Method stockSend = type.getDeclaredMethod("D", boolean.class,
-                        Class.forName("com.waze.reports_v2.b.o", true, loader),
-                        Class.forName("com.waze.reports_v2.b.au", true, loader));
-                stockSend.setAccessible(true);
-                stockSend.invoke(viewModel, Boolean.FALSE, null, null);
-                Log.i(TAG, "native report closed through stock send teardown D(false, null, null)");
-                return true;
-            } catch (ClassNotFoundException | NoSuchMethodException older) {
-                // not 5.27: continue with the other strategies
-            }
-            // 5.27: B() = presenter.c(Closed) + presenter.close(), and close() cancels the presenter scope before
-            // the event is consumed, so the sheet stays. The stock X button instead dispatches the action
-            // ui.v.b.e(ui.v.b.m) through the view model, which delivers the event only. Clear the map bridge
-            // (C()) and do the same.
-            try {
-                Class<?> closed = Class.forName("com.waze.ui.v.b.m", true, type.getClassLoader());
-                Class<?> eventBase = Class.forName("com.waze.ui.c.s", true, type.getClassLoader());
-                Class<?> eventAction = Class.forName("com.waze.ui.v.b.e", true, type.getClassLoader());
-                Class<?> actionBase = Class.forName("com.waze.ui.v.a.b", true, type.getClassLoader());
-                java.lang.reflect.Method clear = type.getDeclaredMethod("C");
-                clear.setAccessible(true);
-                clear.invoke(viewModel);
-                Object action = eventAction.getConstructor(eventBase).newInstance(closed.getField("a").get(null));
-                type.getMethod("w", actionBase).invoke(viewModel, action);
-                Log.i(TAG, "native report closed through ui.v.b.e(Closed)");
-                return true;
-            } catch (ClassNotFoundException | NoSuchMethodException | NoSuchFieldException older) {
-                // 5.24: D() clears the bridge, C() closes
-            }
-            for (String name : new String[]{"D", "C"}) {
-                java.lang.reflect.Method m = type.getDeclaredMethod(name);
-                m.setAccessible(true);
-                m.invoke(viewModel);
-            }
+            ClassLoader loader = type.getClassLoader();
+            java.lang.reflect.Method close = type.getDeclaredMethod("E", boolean.class,
+                    Class.forName("com.waze.reports_v2.b.p", true, loader),
+                    Class.forName("com.waze.reports_v2.b.av", true, loader));
+            close.setAccessible(true);
+            close.invoke(viewModel, Boolean.FALSE, null, null);
             return true;
-        } catch (Throwable t) {
-            Log.w(TAG, "Unable to close native report sheet", t);
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not close native report menu", error);
             return false;
         }
     }
@@ -2008,63 +2008,12 @@ public final class Gateway {
             if (viewModel == null) return true;
             ClassLoader loader = viewModel.getClass().getClassLoader();
 
-            // 5.27: let Waze open its own submenu for our synthetic category. da.E(as) publishes the submenu state
-            // and, unlike a state we build by hand, also starts the countdown job (cz) that sends/closes when it
-            // runs out.
-            try {
-                java.lang.reflect.Method open = viewModel.getClass().getDeclaredMethod("E",
-                        Class.forName("com.waze.ui.v.b.as", true, loader));
-                open.setAccessible(true);
-                open.invoke(viewModel, categoryItem);
-                Log.i(TAG, "native report submenu opened through stock E(category) with countdown");
-                return true;
-            } catch (ClassNotFoundException | NoSuchMethodException older) {
-                // 5.24: build the submenu by hand below
-            }
-
-            long durationMs = 10000L;
-            try {
-                Class<?> configClass = Class.forName(
-                        "com.waze.reports_v2.presentation.dc", true, loader);
-                int seconds = ((Number) configClass.getMethod("c").invoke(null)).intValue();
-                durationMs = java.util.concurrent.TimeUnit.SECONDS.toMillis(seconds);
-            } catch (Throwable ignored) { /* keep the safe fallback */ }
-
-            Class<?> categoryTypeClass = Class.forName("com.waze.ui.v.b.bh", true, loader);
-            Class<?> subtypeItemClass = Class.forName("com.waze.ui.v.b.au", true, loader);
-            Class<?> submenuClass = Class.forName("com.waze.ui.v.b.ap", true, loader);
-            Object selected = children.get(0);
-            Object submenu = submenuClass.getConstructor(Integer.TYPE, categoryTypeClass,
-                    java.util.List.class, Long.TYPE, Long.TYPE, subtypeItemClass)
-                    .newInstance(((Number) titleObject).intValue(), categoryType, children,
-                            System.currentTimeMillis(), durationMs, selected);
-
-            Object currentState = reflectNoArg(reflectNoArg(viewModel, "p"), "d");
-            Object conversationalMode = reflectNoArg(currentState, "b");
-            if (conversationalMode == null) {
-                Class<?> offClass = Class.forName("com.waze.ui.v.b.ax", true, loader);
-                java.lang.reflect.Field singleton = offClass.getField("a");
-                conversationalMode = singleton.get(null);
-            }
-
-            Class<?> menuBaseClass = Class.forName("com.waze.ui.f.w", true, loader);
-            Class<?> conversationalClass = Class.forName("com.waze.ui.i.h", true, loader);
-            Class<?> loadedClass = Class.forName("com.waze.ui.v.b.ba", true, loader);
-            Object loaded = loadedClass.getConstructor(menuBaseClass, conversationalClass)
-                    .newInstance(submenu, conversationalMode);
-
-            java.lang.reflect.Field mutableState = viewModel.getClass().getDeclaredField("t");
-            mutableState.setAccessible(true);
-            Object flow = mutableState.get(viewModel);
-            java.lang.reflect.Method publish = null;
-            for (java.lang.reflect.Method method : flow.getClass().getMethods()) {
-                if ("e".equals(method.getName()) && method.getParameterTypes().length == 1) {
-                    publish = method;
-                    break;
-                }
-            }
-            if (publish == null) throw new NoSuchMethodException("MutableStateFlow.e(Object)");
-            publish.invoke(flow, loaded);
+            // F publishes the submenu and starts the native countdown. Its expiry
+            // and the explicit send button share the intercepted da.u entry point.
+            java.lang.reflect.Method open = viewModel.getClass().getDeclaredMethod("F",
+                    Class.forName("com.waze.ui.v.b.as", true, loader));
+            open.setAccessible(true);
+            open.invoke(viewModel, categoryItem);
             return true;
         } catch (Throwable t) {
             // Consume the synthetic category even on a version mismatch: falling through would
@@ -2400,24 +2349,24 @@ public final class Gateway {
 
     private static long lastFromNode = -1;
     private static long lastToNode = -1;
-    
+
     private static void onSlowSpeed() {
         if (hudSpeed >= 5 || hudSpeed < 0) {
             lastNotifiedSlowSpeed = -1;
             return;
         }
-    
+
         if (hudSpeed == lastNotifiedSlowSpeed) return;
-    
+
         long now = SystemClock.elapsedRealtime();
         if (now - lastSlowMs < SLOW_DEBOUNCE_MS) return;
-    
+
         lastNotifiedSlowSpeed = hudSpeed;
         lastSlowMs = now;
-    
+
         lastFromNode = hudSegmentId >> 32;
         lastToNode = hudSegmentId & 0xFFFFFFFFL;
-    
+
         if (pref("parking_test", false)) checkParkingRestriction();
     }
 
@@ -3087,11 +3036,11 @@ public final class Gateway {
     /** Read a Waze string config by its ConfigValues field name (reflection; version-agnostic, no-op on failure). */
     static String cfgString(String fieldName) {
         try {
-            Object cm = Class.forName("com.waze.ConfigManager").getMethod("getInstance").invoke(null);
+            Object cm = Class.forName("com.waze.ConfigManager").getMethod("c").invoke(null);
             Object key = Class.forName("com.waze.config.ConfigValues").getField(fieldName).get(null);
             if (cm == null || key == null) return "";
             for (java.lang.reflect.Method m : cm.getClass().getMethods()) {
-                if (m.getName().equals("getConfigValueString") && m.getParameterTypes().length == 1) {
+                if (m.getName().equals("e") && m.getParameterTypes().length == 1 && m.getParameterTypes()[0].isInstance(key)) {
                     Object r = m.invoke(cm, key);
                     return r != null ? r.toString() : "";
                 }
@@ -3101,12 +3050,17 @@ public final class Gateway {
     }
 
     // ---- Floating map (smali hooks in MainActivity and the map view call these) ----
-    public static void floatOnPause(android.app.Activity a) { try { SatelliteMap.pause(a); } catch (RuntimeException ignored) { } try { FloatMap.onPause(a); } catch (Throwable ignored) { } }
+    public static void floatOnPause(android.app.Activity a) { try { DrivePin.pause(a); } catch (RuntimeException ignored) { } try { SatelliteMap.pause(a); } catch (RuntimeException ignored) { } }
     public static void floatOnStop(android.app.Activity a) { try { FloatMap.onStop(a); } catch (Throwable ignored) { } }
-    public static void floatOnResume(android.app.Activity a) { try { SatelliteMap.resume(a); } catch (RuntimeException ignored) { } try { FloatMap.onResume(a); } catch (Throwable ignored) { } }
+    public static void floatOnResume(android.app.Activity a) { try { DrivePin.resume(a); } catch (RuntimeException ignored) { } try { SatelliteMap.resume(a); } catch (RuntimeException ignored) { } try { FloatMap.onResume(a); } catch (Throwable ignored) { } }
     public static void floatOnDestroy(android.app.Activity a) { try { FloatMap.onDestroy(a); } catch (Throwable ignored) { } }
-    /** True while the live map view lives in the floating window: the map must not pause itself then. */
-    public static boolean floatMapHolding() { try { return FloatMap.holding(); } catch (Throwable t) { return false; } }
+    public static void floatOnLeave(android.app.Activity a) {
+        try { FloatMap.onLeave(a); } catch (RuntimeException e) { Log.w(TAG, "PiP unavailable", e); }
+    }
+    public static void floatModeChanged(android.app.Activity a, boolean pip) {
+        try { FloatMap.modeChanged(a, pip); } catch (RuntimeException e) { Log.w(TAG, "PiP mode change failed", e); }
+    }
+    public static boolean floatMapHolding() { return FloatMap.active(); }
 
     /** Hook: onNavigationStateChanged(isNavigating,...) — when navigation STOPS, clear all nav display
      *  fields so the HUD stops showing a stale next-turn arrow / ETA after you exit guidance. */
@@ -3115,6 +3069,7 @@ public final class Gateway {
         boolean started = navigating && !hudNavigating;
         boolean stopped = !navigating && hudNavigating;
         hudNavigating = navigating;
+        if (started || stopped) FloatMap.routeChanged();
         if (navigating) {
             // A HUD Link paused for being idle gets another chance when a drive starts.
             if (started) HudLink.resume(ctx());
@@ -3310,6 +3265,7 @@ public final class Gateway {
     public static void onNavRouteCleared() {
         if (!modEnabled()) return;
         hudNavigating = false;
+        FloatMap.routeChanged();
         clearGoogleMapsDestination();
         refreshGoogleMapsButton();
         announcedAlert.clear();
@@ -3639,7 +3595,7 @@ public final class Gateway {
             java.lang.reflect.Field field = navManagerCurrentStreet;
             if (field == null) {
                 for (String name : new String[]{"com.waze.navigate.NavigationTurnGuidanceNativeManager",
-                        "com.waze.navigate.NavigationInfoNativeManager"}) {
+                        "com.waze.navigate.ActiveNavigationRouteNativeManager"}) {
                     Class<?> managerClass = Class.forName(name);
                     for (java.lang.reflect.Field candidate : managerClass.getDeclaredFields()) {
                         if (candidate.getType().getName()
@@ -3871,7 +3827,6 @@ public final class Gateway {
                 }
             });
             WazeDialogs.showAuthenticityNoticeOnce(v);
-            warmMapProblems();   // pre-fetch map-issue types so "báo sai tốc độ" can pick the right one
             Bubble.installAutoHide(v.getContext());   // bubble shows only while Waze is backgrounded
             // Foreground entry point: restore an enabled HUD Link immediately even when there is
             // no fresh GPS/speed callback yet (common indoors or just after an APK update).
@@ -4140,7 +4095,7 @@ public final class Gateway {
      * search. Those screens therefore cover the widgets instead of the widgets covering them.
      * Falls back to android.R.id.content (always on top) if the Waze layout is not recognised.
      */
-    private static android.widget.FrameLayout mapOverlayRoot(android.view.View anchor) {
+    static android.widget.FrameLayout mapOverlayRoot(android.view.View anchor) {
         if (anchor == null) return null;
         android.view.View rv = anchor.getRootView();
         try {
@@ -4786,7 +4741,7 @@ public final class Gateway {
      */
     public static void beginSpeedReport() {
         reportLocationReady = false;
-        if (!trustedBuild()) return;
+        if (!trustedBuild() || !canReport()) return;
         try {
             final Object mgr = rtMgr();
             final Class<?> fn1 = Class.forName("g.h.a.l");
@@ -4814,13 +4769,14 @@ public final class Gateway {
             return;
         }
         reportLocationReady = false;
+        String attributedComment = modReportComment(reportProfiles(), comment);
+        if (attributedComment == null) return;
         toast(I18n.f("core.sending_0", I18n.tr(label)));
-        warmMapProblems();
         try {
             Object mgr = rtMgr();
             java.lang.reflect.Method report =
                     mgr.getClass().getMethod("reportMapIssue", String.class, int.class, boolean.class);
-            report.invoke(mgr, appendWazeReporter(comment, currentWazeUsername()),
+            report.invoke(mgr, attributedComment,
                     generalMapType(), Boolean.TRUE);
             Log.i(TAG, "speed report sent (stored location) correct=" + correctKmh);
             toast(I18n.f("core.sent_0", I18n.tr(label)));
@@ -4838,9 +4794,10 @@ public final class Gateway {
     }
 
     private static void submitReport(final String label, final String comment) {
-        final String attributedComment = appendWazeReporter(comment, currentWazeUsername());
+        final String attributedComment = modReportComment(reportProfiles(), comment);
+        if (attributedComment == null) return;
         toast(I18n.f("core.sending_0", I18n.tr(label)));
-        // Waze 5.27 moved map-issue reporting out of RtAlertsNativeManager into reports.bn.
+        // The 5.30 reporter resolves the type locally. Only the legacy fallback needs a prefetch.
         if (submitMapIssueV527(label, attributedComment)) return;
         warmMapProblems();   // ensure the type list is (being) fetched
 
@@ -4900,24 +4857,24 @@ public final class Gateway {
     }
 
     /**
-     * Waze 5.27: com.waze.reports.bn.b(typeId, description) looks the map-issue type up by id, asks the report
+     * Waze 5.30: com.waze.reports.bm.c(typeId, description) looks the map-issue type up by id, asks the report
      * location holder for the current position and submits through reports_v2.c.j (the same path as the stock
      * "map issue" form). typeId is the id of the INCORRECT_GENERAL_ERROR entry of reports_v2.b.ac, the general
      * "other map error" type, and bn comes from Waze's DI container.
      */
     private static boolean submitMapIssueV527(String label, String description) {
         try {
-            Class<?> typeClass = Class.forName("com.waze.reports_v2.b.ac");
-            Class<?> reporterClass = Class.forName("com.waze.reports.bn");
+            Class<?> typeClass = Class.forName("com.waze.reports_v2.b.ae");
+            Class<?> reporterClass = Class.forName("com.waze.reports.bm");
             @SuppressWarnings({"rawtypes", "unchecked"})
             Object general = java.lang.Enum.valueOf((Class) typeClass, "INCORRECT_GENERAL_ERROR");
             int typeId = ((Number) typeClass.getMethod("a").invoke(general)).intValue();
             Object reporter = WazeKoin.get(reporterClass);
             if (reporter == null) {
-                Log.w(TAG, "map issue reporter (reports.bn) not available from DI");
+                Log.w(TAG, "map issue reporter (reports.bm) not available from DI");
                 return false;
             }
-            reporterClass.getMethod("b", int.class, String.class).invoke(reporter, typeId, description);
+            reporterClass.getMethod("c", int.class, String.class).invoke(reporter, typeId, description);
             Log.i(TAG, "map issue submitted type=" + typeId + " label=" + label);
             toast(I18n.f("core.sent_0", I18n.tr(label)));
             return true;
@@ -4930,23 +4887,40 @@ public final class Gateway {
         }
     }
 
-    /** Read only the public Waze editor username; never inspect login email/password fields. */
-    private static String currentWazeUsername() {
+    /** Waze 5.30 reports use the current UserProfile. Never cache eligibility across accounts. */
+    private static Object reportProfiles() {
         try {
-            Class<?> managerClass = Class.forName("com.waze.mywaze.MyWazeNativeManager");
-            Object manager = managerClass.getMethod("getInstance").invoke(null);
-            if (manager == null) return "";
-            try {
-                Object guest = manager.getClass().getMethod("isGuestUser").invoke(manager);
-                if (Boolean.TRUE.equals(guest)) return "";
-            } catch (Throwable ignored) { /* getter below still fails closed */ }
-            Object value = manager.getClass().getMethod("getRealUserNameNTV").invoke(manager);
-            return sanitizeWazeUsername(value == null ? "" : value.toString());
-        } catch (Throwable error) {
-            Log.w(TAG, "Waze username unavailable for map issue: "
-                    + error.getClass().getSimpleName());
-            return "";
+            return WazeKoin.get(Class.forName("com.waze.sharedui.profile.b"));
+        } catch (ClassNotFoundException | LinkageError | RuntimeException unavailable) {
+            return null;
         }
+    }
+
+    static Object verifiedReportProfile(Object profiles) {
+        Object profile = reflectNoArg(reflectNoArg(profiles, "b"), "d");
+        if (!Boolean.TRUE.equals(reflectNoArg(profile, "isValid"))
+                || !Boolean.FALSE.equals(reflectNoArg(profile, "isGuestUser"))) return null;
+        Object info = reflectNoArg(profile, "getBasicInfo");
+        if (!Boolean.TRUE.equals(reflectNoArg(info, "getEmailVerified"))) return null;
+        Object email = reflectNoArg(info, "getEmail");
+        return email instanceof String && !((String) email).trim().isEmpty() ? profile : null;
+    }
+
+    static boolean canReport() {
+        return verifiedReportProfile(reportProfiles()) != null;
+    }
+
+    private static boolean quickReportsEnabled() {
+        return pref("mod_reports_enabled", true) && canReport();
+    }
+
+    /** Recheck at submission, using the same snapshot for eligibility and public username.
+     * Null cancels the report. The email never leaves this check. */
+    static String modReportComment(Object profiles, String comment) {
+        Object profile = verifiedReportProfile(profiles);
+        if (profile == null) return null;
+        Object username = reflectNoArg(profile, "getUserName");
+        return appendWazeReporter(comment, username instanceof String ? (String) username : "");
     }
 
     static String appendWazeReporter(String comment, String username) {
@@ -4957,7 +4931,7 @@ public final class Gateway {
     }
 
     static String sanitizeWazeUsername(String username) {
-        if (username == null) return "";
+        if (username == null || username.indexOf('@') >= 0) return "";
         String value = username.replaceAll("[\\p{Cntrl}\\[\\]]+", " ")
                 .replaceAll("\\s+", " ").trim();
         if (value.length() == 0 || "0".equals(value) || "-1".equals(value)
@@ -5452,7 +5426,8 @@ public final class Gateway {
 
     /** True while Waze owns a projected Android Auto renderer/surface. */
     private static boolean isAndroidAutoActive() {
-        return aaCarContext != null || AaSpeedo.isSurfaceActive();
+        // The cached street widget can outlive a projection session.
+        return AaSpeedo.isSurfaceActive();
     }
 
 }

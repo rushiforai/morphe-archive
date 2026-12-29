@@ -107,7 +107,13 @@ class StepsAppPatchTest {
         assertEquals(1, StepsAppAbi.ARMV7.stockToolkit()[4])
         val runtime = javaClass.getResourceAsStream("/extensions/stepsapp.mpe")!!.use { it.readBytes() }
         val classes = dex(runtime)
-        assertEquals(setOf("Lio/github/wunderwungiel/patches/stepsapp/runtime/TransportCompletion;"), classes.map { it.type }.toSet())
+        val prefix = "Lio/github/wunderwungiel/patches/stepsapp/runtime/"
+        assertEquals(setOf("TransportCompletion", "MicroG", "MicroGNotice", "MicroGStartupProvider", "StalePushTokens"),
+            classes.map { it.type.removePrefix(prefix).removeSuffix(";") }.filterNot { '$' in it }.toSet())
+        val notice = classes.single { it.type == "${prefix}MicroGNotice;" }
+        val map = notice.methods.single { it.name == "showMapDownload" }
+        assertEquals(listOf("Landroid/widget/FrameLayout;"), map.parameterTypes.map { it.toString() })
+        assertEquals("Z", map.returnType)
     }
 
     @Test

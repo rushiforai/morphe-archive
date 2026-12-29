@@ -869,7 +869,7 @@ public final class TrafficDelay {
     }
 
     // One of [values] as a segmented button under [title], with a line about the chosen one.
-    private static View choice(Activity host, Context themed, M3.Colors colors, String title, String[] values, String[] names,
+    static View choice(Activity host, Context themed, M3.Colors colors, String title, String[] values, String[] names,
                                String[] captions, Supplier<String> chosen, Consumer<String> choose) {
         LinearLayout section = new LinearLayout(themed);
         section.setOrientation(LinearLayout.VERTICAL);
@@ -915,7 +915,7 @@ public final class TrafficDelay {
     }
 
     /** The first TextView under [view] showing exactly [text]. */
-    private static TextView findText(View view, String text) {
+    static TextView findText(View view, String text) {
         if (view instanceof TextView) {
             CharSequence shown = ((TextView) view).getText();
             return shown != null && text.contentEquals(shown) ? (TextView) view : null;

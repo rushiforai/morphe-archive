@@ -17,6 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -177,7 +178,7 @@ public final class AdminList {
     static void open(Context context, int account, long chatId) {
         Activity activity = activityOf(context);
         if (activity == null || activity.isFinishing()) {
-            Toast.makeText(context, L10n.t(context, "Couldn't complete that action. Try again."), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "Couldn't complete that action. Try again."), Toast.LENGTH_SHORT);
             return;
         }
         Object chat = chat(account, chatId);

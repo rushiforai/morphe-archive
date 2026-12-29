@@ -19,6 +19,7 @@ import com.tumblr.rumblr.model.link.WebLink;
 import com.tumblr.rumblr.model.TimelineObjectType;
 import com.tumblr.rumblr.model.Timelineable;
 import com.tumblr.rumblr.model.post.DisplayType;
+import com.tumblr.rumblr.model.post.blocks.BlockAskLayout;
 import com.tumblr.rumblr.model.post.blocks.ImageBlock;
 import com.tumblr.rumblr.model.post.blocks.TextBlock;
 import com.tumblr.rumblr.model.post.blocks.VideoBlock;
@@ -202,6 +203,48 @@ public final class TimelineItems {
     /** A post Tumblr's model would carry, with [blocks] as its own content and no trail. */
     public static TimelineObject postWith(Object... blocks) {
         return new TimelineObject(new Post(Arrays.asList(blocks), null, null, null, null), false);
+    }
+
+    /** An answered ask made of [blocks], laid out as an ask, as the ask layout bridge makes it. */
+    public static TimelineObject askWith(Object... blocks) {
+        return new TimelineObject(new AskPost(Arrays.asList(blocks), null, ASK_LAYOUT), false);
+    }
+
+    /** A reblog of an answered ask made of [original], adding [added] of its own: the ask is in its trail. */
+    public static TimelineObject reblogOfAsk(List<?> original, Object... added) {
+        List<HushTrail> trail = Collections.singletonList(new AskTrail(original));
+        return new TimelineObject(new AskPost(Arrays.asList(added), trail, null), false);
+    }
+
+    /** PausedHooksTest's probe for Hide asks. */
+    public static boolean aDashboardLosesAnAsk() {
+        return aDashboardScreenLoses(askWith(new TextBlock("anon asked"), new TextBlock("and the answer")));
+    }
+
+    private static final List<?> ASK_LAYOUT = Collections.singletonList(new BlockAskLayout());
+
+    /** A post that also answers its layout, as the ask layout bridge makes Tumblr's. */
+    static class AskPost extends Post implements HushLayout {
+        private final List<?> layout;
+
+        AskPost(List<?> content, List<?> trail, List<?> layout) {
+            super(content, trail, null, null, trail == null ? null : "100");
+            this.layout = layout;
+        }
+
+        @Override public List<?> hushLayout() { return layout; }
+    }
+
+    /** A trail entry made of [content] that holds an answered ask. */
+    private static final class AskTrail implements HushTrail, HushLayout {
+        private final List<?> content;
+
+        AskTrail(List<?> content) {
+            this.content = content;
+        }
+
+        @Override public List<?> hushContent() { return content; }
+        @Override public List<?> hushLayout() { return ASK_LAYOUT; }
     }
 
     /** A reblog of a post made of [original], adding [added] of its own. */

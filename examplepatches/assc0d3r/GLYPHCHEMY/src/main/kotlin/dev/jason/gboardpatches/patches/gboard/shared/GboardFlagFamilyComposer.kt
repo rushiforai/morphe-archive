@@ -1,5 +1,7 @@
 package dev.jason.gboardpatches.patches.gboard.shared
 
+import app.morphe.patcher.patch.Compatibility
+
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
@@ -48,7 +50,7 @@ internal enum class GboardFlagFamilyFeature(
     INLINE_SUGGESTIONS(
         30,
         RuntimeCallId.INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
-        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+        GboardFlagFamilyArgumentShape.RECEIVER_AND_RESULT,
     ),
     KEY_SHAPE_SELECTION(
         40,
@@ -58,6 +60,11 @@ internal enum class GboardFlagFamilyFeature(
     GBOARD_DATA_BACKUP(
         45,
         RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
+    ACCESS_POINTS_MENU_STYLE(
+        100,
+        RuntimeCallId.ACCESS_POINTS_MENU_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     ADVANCED_VOICE_TYPING(
@@ -110,6 +117,11 @@ internal enum class GboardFlagFamilyFeature(
         RuntimeCallId.CLOSE_PROACTIVE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
+    QUICK_INSERT(
+        1200,
+        RuntimeCallId.QUICK_INSERT_RUNTIME_APPLY_FLAG_VALUE,
+        GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
+    ),
     ACCESS_POINT_COUNT(
         1300,
         RuntimeCallId.ACCESS_POINT_COUNT_RUNTIME_APPLY_FLAG_VALUE,
@@ -156,13 +168,13 @@ internal enum class GboardFlagFamilyFeature(
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     DISABLE_GIFS_STICKERS(
-        1700,
+        1690,
         RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     EDGE_TO_EDGE_KEYBOARD(
-        1710,
-        RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+        1700,
+        RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
         GboardFlagFamilyArgumentShape.FLAG_NAME_AND_RESULT,
     ),
     CLUTTER_FLAGS(
@@ -302,11 +314,14 @@ internal val gboardFlagFamilyComposerPatch = bytecodePatch(
 internal fun gboardFlagFamilyFeaturePatch(
     description: String,
     feature: GboardFlagFamilyFeature,
+    compatibility: Compatibility = COMPATIBILITY_GBOARD,
+    verifyTarget: BytecodePatchContext.() -> Unit = {},
 ) = bytecodePatch(description = description) {
-    compatibleWith(COMPATIBILITY_GBOARD)
+    compatibleWith(compatibility)
     dependsOn(gboardFlagFamilyComposerPatch)
 
     execute {
+        verifyTarget()
         GboardFlagFamilyFeatureSelections.add(this, feature.spec)
     }
 }
@@ -956,6 +971,10 @@ private fun emitFlagFamilyRuntimeCall(call: RuntimeCallId, registers: String): S
         RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
         registers,
     )
+    RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE -> RuntimeCallEmitter.invoke(
+        RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
+        registers,
+    )
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE -> RuntimeCallEmitter.invoke(
         RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
         registers,
@@ -1064,6 +1083,7 @@ private val GUARDED_FLAG_FAMILY_CALLS = setOf(
     // built before GboardDataBackupFlagRuntime exists must keep the stock flag result rather than
     // fail extension linkage.
     RuntimeCallId.DATA_BACKUP_RUNTIME_APPLY_FLAG_VALUE,
+    RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
     // The Rambler flag runtimes are not present in every shipped gboard-patches.rve. Guard their
     // calls too so a missing runtime keeps the stock flag result instead of aborting the keyboard
     // process at startup.
@@ -1089,6 +1109,7 @@ private val ALL_FLAG_FAMILY_RUNTIME_CALLS: Set<RuntimeCallId> = setOf(
     RuntimeCallId.DEVICE_INTELLIGENCE_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.EMOJI_KITCHEN_BROWSE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.EMOJI_SIZE_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
+    RuntimeCallId.EDGE_TO_EDGE_KEYBOARD_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.FEATURE_FLAGS_RUNTIME_APPLY_OVERRIDDEN_FLAG_VALUE,
     RuntimeCallId.GRAMMAR_CHECKER_RUNTIME_APPLY_FLAG_VALUE,
     RuntimeCallId.INLINE_SUGGESTIONS_RUNTIME_APPLY_FLAG_VALUE,

@@ -18,6 +18,7 @@ internal const val EXTENSION_PATH = "extensions/tidal.mpe"
 internal const val MATERIAL_YOU_CONFIG_CLASS = "Ldev/materialtidal/extension/tidal/theme/MaterialYouConfig;"
 internal const val LOADING_INDICATOR_CLASS = "Ldev/materialtidal/extension/tidal/theme/ExpressiveLoadingIndicatorDrawable;"
 internal const val MATERIAL_YOU_ENGINE_CLASS = "Ldev/materialtidal/extension/tidal/theme/MaterialYouColorEngine;"
+internal const val EXPRESSIVE_FONT_ENGINE_CLASS = "Ldev/materialtidal/extension/tidal/theme/ExpressiveFontEngine;"
 internal const val EXPRESSIVE_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/navbar/ExpressiveScaffoldBridge;"
 internal const val EXPRESSIVE_FACTORY_CLASS = "Ldev/materialtidal/extension/tidal/navbar/ExpressiveViewFactory;"
 internal const val EXPRESSIVE_PLAYER_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/player/ExpressivePlayerBridge;"
@@ -51,6 +52,9 @@ internal const val CROSSFADE_SETTINGS_ITEM_ADAPTER_CLASS = "Ldev/materialtidal/e
 internal const val CROSSFADE_SETTINGS_CLICK_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/crossfade/CrossfadeSettingsClickAdapter;"
 internal const val CROSSFADE_CONTEXT_MENU_ITEM_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/crossfade/CrossfadeContextMenuItemAdapter;"
 
+internal const val SMART_DJ_CONFIG_CLASS = "Ldev/materialtidal/extension/tidal/smartdj/SmartDjConfig;"
+internal const val SMART_DJ_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/smartdj/SmartDjTidalBridge;"
+
 internal const val PATCH_SETTINGS_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/settings/PatchSettingsBridge;"
 internal const val PATCH_SETTINGS_ITEM_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/settings/PatchSettingsItemAdapter;"
 internal const val PATCH_SETTINGS_CLICK_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/settings/PatchSettingsClickAdapter;"
@@ -60,3 +64,15 @@ internal const val DYNAMIC_CACHE_BRIDGE_CLASS = "Ldev/materialtidal/extension/ti
 internal const val TAB_FRAGMENT_CACHE_CONTROLLER_CLASS = "Ldev/materialtidal/extension/tidal/cache/TabFragmentCacheController;"
 internal const val RX1_CACHE_CONSUMER_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/cache/Rx1CacheConsumerAdapter;"
 internal const val RX2_CACHE_CONSUMER_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/cache/Rx2CacheConsumerAdapter;"
+
+internal const val JAM_CONFIG_CLASS = "Ldev/materialtidal/extension/tidal/jam/JamConfig;"
+internal const val JAM_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/jam/JamTidalBridge;"
+internal const val JAM_CONTEXT_MENU_ITEM_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/jam/JamContextMenuItemAdapter;"
+internal const val JAM_PLAYBACK_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/jam/JamGuestPlaybackAdapter;"
+internal const val JAM_PLAY_QUEUE_ADAPTER_CLASS = "Ldev/materialtidal/extension/tidal/jam/JamGuestPlayQueueAdapter;"
+
+internal const val FEATURE_FLAGS_CONFIG_CLASS = "Ldev/materialtidal/extension/tidal/featureflags/FeatureFlagsConfig;"
+internal const val FEATURE_FLAGS_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/featureflags/FeatureFlagsBridge;"
+
+internal const val SCROBBLE_CONFIG_CLASS = "Ldev/materialtidal/extension/tidal/scrobble/ScrobbleConfig;"
+internal const val SCROBBLE_BRIDGE_CLASS = "Ldev/materialtidal/extension/tidal/scrobble/ScrobbleTidalBridge;"

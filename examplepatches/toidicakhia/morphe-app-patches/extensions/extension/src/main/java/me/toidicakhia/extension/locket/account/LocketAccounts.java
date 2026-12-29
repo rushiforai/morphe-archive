@@ -123,6 +123,40 @@ public final class LocketAccounts {
         }, "locket-accounts-saved").start();
     }
 
+    /** Non-secret local account metadata; session files and credentials never enter an export. */
+    public static JSONObject exportMetadata(Context context) throws Exception {
+        return redactMetadata(new JSONObject(refreshActive(files(context)).toString()));
+    }
+
+    static JSONObject redactMetadata(JSONObject index) throws JSONException {
+        if (index == null) return new JSONObject();
+        JSONObject copy = new JSONObject(index.toString());
+        for (java.util.Iterator<String> keys = copy.keys(); keys.hasNext();) {
+            String key = keys.next();
+            String normalized = key.toLowerCase(java.util.Locale.ROOT);
+            if (normalized.contains("token") || normalized.contains("secret")
+                    || normalized.contains("password") || normalized.contains("credential")
+                    || normalized.contains("session")) {
+                keys.remove();
+            } else if (copy.opt(key) instanceof JSONObject) {
+                copy.put(key, redactMetadata(copy.getJSONObject(key)));
+            } else if (copy.opt(key) instanceof JSONArray) {
+                copy.put(key, redactMetadata(copy.getJSONArray(key)));
+            }
+        }
+        return copy;
+    }
+
+    private static JSONArray redactMetadata(JSONArray values) throws JSONException {
+        JSONArray copy = new JSONArray();
+        for (int i = 0; i < values.length(); i++) {
+            Object value = values.get(i);
+            copy.put(value instanceof JSONObject ? redactMetadata((JSONObject) value)
+                    : value instanceof JSONArray ? redactMetadata((JSONArray) value) : value);
+        }
+        return copy;
+    }
+
     static List<JSONObject> savedLogins(JSONObject index) {
         List<JSONObject> saved = new ArrayList<>();
         JSONArray accounts = index.optJSONArray("accounts");

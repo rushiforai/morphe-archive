@@ -222,6 +222,51 @@
       ]
     },
     {
+      "name": "Android Auto limit sign size",
+      "description": "Makes the speed-limit sign bigger on the Android Auto speedometer without changing the phone cluster.",
+      "default": false,
+      "category": "UI Customization",
+      "dependencies": [
+        "ResourcePatch"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.waze",
+          "name": "Waze",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#33CCFF",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "5.30.0.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "size",
+          "title": "AA limit sign size",
+          "description": "Scales the whole sign (background and number) on the car speedometer only.",
+          "required": true,
+          "type": "java.lang.String (Kotlin reflection is not available)",
+          "default": "1.3",
+          "values": {
+            "stock": "Stock",
+            "1.15": "1.15x",
+            "1.3": "1.3x",
+            "1.5": "1.5x",
+            "2": "2x"
+          }
+        }
+      ]
+    },
+    {
       "name": "Any audio app as a Waze audio partner",
       "description": "Add almost any music app to Waze's audio player from inside Waze.",
       "default": false,

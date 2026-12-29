@@ -52,10 +52,10 @@ jobs:
           subject-name: 'Morphe Patches ${{ steps.release.outputs.new_release_git_tag }}'
           subject-path: patches/build/libs/patches-*.mpp
 
-      # Always verify compilation when semantic-release did not publish a release.
-      # This covers chore commits, docs commits, etc.
-      - name: Verify project compiles
+      # Always run the tests and verify compilation when semantic-release
+      # did not publish a release. This covers chore commits, docs commits, etc.
+      - name: Run tests and build
         if: steps.release.outputs.new_release_published != 'true'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :patches:buildAndroid clean --no-daemon
+        run: ./gradlew test :patches:buildAndroid --no-daemon

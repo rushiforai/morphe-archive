@@ -393,7 +393,9 @@ public final class CrossfadeBottomSheet {
         topBar.addView(backBtn, backLp);
 
         TextView titleTv = new TextView(ctx);
-        titleTv.setText("Crossfade");
+        titleTv.setText(dev.materialtidal.extension.tidal.theme.MaterialYouConfig.isSmartDjPatchInstalled()
+                ? "Crossfade (Legacy)"
+                : "Crossfade");
         titleTv.setTextColor(palette.onSurface);
         titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 19.5f);
         titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));

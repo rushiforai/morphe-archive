@@ -114,9 +114,8 @@ class GboardLatinGlobePatchContractTest {
         const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
         const val TARGET_VERSION = "18.8.3.1022711984-release-arm64-v8a"
         const val LATIN_GLOBE_DESCRIPTION =
-            "新增英文鍵盤地球鍵忽略時間覆寫，可獨立控制輸入後切語言延遲\n" +
-                "Add an independent English globe key ignore interval override for " +
-                "post-typing language-switch delay."
+            "Add an independent English globe key ignore interval override for post-typing language-switch delay.\n" +
+                "Thêm tùy chỉnh riêng về thời gian bỏ qua phím quả cầu trên bàn phím tiếng Anh, để đặt độ trễ chuyển ngôn ngữ sau khi gõ."
         const val BINDINGS_PROFILE_PATH =
             "patches/src/main/resources/gboard/gboard-version-bindings.json"
     }

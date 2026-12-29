@@ -37,7 +37,6 @@ kotlin {
             kotlin.setIncludes(
                 listOf(
                     "app/morphe/patches/music/layout/miniplayer/m3navigation/**",
-                    "app/morphe/patches/music/misc/playservice/**",
                     "app/morphe/patches/music/shared/Constants.kt",
                     "app/morphe/patches/music/misc/gms/Constants.kt",
                     "app/morphe/patches/youtube/layout/fullscreen/**",
@@ -59,7 +58,9 @@ dependencies {
     implementation(libs.guava)
     implementation(libs.morphe.patches.library)
     patchListGeneratorClasspath(libs.gson)
-    compileOnly(project(":patches:stub"))
+    if (rootProject.findProject(":patches:stub") != null) {
+        compileOnly(project(":patches:stub"))
+    }
 }
 
 tasks {

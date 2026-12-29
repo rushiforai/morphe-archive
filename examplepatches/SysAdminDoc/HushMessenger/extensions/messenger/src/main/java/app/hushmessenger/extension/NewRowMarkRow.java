@@ -25,8 +25,7 @@ final class NewRowMarkRow {
     }
 
     LinearLayout row() {
-        row = CategoryRows.row(page.ui, ROW, SettingsIcons.UPDATES, CategoryTiles.color("view_list"),
-            page.text.get(ROW), true, this::pick);
+        row = CategoryRows.row(page.ui, ROW, SettingsIcons.UPDATES, page.text.get(ROW), true, this::pick);
         line = CategoryRows.line(page.ui, row, summary(NewRowDots.mark(page)));
         line.setTag(ROW + "_summary");
         describe();

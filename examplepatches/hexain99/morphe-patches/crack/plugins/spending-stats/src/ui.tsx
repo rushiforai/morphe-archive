@@ -1,6 +1,7 @@
-// The statistics screen, 통계 보기, and the four screens its rows open. All show what the store has
-// read so far, for the period chosen on the first one, and draw again as it reads more. The lists of
-// modes and extras and the prices per turn are worked out only when one of them opens.
+// The statistics screen, 통계 보기, and the five screens its rows open. All show what the store has
+// read so far, all but 소멸 예정 크래커 for the period chosen on the first one, and draw again as it
+// reads more. The lists of modes and extras and the prices per turn are worked out only when one of
+// them opens.
 import { crack } from '../../lib/crack.ts';
 import { ButtonRow, LinkRow, Note, Section } from '../../lib/kit.tsx';
 import { crackExport } from '../../lib/modules.ts';
@@ -9,11 +10,13 @@ import type { Node } from '../../lib/react.ts';
 import { defineScreen, ScreenPage } from '../../lib/screen.tsx';
 import type { Navigation } from '../../lib/screen.tsx';
 import { formatCount } from '../../lib/util.ts';
+import type { Grant } from './expiring.ts';
 import type { Load, Snapshot, SpendingStore } from './store.ts';
 import { sum } from './summary.ts';
 import type { Bar, Breakdown, Period, Ranked } from './summary.ts';
 
 export const TITLE = '통계 보기';
+const EXPIRING = '소멸 예정 크래커';
 const STORIES = '많이 쓴 스토리';
 const MODES = '많이 쓴 대화 모드';
 const PER_TURN = '턴당 크래커 (페이블챗 제외)';
@@ -53,6 +56,38 @@ const periodName = (period: Period) =>
 function dayText(time: number): string {
   const date = new Date(time);
   return `${date.getMonth() + 1}.${date.getDate()}`;
+}
+
+/** The day crackers expire on, with its year when that is not this one's. */
+function expiryText(time: number): string {
+  const date = new Date(time);
+  const year = date.getFullYear();
+  return `${year === new Date().getFullYear() ? '' : `${year}.`}${dayText(time)} (${DAYS[date.getDay()]})`;
+}
+
+/** How many days from today a time is, by the calendar. */
+function daysLeft(time: number): number {
+  const day = (date: Date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
+  return (day(new Date(time)) - day(new Date())) / 86_400_000;
+}
+
+const leftText = (days: number) => (days ? `${formatCount(days)}일 남음` : '오늘');
+
+/** What expires on each day, and how many its grants gave, in the order of the grants. */
+function byDay(grants: ReadonlyArray<Grant>) {
+  const days = new Map<
+    number,
+    { until: number; received: number; total: number; titles: Set<string> }
+  >();
+  for (const { until, title, received, total } of grants) {
+    const left = daysLeft(until);
+    const day = days.get(left) ?? { until, received: 0, total: 0, titles: new Set() };
+    day.received += received;
+    day.total += total;
+    day.titles.add(title);
+    days.set(left, day);
+  }
+  return [...days];
 }
 
 /** What a bar covers, in full. */
@@ -151,7 +186,7 @@ function Chart(props: { period: Period; bars: ReadonlyArray<Bar> }) {
   );
 }
 
-/** A name with its crackers and a line as long as its share of the most expensive one. */
+/** A name with its crackers and a line filled up to the share, from 0 to 1. */
 function AmountRow(props: { label: string; note: string; total: number; share: number }) {
   const { Typo, View } = crack();
   return (
@@ -292,6 +327,67 @@ export function spendingScreens(store: SpendingStore) {
     );
   }
 
+  /** What expires on each day, the soonest first, with a line for how much of it is left. */
+  function ExpiryRows({ grants }: { grants: ReadonlyArray<Grant> }) {
+    return (
+      <Fragment>
+        {byDay(grants).map(([left, { until, received, total, titles }]) => (
+          <AmountRow
+            key={left}
+            label={expiryText(until)}
+            note={`${leftText(left)} · ${[...titles].join(', ')}`}
+            total={total}
+            share={total / received}
+          />
+        ))}
+      </Fragment>
+    );
+  }
+
+  const expiringScreen = defineScreen('spending-stats/expiring', ({ navigation }) => {
+    const { View } = crack();
+    const { expiring } = useSnapshot();
+    if (expiring.state !== 'ready') {
+      return (
+        <ScreenPage title={EXPIRING} navigation={navigation}>
+          <Section>
+            {expiring.state === 'failed' ? (
+              <Failure text="남은 크래커를 불러오지 못함." onRetry={() => store.loadExpiring()} />
+            ) : (
+              <Note text={READING} />
+            )}
+          </Section>
+        </ScreenPage>
+      );
+    }
+    const { free, paid, undated } = expiring.value;
+    const within = (days: number) =>
+      crackers(sum([...free, ...paid].filter(({ until }) => daysLeft(until) <= days)));
+    return (
+      <ScreenPage title={EXPIRING} navigation={navigation}>
+        <Section>
+          <View row gap={8}>
+            <Card label="7일 안에 소멸" value={within(7)} note="지금 남은 크래커 기준" />
+            <Card label="30일 안에 소멸" value={within(30)} note="지금 남은 크래커 기준" />
+          </View>
+          <Note text="크랙은 유효기간이 임박한 크래커부터 씀. 남은 개수는 이용내역으로 계산한 값." />
+        </Section>
+        <Section title={`무료 크래커 ${crackers(sum(free))}`}>
+          {free.length ? <ExpiryRows grants={free} /> : <Note text="남은 무료 크래커가 없음." />}
+        </Section>
+        <Section title={`유료 크래커 ${crackers(sum(paid) + undated)}`}>
+          <ExpiryRows grants={paid} />
+          {undated ? (
+            <Note
+              text={`${crackers(undated)}는 받은 지 1년이 넘어 유효기간을 알 수 없음. 크랙은 최근 1년의 내역만 제공함.`}
+            />
+          ) : null}
+          {paid.length || undated ? null : <Note text="남은 유료 크래커가 없음." />}
+        </Section>
+      </ScreenPage>
+    );
+  });
+
   const storiesScreen = defineScreen('spending-stats/stories', ({ navigation }) => {
     const { history, links, period } = useSnapshot();
     useEffect(() => store.loadLinks(), []);
@@ -405,13 +501,24 @@ export function spendingScreens(store: SpendingStore) {
   const main = defineScreen('spending-stats/main', ({ navigation }) => {
     const { Button, Typo, View } = crack();
     const snapshot = useSnapshot();
-    const { breakdown, history, payments, period } = snapshot;
+    const { breakdown, expiring, history, payments, period } = snapshot;
     useEffect(() => {
       store.open();
       return () => store.leave();
     }, []);
     const reading = history.failed ? FAILED : READING;
     const money = payments.state === 'ready' ? payments.value : undefined;
+    const expiringText = () => {
+      if (expiring.state !== 'ready') {
+        return expiring.state === 'failed' ? FAILED : READING;
+      }
+      const days = byDay([...expiring.value.free, ...expiring.value.paid]);
+      if (!days.length) {
+        return '없음';
+      }
+      const [left, { until, total }] = days[0];
+      return `${expiryText(until)}에 ${crackers(total)} · ${leftText(left)}`;
+    };
     const breakdownText = (text: (value: Breakdown) => string) => {
       switch (breakdown.state) {
         case 'idle':
@@ -451,6 +558,9 @@ export function spendingScreens(store: SpendingStore) {
           {payments.state === 'failed' ? (
             <Failure text="결제 내역을 불러오지 못함." onRetry={() => store.loadPayments()} />
           ) : null}
+        </Section>
+        <Section>
+          <LinkRow label={EXPIRING} desc={expiringText()} onPress={() => expiringScreen.open()} />
         </Section>
         <Section title="크래커 사용량">
           <View row gap={8}>
@@ -508,5 +618,8 @@ export function spendingScreens(store: SpendingStore) {
     );
   });
 
-  return { main, all: [main, storiesScreen, modesScreen, perTurnScreen, extrasScreen] };
+  return {
+    main,
+    all: [main, expiringScreen, storiesScreen, modesScreen, perTurnScreen, extrasScreen],
+  };
 }

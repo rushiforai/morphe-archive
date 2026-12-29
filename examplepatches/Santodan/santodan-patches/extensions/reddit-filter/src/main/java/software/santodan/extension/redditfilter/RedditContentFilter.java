@@ -126,7 +126,8 @@ public final class RedditContentFilter {
     public static void rememberSubredditScreen(Object composable) {
         try {
             Object screen = field(composable, "a");
-            Method name = screen.getClass().getDeclaredMethod("r5");
+            Method name = screen.getClass().getDeclaredMethod(
+                NativeNames.member("com.reddit.screens.listing.compose.SubredditFeedScreen", "I5"));
             name.setAccessible(true);
             String community = normalizeCommunity(string(name.invoke(screen)));
             recordUiEvent(null, "screen community=" + community + " previous=" + lastFeedScreenCommunity
@@ -281,13 +282,13 @@ public final class RedditContentFilter {
         try {
             List<Object> result = new ArrayList<>(original.size());
             for (Object item : original)
-                if (item == null || !item.getClass().getName().equals("hzj0")) result.add(item);
+                if (!NativeNames.is(item, "dck0")) result.add(item);
             Set<String> labels = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-            for (Object item : original) if (item != null && item.getClass().getName().equals("fzj0"))
+            for (Object item : original) if (NativeNames.is(item, "bck0"))
                 labels.add(normalizeFlair(string(field(item, "c"))));
-            Class<?> channel = Class.forName("fzj0");
-            Class<?> status = Class.forName("l0o0");
-            Object defaultStatus = Class.forName("b3q").getField("l0").get(null);
+            Class<?> channel = NativeNames.find("bck0");
+            Class<?> status = NativeNames.find("gao0");
+            Object defaultStatus = NativeNames.find("q4q").getField(NativeNames.member("q4q", "r0")).get(null);
             java.lang.reflect.Constructor<?> constructor = channel.getDeclaredConstructor(String.class,
                 String.class, String.class, boolean.class, status, int.class, String.class, List.class);
             constructor.setAccessible(true);
@@ -334,7 +335,7 @@ public final class RedditContentFilter {
     /** Reuses Reddit's chip layout while supplying the template palette or a filtered palette. */
     public static Object styleFlairChip(Object model, Object original) {
         chipStyleCalls++;
-        if (model == null || original == null || !model.getClass().getName().equals("fzj0")) {
+        if (model == null || original == null || !NativeNames.is(model, "bck0")) {
             lastChipStyle = "not a flair model";
             return original;
         }
@@ -379,11 +380,11 @@ public final class RedditContentFilter {
                 background = android.graphics.Color.parseColor(parts[0]);
             }
             Class<?> function = Class.forName("kotlin.jvm.functions.Function1");
-            Class<?> paletteType = Class.forName("rjk");
-            Field provider = paletteType.getDeclaredField("a");
+            Class<?> paletteType = NativeNames.find("skk");
+            Field provider = paletteType.getDeclaredField(NativeNames.member("skk", "a"));
             provider.setAccessible(true);
             Object onLightBackground = provider.get(original);
-            java.lang.reflect.Constructor<?> constructor = Class.forName("qjk")
+            java.lang.reflect.Constructor<?> constructor = NativeNames.find("rkk")
                 .getDeclaredConstructor(long.class, function);
             constructor.setAccessible(true);
             Object result = constructor.newInstance(((long) background) << 32, onLightBackground);
@@ -401,9 +402,9 @@ public final class RedditContentFilter {
                                            boolean enabled, String label, Object role, Object onClick) {
         try {
             Object model = FLAIR_CALLBACK_MODELS.get(onClick);
-            if (model == null && onClick != null && onClick.getClass().getName().equals("jw7"))
+            if (model == null && NativeNames.is(onClick, "a28"))
                 model = field(onClick, "e");
-            if (model != null && model.getClass().getName().equals("fzj0")) {
+            if (NativeNames.is(model, "bck0")) {
                 String community = normalizeCommunity(string(field(model, "a")));
                 String flair = string(field(model, "c"));
                 if (!community.isEmpty() && !flair.isEmpty()) {
@@ -413,14 +414,14 @@ public final class RedditContentFilter {
                             if (method.getName().equals("invoke")) showChannelFilterMenu(community, flair);
                             return null;
                         });
-                    Method combined = channelModifierMethod("d", 10);
+                    Method combined = channelModifierMethod(NativeNames.member("nc9", "d"), 10);
                     if (combined != null) return combined.invoke(null, modifier, interaction, indication,
                         enabled, label, role, null, onClick, onLongClick, 0);
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
         try {
-            Method clickable = channelModifierMethod("a", 7);
+            Method clickable = channelModifierMethod(NativeNames.member("nc9", "a"), 7);
             if (clickable != null) return clickable.invoke(null, modifier, interaction, indication,
                 enabled, label, role, onClick);
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
@@ -638,7 +639,7 @@ public final class RedditContentFilter {
         Object model = CHANNEL_MODEL.get();
         CHANNEL_MODEL.remove();
         try {
-            if (model != null && model.getClass().getName().equals("fzj0")) {
+            if (NativeNames.is(model, "bck0")) {
                 String community = normalizeCommunity(string(field(model, "b")));
                 String flair = string(field(model, "c"));
                 if (!community.isEmpty() && !flair.isEmpty()) {
@@ -648,7 +649,7 @@ public final class RedditContentFilter {
                             if (method.getName().equals("invoke")) showChannelFilterMenu(community, flair);
                             return null;
                         });
-                    Method combined = channelModifierMethod("d", 10);
+                    Method combined = channelModifierMethod(NativeNames.member("nc9", "d"), 10);
                     if (combined != null) return combined.invoke(null, modifier, interaction, indication,
                         (mask & 4) != 0 || enabled, (mask & 8) != 0 ? null : label,
                         (mask & 16) != 0 ? null : role, null, onClick, onLongClick, 0);
@@ -664,7 +665,7 @@ public final class RedditContentFilter {
     }
 
     private static Method channelModifierMethod(String name, int parameters) throws ClassNotFoundException {
-        for (Method method : Class.forName("m89").getDeclaredMethods())
+        for (Method method : NativeNames.find("nc9").getDeclaredMethods())
             if (method.getName().equals(name) && method.getParameterTypes().length == parameters) {
                 method.setAccessible(true);
                 return method;
@@ -701,7 +702,7 @@ public final class RedditContentFilter {
     }
 
     public static Object wrapChannelClick(Object model, Object original) {
-        if (model == null || original == null || !model.getClass().getName().equals("fzj0")) return original;
+        if (model == null || original == null || !NativeNames.is(model, "bck0")) return original;
         try {
             String community = normalizeCommunity(string(field(model, "b")));
             String label = string(field(model, "c"));
@@ -738,7 +739,7 @@ public final class RedditContentFilter {
     }
 
     public static Object dimFilteredChannel(Object model, Object emphasis) {
-        if (model == null || !model.getClass().getName().equals("fzj0")) return emphasis;
+        if (!NativeNames.is(model, "bck0")) return emphasis;
         try {
             String community = normalizeCommunity(string(field(model, "b")));
             String flair = string(field(model, "c"));
@@ -767,7 +768,8 @@ public final class RedditContentFilter {
     private static void initializePostByIdSource() {
         if (postByIdSource != null || linkRepository == null) return;
         try {
-            Method provider = linkRepository.getClass().getDeclaredMethod("G");
+            Method provider = linkRepository.getClass().getDeclaredMethod(
+                NativeNames.member("com.reddit.link.impl.data.repository.d", "G"));
             provider.setAccessible(true);
             Object source = provider.invoke(linkRepository);
             if (source != null) postByIdSource = source;
@@ -791,7 +793,7 @@ public final class RedditContentFilter {
             if (id == null || id.isEmpty()) continue;
             String key = id.startsWith("t3_") ? id : "t3_" + id;
             PostInfo cached = POSTS.get(key);
-            if (cached != null && !cached.flair.isEmpty()) continue;
+            if (cached != null && cached.complete && !cached.flair.isEmpty()) continue;
             // Retain completed lookups briefly, including posts with no flair and failures.
             // An empty flair is a valid result; do not fetch it again at every hook.
             Long completed = POST_LOOKUP_COMPLETED.get(key);
@@ -836,7 +838,7 @@ public final class RedditContentFilter {
             if (finished.compareAndSet(false, true)) POST_LOOKUPS.execute(() -> finishPostBatch(ids));
         };
         try {
-            Class<?> continuation = Class.forName("o7d");
+            Class<?> continuation = NativeNames.find("r7d");
             Object emptyContext = Class.forName("kotlin.coroutines.EmptyCoroutineContext")
                 .getField("INSTANCE").get(null);
             Object completion = Proxy.newProxyInstance(continuation.getClassLoader(),
@@ -845,7 +847,7 @@ public final class RedditContentFilter {
                     if (method.getName().equals("resumeWith")) finish.run();
                     return null;
                 });
-            boolean linkSource = source.getClass().getName().equals("com.reddit.data.remote.h");
+            boolean linkSource = NativeNames.is(source, "com.reddit.data.remote.h");
             Class<?> stateType = Class.forName(linkSource
                 ? "com.reddit.data.remote.RemoteGqlLinkDataSource$getHomeFeedPostsByIds$1"
                 : "com.reddit.data.remote.RemoteGqlHistoryDataSourceImpl$getPostsByIds$1");
@@ -856,12 +858,17 @@ public final class RedditContentFilter {
             Method fetch;
             Object immediate;
             if (linkSource) {
-                fetch = source.getClass().getDeclaredMethod("b", ArrayList.class, boolean.class,
-                    boolean.class, boolean.class, boolean.class, boolean.class, continuationImpl);
-                fetch.setAccessible(true);
-                immediate = fetch.invoke(source, ids, false, false, false, false, false, state);
+                fetch = flaggedRequest(source.getClass(),
+                    NativeNames.member("com.reddit.data.remote.h", "b"), continuationImpl);
+                // Every flag between the IDs and the continuation stays off.
+                Object[] arguments = new Object[fetch.getParameterTypes().length];
+                Arrays.fill(arguments, false);
+                arguments[0] = ids;
+                arguments[arguments.length - 1] = state;
+                immediate = fetch.invoke(source, arguments);
             } else {
-                fetch = source.getClass().getDeclaredMethod("d", ArrayList.class, continuationImpl);
+                fetch = source.getClass().getDeclaredMethod(
+                    NativeNames.member("com.reddit.data.remote.g", "d"), ArrayList.class, continuationImpl);
                 fetch.setAccessible(true);
                 immediate = fetch.invoke(source, ids, state);
             }
@@ -874,11 +881,24 @@ public final class RedditContentFilter {
         }
     }
 
+    private static Method flaggedRequest(Class<?> owner, String name, Class<?> continuation) throws NoSuchMethodException {
+        search:
+        for (Method method : owner.getDeclaredMethods()) {
+            Class<?>[] types = method.getParameterTypes();
+            if (!method.getName().equals(name) || types.length < 3 || types[0] != ArrayList.class
+                || types[types.length - 1] != continuation) continue;
+            for (int i = 1; i < types.length - 1; i++) if (types[i] != boolean.class) continue search;
+            method.setAccessible(true);
+            return method;
+        }
+        throw new NoSuchMethodException("Reddit post request");
+    }
+
     private static void finishPostBatch(List<String> ids) {
         ArrayList<String> missing = new ArrayList<>();
         for (String id : ids) {
             PostInfo post = POSTS.get(id);
-            if (post == null || post.flair.isEmpty()) missing.add(id);
+            if (post == null || !post.complete || post.flair.isEmpty()) missing.add(id);
         }
         // Reddit's native projection can omit flairs. Its public by-ID endpoint accepts
         // a comma-separated list, so the fallback also fetches the whole page together.
@@ -940,9 +960,9 @@ public final class RedditContentFilter {
         new Thread(() -> {
             try {
                 Object client = field(source, source == subredditSource ? "j" : "c");
-                Object query = Class.forName("zrm").getConstructor(String.class).newInstance(community);
-                Class<?> clientType = Class.forName("j8p");
-                Class<?> continuationType = Class.forName("o7d");
+                Object query = NativeNames.find("xsm").getConstructor(String.class).newInstance(community);
+                Class<?> clientType = NativeNames.find("h9p");
+                Class<?> continuationType = NativeNames.find("r7d");
                 Object emptyContext = Class.forName("kotlin.coroutines.EmptyCoroutineContext")
                     .getField("INSTANCE").get(null);
                 Handler main = new Handler(Looper.getMainLooper());
@@ -958,7 +978,7 @@ public final class RedditContentFilter {
                     });
                 Method execute = null;
                 for (Method method : clientType.getDeclaredMethods())
-                    if (method.getName().equals("e") && Modifier.isStatic(method.getModifiers())
+                    if (method.getName().equals(NativeNames.member("h9p", "e")) && Modifier.isStatic(method.getModifiers())
                         && method.getParameterTypes().length == 12) { execute = method; break; }
                 if (execute == null) throw new NoSuchMethodException("GraphQL request method");
                 Object result = execute.invoke(null, client, query, null, null, null, null, null,
@@ -1072,7 +1092,7 @@ public final class RedditContentFilter {
     public static boolean hideFeedPost(Object section) {
         rendererCalls++;
         try {
-            Field idField = section.getClass().getDeclaredField("a"); idField.setAccessible(true);
+            Field idField = section.getClass().getDeclaredField(NativeNames.field(section.getClass(), "a")); idField.setAccessible(true);
             String id = string(idField.get(section));
             PostInfo info = POSTS.get(id);
             if (info == null) info = POSTS.get(id.startsWith("t3_") ? id.substring(3) : "t3_" + id);
@@ -1092,8 +1112,10 @@ public final class RedditContentFilter {
                     filteredCommunity = true;
                     break;
                 }
-            if (info == null || info.flair.isEmpty()) {
-                boolean needsDetails = preferences.getBoolean(SHOW_HOME_FLAIRS, false);
+            List<Pattern> keywords = compileLines(preferences.getString(KEYWORDS, ""));
+            if (info == null || !info.complete || info.flair.isEmpty()) {
+                boolean needsDetails = preferences.getBoolean(SHOW_HOME_FLAIRS, false)
+                    || (!keywords.isEmpty() && (info == null || !info.complete));
                 if (filteredCommunity) needsDetails = true;
                 if (needsDetails) {
                     requestPostDetails(id);
@@ -1103,9 +1125,8 @@ public final class RedditContentFilter {
             lastTitles = card.titles.isEmpty() ? "none" : joinValues(card.titles);
             lastFlairs = card.flairs.isEmpty() ? "none" : joinValues(card.flairs);
             String reason = null;
-            for (Pattern keyword : compileLines(preferences.getString(KEYWORDS, "")))
-                if ((info != null && (keyword.matcher(info.title).find() || keyword.matcher(info.body).find()
-                    || keyword.matcher(info.selftext).find())) || matchesAny(keyword, card.titles)) {
+            for (Pattern keyword : keywords)
+                if (matchesKeyword(Collections.singletonList(keyword), info) || matchesAny(keyword, card.titles)) {
                     reason = "keyword:" + keyword.pattern(); break;
                 }
             String community = info != null && !info.community.isEmpty() ? info.community : card.community;
@@ -1194,7 +1215,17 @@ public final class RedditContentFilter {
         String title = incoming.title.isEmpty() ? existing.title : incoming.title;
         String body = incoming.body.isEmpty() ? existing.body : incoming.body;
         String selftext = incoming.selftext.isEmpty() ? existing.selftext : incoming.selftext;
-        return new PostInfo(title, body, selftext, community, flair, background, textColor);
+        PostInfo merged = new PostInfo(title, body, selftext, community, flair, background, textColor);
+        merged.complete = existing.complete || incoming.complete;
+        return merged;
+    }
+
+    private static boolean matchesKeyword(List<Pattern> keywords, PostInfo post) {
+        if (post == null) return false;
+        for (Pattern keyword : keywords)
+            if (keyword.matcher(post.title).find() || keyword.matcher(post.body).find()
+                || keyword.matcher(post.selftext).find()) return true;
+        return false;
     }
 
     public static void rememberFeedLink(Object link) {
@@ -1236,6 +1267,8 @@ public final class RedditContentFilter {
             for (FlairRule rule : parseFlairs(preferences.getString(FLAIRS, "")))
                 if (rule.community.equals(community) && containsIgnoreCase(values, rule.flair)) {
                     PostInfo info = new PostInfo(string(field(post, "q")), "", "", community, rule.flair);
+                    // Merge: this title-only copy must not erase a body already cached for the post.
+                    info = richerPostInfo(POSTS.get(id), info);
                     POSTS.put(id, info);
                     if (id.startsWith("t3_")) POSTS.put(id.substring(3), info);
                     else POSTS.put("t3_" + id, info);
@@ -1314,7 +1347,8 @@ public final class RedditContentFilter {
         if (context == null) return original;
         List<FlairRule> rules = parseFlairs(prefs(context).getString(FLAIRS, ""));
         boolean showFlairs = prefs(context).getBoolean(SHOW_HOME_FLAIRS, false);
-        if (rules.isEmpty() && !showFlairs) return original;
+        List<Pattern> keywords = compileLines(prefs(context).getString(KEYWORDS, ""));
+        if (rules.isEmpty() && keywords.isEmpty() && !showFlairs) return original;
         ArrayList<String> pageIds = new ArrayList<>();
         for (Object element : original) {
             if (element == null) continue;
@@ -1364,7 +1398,13 @@ public final class RedditContentFilter {
                 if (rule.community.equals(community) && rule.flair.equalsIgnoreCase(flair)) {
                     hide = true; break;
                 }
-            if (prefs(context).getBoolean(DEBUG, false) && filteredCommunity)
+            // In a community with blocked flairs, a post whose lookup has not delivered a flair yet
+            // could be a blocked one. The renderer filters treat unknown flairs the same way.
+            if (!hide && filteredCommunity && flair.isEmpty() && id.startsWith("t3_")
+                && (info == null || POST_LOOKUP_TASKS.containsKey(id))) hide = true;
+            // Home-feed elements have no Link model to filter earlier, so the body is only known here.
+            if (!hide && matchesKeyword(keywords, info)) hide = true;
+            if (prefs(context).getBoolean(DEBUG, false) && (filteredCommunity || !keywords.isEmpty()))
                 appendDecision("ELEMENT " + (hide ? "HIDE" : "SHOW") + " id=" + id
                     + " community=" + community + " flair=" + flair
                     + " class=" + element.getClass().getName());
@@ -1387,11 +1427,21 @@ public final class RedditContentFilter {
 
     /** Adds the missing native flair child to cached-preview feed elements. */
     private static void addFlairToFeedElement(Object element, String id, PostInfo post) {
-        if (element == null || !"kk50".equals(element.getClass().getName())) return;
+        if (!NativeNames.is(element, "nv50")) return;
         try {
-            Field existingField = element.getClass().getDeclaredField("q");
-            existingField.setAccessible(true);
-            if (existingField.get(element) != null) return;
+            // 2026.52.0 moved the header, flairs and body into a layout: a card (zy50) or a classic post (az50).
+            // Builds without that layout object keep the flairs in the element itself.
+            List<String> childOrder = NativeNames.list("previewChildren", "k,@layout,m,n,o,p,q,r,s");
+            boolean direct = !childOrder.contains("@layout");
+            Field layoutField = element.getClass().getDeclaredField(
+                NativeNames.field(element.getClass(), direct ? "@flairs" : "l"));
+            layoutField.setAccessible(true);
+            Object layout = layoutField.get(element);
+            if (direct ? layout != null : layout == null) return;
+            boolean card = NativeNames.is(layout, "zy50");
+            if (!direct && !card && !NativeNames.is(layout, "az50")) return;
+            Object classicPost = direct || card ? null : field(layout, "a");
+            if (!direct && field(card ? layout : classicPost, card ? "b" : "t") != null) return;
             String color = post.backgroundColor.isEmpty() ? "#3A3D40" : post.backgroundColor;
             String textColor = post.textColor.isEmpty() ? "LIGHT" : post.textColor;
             Context context = applicationContext != null ? applicationContext : appContext();
@@ -1407,39 +1457,62 @@ public final class RedditContentFilter {
                         break;
                     }
             }
-            Class<?> badgeType = Class.forName("mu40");
+            Class<?> badgeType = NativeNames.find("k550");
             Object badge = badgeType.getConstructor(String.class, String.class, String.class,
                 String.class, String.class, String.class, String.class, String.class,
                 String.class).newInstance(post.flair, null, id, post.community, "",
                     textColor, color, post.flair, post.flair);
-            Method listFactory = Class.forName("vcf").getDeclaredMethod("y0", Object[].class);
+            Method listFactory = NativeNames.owner("dxo", "K")
+                .getDeclaredMethod(NativeNames.member("dxo", "K"), Object[].class);
             listFactory.setAccessible(true);
             Object badges = listFactory.invoke(null, (Object) new Object[] { badge });
-            Class<?> flairType = Class.forName("pw40");
+            Class<?> flairType = NativeNames.find("h750");
             java.lang.reflect.Constructor<?> constructor = flairType.getDeclaredConstructor(
-                String.class, String.class, boolean.class, Class.forName("sy40"), Class.forName("kpq"));
+                String.class, String.class, boolean.class, NativeNames.find("aa50"), NativeNames.find("wrq"));
             constructor.setAccessible(true);
             Object flair = constructor.newInstance(id, string(inheritedField(element, "b")), false,
                 field(element, "h"), badges);
-            existingField.set(element, flair);
+            if (direct) {
+                layoutField.set(element, flair);
+            } else if (card) {
+                // Replace the immutable layout; the native renderer reads flairs from it directly.
+                java.lang.reflect.Constructor<?> layoutConstructor = layout.getClass().getDeclaredConstructor(
+                    NativeNames.find("dxw"), flairType, NativeNames.find("ut50"));
+                layoutConstructor.setAccessible(true);
+                layout = layoutConstructor.newInstance(field(layout, "a"), flair, field(layout, "c"));
+                layoutField.set(element, layout);
+            } else {
+                Field classicFlairs = classicPost.getClass().getDeclaredField(
+                    NativeNames.field(classicPost.getClass(), "t"));
+                classicFlairs.setAccessible(true);
+                classicFlairs.set(classicPost, flair);
+            }
 
+            // Rebuild PostPreviewFeedElement's native content list: context, layout children, then m through s.
             ArrayList<Object> children = new ArrayList<>();
-            // Child order of PostPreviewFeedElement's native content list (k through z).
-            for (String name : new String[] { "k", "l", "m", "n", "o", "p", "q", "r",
-                    "s", "t", "u", "v", "w", "x", "y", "z" }) {
-                Object child = field(element, name);
+            for (String name : childOrder) {
+                if (name.equals("@layout")) {
+                    Method layoutChildren = layout.getClass().getDeclaredMethod(NativeNames.member("bz50", "b"));
+                    layoutChildren.setAccessible(true);
+                    children.addAll((List<?>) layoutChildren.invoke(layout));
+                    continue;
+                }
+                Field childField = element.getClass().getDeclaredField(name);
+                childField.setAccessible(true);
+                Object child = childField.get(element);
                 if (child != null) children.add(child);
             }
-            Method compact = Class.forName("vcf").getDeclaredMethod("N0", Iterable.class);
+            Method compact = NativeNames.owner("dxo", "Y")
+                .getDeclaredMethod(NativeNames.member("dxo", "Y"), Iterable.class);
             compact.setAccessible(true);
-            Field content = element.getClass().getDeclaredField("G");
+            Field content = element.getClass().getDeclaredField(NativeNames.field(element.getClass(), "z"));
             content.setAccessible(true);
             content.set(element, compact.invoke(null, children));
             homeFlairsDisplayed++;
             lastHomeFlairDisplay = id + " preview displayed: " + post.flair;
             if (context != null && prefs(context).getBoolean(DEBUG, false))
                 appendDecision("ELEMENT FLAIR id=" + id + " community=" + post.community
-                    + " flair=" + post.flair + " class=kk50");
+                    + " flair=" + post.flair + " class=" + element.getClass().getName());
         } catch (ReflectiveOperationException | RuntimeException error) {
             lastHomeFlairDisplay = id + " preview failed " + error.getClass().getSimpleName()
                 + ": " + error.getMessage();
@@ -1505,7 +1578,7 @@ public final class RedditContentFilter {
                 return section;
             }
             for (Object child : (Iterable<?>) children)
-                if (child != null && child.getClass().getName().equals("qw40")) {
+                if (NativeNames.is(child, "i750")) {
                     lastHomeFlairDisplay = id + " native flair already present";
                     return section;
                 }
@@ -1521,21 +1594,22 @@ public final class RedditContentFilter {
                         textColor = colors[1];
                     break;
                 }
-            Class<?> badgeType = Class.forName("mu40");
+            Class<?> badgeType = NativeNames.find("k550");
             Object badge = badgeType.getConstructor(String.class, String.class, String.class,
                 String.class, String.class, String.class, String.class, String.class,
                 String.class).newInstance(post.flair, null, id, post.community, "",
                     textColor, color, post.flair, post.flair);
-            Method listFactory = Class.forName("vcf").getDeclaredMethod("y0", Object[].class);
+            Method listFactory = NativeNames.owner("dxo", "K")
+                .getDeclaredMethod(NativeNames.member("dxo", "K"), Object[].class);
             listFactory.setAccessible(true);
             Object flairList = listFactory.invoke(null, (Object) new Object[] { badge });
-            Class<?> flairElementType = Class.forName("pw40");
+            Class<?> flairElementType = NativeNames.find("h750");
             java.lang.reflect.Constructor<?> flairElementConstructor = flairElementType.getDeclaredConstructor(
-                String.class, String.class, boolean.class, Class.forName("sy40"), Class.forName("kpq"));
+                String.class, String.class, boolean.class, NativeNames.find("aa50"), NativeNames.find("wrq"));
             flairElementConstructor.setAccessible(true);
             Object flairElement = flairElementConstructor.newInstance(id, string(field(section, "c")),
                 false, field(section, "d"), flairList);
-            java.lang.reflect.Constructor<?> wrapper = Class.forName("qw40")
+            java.lang.reflect.Constructor<?> wrapper = NativeNames.find("i750")
                 .getDeclaredConstructor(flairElementType);
             wrapper.setAccessible(true);
             Object row = wrapper.newInstance(flairElement);
@@ -1543,12 +1617,12 @@ public final class RedditContentFilter {
             int titleIndex = -1;
             for (Object child : (Iterable<?>) children) {
                 reordered.add(child);
-                if (child != null && child.getClass().getName().equals("f2k"))
+                if (NativeNames.is(child, "m3k"))
                     titleIndex = reordered.size();
             }
             reordered.add(titleIndex >= 0 ? titleIndex : Math.min(2, reordered.size()), row);
             Object updated = listFactory.invoke(null, (Object) reordered.toArray());
-            Field content = section.getClass().getDeclaredField("b");
+            Field content = section.getClass().getDeclaredField(NativeNames.field(section.getClass(), "b"));
             content.setAccessible(true);
             content.set(section, updated);
             homeFlairsDisplayed++;
@@ -1694,7 +1768,7 @@ public final class RedditContentFilter {
     private static CardText readCardText(Object section, boolean inspectOther, boolean inspectHeader) {
         CardText result = new CardText();
         try {
-            Field content = section.getClass().getDeclaredField("b"); content.setAccessible(true);
+            Field content = section.getClass().getDeclaredField(NativeNames.field(section.getClass(), "b")); content.setAccessible(true);
             Object sections = content.get(section);
             if (!(sections instanceof Iterable<?>)) return result;
             for (Object child : (Iterable<?>) sections) {
@@ -1702,7 +1776,7 @@ public final class RedditContentFilter {
                 String name = child.getClass().getName();
                 result.classes.add(name);
                 try {
-                if (name.equals("com.reddit.feeds.impl.ui.composables.a")) {
+                if (name.equals(NativeNames.type("com.reddit.feeds.impl.ui.composables.a"))) {
                     Object header = field(child, "a");
                     result.headerClass = header == null ? "none" : header.getClass().getName();
                     if (inspectHeader || inspectOther) collectStrings(header, 0,
@@ -1716,22 +1790,22 @@ public final class RedditContentFilter {
                     result.header = "subredditId:" + string(field(header, "s"))
                         + ", subredditIdentifier:" + string(field(header, "t"))
                         + ", details:" + string(field(header, "m"));
-                } else if (name.equals("k560") || name.equals("d8m0")) {
-                    Field title = child.getClass().getDeclaredField("b"); title.setAccessible(true);
+                } else if (name.equals(NativeNames.type("tg60")) || name.equals(NativeNames.type("bkm0"))) {
+                    Field title = child.getClass().getDeclaredField(NativeNames.field(child.getClass(), "b")); title.setAccessible(true);
                     Object value = title.get(child); if (value instanceof String) result.titles.add((String) value);
-                } else if (name.equals("f2k")) {
-                    Field wrapped = child.getClass().getDeclaredField("a"); wrapped.setAccessible(true);
+                } else if (name.equals(NativeNames.type("m3k"))) {
+                    Field wrapped = child.getClass().getDeclaredField(NativeNames.field(child.getClass(), "a")); wrapped.setAccessible(true);
                     Object titleElement = wrapped.get(child);
-                    Field title = titleElement.getClass().getDeclaredField("i"); title.setAccessible(true);
+                    Field title = titleElement.getClass().getDeclaredField(NativeNames.field(titleElement.getClass(), "i")); title.setAccessible(true);
                     Object value = title.get(titleElement); if (value instanceof String) result.titles.add((String) value);
-                } else if (name.equals("qw40")) {
-                    Field element = child.getClass().getDeclaredField("a"); element.setAccessible(true);
+                } else if (name.equals(NativeNames.type("i750"))) {
+                    Field element = child.getClass().getDeclaredField(NativeNames.field(child.getClass(), "a")); element.setAccessible(true);
                     Object flairElement = element.get(child);
-                    Field flairs = flairElement.getClass().getDeclaredField("i"); flairs.setAccessible(true);
+                    Field flairs = flairElement.getClass().getDeclaredField(NativeNames.field(flairElement.getClass(), "i")); flairs.setAccessible(true);
                     collectStrings(flairs.get(flairElement), 0,
                         Collections.newSetFromMap(new IdentityHashMap<>()), result.flairs);
-                } else if (inspectOther && (name.equals("fml") || name.equals("q1k")
-                    || name.equals("x270") || name.equals("dmq"))) {
+                } else if (inspectOther && (name.equals(NativeNames.type("knl")) || name.equals(NativeNames.type("z2k"))
+                    || name.equals(NativeNames.type("ve70")) || name.equals(NativeNames.type("boq")))) {
                     collectStrings(child, 0, Collections.newSetFromMap(new IdentityHashMap<>()), result.other);
                 }
                 } catch (ReflectiveOperationException | RuntimeException ignored) { }
@@ -1742,14 +1816,14 @@ public final class RedditContentFilter {
 
     private static Object field(Object value, String name) throws ReflectiveOperationException {
         if (value == null) return null;
-        Field target = value.getClass().getDeclaredField(name); target.setAccessible(true);
+        Field target = value.getClass().getDeclaredField(NativeNames.field(value.getClass(), name)); target.setAccessible(true);
         return target.get(value);
     }
 
     private static Object inheritedField(Object value, String name) throws ReflectiveOperationException {
         for (Class<?> type = value.getClass(); type != null; type = type.getSuperclass()) {
             try {
-                Field target = type.getDeclaredField(name);
+                Field target = type.getDeclaredField(NativeNames.field(type, name));
                 target.setAccessible(true);
                 return target.get(value);
             } catch (NoSuchFieldException ignored) { }
@@ -1966,7 +2040,7 @@ public final class RedditContentFilter {
             for (Pattern keyword : keywords)
                 if (keyword.matcher(title).find() || keyword.matcher(body).find() || keyword.matcher(selftext).find()) return true;
             String community = normalizeCommunity(string(methods.subreddit.invoke(item)));
-            String flair = string(methods.flair.invoke(item));
+            String flair = normalizeFlair(string(methods.flair.invoke(item)));
             for (FlairRule rule : flairs)
                 if (rule.community.equals(community) && rule.flair.equalsIgnoreCase(flair)) return true;
         } catch (ReflectiveOperationException | RuntimeException ignored) { }
@@ -2098,8 +2172,11 @@ public final class RedditContentFilter {
 
     private static final class PostInfo {
         final String title, body, selftext, community, flair, backgroundColor, textColor;
+        /** False for feed copies which never carried the post body. */
+        boolean complete = true;
         PostInfo(String title, String body, String selftext, String community, String flair) {
             this(title, body, selftext, community, flair, "", "");
+            complete = false;
         }
         PostInfo(String title, String body, String selftext, String community, String flair,
                  String backgroundColor, String textColor) {

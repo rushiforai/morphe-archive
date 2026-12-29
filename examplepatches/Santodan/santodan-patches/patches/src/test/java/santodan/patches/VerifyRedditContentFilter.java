@@ -42,7 +42,7 @@ public final class VerifyRedditContentFilter {
                 else if (RedditContentFilterPatch.SUBREDDIT_SOURCE.equals(candidate.getType())) subredditSourceClass = candidate;
                 else if (RedditContentFilterPatch.SUBREDDIT_HEADER_VIEW.equals(candidate.getType())) headerClass = candidate;
                 else if (RedditContentFilterPatch.SUBREDDIT_FEED_LAMBDA.equals(candidate.getType())) subredditFeedLambda = candidate;
-                else if ("Lvg9;".equals(candidate.getType())) headerParent = candidate;
+                else if ("Loj9;".equals(candidate.getType())) headerParent = candidate;
                 else if (RedditContentFilterPatch.FLAIR_ROW.equals(candidate.getType())) flairRowClass = candidate;
                 else if (RedditContentFilterPatch.FLAIR_CHIP.equals(candidate.getType())) flairChipClass = candidate;
                 else if (RedditContentFilterPatch.FILTER_CHIP_LAMBDA.equals(candidate.getType())) filterChipLambdaClass = candidate;
@@ -258,77 +258,130 @@ public final class VerifyRedditContentFilter {
         }
 
         // Native classes, fields and methods the runtime reaches by reflection.
-        requireField(all, "Lcom/reddit/flair/impl/data/source/remote/a;", "c", "Lj8p;");
-        requireField(all, RedditContentFilterPatch.SUBREDDIT_SOURCE, "j", "Lh87;");
-        require(all.get("Lh87;") != null && all.get("Lh87;").getInterfaces().contains("Lj8p;"),
+        requireField(all, "Lcom/reddit/flair/impl/data/source/remote/a;", "c", "Lh9p;");
+        requireField(all, RedditContentFilterPatch.SUBREDDIT_SOURCE, "j", "Ljd7;");
+        require(all.get("Ljd7;") != null && all.get("Ljd7;").getInterfaces().contains("Lh9p;"),
             "Subreddit GraphQL client must implement the GraphQL client interface");
-        requireMethod(all, "Lj8p;", "e", "(Lj8p;Lxz10;Ljava/util/Map;Lcom/reddit/network/common/RetryAlgo;"
-            + "Ljava/util/Set;Lcom/reddit/graphql/FetchPolicy;Latz;Lt900;"
+        requireMethod(all, "Lh9p;", "e", "(Lh9p;Lmc20;Ljava/util/Map;Lcom/reddit/network/common/RetryAlgo;"
+            + "Ljava/util/Set;Lcom/reddit/graphql/FetchPolicy;Ll700;Ljo00;"
             + "Lcom/reddit/network/orchestrator/RequestSchedulerPriority;"
-            + "Lcom/reddit/network/orchestrator/DeferPolicy;Lo7d;I)Ljava/lang/Object;");
-        requireMethod(all, "Lzrm;", "<init>", "(Ljava/lang/String;)V");
-        requireField(all, "Lvrm;", "a", "Lyrm;");
-        requireField(all, "Lyrm;", "b", "Lwrm;");
-        requireField(all, "Lwrm;", "a", "Ljava/util/List;");
-        requireField(all, "Lxrm;", "c", "Ljava/lang/String;");
-        requireField(all, "Lxrm;", "d", "Lcom/reddit/type/FlairTextColor;");
-        requireField(all, "Lxrm;", "f", "Ljava/lang/String;");
-        requireMethod(all, "Lo7d;", "resumeWith", "(Ljava/lang/Object;)V");
+            + "Lcom/reddit/network/orchestrator/DeferPolicy;Lr7d;I)Ljava/lang/Object;");
+        requireMethod(all, "Lxsm;", "<init>", "(Ljava/lang/String;)V");
+        requireField(all, "Ltsm;", "a", "Lwsm;");
+        requireField(all, "Lwsm;", "b", "Lusm;");
+        requireField(all, "Lusm;", "a", "Ljava/util/List;");
+        requireField(all, "Lvsm;", "c", "Ljava/lang/String;");
+        requireField(all, "Lvsm;", "d", "Lcom/reddit/type/FlairTextColor;");
+        requireField(all, "Lvsm;", "f", "Ljava/lang/String;");
+        requireMethod(all, "Lr7d;", "resumeWith", "(Ljava/lang/Object;)V");
         requireMethod(all, RedditContentFilterPatch.LINK_REPOSITORY, "G", "()Lcom/reddit/data/remote/h;");
         requireMethod(all, RedditContentFilterPatch.LINK_SOURCE, "b",
             "(Ljava/util/ArrayList;ZZZZZLkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;");
         requireMethod(all, RedditContentFilterPatch.POST_BY_ID_SOURCE, "d",
             "(Ljava/util/ArrayList;Lkotlin/coroutines/jvm/internal/ContinuationImpl;)Ljava/lang/Object;");
         requireMethod(all, "Lcom/reddit/data/remote/RemoteGqlLinkDataSource$getHomeFeedPostsByIds$1;", "<init>",
-            "(Lcom/reddit/data/remote/h;Lo7d;)V");
+            "(Lcom/reddit/data/remote/h;Lr7d;)V");
         requireMethod(all, "Lcom/reddit/data/remote/RemoteGqlHistoryDataSourceImpl$getPostsByIds$1;", "<init>",
-            "(Lcom/reddit/data/remote/g;Lo7d;)V");
-        requireMethod(all, "Lfzj0;", "<init>", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLl0o0;"
+            "(Lcom/reddit/data/remote/g;Lr7d;)V");
+        requireMethod(all, "Lbck0;", "<init>", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZLgao0;"
             + "ILjava/lang/String;Ljava/util/List;)V");
-        requireField(all, "Lfzj0;", "a", "Ljava/lang/String;");
-        requireField(all, "Lfzj0;", "b", "Ljava/lang/String;");
-        requireField(all, "Lfzj0;", "c", "Ljava/lang/String;");
-        require(all.get("Lhzj0;") != null, "Native flair Feed channel is missing");
-        requireField(all, "Lb3q;", "l0", "Lb3q;");
-        require(all.get("Lb3q;") != null && all.get("Lb3q;").getInterfaces().contains("Ll0o0;"),
+        requireField(all, "Lbck0;", "a", "Ljava/lang/String;");
+        requireField(all, "Lbck0;", "b", "Ljava/lang/String;");
+        requireField(all, "Lbck0;", "c", "Ljava/lang/String;");
+        require(all.get("Ldck0;") != null, "Native flair Feed channel is missing");
+        requireField(all, "Lq4q;", "r0", "Lq4q;");
+        require(all.get("Lq4q;") != null && all.get("Lq4q;").getInterfaces().contains("Lgao0;"),
             "Default channel status must be a channel status");
-        requireField(all, "Lrjk;", "a", "Lkotlin/jvm/functions/Function1;");
-        requireMethod(all, "Lqjk;", "<init>", "(JLkotlin/jvm/functions/Function1;)V");
+        requireField(all, "Lskk;", "a", "Lkotlin/jvm/functions/Function1;");
+        requireMethod(all, "Lrkk;", "<init>", "(JLkotlin/jvm/functions/Function1;)V");
         requireField(all, RedditContentFilterPatch.CHIP_CLICK, "e", "Ljava/lang/Object;");
-        requireMethod(all, RedditContentFilterPatch.CLICKABLE, "a", "(Lgwy;Lrqz;Lzdr;ZLjava/lang/String;Lujd0;"
-            + "Lkotlin/jvm/functions/Function0;)Lgwy;");
-        requireMethod(all, RedditContentFilterPatch.CLICKABLE, "d", "(Lgwy;Lrqz;Lzdr;ZLjava/lang/String;Lujd0;"
-            + "Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;I)Lgwy;");
-        requireMethod(all, "Lmu40;", "<init>", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
+        requireMethod(all, RedditContentFilterPatch.CLICKABLE, "a", "(Lmaz;Lp400;Lmir;ZLjava/lang/String;Lxwd0;"
+            + "Lkotlin/jvm/functions/Function0;)Lmaz;");
+        requireMethod(all, RedditContentFilterPatch.CLICKABLE, "d", "(Lmaz;Lp400;Lmir;ZLjava/lang/String;Lxwd0;"
+            + "Ljava/lang/String;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;I)Lmaz;");
+        requireMethod(all, "Lk550;", "<init>", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
             + "Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;"
             + "Ljava/lang/String;)V");
-        requireMethod(all, "Lvcf;", "y0", "([Ljava/lang/Object;)Lxv20;");
-        requireMethod(all, "Lvcf;", "N0", "(Ljava/lang/Iterable;)Lkpq;");
-        require(all.get("Lxv20;") != null && all.get("Lxv20;").getInterfaces().contains("Lkpq;"),
+        requireMethod(all, "Ldxo;", "K", "([Ljava/lang/Object;)Ls830;");
+        requireMethod(all, "Ldxo;", "Y", "(Ljava/lang/Iterable;)Lwrq;");
+        require(all.get("Ls830;") != null && all.get("Ls830;").getInterfaces().contains("Lwrq;"),
             "Persistent list factory must produce the feed content list type");
-        requireMethod(all, "Lpw40;", "<init>", "(Ljava/lang/String;Ljava/lang/String;ZLsy40;Lkpq;)V");
-        requireField(all, "Lpw40;", "i", "Lkpq;");
-        requireMethod(all, "Lqw40;", "<init>", "(Lpw40;)V");
+        requireMethod(all, "Lh750;", "<init>", "(Ljava/lang/String;Ljava/lang/String;ZLaa50;Lwrq;)V");
+        requireField(all, "Lh750;", "i", "Lwrq;");
+        requireMethod(all, "Li750;", "<init>", "(Lh750;)V");
         requireField(all, RedditContentFilterPatch.FEED_POST_SECTION, "a", "Ljava/lang/String;");
-        requireField(all, RedditContentFilterPatch.FEED_POST_SECTION, "b", "Lkpq;");
+        requireField(all, RedditContentFilterPatch.FEED_POST_SECTION, "b", "Lwrq;");
         requireField(all, RedditContentFilterPatch.FEED_POST_SECTION, "c", "Ljava/lang/String;");
-        requireField(all, RedditContentFilterPatch.FEED_POST_SECTION, "d", "Lsy40;");
-        require(all.get("Lf2k;") != null, "Native feed title section is missing");
-        requireField(all, "Lmtj;", "b", "Ljava/lang/String;");
-        requireField(all, "Lkk50;", "h", "Lsy40;");
-        requireField(all, "Lkk50;", "q", "Lpw40;");
-        requireField(all, "Lkk50;", "G", "Lkpq;");
-        for (String child : Arrays.asList("k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"))
-            require(field(all, "Lkk50;", child) != null, "PostPreviewFeedElement child " + child + " is missing");
+        requireField(all, RedditContentFilterPatch.FEED_POST_SECTION, "d", "Laa50;");
+        require(all.get("Lm3k;") != null, "Native feed title section is missing");
+        requireField(all, "Lgvj;", "b", "Ljava/lang/String;");
+        // Preview posts keep flairs in their layout; the runtime rebuilds the layout and the content list.
+        requireField(all, "Lnv50;", "h", "Laa50;");
+        requireField(all, "Lnv50;", "k", "Lpud0;");
+        requireField(all, "Lnv50;", "l", "Lbz50;");
+        requireField(all, "Lnv50;", "z", "Lwrq;");
+        for (String child : Arrays.asList("m", "n", "o", "p", "q", "r", "s"))
+            require(field(all, "Lnv50;", child) != null, "PostPreviewFeedElement child " + child + " is missing");
+        requireField(all, "Lzy50;", "a", "Ldxw;");
+        requireField(all, "Lzy50;", "b", "Lh750;");
+        requireField(all, "Lzy50;", "c", "Lut50;");
+        requireMethod(all, "Lzy50;", "<init>", "(Ldxw;Lh750;Lut50;)V");
+        requireMethod(all, "Lzy50;", "b", "()Ljava/util/List;");
+        requireField(all, "Laz50;", "a", RedditContentFilterPatch.CLASSIC_POST);
+        requireMethod(all, "Laz50;", "b", "()Ljava/util/List;");
+        for (String layout : Arrays.asList("Lzy50;", "Laz50;"))
+            require(all.get(layout).getInterfaces().contains("Lbz50;"), "Preview layout type changed " + layout);
+        requirePreviewContent(all);
+        requirePreviewSection(all);
+        // Fields of the card sections and header that the runtime reads.
+        requireField(all, "Lcom/reddit/feeds/impl/ui/composables/a;", "a", "Ldxw;");
+        for (String name : Arrays.asList("m", "s", "t")) requireField(all, "Ldxw;", name, "Ljava/lang/String;");
+        for (String section : Arrays.asList("Ltg60;", "Lbkm0;")) requireField(all, section, "b", "Ljava/lang/String;");
+        requireField(all, "Lm3k;", "a", "Lpg60;");
+        requireField(all, "Lpg60;", "i", "Ljava/lang/String;");
+        requireField(all, "Li750;", "a", "Lh750;");
+        for (String section : Arrays.asList("Lknl;", "Lz2k;", "Lve70;", "Lboq;"))
+            require(all.get(section) != null && all.get(section).getInterfaces().contains(RedditContentFilterPatch.FEED_SECTION),
+                "Native feed section is missing " + section);
         requireField(all, RedditContentFilterPatch.CLASSIC_POST, "e", "Ljava/lang/String;");
         requireField(all, RedditContentFilterPatch.CLASSIC_POST, "k", "Ljava/lang/String;");
         requireField(all, RedditContentFilterPatch.CLASSIC_POST, "q", "Ljava/lang/String;");
-        requireField(all, RedditContentFilterPatch.CLASSIC_POST, "t", "Lpw40;");
+        requireField(all, RedditContentFilterPatch.CLASSIC_POST, "t", "Lh750;");
         requireField(all, "Lcom/reddit/frontpage/presentation/subreddit/header/SubredditHeaderPresentationModel;",
             "b", "Ljava/lang/String;");
-        requireMethod(all, "Lcom/reddit/screens/listing/compose/SubredditFeedScreen;", "r5", "()Ljava/lang/String;");
+        requireMethod(all, "Lcom/reddit/screens/listing/compose/SubredditFeedScreen;", "I5", "()Ljava/lang/String;");
         System.out.println("PASS: Reddit " + RedditContentFilterPatch.VERSION
             + " source registration, flair UI, feed filtering and runtime reflection contracts");
+    }
+
+    private static List<String> references(ClassDef owner, String name) {
+        List<String> result = new ArrayList<>();
+        for (com.android.tools.smali.dexlib2.iface.Method method : owner.getMethods())
+            if (name.equals(method.getName())) for (Instruction instruction : RedditContentFilterPatch.instructions(method))
+                if (instruction instanceof ReferenceInstruction) result.add(((ReferenceInstruction) instruction).getReference().toString());
+        return result;
+    }
+    /** The native constructor must still build z from k, layout.b() and m-s, as the runtime does. */
+    private static void requirePreviewContent(Map<String, ClassDef> all) {
+        List<String> calls = references(all.get("Lnv50;"), "<init>");
+        int layout = calls.indexOf("Lbz50;->b()Ljava/util/List;"), list = calls.indexOf("Ldxo;->Y(Ljava/lang/Iterable;)Lwrq;"),
+            content = calls.indexOf("Lnv50;->z:Lwrq;");
+        require(layout >= 0 && layout < list && content == list + 1, "Preview content construction changed");
+        for (com.android.tools.smali.dexlib2.iface.Method method : all.get("Lnv50;").getMethods()) if ("<init>".equals(method.getName()))
+            for (Instruction instruction : RedditContentFilterPatch.instructions(method)) if (instruction.getOpcode() == Opcode.NEW_ARRAY) {
+                int size = ((TwoRegisterInstruction) instruction).getRegisterB(), value = -1;
+                for (Instruction previous : RedditContentFilterPatch.instructions(method)) {
+                    if (previous == instruction) break;
+                    if (previous instanceof NarrowLiteralInstruction && ((OneRegisterInstruction) previous).getRegisterA() == size)
+                        value = ((NarrowLiteralInstruction) previous).getNarrowLiteral();
+                }
+                require(value == 7, "Preview content children changed");
+            }
+    }
+    /** The renderer must keep reading flairs from the layout, not from a copy taken earlier. */
+    private static void requirePreviewSection(Map<String, ClassDef> all) {
+        List<String> reads = references(all.get("Lb13;"), "a");
+        require(reads.contains("Lnv50;->l:Lbz50;") && reads.contains("Lzy50;->b:Lh750;"), "Preview section no longer reads the layout flairs");
     }
 
     private static com.android.tools.smali.dexlib2.iface.Field field(Map<String, ClassDef> all, String owner, String name) {

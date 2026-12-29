@@ -1,19 +1,41 @@
 package com.blackdex.crunchyroll.patches.watchscreen
 
-import app.morphe.patcher.patch.patch
-import com.blackdex.crunchyroll.patches.player.playerControlsPatch
+import com.blackdex.crunchyroll.patches.player.playerControlsHooksPatch
 import com.blackdex.crunchyroll.patches.shared.Constants
-import com.blackdex.crunchyroll.patches.shared.liquidGlassExtensionPatch
+import com.blackdex.crunchyroll.patches.shared.featurePatch
 
 @Suppress("unused")
-val watchScreenGlassPatch = patch(
-    name = "Watch Screen Portrait Glass Details",
-    description = "Liquid Glass styling for portrait WatchScreenActivity: glowing episode header/actions card, Content Advisory warm-orange rim glow card, clean Next Episode section header with dynamic Dub/Sub availability label, and centered All Episodes pill.",
-    default = true
-) {
-    category(Constants.CATEGORY_UI)
-    compatibleWith(Constants.COMPATIBILITY_CRUNCHYROLL)
-    dependsOn(liquidGlassExtensionPatch, playerControlsPatch)
+val watchEpisodeCardPatch = featurePatch(
+    name = "Watch Screen Episode Header Card",
+    description = "Applies Liquid Glass glowing card styling to the episode title, rating, like/dislike, and download actions section on portrait WatchScreenActivity.",
+    category = Constants.CATEGORY_WATCH,
+    flagMethod = "isWatchEpisodeCard",
+    playerControlsHooksPatch,
+)
 
-    execute { }
-}
+@Suppress("unused")
+val watchContentAdvisoryCardPatch = featurePatch(
+    name = "Watch Screen Content Advisory Card",
+    description = "Styles the Content Advisory section on portrait WatchScreenActivity with a warm-orange rim glow Liquid Glass card.",
+    category = Constants.CATEGORY_WATCH,
+    flagMethod = "isWatchContentAdvisoryCard",
+    playerControlsHooksPatch,
+)
+
+@Suppress("unused")
+val watchNextEpisodeDubSubPatch = featurePatch(
+    name = "Next Episode Card Dub/Sub Label",
+    description = "Displays dynamic upcoming episode availability (◆ Dub | Sub, ◆ Dub, ◆ Sub, or hidden) directly beneath the episode title on the Next Episode card via ViewOverlay.",
+    category = Constants.CATEGORY_WATCH,
+    flagMethod = "isWatchNextEpisodeDubSub",
+    playerControlsHooksPatch,
+)
+
+@Suppress("unused")
+val watchAllEpisodesPillPatch = featurePatch(
+    name = "Watch Screen All Episodes Pill & Next Card",
+    description = "Styles the Next Episode card, clean section header, rounded thumbnail/progress tint, and centered orange-rimmed All Episodes pill button.",
+    category = Constants.CATEGORY_WATCH,
+    flagMethod = "isWatchAllEpisodesPill",
+    playerControlsHooksPatch,
+)

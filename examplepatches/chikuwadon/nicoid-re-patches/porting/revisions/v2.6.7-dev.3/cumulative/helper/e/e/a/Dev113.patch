@@ -1,0 +1,451 @@
+--- base.smali
++++ current.smali
+@@ -188,15 +188,15 @@
+     .param p1, "menu"    # Landroid/view/Menu;
+ 
+     .line 168
+-    if-eqz p0, :cond_72
+-
+-    if-eqz p1, :cond_72
++    if-eqz p0, :cond_75
++
++    if-eqz p1, :cond_75
+ 
+     invoke-virtual {p0}, Landroid/app/Activity;->isFinishing()Z
+ 
+     move-result v0
+ 
+-    if-nez v0, :cond_72
++    if-nez v0, :cond_75
+ 
+     .line 169
+     invoke-virtual {p0}, Ljava/lang/Object;->getClass()Ljava/lang/Class;
+@@ -215,10 +215,12 @@
+ 
+     if-nez v0, :cond_1b
+ 
+-    goto :goto_72
++    goto :goto_75
+ 
+     .line 170
+     :cond_1b
++    invoke-static {p0, p1}, Le/e/a/VideoLinks267;->prepare(Landroid/app/Activity;Landroid/view/Menu;)V
++
+     const/16 v0, 0x46f0
+ 
+     invoke-interface {p1, v0}, Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;
+@@ -227,7 +229,7 @@
+ 
+     .line 171
+     .local v1, "current":Landroid/view/MenuItem;
+-    if-nez v1, :cond_6a
++    if-nez v1, :cond_6d
+ 
+     .line 172
+     invoke-virtual {p0}, Landroid/app/Activity;->getResources()Landroid/content/res/Resources;
+@@ -252,30 +254,30 @@
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_3d
++    if-eqz v3, :cond_40
+ 
+     const-string/jumbo v3, "\u30d7\u30ec\u30a4\u30ea\u30b9\u30c8\u306b\u8ffd\u52a0"
+ 
+-    goto :goto_4c
++    goto :goto_4f
+ 
+     .line 174
+-    :cond_3d
++    :cond_40
+     const-string/jumbo v3, "zh"
+ 
+     invoke-virtual {v3, v2}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_4a
++    if-eqz v3, :cond_4d
+ 
+     const-string/jumbo v3, "\u52a0\u5165\u64ad\u653e\u6e05\u55ae"
+ 
+-    goto :goto_4c
+-
+-    :cond_4a
++    goto :goto_4f
++
++    :cond_4d
+     const-string v3, "Add to playlist"
+ 
+-    :goto_4c
++    :goto_4f
+     nop
+ 
+     .line 175
+@@ -291,19 +293,19 @@
+     .line 177
+     const/4 v5, 0x0
+ 
+-    if-nez v4, :cond_57
++    if-nez v4, :cond_5a
+ 
+     const/4 v6, 0x0
+ 
+-    goto :goto_5b
+-
+-    :cond_57
++    goto :goto_5e
++
++    :cond_5a
+     invoke-interface {v4}, Landroid/view/MenuItem;->getOrder()I
+ 
+     move-result v6
+ 
+     .line 176
+-    :goto_5b
++    :goto_5e
+     invoke-interface {p1, v5, v0, v6, v3}, Landroid/view/Menu;->add(IIILjava/lang/CharSequence;)Landroid/view/MenuItem;
+ 
+     move-result-object v1
+@@ -322,7 +324,7 @@
+     .end local v2    # "language":Ljava/lang/String;
+     .end local v3    # "label":Ljava/lang/String;
+     .end local v4    # "after":Landroid/view/MenuItem;
+-    :cond_6a
++    :cond_6d
+     invoke-static {p1}, Le/e/a/Dev113;->watchLaterItem(Landroid/view/Menu;)Landroid/view/MenuItem;
+ 
+     move-result-object v0
+@@ -334,8 +336,8 @@
+ 
+     .line 169
+     .end local v1    # "current":Landroid/view/MenuItem;
+-    :cond_72
+-    :goto_72
++    :cond_75
++    :goto_75
+     return-void
+ .end method
+ 
+@@ -2362,13 +2364,15 @@
+ .method public static prepareRelatedMenu279(Landroid/app/Activity;Landroid/view/Menu;)V
+     .registers 15
+ 
++    invoke-static {p0, p1}, Le/e/a/VideoLinks267;->prepare(Landroid/app/Activity;Landroid/view/Menu;)V
++
+     .line 41
+-    if-nez p1, :cond_3
++    if-nez p1, :cond_6
+ 
+     return-void
+ 
+     .line 42
+-    :cond_3
++    :cond_6
+     invoke-static {p0}, Le/e/a/VideoTabInlineController248;->relatedSnapshot279(Landroid/app/Activity;)[Ljava/lang/Object;
+ 
+     move-result-object v2
+@@ -2378,28 +2382,28 @@
+ 
+     const/4 v1, 0x0
+ 
+-    if-nez v2, :cond_13
++    if-nez v2, :cond_16
+ 
+     invoke-static {p0}, Le/e/a/Dev113;->nativeInfo279(Landroid/app/Activity;)Z
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_13
++    if-eqz v3, :cond_16
+ 
+     const/4 v3, 0x1
+ 
+-    goto :goto_14
+-
+-    :cond_13
++    goto :goto_17
++
++    :cond_16
+     const/4 v3, 0x0
+ 
+     .line 44
+-    :goto_14
++    :goto_17
+     const/16 v4, 0x46ef
+ 
+-    if-nez v2, :cond_21
+-
+-    if-nez v3, :cond_21
++    if-nez v2, :cond_24
++
++    if-nez v3, :cond_24
+ 
+     .line 45
+     invoke-interface {p1, v4}, Landroid/view/Menu;->removeItem(I)V
+@@ -2411,34 +2415,34 @@
+     return-void
+ 
+     .line 49
+-    :cond_21
++    :cond_24
+     const/4 v5, 0x0
+ 
+-    if-eqz v3, :cond_28
++    if-eqz v3, :cond_2b
+ 
+     move-object v6, p0
+ 
+     check-cast v6, Lcom/sauzask/nicoid/NicoidVideoInfoActivity;
+ 
+-    goto :goto_29
+-
+-    :cond_28
++    goto :goto_2c
++
++    :cond_2b
+     move-object v6, v5
+ 
+     .line 50
+-    :goto_29
+-    if-eqz v3, :cond_2e
++    :goto_2c
++    if-eqz v3, :cond_31
+ 
+     iget-object v6, v6, Lcom/sauzask/nicoid/NicoidVideoInfoActivity;->E:Ljava/lang/String;
+ 
+-    goto :goto_2f
+-
+-    :cond_2e
++    goto :goto_32
++
++    :cond_31
+     move-object v6, v5
+ 
+     .line 51
+-    :goto_2f
+-    if-eqz v3, :cond_38
++    :goto_32
++    if-eqz v3, :cond_3b
+ 
+     const v3, 0x7f0f00c3
+ 
+@@ -2447,35 +2451,35 @@
+     move-result-object v5
+ 
+     .line 52
+-    :cond_38
+-    if-nez v2, :cond_4a
++    :cond_3b
++    if-nez v2, :cond_4d
+ 
+     invoke-static {v6}, Le/e/a/VideoTabHistory248;->isVideoId(Ljava/lang/String;)Z
+ 
+     move-result v3
+ 
+-    if-eqz v3, :cond_48
++    if-eqz v3, :cond_4b
+ 
+     .line 53
+-    if-nez v5, :cond_4a
++    if-nez v5, :cond_4d
+ 
+     invoke-static {p0}, Le/e/a/VideoTabInlineController248;->relatedCanFromStandalone279(Landroid/app/Activity;)Z
+ 
+     move-result v3
+ 
+-    if-nez v3, :cond_4a
++    if-nez v3, :cond_4d
+ 
+     .line 52
+-    :cond_48
++    :cond_4b
+     const/4 v3, 0x0
+ 
+-    goto :goto_4b
+-
+-    :cond_4a
++    goto :goto_4e
++
++    :cond_4d
+     const/4 v3, 0x1
+ 
+     .line 54
+-    :goto_4b
++    :goto_4e
+     invoke-interface {p1, v4}, Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;
+ 
+     move-result-object v7
+@@ -2490,24 +2494,24 @@
+ 
+     const/4 v10, -0x1
+ 
+-    :goto_53
++    :goto_56
+     invoke-interface {p1}, Landroid/view/Menu;->size()I
+ 
+     move-result v11
+ 
+-    if-lt v9, v11, :cond_b8
++    if-lt v9, v11, :cond_bb
+ 
+     .line 63
+-    if-nez v3, :cond_6e
++    if-nez v3, :cond_71
+ 
+     .line 64
+-    if-eqz v7, :cond_60
++    if-eqz v7, :cond_63
+ 
+     invoke-interface {p1, v4}, Landroid/view/Menu;->removeItem(I)V
+ 
+     .line 65
+-    :cond_60
+-    if-eqz v5, :cond_6d
++    :cond_63
++    if-eqz v5, :cond_70
+ 
+     sget-object p0, Le/e/a/Dev113;->hiddenForRelated279:Ljava/util/WeakHashMap;
+ 
+@@ -2515,28 +2519,28 @@
+ 
+     move-result-object p0
+ 
+-    if-eqz p0, :cond_6d
++    if-eqz p0, :cond_70
+ 
+     invoke-interface {v5, v0}, Landroid/view/MenuItem;->setVisible(Z)Landroid/view/MenuItem;
+ 
+     .line 66
+-    :cond_6d
++    :cond_70
+     return-void
+ 
+     .line 68
+-    :cond_6e
+-    if-nez v7, :cond_9a
++    :cond_71
++    if-nez v7, :cond_9d
+ 
+     .line 69
+-    if-ne v10, v8, :cond_7b
+-
+-    if-nez v5, :cond_76
++    if-ne v10, v8, :cond_7e
++
++    if-nez v5, :cond_79
+ 
+     const/4 v10, 0x0
+ 
+-    goto :goto_7b
+-
+-    :cond_76
++    goto :goto_7e
++
++    :cond_79
+     invoke-interface {v5}, Landroid/view/MenuItem;->getOrder()I
+ 
+     move-result v0
+@@ -2544,21 +2548,21 @@
+     move v10, v0
+ 
+     .line 70
+-    :cond_7b
+-    :goto_7b
++    :cond_7e
++    :goto_7e
+     const/16 v0, 0x46c8
+ 
+     invoke-interface {p1, v0}, Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;
+ 
+     move-result-object v0
+ 
+-    if-eqz v0, :cond_87
++    if-eqz v0, :cond_8a
+ 
+     invoke-interface {v0}, Landroid/view/MenuItem;->getOrder()I
+ 
+     move-result v10
+ 
+-    :cond_87
++    :cond_8a
+     const-string v0, "Related videos"
+ 
+     const-string/jumbo v3, "\u76f8\u95dc\u5f71\u7247"
+@@ -2578,7 +2582,7 @@
+     invoke-interface {v7, v1}, Landroid/view/MenuItem;->setShowAsAction(I)V
+ 
+     .line 74
+-    :cond_9a
++    :cond_9d
+     new-instance v0, Le/e/a/Dev113$3;
+ 
+     move-object v1, p0
+@@ -2596,56 +2600,56 @@
+     invoke-interface {v7, v0}, Landroid/view/MenuItem;->setOnMenuItemClickListener(Landroid/view/MenuItem$OnMenuItemClickListener;)Landroid/view/MenuItem;
+ 
+     .line 75
+-    if-eqz v5, :cond_ac
++    if-eqz v5, :cond_af
+ 
+     invoke-static {v5}, Le/e/a/Dev113;->hideForRelated279(Landroid/view/MenuItem;)V
+ 
+     .line 76
+-    :cond_ac
++    :cond_af
+     const/16 v0, 0x46c8
+ 
+     invoke-interface {p1, v0}, Landroid/view/Menu;->findItem(I)Landroid/view/MenuItem;
+ 
+     move-result-object v0
+ 
+-    if-eqz v0, :cond_b7
++    if-eqz v0, :cond_ba
+ 
+     invoke-static {p1, v0, v7}, Le/e/a/Dev113;->placeAfter(Landroid/view/Menu;Landroid/view/MenuItem;Landroid/view/MenuItem;)V
+ 
+-    :cond_b7
++    :cond_ba
+     return-void
+ 
+     .line 57
+-    :cond_b8
++    :cond_bb
+     invoke-interface {p1, v9}, Landroid/view/Menu;->getItem(I)Landroid/view/MenuItem;
+ 
+     move-result-object v11
+ 
+     .line 58
+-    if-eq v11, v7, :cond_cd
++    if-eq v11, v7, :cond_d0
+ 
+     invoke-static {v11}, Le/e/a/Dev113;->multipleTitle279(Landroid/view/MenuItem;)Z
+ 
+     move-result v12
+ 
+-    if-eqz v12, :cond_cd
++    if-eqz v12, :cond_d0
+ 
+     .line 59
+-    if-ne v10, v8, :cond_ca
++    if-ne v10, v8, :cond_cd
+ 
+     invoke-interface {v11}, Landroid/view/MenuItem;->getOrder()I
+ 
+     move-result v10
+ 
+     .line 60
+-    :cond_ca
++    :cond_cd
+     invoke-static {v11}, Le/e/a/Dev113;->hideForRelated279(Landroid/view/MenuItem;)V
+ 
+     .line 56
+-    :cond_cd
++    :cond_d0
+     add-int/lit8 v9, v9, 0x1
+ 
+-    goto :goto_53
++    goto :goto_56
+ .end method
+ 
+ .method static relatedClick279(Landroid/app/Activity;[Ljava/lang/Object;Ljava/lang/String;Landroid/view/MenuItem;Landroid/view/Menu;Landroid/view/MenuItem;)Z

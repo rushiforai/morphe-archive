@@ -143,7 +143,7 @@ public final class PilloLocalBackup627 {
         restoreCallbacks.remove();
         if (callbacks == null) throw new IllegalStateException("Missing restore callbacks");
         Object medisafeAction = callbacks[0], accountAction = callbacks[1];
-        Class<?> controller = Class.forName("xyz.rtrvr.pillo.ui.compose.BottomSheetController");
+        Class<?> controller = Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.compose.BottomSheetController"));
         return Proxy.newProxyInstance(controller.getClassLoader(), new Class<?>[]{controller}, (proxy, method, args) -> {
             Activity activity = onboarding.get();
             if (method.getName().equals("open") && activity != null && !activity.isFinishing()) {
@@ -194,10 +194,11 @@ public final class PilloLocalBackup627 {
                 } else {
                     try {
                         GOOGLE_ROUTE.set(true);
-                        Class<?> owner = Class.forName("xyz.rtrvr.pillo.ui.settings.components.SettingsOtherEntriesKt");
+                        Class<?> owner = Class.forName(NativeNames.type("xyz.rtrvr.pillo.ui.settings.components.SettingsOtherEntriesKt"));
                         Method nativeAction = null;
+                        String action = NativeNames.member("xyz.rtrvr.pillo.ui.settings.components.SettingsOtherEntriesKt", "SettingsOtherEntries$lambda$0$2$2$0");
                         for (Method method : owner.getDeclaredMethods())
-                            if (method.getName().equals("SettingsOtherEntries$lambda$0$2$2$0") && method.getParameterTypes().length == 4) nativeAction = method;
+                            if (method.getName().equals(action) && method.getParameterTypes().length == 4) nativeAction = method;
                         if (nativeAction == null) throw new NoSuchMethodException("Settings backup action");
                         nativeAction.setAccessible(true); nativeAction.invoke(null, signedIn, context, activity, signIn);
                     } catch (Exception error) {
@@ -291,7 +292,8 @@ public final class PilloLocalBackup627 {
                             LocalArchive.transfer(input, output, LocalArchive.MAX_BYTES + 64 * 1024 * 1024);
                         }
                         String installed = appVersion(activity);
-                        JSONObject manifest = LocalArchive.extract(archive, stage, PilloRestoreMigration627.sources(installed));
+                        JSONObject manifest = NativeNames.resolved() ? LocalArchive.extractAny(archive, stage)
+                            : LocalArchive.extract(archive, stage, PilloRestoreMigration627.sources(installed));
                         PilloRestoreMigration627.prepare(activity, new File(stage, "data/database"), manifest.getString("appVersion"), installed);
                         validateDatabase(activity, new File(stage, "data/database"));
                         targets(activity, manifest); // Require mounted storage before offering restore.
@@ -386,13 +388,13 @@ public final class PilloLocalBackup627 {
 
     static void capture(Context context, File archive) throws Exception {
         File work = work(context), snapshot = new File(work, "snapshot.sqlite3");
-        Class<?> helperClass = Class.forName("xyz.rtrvr.pillo.data.persistence.backup.PilloDatabaseBackUpHelper");
+        Class<?> helperClass = Class.forName(NativeNames.type("xyz.rtrvr.pillo.data.persistence.backup.PilloDatabaseBackUpHelper"));
         Class<?> callbackClass = Class.forName("kotlin.jvm.functions.Function3");
         boolean[] complete = {false}, success = {false}; String[] failure = {"Native database backup did not complete."};
         Object callback = Proxy.newProxyInstance(callbackClass.getClassLoader(), new Class<?>[]{callbackClass}, (proxy, method, args) -> {
             if (method.getName().equals("invoke")) {
                 complete[0] = true; success[0] = Boolean.TRUE.equals(args[0]); failure[0] = String.valueOf(args[1]);
-                return Class.forName("kotlin.Unit").getField("a").get(null);
+                return Class.forName("kotlin.Unit").getField(NativeNames.member("kotlin.Unit", "a")).get(null);
             }
             if (method.getName().equals("toString")) return "PilloLocalBackup627Callback";
             if (method.getName().equals("hashCode")) return System.identityHashCode(proxy);

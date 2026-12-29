@@ -13,6 +13,20 @@ private fun ManifestElement.authorities(): String = android("authorities").also 
     check(it.isNotEmpty() || !hasAndroid("authorities")) { "Provider authority resources need decoded resources" }
 }
 
+internal const val GOOGLE_LAUNCHER_ALIAS = "app.geminipatch.extension.GoogleLauncher"
+
+// Only hand off the launcher category if the visibility control installed its own alias.
+// Leave explicit SearchActivity intents and the INFO category intact.
+private fun ManifestDocument.useCloneLauncher() {
+    val aliases = elements("activity-alias")
+    if (aliases.none { it.android("name") == GOOGLE_LAUNCHER_ALIAS }) return
+    val search = aliases.single { it.android("name") == "com.google.android.googlequicksearchbox.SearchActivity" }
+    val main = search.children("intent-filter").single { filter ->
+        filter.children("action").any { it.android("name") == "android.intent.action.MAIN" }
+    }
+    main.children("category").single { it.android("name") == "android.intent.category.LAUNCHER" }.remove()
+}
+
 internal const val ROBIN_FILE_PROVIDER =
     "com.google.android.apps.search.assistant.surfaces.voice.robin.fileprovider.RobinFileProvider"
 
@@ -85,6 +99,7 @@ val automaticCloneSetupPatch = rawResourcePatch(
                 "Unsupported clone package $current; use Automatic Clone Setup with the fixed $clone package"
             }
             doc.root.setAttribute("package", clone)
+            if (original == "com.google.android.googlequicksearchbox") doc.useCloneLauncher()
             val declarations = doc.elements("permission")
             check(declarations.size == snapshot.permissions.size) { "Permission declarations changed unexpectedly" }
             for ((element, oldName) in declarations.zip(snapshot.permissions)) {

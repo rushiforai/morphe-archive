@@ -1448,6 +1448,8 @@ public final class ExpressiveMediaStyleKit {
      */
     private static String cachedTitlePkg;
     private static int cachedIdTitle;
+    private static String cachedListFormatPkg;
+    private static int cachedIdListFormat;
 
     private static int getTitleId(Context ctx) {
         if (ctx == null) {
@@ -1462,6 +1464,40 @@ public final class ExpressiveMediaStyleKit {
         return cachedIdTitle;
     }
 
+    private static int getListFormatId(Context ctx) {
+        if (ctx == null) {
+            return 0;
+        }
+        String pkg = ctx.getPackageName();
+        if (pkg != null && pkg.equals(cachedListFormatPkg)) {
+            return cachedIdListFormat;
+        }
+        cachedListFormatPkg = pkg;
+        cachedIdListFormat = getId(ctx, "listFormat");
+        return cachedIdListFormat;
+    }
+
+    /**
+     * Resolves a track row's artwork {@link ImageView}, falling back to {@code @id/listFormat}
+     * because {@code media_item_list_item.xml} (used by Favorite Tracks / Liked Songs) inflates
+     * {@code media_item_list_item_artwork.xml} with {@code android:inflatedId="@id/listFormat"},
+     * overriding {@code @id/artwork}. Safely ignores {@link TextView} track numbers on albums.
+     */
+    public static View findTrackRowArtworkView(View itemView, int idArtwork) {
+        if (itemView == null) {
+            return null;
+        }
+        View art = findView(itemView, idArtwork);
+        if (art instanceof ImageView) {
+            return art;
+        }
+        View listFormat = findView(itemView, getListFormatId(itemView.getContext()));
+        if (listFormat instanceof ImageView) {
+            return listFormat;
+        }
+        return art;
+    }
+
     public static void styleCleanTrackRow(
             View itemView,
             ExpressivePalette palette,
@@ -1474,14 +1510,14 @@ public final class ExpressiveMediaStyleKit {
             return;
         }
 
-        View rowArt = findView(itemView, idArtwork);
+        View rowArt = findTrackRowArtworkView(itemView, idArtwork);
         if (rowArt != null) {
             if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
                 ExpressiveCoverShapeViews.attachTrackCover(
                         rowArt, itemView, getTitleId(itemView.getContext()), idArtistName, density);
-            } else if (!Boolean.TRUE.equals(ROUNDED_ROW_ARTWORK.get(itemView))) {
+            } else if (!Boolean.TRUE.equals(ROUNDED_ROW_ARTWORK.get(rowArt))) {
                 setShapeableImageCornerRadiusIfSquare(rowArt, dpf(density, 12f), density);
-                ROUNDED_ROW_ARTWORK.put(itemView, Boolean.TRUE);
+                ROUNDED_ROW_ARTWORK.put(rowArt, Boolean.TRUE);
             }
         }
 
@@ -1948,6 +1984,16 @@ public final class ExpressiveMediaStyleKit {
         roundChildArtworkSafe(child, idAlbumArtwork, dpf(density, 14f), density);
         roundChildArtworkSafe(child, idCover, dpf(density, 14f), density);
         roundChildArtworkSafe(child, idImage, dpf(density, 14f), density);
+        View listFmt = findView(child, getListFormatId(child.getContext()));
+        if (listFmt instanceof ImageView) {
+            if (MaterialYouConfig.isExpressiveCoverShapesEnabled()) {
+                ExpressiveCoverShapeViews.attachTrackCover(
+                        listFmt, child, getTitleId(child.getContext()),
+                        getId(child.getContext(), "artistName"), density);
+            } else {
+                setShapeableImageCornerRadiusIfSquare(listFmt, dpf(density, 12f), density);
+            }
+        }
         if (child.isClickable() && child.getForeground() == null) {
             ExpressivePalette live = buildMonetPalette();
             GradientDrawable mask = new GradientDrawable();

@@ -40,10 +40,11 @@ private val WAVEFORM_BAR_DENSITY_CHOICES = mapOf(
 
 @Suppress("unused")
 val waveformSeekbarPatch = patch(
-    name = "Song waveform seekbar",
-    description = "Replaces the player seekbar with an animated audio waveform generated from the playing track, featuring smooth track transitions, scrub zoom, and optional real-time beat pulse.",
+    name = "Waveform seekbar",
+    description = "Replaces the seekbar with an animated audio waveform, scrub zoom, and optional beat pulse.",
     default = true,
 ) {
+    category("Audio")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -55,7 +56,7 @@ val waveformSeekbarPatch = patch(
         default = 0,
         values = WAVEFORM_STYLE_CHOICES,
         title = "Waveform shape",
-        description = "Visual style used to draw the song's audio waveform along the seekbar (also adjustable live in Settings → MaterialTidal).",
+        description = "Visual style for drawing the audio waveform.",
         required = true,
     )
 
@@ -64,7 +65,7 @@ val waveformSeekbarPatch = patch(
         default = 1,
         values = WAVEFORM_BAR_DENSITY_CHOICES,
         title = "Waveform detail",
-        description = "Number of bars or curve segments drawn across the waveform seekbar (also adjustable live in Settings → MaterialTidal).",
+        description = "Number of bars or curve segments drawn.",
         required = true,
     )
 
@@ -72,7 +73,7 @@ val waveformSeekbarPatch = patch(
         key = "waveformLiveReactivity",
         default = true,
         title = "Live beat pulse at playhead",
-        description = "Makes the waveform subtly pulse with real-time audio loudness around the playhead (also adjustable live in Settings → MaterialTidal).",
+        description = "Pulse the waveform with real-time loudness around the playhead.",
         required = true,
     )
 

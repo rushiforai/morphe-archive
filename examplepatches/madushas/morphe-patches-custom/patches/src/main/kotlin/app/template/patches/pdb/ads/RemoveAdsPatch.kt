@@ -1,58 +1,51 @@
 package app.template.patches.pdb.ads
 
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.template.patches.pdb.PdbAnchors
+import app.template.patches.pdb.applyPdbAdDisables
 import app.template.patches.shared.Constants.PDB_COMPATIBILITY
+import app.template.patches.shared.enablePhaseAiStatus
+import app.template.patches.shared.patchLog
 
 /**
- * Ad-SDK initialisation providers that Pdb declares. They exist purely to
- * auto-initialise the ad SDKs at process start; disabling them (the standard
- * approach) prevents that auto-init while leaving the SDK classes intact.
- */
-private val AD_INIT_PROVIDERS = listOf(
-    "com.google.android.gms.ads.MobileAdsInitProvider",
-    "com.applovin.sdk.AppLovinInitProvider",
-    "com.vungle.ads.VungleProvider",
-    "com.yandex.mobile.ads.core.initializer.YandexAdsInitializeProvider",
-)
-
-/**
- * Removes ads from Pdb.
+ * Removes Pdb's ad delivery at both layers that belong to the app:
  *
- * Two independent layers:
- *  1. **Manifest** (this patch) — disables the ad SDK auto-initialisation
- *     providers listed in [AD_INIT_PROVIDERS].
- *  2. **Runtime** (extension startup, see the feature menu patch) — writes the
- *     app's own `isADLibDisabled = true` preference, which makes Pdb's `yads`
- *     ad module skip SDK init and ad loading entirely.
+ *  1. Manifest — disables the auto-initialisation providers of Google Mobile
+ *     Ads, AppLovin, Vungle and Yandex Ads, disables the GMS AdService and the
+ *     Unity Ads `androidx.startup` initializer, and turns `AD_MANAGER_APP` off.
+ *  2. Runtime — when this patch is installed, `PdbStartup` writes the app's own
+ *     `isADLibDisabled=true` preference, which makes Pdb's `yads` ad module skip
+ *     SDK initialisation and ad loading. The preference is only written when
+ *     the extension's installed-status flag (rewritten here) is true.
  *
- * `Unlock Pro` additionally grants `PremiumNoAD`, so the app also suppresses the
- * premium-gated ad placements itself.
+ * This does not touch account/billing, push or chat; server-side rewards and
+ * subscriptions remain server-authoritative.
  */
 @Suppress("unused")
-val pdbRemoveAdsPatch = resourcePatch(
+val pdbRemoveAdsPatch = patch(
     name = "Remove ads",
-    description = "Disables Pdb's ad SDKs (GMS, AppLovin, Vungle, Yandex, Pangle) " +
-        "and turns off in-app ad initialisation.",
+    description = "Disables Pdb's ad SDK auto-initialisation providers and services " +
+        "(Google Mobile Ads, AppLovin, Vungle, Yandex, Unity Ads) and sets Pdb's own " +
+        "isADLibDisabled preference at startup. Does not alter account, push or billing.",
     default = true,
 ) {
+    category("Ads")
     compatibleWith(PDB_COMPATIBILITY)
+    extendWith("extensions/extension.mpe")
 
     execute {
+        enablePhaseAiStatus("${PdbAnchors.EXTENSION_PREFIX}PdbSettingsStatus;", "removeAds")
+        val handled = mutableListOf<String>()
         document("AndroidManifest.xml").use { doc ->
-            val providers = doc.getElementsByTagName("provider")
-            for (i in 0 until providers.length) {
-                val node = providers.item(i)
-                val name = node.attributes.getNamedItem("android:name")?.nodeValue ?: ""
-                if (AD_INIT_PROVIDERS.any { name == it || name.contains(it) }) {
-                    node.attributes.getNamedItem("android:enabled")
-                        ?.let { it.nodeValue = "false" }
-                        ?: run {
-                            val attr = doc.createAttribute("android:enabled")
-                            attr.value = "false"
-                            node.attributes.setNamedItem(attr)
-                        }
-                }
-            }
+            handled += applyPdbAdDisables(doc)
         }
+        val missing = PdbAnchors.AD_INIT_PROVIDERS.filterNot { it in handled }
+        if (missing.isNotEmpty()) {
+            throw IllegalStateException(
+                "Pdb ad init providers not found: ${missing.joinToString()} — re-audit the 2.145.0 manifest",
+            )
+        }
+        patchLog("Pdb Remove ads: disabled ${handled.joinToString()}")
     }
 }

@@ -15,6 +15,8 @@ import android.provider.Settings;
 import android.view.Choreographer;
 import android.widget.ProgressBar;
 
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -61,6 +63,14 @@ public final class ExpressiveLoadingIndicatorDrawable extends Drawable implement
     private static volatile boolean reducedMotion;
     private static final Map<ProgressBar, Drawable> ORIGINAL_DRAWABLES = new WeakHashMap<>();
     private static ExpressiveLoadingIndicatorDrawable composeInstance;
+    private static volatile Field swipeRingField;
+    private static volatile Field swipeRotationField;
+    private static volatile Method ringGetStartTrimMethod;
+    private static volatile Method ringGetEndTrimMethod;
+    private static volatile boolean swipeReflectionResolved;
+    private static volatile Method srlSetBgColorMethod;
+    private static volatile Method srlSetSchemeColorsMethod;
+    private static volatile boolean srlReflectionResolved;
 
     private final boolean contained;
     private final float density;
@@ -182,6 +192,184 @@ public final class ExpressiveLoadingIndicatorDrawable extends Drawable implement
         return true;
     }
 
+    /**
+     * Compose Pull-to-Refresh drag progress hook: draws an M3 Expressive shape that grows,
+     * rotates, and morphs smoothly with the user's pull distance instead of the legacy arrow.
+     *
+     * @return {@code true} when handled (including at rest when hidden) so legacy arrow drawing is skipped.
+     */
+    public static boolean drawComposePullProgress(
+            Canvas canvas, long packedSize, float progress, float alpha, int argbColor) {
+        if (canvas == null || !MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+            return false;
+        }
+        float w = Float.intBitsToFloat((int) (packedSize >> 32));
+        float h = Float.intBitsToFloat((int) (packedSize & 0xFFFFFFFFL));
+        float diameter = Math.min(w, h);
+        if (!(diameter > 1f)) {
+            return false;
+        }
+        float p = Math.max(0f, progress);
+        float visAlpha = clamp01(alpha) * smoothstep(0.04f, 0.30f, p);
+        if (visAlpha <= 0.01f) {
+            return true;
+        }
+        ExpressiveLoadingIndicatorDrawable d = composeInstance;
+        if (d == null) {
+            d = new ExpressiveLoadingIndicatorDrawable(null, false);
+            composeInstance = d;
+        }
+        float clampedP = Math.min(1f, p);
+        float scale = 0.48f + 0.52f * clampedP;
+        float radius = diameter * 0.5f * COMPOSE_SHAPE_FRACTION * scale;
+        int color = MaterialYouColorEngine.getOnPrimaryContainer();
+        if (color == 0) {
+            color = argbColor;
+        }
+        d.drawPullProgressShape(canvas, w * 0.5f, h * 0.5f, radius, color, visAlpha, p);
+        return true;
+    }
+
+    /** Returns M3 Expressive {@code primaryContainer} for PullToRefreshDefaults.containerColor. */
+    public static long resolvePullRefreshContainerColorCompose(long original) {
+        if (!MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+            return original;
+        }
+        return (((long) MaterialYouColorEngine.getPrimaryContainer()) & 0xFFFFFFFFL) << 32;
+    }
+
+    /** Returns M3 Expressive {@code onPrimaryContainer} for PullToRefreshDefaults.indicatorColor. */
+    public static long resolvePullRefreshIndicatorColorCompose(long original) {
+        if (!MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+            return original;
+        }
+        return (((long) MaterialYouColorEngine.getOnPrimaryContainer()) & 0xFFFFFFFFL) << 32;
+    }
+
+    /**
+     * Hook for {@code androidx.swiperefreshlayout.widget.CircularProgressDrawable.draw(Canvas)}:
+     * renders either the pull-driven morphing shape (while dragging) or the continuous spinning
+     * morphing shape (while refreshing).
+     */
+    public static boolean drawSwipeRefresh(Drawable drawable, Canvas canvas) {
+        if (drawable == null || canvas == null || !MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+            return false;
+        }
+        Rect b = drawable.getBounds();
+        if (b.isEmpty()) {
+            return true;
+        }
+        float cx = b.exactCenterX();
+        float cy = b.exactCenterY();
+        float baseRadius = Math.min(b.width(), b.height()) * 0.5f * 0.72f;
+        if (!(baseRadius > 1f)) {
+            return true;
+        }
+
+        ExpressiveLoadingIndicatorDrawable d = composeInstance;
+        if (d == null) {
+            d = new ExpressiveLoadingIndicatorDrawable(null, false);
+            composeInstance = d;
+        }
+        float alphaScale = drawable.getAlpha() / 255f;
+        int color = MaterialYouColorEngine.getOnPrimaryContainer();
+        boolean running = (drawable instanceof Animatable) && ((Animatable) drawable).isRunning();
+        if (running) {
+            float t = (SystemClock.uptimeMillis() % 600_000L) / 1000f;
+            d.drawShape(canvas, cx, cy, baseRadius, color, alphaScale, t);
+            return true;
+        }
+
+        float pullProgress = 0.7f;
+        float extraRotation = 0f;
+        try {
+            ensureSwipeReflection(drawable.getClass());
+            if (swipeRingField != null && ringGetStartTrimMethod != null && ringGetEndTrimMethod != null) {
+                Object ring = swipeRingField.get(drawable);
+                if (ring != null) {
+                    float startTrim = ((Float) ringGetStartTrimMethod.invoke(ring));
+                    float endTrim = ((Float) ringGetEndTrimMethod.invoke(ring));
+                    pullProgress = clamp01(Math.abs(endTrim - startTrim) / 0.8f);
+                }
+            }
+            if (swipeRotationField != null) {
+                extraRotation = swipeRotationField.getFloat(drawable);
+            }
+        } catch (Throwable ignored) {
+        }
+        float visAlpha = alphaScale * smoothstep(0.02f, 0.25f, pullProgress);
+        if (visAlpha <= 0.01f) {
+            return true;
+        }
+        float scale = 0.50f + 0.50f * pullProgress;
+        d.drawPullProgressShape(canvas, cx, cy, baseRadius * scale, color, visAlpha, pullProgress + extraRotation / 360f);
+        return true;
+    }
+
+    /** Styles {@code SwipeRefreshLayout}'s circle badge with Monet {@code primaryContainer} tokens. */
+    public static void styleSwipeRefreshLayout(Object swipeRefreshLayout) {
+        if (swipeRefreshLayout == null || !MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled()) {
+            return;
+        }
+        try {
+            if (!srlReflectionResolved) {
+                srlReflectionResolved = true;
+                Class<?> cls = swipeRefreshLayout.getClass();
+                try {
+                    srlSetBgColorMethod = cls.getMethod("setProgressBackgroundColorSchemeColor", int.class);
+                } catch (Throwable ignored) {
+                }
+                try {
+                    srlSetSchemeColorsMethod = cls.getMethod("setColorSchemeColors", int[].class);
+                } catch (Throwable ignored) {
+                }
+            }
+            if (srlSetBgColorMethod != null) {
+                srlSetBgColorMethod.invoke(swipeRefreshLayout, MaterialYouColorEngine.getPrimaryContainer());
+            }
+            if (srlSetSchemeColorsMethod != null) {
+                srlSetSchemeColorsMethod.invoke(
+                        swipeRefreshLayout, (Object) new int[]{MaterialYouColorEngine.getOnPrimaryContainer()});
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void ensureSwipeReflection(Class<?> cpdClass) {
+        if (swipeReflectionResolved) {
+            return;
+        }
+        swipeReflectionResolved = true;
+        try {
+            Field ringF = cpdClass.getDeclaredField("mRing");
+            ringF.setAccessible(true);
+            swipeRingField = ringF;
+            Class<?> ringCls = ringF.getType();
+            Method startM = ringCls.getDeclaredMethod("getStartTrim");
+            startM.setAccessible(true);
+            Method endM = ringCls.getDeclaredMethod("getEndTrim");
+            endM.setAccessible(true);
+            ringGetStartTrimMethod = startM;
+            ringGetEndTrimMethod = endM;
+        } catch (Throwable ignored) {
+        }
+        try {
+            Field rotF = cpdClass.getDeclaredField("mRotation");
+            rotF.setAccessible(true);
+            swipeRotationField = rotF;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static float clamp01(float v) {
+        return v < 0f ? 0f : (v > 1f ? 1f : v);
+    }
+
+    private static float smoothstep(float e0, float e1, float x) {
+        float t = clamp01((x - e0) / Math.max(0.0001f, e1 - e0));
+        return t * t * (3f - 2f * t);
+    }
+
     private static int derivedContainer(int color) {
         return (color & 0x00FFFFFF) | (0x38 << 24);
     }
@@ -300,6 +488,28 @@ public final class ExpressiveLoadingIndicatorDrawable extends Drawable implement
         canvas.drawCircle(cx, cy, radius, paint);
         float t = (SystemClock.uptimeMillis() % 600_000L) / 1000f;
         drawShape(canvas, cx, cy, radius * CONTAINED_SHAPE_FRACTION, shapeColor, alpha, t);
+    }
+
+    private void drawPullProgressShape(
+            Canvas canvas, float cx, float cy, float radius, int color, float alphaScale, float progress) {
+        float clamped = Math.max(0f, Math.min(1.4f, progress));
+        float morphPos = clamped * 3f;
+        int idx = Math.min(SEQUENCE.length - 2, (int) morphPos);
+        float localT = morphPos - idx;
+        int from = SEQUENCE[idx];
+        int to = SEQUENCE[idx + 1];
+        float morphT = ExpressiveCoverShapes.evaluateMorphCurve(clamp01(localT));
+        float rotation = reducedMotion ? 0f : (clamped * 180f) % 360f;
+
+        ExpressiveCoverShapes.buildMorphedPath(path, scratch, cx, cy, radius, 1f, from, to, morphT);
+        paint.setStyle(Paint.Style.FILL);
+        paint.setColor(scaleAlpha(color, alphaScale));
+        canvas.save();
+        if (rotation != 0f) {
+            canvas.rotate(rotation, cx, cy);
+        }
+        canvas.drawPath(path, paint);
+        canvas.restore();
     }
 
     private void drawShape(

@@ -166,14 +166,25 @@ val playbackSessionSyncPatch = patch(
             "invoke-static/range { p0 .. p0 }, $SYNC_MANAGER_CLASS->onSaveInvoked(Z)V"
         )
 
-        // 4. At index 0 of update(PlaybackSessionSnapshot), push debounced/flushed update remotely.
+        // 4. At index 0 of update(PlaybackSessionSnapshot), optionally block Short overwrites/clears
+        //    (preserving the saved video + queue) and otherwise push debounced/flushed updates remotely.
         //    Hooking at index 0 guarantees p0 still holds the exact parameter type (never reused by D8).
         val updateMethod = sessionClass.methods.first {
             it.name == "update" && it.parameterTypes.size == 1
         }
-        updateMethod.addInstruction(
+        if (updateMethod.implementation!!.registerCount <= 1) {
+            throw PatchException("PlaybackSessionPatch.update has insufficient local registers for hook")
+        }
+        updateMethod.addInstructions(
             0,
-            "invoke-static/range { p0 .. p0 }, $SYNC_MANAGER_CLASS->onSessionUpdated(Ljava/lang/Object;)V"
+            """
+                invoke-static/range { p0 .. p0 }, $SYNC_MANAGER_CLASS->shouldBlockSessionUpdate(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :proceed
+                return-void
+                :proceed
+                nop
+            """
         )
 
         // 5. Track explicit miniplayer dismissal so update(null) clears remote state.

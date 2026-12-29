@@ -1,105 +1,136 @@
-# Morphe Google Photos (MGP)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/RookieEnough/De-Vanced/refs/heads/main/logo.png" width="190">
+</p>
 
-Morphe patches for **Google Photos**, derived from [RookieEnough/De-Vanced](https://github.com/RookieEnough/De-Vanced), adding Pixel feature spoofing, GmsCore/MicroG support, in-app flag controls, and offline neural model delivery.
+<div align="center">
+  
+### *"ReVanced calls forks unofficial while calling itself official—that's not open source, that's hypocrisy. Time to De-ReVanced your phone."*
 
----
+**ReVanced patches, migrated to Morphe. Community-driven. GPL-compliant. No gatekeeping.**
 
-## 🩹 Patches list
-
-<!-- PATCHES_START EXPANDED -->
-> **[v1.5.0](https://github.com/Akash-Sriram/morphe-google-photos/releases/tag/v1.5.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;9 patches total
-<details open>
-<summary>📦 Google Photos&nbsp;&nbsp;•&nbsp;&nbsp;9 patches</summary>
 <br>
 
-**🎯 Supported versions:**
+<a name="donate"></a>
 
-| 7.92.0.977185651 | 🧪&nbsp;7.93.0.982110057 |
-| :---: | :---: |
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
+[![Built for Morphe](https://img.shields.io/badge/Built%20for-Morphe-1E5AA8?style=flat-square)](https://morphe.software)
+[![Kotlin](https://img.shields.io/badge/Kotlin-1.9+-7F52FF?style=flat-square&logo=kotlin)](https://kotlinlang.org)
+[![Android](https://img.shields.io/badge/Platform-Android-3DDC84?style=flat-square&logo=android)](https://android.com)
+[![Gradle](https://img.shields.io/badge/Gradle-8.x-02303A?style=flat-square&logo=gradle)](https://gradle.org)
+[![Patches](https://img.shields.io/badge/Patches-24%20Apps-success?style=flat-square)](#supported-apps--patches)
 
-| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
-|----------|----------------|-----------|
-| [Account avatar](#account-avatar) | Loads and displays account profile avatars across the top toolbar, Bento menu, and account switcher. |  |
-| [Change package name](#change-package-name) | Renames the package to app.morphe.android.apps.photos to allow non-root installation alongside pre-installed Google Photos. Deselect this if Google Photos is not installed as a system app on your device to keep the original package name. | • Package name |
-| [Disable Play Store updates](#disable-play-store-updates) | [Experimental] Disables Play Store updates by setting the version code to the maximum allowed. This patch may cause unexpected issues with some apps and does not work if the app is installed by root mounting |  |
-| [Enable DCIM folders backup control](#enable-dcim-folders-backup-control) | Disables always on backup for the Camera and other DCIM folders, allowing you to control backup for each folder individually. This will make the app default to having no folders backed up. |  |
-| [Enable Phenotype flag manager](#enable-phenotype-flag-manager) | Enables an in-app flag manager in Photos Settings to toggle curated experimental UI redesigns, video editor tools, and feature flags. |  |
-| [Fix memory style font loading](#fix-memory-style-font-loading) | Redirects Skottie animation font loading to system fonts for mod package compatibility, fixing blank text and cutout crashes in Memories. |  |
-| [GmsCore support](#gmscore-support) | Allows the app to work without root by using a different package name when patched using a GmsCore instead of Google Play Services. |  |
-| [Model Readiness Gates](#model-readiness-gates) | Bypasses the 0MB Mobile Data Download check for AI models and reports them as loaded. |  |
-| [Spoof features](#spoof-features) | Spoofs the device to enable Google Pixel exclusive features, including unlimited storage. |  |
+</div>
 
-</details>
-
-<!-- PATCHES_END -->
+<p align="center">
+  <a href="https://ko-fi.com/rookie_z" target="_blank"><img src="https://storage.ko-fi.com/cdn/kofi6.png?v=6" height="30" style="height:30px; border-radius:8px; display:inline-block;" alt="Donate via Ko-fi" /></a>
+  &nbsp;&nbsp;
+  <a href="https://buymeachai.ezee.li/RookieZ" target="_blank"><img src="https://raw.githubusercontent.com/TakiShiwa/donate-with-upi/ffbb38749891aeb62e758a3692698e346e3df2da/Button/SVG/UPI-light-blue-01.svg" height="30" style="height:30px; border-radius:8px; display:inline-block;" alt="Donate via UPI" /></a>
+  <br />
+  <a href="https://paypal.me/RookieEnough" target="_blank"><img src="https://raw.githubusercontent.com/stefan-niedermann/paypal-donate-button/master/paypal-donate-button.png" height="50" style="height:50px; border-radius:8px; display:inline-block; margin-top:8px;" alt="Donate via PayPal" /></a>
+</p>
 
 ---
 
-## 🚩 Curated Phenotype Flags
+## About
 
-Built-in curated flags available directly inside **Photos Settings &rarr; Phenotype Flags** ([`PhotoFlagsRegistry`](file:///mnt/WindowsDrive/Users/akash/Downloads/Project/Morphe/test/extensions/shared/library/src/main/java/app/morphe/extension/shared/patches/flags/PhotoFlagsRegistry.java)):
-
-<details>
-<summary>📦 <b>Curated Flags Reference Table (25 Flags)</b></summary>
-<br>
-
-### 🎨 Photo & Video Editor (4 Flags)
-
-| Flag Key | Feature / Title | Type | Default | Verified Function & Description |
-|:---:|:---|:---:|:---:|:---|
-| `45705305` | **Tap/Circle Select** | `BOOLEAN` | `true` | Tap, circle, or brush selection gestures in Magic Editor |
-| `45683689` | **AI Enhance V2** | `BOOLEAN` | `true` | Multi-option AI photo enhancement presets |
-| `45797840` | **Moods Edit Presets** | `BOOLEAN` | `true` | Adaptive creative edit presets with hold-to-compare |
-| `45709528` | **New Video Editor & AI** | `BOOLEAN` | `true` | Redesigned video editor layout with AI-powered video presets |
-
-### 🧭 Navigation & Tabs (4 Flags)
-
-| Flag Key | Feature / Title | Type | Default | Verified Function & Description |
-|:---:|:---|:---:|:---:|:---|
-| `45762698` | **Collections V2 Layout** | `LONG` | `2L` | Collections Shelves V2 redesigned grouped layout (`0`=Off, `2`=On) |
-| `45802110` | **Collections V2 Content** | `LONG` | `2L` | Modern content card views inside Collections shelves |
-| `45752831` | **Reels Videos Tab (V1)** | `BOOLEAN` | `true` | Full-screen vertical scrollable Reels-style Videos feed tab |
-| `45754546` | **Reels Videos Tab (V2)** | `BOOLEAN` | `true` | Explore tab transition and gesture navigation into video feed |
-
-### 🤖 AI Assistant & Search (2 Flags)
-
-| Flag Key | Feature / Title | Type | Default | Verified Function & Description |
-|:---:|:---|:---:|:---:|:---|
-| `45753590` | **"On this device" Filter** | `BOOLEAN` | `true` | Quick top-bar filter button to show local on-device media |
-| `45724258` | **Ask Photos AI** | `BOOLEAN` | `true` | Conversational Gemini AI search (requires server-side account eligibility) |
-
-### 🎞️ Media, Grid & Memories (15 Flags)
-
-| Flag Key | Feature / Title | Type | Default | Verified Function & Description |
-|:---:|:---|:---:|:---:|:---|
-| `45743215` | **Date Capsule Pill** | `BOOLEAN` | `true` | Floating `[ Today ]` date capsule pill when scrolling photo grid |
-| `45732792` | **Floating Navigation Bar** | `BOOLEAN` | `true` | Floating bottom navigation bar pill |
-| `45683026` | **Video Seek Scrubbing** | `BOOLEAN` | `true` | High-speed video thumbnail scrubbing preview bar |
-| `45353606` | **Document Scanner Crop** | `BOOLEAN` | `true` | Perspective document scanner cropping controls (`3606`) |
-| `45694311` | **Motion Stabilizer** | `BOOLEAN` | `true` | Motion photo stabilizer and floating playback pill (`4311`) |
-| `45659276` | **Story Cutouts (Pop-Out)** | `BOOLEAN` | `true` | Master 3D subject pop-out cutout scrapbook animations in Memories |
-| `45477626` | **MemoryCard Styles** | `BOOLEAN` | `true` | Master MemoryCard graphic styling, borders, and scrapbook frames |
-| `45785531` | **Pop-Out Templates** | `BOOLEAN` | `true` | 3D foreground motion and animation templates for cutouts |
-| `45662994` | **MemoryCard Templates** | `BOOLEAN` | `true` | Dynamic scrapbook layout templates, textures, and themes |
-| `45741031` | **N Years Ago Generator** | `BOOLEAN` | `true` | On-device "N Years Ago" retrospective graphic card generator |
-| `45737826` | **Over the Years Theme** | `BOOLEAN` | `true` | "Over the Years" delightful scrapbook memory story theme |
-| `45764779` | **Collage Engine** | `BOOLEAN` | `true` | Multi-up collage layout and scrapbook generation engine |
-| `45659278` | **Collage Layout Support** | `BOOLEAN` | `true` | Multi-up collage layout animations and transitions |
-| `45742883` | **Multi-up Capability** | `BOOLEAN` | `true` | Story multi-photo collage cards and cutout capability |
-| `3999` | **Skottie CDN Bundle** | `LONG` | `118109605L` | Skottie Lottie animation CDN asset version for cutout animations |
-
-</details>
+**De-Vanced** is a curated collection of patches that have been migrated from [ReVanced](https://github.com/ReVanced/revanced-patches) to [Morphe](https://morphe.software)—a community-driven, open-source tool for patching Android apps.
 
 ---
 
-## 📲 Pre-built APKs
+## How to use these patches
 
-Ready-to-install builds patched with this bundle are available at:
-👉 **[Akash-Sriram/GooglePhotos-Patched](https://github.com/Akash-Sriram/GooglePhotos-Patched/releases)**
+1. Install [Morphe Manager](https://morphe.software) if you have not yet.
 
-Download original untouched APKs from:
-👉 **[Google Photos on APKMirror](https://www.apkmirror.com/apk/google-inc/photos/)**
+2. [Click here to add De-Vanced patches to Morphe Manager](https://morphe.software/add-source?github=RookieEnough/De-Vanced)
+
+3. Select the app you want to patch inside Morphe Manager and follow all instructions shown.
 
 ---
 
-For developer CLI recipes (building, releases, ADB, permissions, and models), see **[COMMANDS.md](COMMANDS.md)**.
+### Why De-Vanced?
+
+- **ReVanced labels community forks as "unofficial"** while positioning itself as the official project—despite being a fork of Vanced. The hypocrisy is real: if forks are unofficial, so is ReVanced.
+- **Morphe** is built on transparency, proper GPL compliance, and community collaboration—without the gatekeeping.
+- **These patches** are the same functionality you know, adapted for Morphe's patcher ecosystem. No lock-in. No drama.
+
+---
+
+## Supported Apps & Patches
+
+| App | Package | Patches |
+| :--- | :--- | :--- |
+| Adobe Photoshop Mix | `com.adobe.photoshopmix` | <ul><li>Bypass login</li></ul> |
+| Amazon Music | `com.amazon.mp3` | <ul><li>Prevent log upload</li><li>Skip ads</li><li>Unlimited skips</li><li>Unlock Unlimited</li></ul> |
+| Amazon Shopping | `com.amazon.mShop.android.shopping` | <ul><li>Always allow deep-linking</li></ul> |
+| Angulus | `com.drinkplusplus.angulus` | <ul><li>Hide Ads</li></ul> |
+| Bandcamp | `com.bandcamp.android` | <ul><li>Remove play limits</li></ul> |
+| Cricbuzz | `com.cricbuzz.android` | <ul><li>Disable ads</li><li>Extension</li></ul> |
+| Disney+ | `com.disney.disneyplus` | <ul><li>Skip ads</li></ul> |
+| Facebook | `com.facebook.katana` | <ul><li>AMOLED dark theme</li><li>Clean Home feed</li><li>De-Vanced Settings</li><li>Disable all ads</li><li>Disable analytics and telemetry</li><li>Disable auto refresh</li><li>Download Media</li><li>Facebook signature compatibility</li><li>Material You theme</li><li>Media quality controls</li><li>Messenger install compatibility</li><li>Open Marketplace on launch</li><li>Optimize Facebook</li><li>Picture-in-picture</li><li>Reels 2x speed</li></ul> |
+| GMX Mail | `de.gmx.mobile.android.mail` | <ul><li>Hide Ads</li><li>Force enable FreePhone</li><li>Hide upgrade button</li></ul> |
+| Google Photos | `com.google.android.apps.photos` | <ul><li>Spoof features</li><li>Backup control</li><li>GMS support</li><li>Extension</li><li>Restore backup toggle</li></ul> |
+| Google Recorder | `com.google.android.apps.recorder` | <ul><li>Remove device restrictions</li></ul> |
+| Hex Editor | `com.myprog.hexedit` | <ul><li>Hide Ads</li></ul> |
+| Icon Pack Studio | `ginlemon.iconpackstudio` | <ul><li>Unlock Pro</li></ul> |
+| irplus | `net.binarymode.android.irplus` | <ul><li>Hide Ads</li></ul> |
+| Letterboxd | `com.letterboxd.letterboxd` | <ul><li>Hide ads</li><li>Unlock app icons</li></ul> |
+| Messenger | `com.facebook.orca` | <ul><li>Disable typing indicator</li><li>Hide inbox ads</li><li>Hide inbox subtabs</li><li>Hide Facebook buttons</li><li>Remove Meta AI</li><li>Open links externally</li><li>Spoof package version</li></ul> |
+| Microsoft Lens | `com.microsoft.office.officelens` | <ul><li>Hide OneDrive migration</li></ul> |
+| Nothing X | `com.nothing.smartcenter` | <ul><li>Hide Ads</li></ul> |
+| Peacock TV | `com.peacocktv.peacockandroid` | <ul><li>Hide Ads</li></ul> |
+| Photomath | `com.microblink.photomath` | <ul><li>Spoof device ID</li><li>Signature detection</li><li>Unlock Plus</li><li>Bookpoint</li><li>Hide update popup</li></ul> |
+| Pixiv | `jp.pxv.android` | <ul><li>Hide ads</li><li>Remove popular search time limit</li></ul> |
+| Strava | `com.strava` | <ul><li>Group kudos</li><li>Hide distractions</li><li>Media download</li><li>Media upload</li><li>Disable quick edit</li><li>Password login</li><li>Block tracking</li><li>Unlock subscription</li><li>Disable upsell</li></ul> |
+| Viber | `com.viber.voip` | <ul><li>Hide Ads</li><li>Hide navigation buttons</li></ul> |
+
+---
+
+## Apps Maintained Elsewhere
+
+The following apps have been removed from this repo because they are now actively maintained by other community repositories:
+
+- **TikTok**: Maintained by [icysymmetra](https://github.com/icysymmetra/tiktok-patches-for-morphe)
+- **Google News**: Maintained by [Hoo-dles](https://github.com/hoo-dles/morphe-patches) and [docbt](https://github.com/docbt/patched-up)
+- **Inshorts**: Maintained by [BholeyKaBhakt](https://github.com/BholeyKaBhakt/android-patches-xtra)
+- **Proton Mail**: Maintained by [hxreborn](https://github.com/hxreborn/morphe-patches)
+- **RAR**: Maintained by [rushiranpise](https://github.com/rushiranpise/morphe-patches)
+- **SoundCloud**: Maintained by [Hoo-dles](https://github.com/hoo-dles/morphe-patches) and [kondratjev](https://github.com/kondratjev/morphe-patches)
+- **Threads**: Maintained by [durgesh0505](https://github.com/durgesh0505/chiggi_morphe_patches)
+- **Tumblr**: Maintained by [arandomhooman](https://github.com/arandomhooman/hoomans-morphe-patches)
+- **Twitch**: Maintained by [multiple sources](https://morphe-patches.software/?app=tv.twitch.android.app)
+
+---
+
+## GPL Compliance
+
+This project is fully compliant with the GNU General Public License v3.0:
+
+- **Origin attribution**: Each file derived from ReVanced includes a permanent link to the exact source file at the top of the file, as required by GPL Section 5.
+- **License**: All code is licensed under [GPL v3](LICENSE).
+
+---
+
+## Building
+
+These patches are designed to work with [Morphe](https://morphe.software). To build:
+
+1. Ensure you have the Morphe patcher and dependencies set up.
+2. Run the Gradle build:
+
+```bash
+./gradlew build
+```
+
+---
+
+## Credits
+
+- **[ReVanced](https://github.com/ReVanced/revanced-patches)** — Original patches (GPL v3)
+- **[Morphe](https://morphe.software)** — Patcher framework and ecosystem
+- **[Community contributors](https://github.com/RookieEnough/De-Vanced/graphs/contributors?all=1)** — Migrations, fixes, and improvements
+
+---
+
+## License
+
+This project is licensed under the [GNU General Public License v3.0](LICENSE). See the [NOTICE](NOTICE) file for Morphe's additional conditions under GPLv3 Section 7.

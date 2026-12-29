@@ -1,5 +1,5 @@
 {
-  "version": "v1.76.0",
+  "version": "v1.77.0",
   "patches": [
     {
       "name": "Add to queue",
@@ -1977,7 +1977,7 @@
     },
     {
       "name": "Force animations",
-      "description": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate the floating menus.",
+      "description": "Adds an option to always turn on or off the app animations that YouTube can turn off, such as the player transitions, and to animate floating menus and the search bar cursor.",
       "use": true,
       "dependencies": [
         "BytecodePatch",
@@ -2204,6 +2204,7 @@
         "ResourcePatch",
         "BytecodePatch",
         "ResourcePatch",
+        "BytecodePatch",
         "BytecodePatch"
       ],
       "compatiblePackages": {
@@ -4447,6 +4448,26 @@
       "options": []
     },
     {
+      "name": "Shorts seekbar position",
+      "description": "Adds options to move the Shorts seekbar up and change its side margins.",
+      "use": true,
+      "dependencies": [
+        "ResourcePatch",
+        "BytecodePatch",
+        "ResourcePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
       "name": "Skip live Shorts",
       "description": "Adds an option to automatically skip live streams that appear in the Shorts feed.",
       "use": true,
@@ -5018,6 +5039,53 @@
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.youtube": [
+          "21.49.128",
+          "21.45.90",
+          "21.39.525",
+          "21.13.164",
+          "20.05.46"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Translate comments",
+      "description": "Adds an option to automatically translate comments.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
+        "BytecodePatch",
+        "BytecodePatch",
+        "BytecodePatch"
+      ],
+      "compatiblePackages": {
+        "com.google.android.apps.youtube.music": [
+          "9.50.51",
+          "9.45.51",
+          "9.40.51",
+          "9.15.51",
+          "8.30.54",
+          "8.28.54",
+          "8.12.54"
+        ]
+      },
+      "options": []
+    },
+    {
+      "name": "Translate comments",
+      "description": "Adds an option to automatically translate comments.",
+      "use": true,
+      "dependencies": [
+        "BytecodePatch",
+        "ResourcePatch",
         "BytecodePatch",
         "BytecodePatch",
         "BytecodePatch",

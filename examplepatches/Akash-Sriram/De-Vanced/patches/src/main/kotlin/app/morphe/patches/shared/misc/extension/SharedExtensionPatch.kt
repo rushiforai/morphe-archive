@@ -2,15 +2,13 @@
  * Forked from:
  * https://gitlab.com/ReVanced/revanced-patches/-/blob/main/patches/src/main/kotlin/app/revanced/patches/shared/misc/extension/SharedExtensionPatch.kt
  */
-@file:Suppress("CONTEXT_RECEIVERS_DEPRECATED")
-
 package app.morphe.patches.shared.misc.extension
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.util.returnEarly
+import app.morphe.patcher.patch.classDefBy
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import com.android.tools.smali.dexlib2.iface.Method
 import java.net.URLDecoder
 import java.util.jar.JarFile
@@ -21,14 +19,13 @@ internal const val EXTENSION_CLASS_DESCRIPTOR = "Lapp/morphe/extension/shared/Ut
  * A patch to extend with an extension shared with multiple patches.
  *
  * @param extensionName The name of the extension to extend with.
- * @param isYouTubeOrYouTubeMusic Whether the patch targets YouTube and YouTube Music.
  */
 fun sharedExtensionPatch(
     extensionName: String,
-    isYouTubeOrYouTubeMusic: Boolean,
+    isGmsCorePatch: Boolean,
     vararg hooks: ExtensionHook,
-) = bytecodePatch {
-    dependsOn(sharedExtensionPatch(isYouTubeOrYouTubeMusic, *hooks))
+) = patch {
+    dependsOn(sharedExtensionPatch(isGmsCorePatch, *hooks))
 
     extendWith("extensions/$extensionName.mpe")
 }
@@ -40,10 +37,10 @@ fun sharedExtensionPatch(
  * commonly for the onCreate method of exported activities.
  */
 fun sharedExtensionPatch(
-    isYouTubeOrYouTubeMusic: Boolean,
+    isGmsCorePatch: Boolean,
     vararg hooks: ExtensionHook,
-) = bytecodePatch {
-    val extensionName = if (isYouTubeOrYouTubeMusic) "shared-youtube" else "shared"
+) = patch {
+    val extensionName = if (isGmsCorePatch) "shared-gmscore" else "shared"
     extendWith("extensions/$extensionName.mpe")
 
     execute {
@@ -98,10 +95,9 @@ fun sharedExtensionPatch(
  */
 open class ExtensionHook(
     internal val fingerprint: Fingerprint,
-    private val insertIndexResolver: BytecodePatchContext.(Method) -> Int = { 0 },
-    private val contextRegisterResolver: BytecodePatchContext.(Method) -> String = { "p0" },
+    private val insertIndexResolver: (Method) -> Int = { 0 },
+    private val contextRegisterResolver: (Method) -> String = { "p0" },
 ) {
-    context(BytecodePatchContext)
     operator fun invoke(extensionClassDescriptor: String) {
         fingerprint.method.apply {
             val insertIndex = insertIndexResolver(this)

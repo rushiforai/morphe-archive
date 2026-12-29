@@ -1,6 +1,7 @@
 """Collect the version bumps staged by one compatibility-check run into a single PR.
 
 Usage: bump_pr.py <directory with <target>.json and <target>.md records>
+       (<target>.adapter/ holds the adapter files when the run built them)
 
 Each passing target with a new version leaves a record; this script applies all of
 them on the shared `compat/bump` branch. An open bump PR is extended instead of
@@ -10,8 +11,14 @@ DRY_RUN=1 skips pushing and the GitHub CLI.
 import json
 import os
 import pathlib
+import re
 import subprocess
 import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from adapter import place  # noqa: E402
+from add_version import sort_key  # noqa: E402
 
 BRANCH = "compat/bump"
 PREFIX = "bump: support "
@@ -37,6 +44,16 @@ def gh(*args):
         print("DRY_RUN gh", *args)
         return ""
     return run("gh", *args)
+
+
+def fixes(label, version):
+    """`Fixes #n` for the app's open failure issues of this version or an older one."""
+    title = re.compile(re.escape(f"Compatibility check failed: {label} ") + r"([0-9]+(?:\.[0-9]+)*)")
+    issues = json.loads(gh("issue", "list", "--state", "open", "--limit", "100",
+                           "--search", '"Compatibility check failed" in:title', "--json", "number,title") or "[]")
+    found = [(issue["number"], title.fullmatch(issue["title"])) for issue in issues]
+    return ", ".join(f"Fixes #{number}" for number, match in sorted(found, key=lambda item: item[0])
+                     if match and sort_key(match.group(1)) <= sort_key(version))
 
 
 def main():
@@ -66,9 +83,15 @@ def main():
                     record["versionsFile"], record["version"])
         if state == "added":
             added.append(f"{record['label']} {record['version']}")
+            built = path.with_suffix(".adapter")
+            if built.is_dir():
+                run("git", "add", *place(path.stem, record["version"], built))
             report = path.with_suffix(".md")
             reports.append(f"### {record['label']} {record['version']}\n\n" +
                            (report.read_text() if report.exists() else ""))
+            closing = fixes(record["label"], record["version"])
+            if closing:
+                reports.append(closing)
     if not added:
         print("Staged versions are already supported.")
         return

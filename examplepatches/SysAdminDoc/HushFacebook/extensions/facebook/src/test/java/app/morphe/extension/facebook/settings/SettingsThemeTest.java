@@ -8,6 +8,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -71,8 +72,6 @@ public class SettingsThemeTest {
     private static final String NOTICE = "hushfacebook_risk_notice";
     private static final String GOT_IT = "hushfacebook_risk_notice_got_it";
     private static final String DISMISSED = "hushfacebook_risk_notice_dismissed";
-    private static final String HERO_TILE = "hushfacebook_page_hero_tile";
-    private static final String HERO_TITLE = "hushfacebook_page_hero_title";
     private static final String RESTART_BAR = "hushfacebook_restart_bar";
     private static final String UNDO_BAR = "hushfacebook_undo_bar";
     private static final String RESET = "action_reset_page";
@@ -108,36 +107,40 @@ public class SettingsThemeTest {
         PauseForTests.resume();
     }
 
-    @Test public void theLogoSitsBesideTheNameOnOneRow() {
+    /** The main page's bar: Back, the logo and the name, plainly, with no header block under it. */
+    @Test public void theBarLeadsWithTheLogoBesideTheName() {
         layout();
         View logo = root().findViewWithTag(SettingsHeader.ICON);
         TextView name = root().findViewWithTag(SettingsHeader.NAME);
-        TextView version = root().findViewWithTag(SettingsHeader.VERSION);
-        assertEquals(dp(44), logo.getWidth());
-        assertEquals(dp(44), logo.getHeight());
+        assertEquals(dp(SettingsHeader.LOGO_DP), logo.getWidth());
+        assertEquals(dp(SettingsHeader.LOGO_DP), logo.getHeight());
+        assertSame("the logo isn't in the pinned bar", root().getChildAt(0), logo.getParent());
         Rect logoAt = inRoot(logo);
         Rect nameAt = inRoot(name);
-        Rect versionAt = inRoot(version);
-        assertTrue("the name isn't beside the logo", nameAt.top < logoAt.bottom && nameAt.bottom > logoAt.top);
-        assertEquals("the gap between the logo and the name", dp(12), nameAt.left - logoAt.right);
-        assertTrue("the version isn't under the name", versionAt.top >= nameAt.bottom && versionAt.left == nameAt.left);
-        assertEquals(sp(22), name.getTextSize(), 0.5f);
-        assertTrue(name.getTypeface() != null && name.getTypeface().isBold());
+        assertTrue("the name isn't beside the logo",
+                nameAt.top < logoAt.bottom && nameAt.bottom > logoAt.top && nameAt.left >= logoAt.right);
+        assertEquals("Hushfacebook", name.getText().toString());
+        assertEquals(View.VISIBLE, name.getVisibility());
+        assertTrue("the name is over its size", name.getTextSize() <= sp(SettingsDialog.TITLE_SP) + 0.5f);
+        assertTrue("the name is bold", name.getTypeface() == null || !name.getTypeface().isBold());
+        assertEquals(ScreenColors.current().title, name.getCurrentTextColor());
         assertEquals(1, name.getMaxLines());
         assertEquals(android.text.TextUtils.TruncateAt.END, name.getEllipsize());
-        assertEquals("the logo doesn't line up with the cards' text", dp(32), logoAt.left - root().getPaddingLeft());
+        View search = (View) findSearch(root()).getParent();
+        assertTrue("the search isn't right under the bar", inRoot(search).top - logoAt.bottom < dp(24));
     }
 
     /**
-     * Its two links share a line while they fit and stack when they don't. On a narrow screen or with
-     * large text Turn them all off used to wrap beside Show them and lose its last line.
+     * See them and Got it sit side by side at the card's bottom end while they fit, and stack when
+     * they don't, so neither loses a line on a narrow screen or with large text.
      */
     @Test public void theNoticesLinksStackWhenTheyDontFitSideBySide() {
         layout();
         View notice = root().findViewWithTag(NOTICE);
         TextView show = notice.findViewWithTag("hushfacebook_risk_notice_show_them");
-        TextView turnOff = notice.findViewWithTag("hushfacebook_risk_notice_turn_off");
-        for (int width : new int[] {354, 238, 354, 180, 300}) {
+        TextView gotIt = notice.findViewWithTag("hushfacebook_risk_notice_got_it");
+        assertNull("Turn them all off is still on the notice", notice.findViewWithTag("hushfacebook_risk_notice_turn_off"));
+        for (int width : new int[] {354, 120, 354}) {
             // Twice: a second pass has to come to the same answer.
             for (int pass = 0; pass < 2; pass++) {
                 notice.measure(View.MeasureSpec.makeMeasureSpec(dp(width), View.MeasureSpec.EXACTLY),
@@ -146,21 +149,20 @@ public class SettingsThemeTest {
             }
             String at = " at " + width + " dp";
             Rect showAt = inRoot(show);
-            Rect turnOffAt = inRoot(turnOff);
-            for (TextView link : new TextView[] {show, turnOff}) {
+            Rect gotItAt = inRoot(gotIt);
+            for (TextView link : new TextView[] {show, gotIt}) {
                 assertTrue(link.getText() + " loses a line" + at, link.getBottom() <= ((View) link.getParent()).getHeight()
                         && link.getLayout().getHeight() <= link.getHeight());
                 assertTrue(link.getText() + " is under 48 dp" + at, link.getHeight() >= dp(48));
             }
-            if (width >= 300) {
-                assertEquals("they don't share a line" + at, showAt.top, turnOffAt.top);
-                assertTrue(turnOffAt.left >= showAt.right);
+            if (width == 354) {
+                assertEquals("they don't share a line" + at, showAt.top, gotItAt.top);
+                assertTrue("See them isn't before Got it" + at, gotItAt.left >= showAt.right);
+                assertTrue("Got it isn't at the card's end" + at, inRoot(notice).right - gotItAt.right <= dp(8));
+                assertTrue("the links aren't under the words" + at,
+                        showAt.top >= inRoot(notice.findViewWithTag(RiskNotice.TAG)).top + dp(40));
             } else {
-                assertTrue("they don't stack" + at, turnOffAt.top >= showAt.bottom);
-                assertEquals("their words don't line up" + at, showAt.left + show.getPaddingLeft(),
-                        turnOffAt.left + turnOff.getPaddingLeft());
-                // At 180 dp the words are wider than the card on their own.
-                if (width >= 238) assertEquals("Turn them all off wraps" + at, 1, turnOff.getLineCount());
+                assertTrue("they don't stack" + at, gotItAt.top >= showAt.bottom);
             }
         }
     }
@@ -172,15 +174,11 @@ public class SettingsThemeTest {
         assertEquals(View.VISIBLE, notice.getVisibility());
         List<String> words = texts(notice);
         assertTrue(words.toString(), words.contains("About your account"));
-        assertTrue(words.toString(), words.contains("Facebook doesn't allow changed versions of its app. So far we haven't "
-                + "seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! "
-                + "change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather "
-                + "keep that private."));
+        assertTrue(words.toString(), words.contains(
+                "No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on."));
         for (String word : words) assertFalse("the notice claims a ban: " + word, word.contains("could get banned"));
         View search = (View) findSearch(root()).getParent();
-        assertTrue("the notice isn't between the header and Search",
-                inRoot(notice).top >= inRoot(root().findViewWithTag(SettingsHeader.ICON)).bottom
-                        && inRoot(notice).bottom <= inRoot(search).top);
+        assertTrue("the notice isn't under Search", inRoot(notice).top >= inRoot(search).bottom);
 
         TextView gotIt = root().findViewWithTag(GOT_IT);
         assertEquals("Got it", gotIt.getText().toString());
@@ -210,20 +208,18 @@ public class SettingsThemeTest {
 
         View feed = rowView("section_News feed");
         ImageView icon = feed.findViewById(android.R.id.icon);
-        assertEquals(dp(30), icon.getLayoutParams().width);
-        assertTrue(icon.getBackground() instanceof GradientDrawable);
-        assertEquals(0xFF44B4E8, ((GradientDrawable) icon.getBackground()).getColor().getDefaultColor());
-        assertEquals(dp(6), icon.getPaddingLeft());
+        assertEquals(dp(ScreenColors.GLYPH_DP), icon.getLayoutParams().width);
+        assertGlyph("News feed", ScreenColors.current().summary, feed);
+        // The grid gives Notifications a red tile; that red isn't a warning, so its glyph stays grey.
+        assertGlyph("Notifications", ScreenColors.current().summary, rowView("section_Notifications"));
+        assertEquals(0, icon.getPaddingLeft());
         GradientDrawable card = card(rowView("section_Privacy"));
-        assertEquals("the card's corners", dp(14), card.getCornerRadii()[0], 0.5f);
+        assertEquals("the card's corners", dp(ScreenColors.CARD_RADIUS_DP), card.getCornerRadii()[0], 0.5f);
     }
 
-    /**
-     * Tiles by meaning: Pause, backup and diagnostics leads with Pause, which the template and
-     * HushGram's Pause and diagnostics give green, with the pause glyph.
-     */
-    @Test public void thePauseCategoryWearsPausesGreen() {
-        assertEquals(0xFF46CC68, tileColor(rowView("section_Pause, backup and diagnostics")));
+    /** Pause, backup and diagnostics leads with the pause glyph, in the grey every category's glyph wears. */
+    @Test public void thePauseCategoryLeadsWithThePauseGlyph() {
+        assertGlyph("Pause", ScreenColors.current().summary, rowView("section_Pause, backup and diagnostics"));
         Preference pause = rows().get(position("section_Pause, backup and diagnostics"));
         // Each glyph is decoded once, so a row wearing it holds this very bitmap.
         android.graphics.Bitmap glyph = ((android.graphics.drawable.BitmapDrawable) SettingsIcons.icon(
@@ -262,16 +258,17 @@ public class SettingsThemeTest {
         assertFalse("no card edge drawn, so this proves nothing", edge[0] == colors.background);
     }
 
-    /** HushGram's group names: quiet small capitals over each card, lined up with the cards' text. */
-    @Test public void theGroupLabelsAreSmallCapsLinedUpWithTheCardsText() {
+    /** The group names: quiet sentence-case labels over each card, a little in from the cards' edge. */
+    @Test public void theGroupLabelsAreSentenceCaseOverTheCards() {
         for (int group = 0; group < 5; group++) {
             View label = rowView("hushfacebook_category_group_" + group);
             TextView title = label.findViewById(android.R.id.title);
-            assertTrue("group " + group + " isn't in capitals", title.isAllCaps());
-            assertEquals(sp(13), title.getTextSize(), 0.5f);
+            assertFalse("group " + group + " is in capitals", title.isAllCaps());
+            assertEquals(sp(ScreenColors.LABEL_SP), title.getTextSize(), 0.5f);
+            assertEquals(ScreenColors.current().summary, title.getCurrentTextColor());
             assertTrue("group " + group + " is bold", title.getTypeface() == null || !title.getTypeface().isBold());
-            assertEquals("group " + group + " doesn't line up with the cards' text",
-                    dp(SettingsHeader.sideDp()), label.getPaddingStart());
+            assertEquals("group " + group + " isn't on the labels' line",
+                    dp(ScreenColors.CARD_SIDE_DP + 4), label.getPaddingStart());
         }
     }
 
@@ -290,10 +287,11 @@ public class SettingsThemeTest {
         Preference supportRow = rows().get(support);
         assertEquals("Support Hushfacebook", String.valueOf(supportRow.getTitle()));
         assertNull("Support has a line under it", supportRow.getSummary());
-        assertEquals(0xFFFF4064, tileColor(rowView(HushfacebookPages.SUPPORT)));
-        assertEquals(0xFFFF9E17, tileColor(rowView(SettingsNavigation.REPORT)));
-        assertEquals(0xFF98989C, tileColor(rowView(LIST_TOGGLE)));
-        assertEquals(0xFFFF4C42, tileColor(rowView(SUSPENDED)));
+        int grey = ScreenColors.current().summary;
+        assertGlyph("Support", grey, rowView(HushfacebookPages.SUPPORT));
+        assertGlyph("Report a problem", grey, rowView(SettingsNavigation.REPORT));
+        assertGlyph("the list view", grey, rowView(LIST_TOGGLE));
+        assertGlyph("the suspended row keeps its warning red", MetaSees.red(ScreenColors.current()), rowView(SUSPENDED));
 
         tap(SUSPENDED);
         int help = position(SUSPENDED_HELP);
@@ -357,40 +355,32 @@ public class SettingsThemeTest {
             assertFalse("another category's row on the page: " + row.getKey(),
                     row.getKey() != null && row.getKey().startsWith("section_"));
         }
-        View hero = null;
-        boolean chipsFirst = false;
-        ListView list = list();
-        for (int i = 0; i < list.getCount(); i++) {
-            if (rows().get(i) instanceof CategoryStrip && hero == null) chipsFirst = true;
-            View row = list.getAdapter().getView(i, null, list);
-            // The list tags each row with its item, so the hero row is the one holding its name.
-            View name = row.findViewWithTag(HERO_TITLE);
-            if (name != null) {
-                hero = (View) name.getParent();
-                break;
-            }
-        }
-        assertNotNull("no icon and name at the top of the page", hero);
-        assertTrue("the chips aren't over the page", chipsFirst);
-        TextView title = hero.findViewWithTag(HERO_TITLE);
-        assertEquals("Downloads", title.getText().toString());
-        assertEquals(sp(22), title.getTextSize(), 0.5f);
-        assertEquals(1, title.getMaxLines());
-        assertTrue(title.isAccessibilityHeading());
-        View tile = hero.findViewWithTag(HERO_TILE);
-        assertEquals(dp(44), tile.getLayoutParams().width);
-        assertEquals(Gravity.CENTER, ((android.widget.LinearLayout) hero).getGravity() & Gravity.CENTER);
+        assertTrue("the tabs aren't over the page", rows().get(0) instanceof CategoryStrip);
         assertEquals(RESET, rows().get(rows().size() - 1).getKey());
 
         View notice = root().findViewWithTag(NOTICE);
         assertTrue(notice == null || notice.getVisibility() != View.VISIBLE);
-        assertEquals(View.VISIBLE, ((View) findSearch(root()).getParent()).getVisibility());
-        ViewGroup bar = (ViewGroup) root().getChildAt(0);
-        for (int i = 1; i < bar.getChildCount(); i++) {
-            assertTrue("the bar shows more than Back", bar.getChildAt(i).getVisibility() != View.VISIBLE
-                    || bar.getChildAt(i) instanceof ViewGroup && !anyShown((ViewGroup) bar.getChildAt(i)));
-        }
+        // The bar names the page, with no logo, and keeps the search behind its button.
+        TextView name = root().findViewWithTag(SettingsHeader.NAME);
+        assertEquals("Downloads", name.getText().toString());
+        assertEquals(View.VISIBLE, name.getVisibility());
+        assertTrue(name.isAccessibilityHeading());
+        assertEquals(View.GONE, root().findViewWithTag(SettingsHeader.ICON).getVisibility());
+        View box = (View) findSearch(root()).getParent();
+        assertEquals("the search box takes room on a page", View.GONE, box.getVisibility());
+        View searchButton = barButton("Search settings");
+        assertNotNull("no search button in the bar", searchButton);
+        assertEquals(View.VISIBLE, searchButton.getVisibility());
+        assertTrue(searchButton.performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.VISIBLE, box.getVisibility());
+        assertEquals(View.GONE, searchButton.getVisibility());
 
+        // The first Back folds the search and stays on the page, the next one comes home.
+        assertTrue(SettingsL10nTest.backOf(dialog).performClick());
+        ShadowLooper.idleMainLooper();
+        assertEquals(View.GONE, box.getVisibility());
+        assertEquals("Downloads", name.getText().toString());
         assertTrue(SettingsL10nTest.backOf(dialog).performClick());
         ShadowLooper.idleMainLooper();
         assertTrue("Back didn't come home", position("section_Downloads") >= 0);
@@ -420,7 +410,7 @@ public class SettingsThemeTest {
     }
 
     /**
-     * The account card acts on the red ! switches (#691): Show them opens Switches Meta can see, and
+     * The account card acts on the red ! switches (#691): See them opens Switches Meta can see, whose
      * Turn them all off turns every one that's on off at once, with no question, leaves the rest alone
      * and puts them back with Undo.
      */
@@ -432,19 +422,14 @@ public class SettingsThemeTest {
             layout();
             View notice = root().findViewWithTag(NOTICE);
             TextView show = notice.findViewWithTag("hushfacebook_risk_notice_show_them");
-            assertNotNull("no Show them on the notice", show);
-            assertEquals("Show them", show.getText().toString());
+            assertNotNull("no See them on the notice", show);
+            assertEquals("See them", show.getText().toString());
             assertTrue(show.getMinHeight() >= dp(48));
-            assertTrue(show.performClick());
-            ShadowLooper.idleMainLooper();
-            android.app.AlertDialog list = (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
-            assertNotNull("Show them opened nothing", list);
+            android.app.AlertDialog list = openMetaList(show);
             assertEquals("Switches Meta can see",
                     String.valueOf(org.robolectric.Shadows.shadowOf(list).getTitle()));
-            list.dismiss();
-
-            TextView turnOff = notice.findViewWithTag("hushfacebook_risk_notice_turn_off");
-            assertNotNull("no Turn them all off on the notice", turnOff);
+            android.widget.Button turnOff = list.getButton(android.app.AlertDialog.BUTTON_NEUTRAL);
+            assertNotNull("no Turn them all off on the list", turnOff);
             assertEquals("Turn them all off", turnOff.getText().toString());
             assertTrue(turnOff.performClick());
             ShadowLooper.idleMainLooper();
@@ -460,13 +445,13 @@ public class SettingsThemeTest {
             assertEquals(View.VISIBLE, undoBar.getVisibility());
             assertNotNull(withText(undoBar, "Switches Meta can see are off."));
 
-            assertTrue(turnOff.performClick());
+            assertTrue(openMetaList(show).getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick());
             ShadowLooper.idleMainLooper();
             assertEquals("None of them are on.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast());
 
             Settings.HIDE_READ_RECEIPTS.save(true);
             Settings.APPEAR_OFFLINE.save(true);
-            assertTrue(turnOff.performClick());
+            assertTrue(openMetaList(show).getButton(android.app.AlertDialog.BUTTON_NEUTRAL).performClick());
             ShadowLooper.idleMainLooper();
             View undo = withText(undoBar, "Undo");
             assertTrue(undo.performClick());
@@ -482,6 +467,15 @@ public class SettingsThemeTest {
             }
             Settings.HIDE_SPONSORED_POSTS.resetToDefault();
         }
+    }
+
+    /** Switches Meta can see, opened from the notice's See them. */
+    private static android.app.AlertDialog openMetaList(TextView show) {
+        assertTrue(show.performClick());
+        ShadowLooper.idleMainLooper();
+        android.app.AlertDialog list = (android.app.AlertDialog) org.robolectric.shadows.ShadowAlertDialog.getLatestAlertDialog();
+        assertNotNull("See them opened nothing", list);
+        return list;
     }
 
     @Test public void aWaitingChangeShowsTheGreenButtonUnderThePage() {
@@ -502,7 +496,7 @@ public class SettingsThemeTest {
         assertTrue(bar.getMinHeight() >= dp(56));
         Drawable surface = ((RippleDrawable) bar.getBackground()).getDrawable(0);
         assertEquals(0xFF2E7D32, ((GradientDrawable) surface).getColor().getDefaultColor());
-        assertEquals(dp(14), ((GradientDrawable) surface).getCornerRadius(), 0.5f);
+        assertEquals(dp(ScreenColors.CARD_RADIUS_DP), ((GradientDrawable) surface).getCornerRadius(), 0.5f);
         assertEquals(Button.class.getName(), String.valueOf(bar.createAccessibilityNodeInfo().getClassName()));
         Drawable[] ends = bar.getCompoundDrawablesRelative();
         assertEquals("the chevron isn't as wide as the tile", ends[0].getBounds().width(), ends[2].getBounds().width());
@@ -537,7 +531,7 @@ public class SettingsThemeTest {
         assertEquals(dp(52), toggle.getTrackDrawable().getIntrinsicWidth());
         assertEquals(dp(32), toggle.getTrackDrawable().getIntrinsicHeight());
         int[] on = {android.R.attr.state_enabled, android.R.attr.state_checked};
-        assertEquals(0xFF2E9E4C, toggle.getTrackTintList().getColorForState(on, 0));
+        assertEquals(ScreenColors.SWITCH_ON, toggle.getTrackTintList().getColorForState(on, 0));
         assertEquals(0xFFFFFFFF, toggle.getThumbTintList().getColorForState(on, 0));
         TextView title = row.findViewById(android.R.id.title);
         assertNotNull("no ? beside the switch", title.getCompoundDrawablesRelative()[2]);
@@ -613,10 +607,12 @@ public class SettingsThemeTest {
         ShadowLooper.idleMainLooper();
     }
 
-    private static int tileColor(View row) {
+    /** [row]'s glyph has no tile and is drawn in [color]. */
+    private static void assertGlyph(String what, int color, View row) {
         ImageView icon = row.findViewById(android.R.id.icon);
-        assertTrue("no tile behind the icon", icon.getBackground() instanceof GradientDrawable);
-        return ((GradientDrawable) icon.getBackground()).getColor().getDefaultColor();
+        assertNull(what + " has a tile behind its glyph", icon.getBackground());
+        assertEquals(what, new android.graphics.PorterDuffColorFilter(color, android.graphics.PorterDuff.Mode.SRC_IN),
+                icon.getColorFilter());
     }
 
     private static GradientDrawable card(View row) {
@@ -654,9 +650,14 @@ public class SettingsThemeTest {
         return null;
     }
 
-    private static boolean anyShown(ViewGroup group) {
-        for (int i = 0; i < group.getChildCount(); i++) if (group.getChildAt(i).getVisibility() == View.VISIBLE) return true;
-        return false;
+    /** The bar's button a screen reader calls [label], or null. */
+    private View barButton(String label) {
+        ViewGroup bar = (ViewGroup) root().getChildAt(0);
+        for (int i = 0; i < bar.getChildCount(); i++) {
+            View child = bar.getChildAt(i);
+            if (label.contentEquals(String.valueOf(child.getContentDescription()))) return child;
+        }
+        return null;
     }
 
     private static List<String> titlesIn(PreferenceGroup group) {

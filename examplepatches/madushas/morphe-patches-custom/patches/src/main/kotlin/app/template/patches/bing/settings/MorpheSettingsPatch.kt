@@ -14,8 +14,8 @@ import app.template.patches.shared.installMorpheMenuManifest
 val bingMorpheSettingsPatch = patch(
     name = "Morphe settings",
     description = "Adds a Morphe settings menu with recovery, backup/restore and the " +
-        "Telegram updates link, opened from the launcher icon long-press shortcut and a " +
-        "bottom-right Morphe 'M' FAB on the app's settings screen.",
+        "Telegram updates link, opened from the launcher icon long-press shortcut, plus a " +
+        "bottom-right Morphe 'M' FAB on native settings screens.",
     default = true,
 ) {
     category("Settings")

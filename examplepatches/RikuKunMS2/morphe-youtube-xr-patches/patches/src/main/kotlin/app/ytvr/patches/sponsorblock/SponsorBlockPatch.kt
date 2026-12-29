@@ -107,6 +107,10 @@ internal val SEEKBAR_SETS = listOf(
     // build (same VR UI codebase); only the aapt numbering shifted. The controller is gmi on
     // this build, and its <init> binds exactly these five code-referenced ids.
     SeekbarIds(0x7f0b0a1b, 0x7f0b0a1c, 0x7f0b0a1d, 0x7f0b0a1e, 0x7f0b0a21, 0x7f0b0a22),
+    // Android XR 1.94.08: `aapt2 dump resources` on the 1.94.08 store base 2026-12-28 — same
+    // name-contiguous block as 1.91.10 XR, shifted +0x8c (seekbar=0x7f0b0aa7, bg=...aa8,
+    // buffered=...aa9, container=...aaa, position=...aad, thumb=...aae).
+    SeekbarIds(0x7f0b0aa7, 0x7f0b0aa8, 0x7f0b0aa9, 0x7f0b0aaa, 0x7f0b0aad, 0x7f0b0aae),
 )
 
 /**
@@ -196,11 +200,16 @@ private fun Method.referencesSeekbarIds(): Boolean = matchedSeekbarIds() != null
 /**
  * The class whose constructor binds the seek-bar views. Structural, not name-bound:
  * the anchor is the set of inlined resource ids plus the constructor's shape
- * (a `View` first parameter), which R8 cannot rename.
+ * (a `View` first parameter), which R8 cannot rename. The arity covers the supported
+ * builds: 8 params on 1.91.10 (`Lgmi;(View, …, Optional, Z, …)`), 7 on XR 1.94.08
+ * (`Lgrx;(View, …, Z, …)` — the `Optional` parameter was folded away). The id set is
+ * the discriminating fact; the arity window only keeps the match on a *constructor
+ * taking the root view*.
  */
+@Suppress("MagicNumber") // 7..8: the verified <init> arities of the supported builds (see KDoc)
 private fun ClassDef.isSeekbarController(): Boolean = methods.any { method ->
     method.name == "<init>" &&
-        method.parameterTypes.size == 8 &&
+        method.parameterTypes.size in 7..8 &&
         method.parameterTypes.firstOrNull()?.toString() == "Landroid/view/View;" &&
         method.referencesSeekbarIds()
 }
@@ -320,6 +329,13 @@ private val BACK_ACTIVITY_TYPES = listOf(
  * holding exactly one of these, without any name.
  */
 private val XML_RESOURCE_ID_WINDOW = 0x7f180000..0x7f1800ff
+
+/**
+ * The app's own preference-fragment base declaring the XML inflate `o(I)V`, per verified XR build
+ * (R8-renamed every release): 1.91.10 `Lccf;`, 1.94.08 `Lcal;` (measured 2026-12-28 against the
+ * stock 1.94.08 dex -- its environments screen `Lfsc;` is the same one-id unreachable surface).
+ */
+private val PREFERENCE_BASE_TYPES = setOf("Lccf;", "Lcal;")
 
 /**
  * `androidx.preference.Preference`. Library class names survive R8 because XML inflation looks
@@ -1394,22 +1410,31 @@ val sponsorBlockPatch = bytecodePatch(
                     "were present -- refusing to bake a guessed version's ids",
             )
 
+        // The frame of Application.onCreate is whatever R8 left there that release (nine registers
+        // on 1.91.10, one on XR 1.94.08 -- measured in the stock dex), and the smali assembler does
+        // not grow it, so this block may only ever touch v0 and p0: everything is handed over in
+        // one string through the extension's single-register bake entry. A raw v2.. here is the
+        // register trap of docs/INTERNALS.md: it passed 1.91.10 and threw VerifyError "register
+        // index out of range (2 >= 2)" at class load on 1.94.08.
+        val bakeSpec =
+            apiBaseValue +
+                "|" +
+                behaviours.entries.joinToString(";") { "${it.key}=${it.value}" } +
+                "|" +
+                listOf(
+                    seekbarIds.seekbar,
+                    seekbarIds.seekbarPosition,
+                    seekbarIds.seekbarContainer,
+                    seekbarIds.seekbarBuffered,
+                    seekbarIds.seekbarThumb,
+                    seekbarIds.seekbarBg,
+                ).joinToString(",")
         applicationOnCreateFingerprint.method.addInstructions(
             0,
             """
-                const-string v0, "$apiBaseValue"
-                const-string v1, "${behaviours.entries.joinToString(";") { "${it.key}=${it.value}" }}"
-                invoke-static {v0, v1}, Lapp/ytvr/extension/SponsorBlockSettings;->configure(Ljava/lang/String;Ljava/lang/String;)V
-                const v2, ${seekbarIds.seekbar}
-                const v3, ${seekbarIds.seekbarPosition}
-                const v4, ${seekbarIds.seekbarContainer}
-                const v5, ${seekbarIds.seekbarBuffered}
-                const v6, ${seekbarIds.seekbarThumb}
-                invoke-static {v2, v3, v4, v5, v6}, Lapp/ytvr/extension/SponsorBlockOverlay;->configure(IIIII)V
-                const v2, ${seekbarIds.seekbarBg}
-                invoke-static {v2}, Lapp/ytvr/extension/SponsorBlockOverlay;->setBackgroundId(I)V
-                move-object/from16 v0, p0
-                invoke-static {v0}, Lapp/ytvr/extension/SponsorBlockSettings;->initContext(Landroid/content/Context;)V
+                const-string v0, "$bakeSpec"
+                invoke-static {v0}, Lapp/ytvr/extension/SponsorBlockSettings;->bakeAll(Ljava/lang/String;)V
+                invoke-static {p0}, Lapp/ytvr/extension/SponsorBlockSettings;->initContext(Landroid/content/Context;)V
             """,
         )
 
@@ -1924,7 +1949,9 @@ val sponsorBlockPatch = bytecodePatch(
                     method.implementation?.instructions?.any { instruction ->
                         instruction.opcode == Opcode.INVOKE_VIRTUAL &&
                             (instruction as? ReferenceInstruction)?.reference.let { reference ->
-                                reference is MethodReference && reference.toString() == "Lccf;->o(I)V"
+                                reference is MethodReference &&
+                                    reference.definingClass in PREFERENCE_BASE_TYPES &&
+                                    reference.toString().endsWith("->o(I)V")
                             }
                     } == true
                 }

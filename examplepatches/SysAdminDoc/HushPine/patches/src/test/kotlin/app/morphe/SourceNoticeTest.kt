@@ -25,7 +25,7 @@ class SourceNoticeTest {
      */
     private val originMarkers = listOf(
         "Forked from", "Adapted from", "Copyright", "SPDX-FileCopyrightText",
-        "https://github.com/", "https://gitlab.com/",
+        "https://github.com/", "https://gitlab.com/", "https://codeberg.org/",
     )
 
     /** Below this the scan has stopped finding the tree and the case proves nothing. */

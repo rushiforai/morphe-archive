@@ -64,6 +64,8 @@ public final class ZBoardBlurController {
     private float appliedTopRadius = -1f;
     private float appliedBottomRadius = -1f;
     private int appliedPanelFill = 0;
+    private int appliedRootW = -1;
+    private int appliedRootH = -1;
     private String appliedWallpaperKey = "";
 
     // Top luminous contour overlay on .keyboard-base-area
@@ -214,6 +216,18 @@ public final class ZBoardBlurController {
             firstCommitScheduled = false;
         }
 
+        // Synchronize blur/skin bounds & outline whenever layout dimensions change (e.g., ?123 switch).
+        boolean dimsChanged = (appliedRootW != root.getWidth() || appliedRootH != root.getHeight());
+        if (rootChanged || dimsChanged) {
+            appliedRootW = root.getWidth();
+            appliedRootH = root.getHeight();
+        }
+
+        // Keep root skin/wallpaper layer at base Z-order strictly behind header, keys, and emoji strip.
+        if (root.getTranslationZ() != 0f) {
+            root.setTranslationZ(0f);
+        }
+
         // Check if custom wallpaper is active
         Bitmap wpBitmap = cfg.hasCustomWallpaper()
                 ? ZBoardWallpaperManager.getOrLoadBitmap(cfg.wallpaperPath, cfg.wallpaperBlurRadius)
@@ -294,7 +308,8 @@ public final class ZBoardBlurController {
             if (root.getBackground() != wallpaperCompositeBg) {
                 root.setBackground(wallpaperCompositeBg);
                 scheduleFirstBlurCommit(root);
-            } else {
+            } else if (dimsChanged) {
+                wallpaperCompositeBg.setBounds(0, 0, root.getWidth(), root.getHeight());
                 wallpaperCompositeBg.invalidateSelf();
             }
             applyRoundedClipOutline(root, topRadius, bottomRadius);
@@ -320,9 +335,10 @@ public final class ZBoardBlurController {
                         root.post(this::restoreRootBackgroundIfOwned);
                     });
                 }
-                if (appliedBlurRadius != blurRadiusPx
+                boolean blurConfigChanged = appliedBlurRadius != blurRadiusPx
                         || Math.abs(appliedTopRadius - topRadius) >= 0.25f
-                        || Math.abs(appliedBottomRadius - bottomRadius) >= 0.25f) {
+                        || Math.abs(appliedBottomRadius - bottomRadius) >= 0.25f;
+                if (blurConfigChanged) {
                     configureBlurDrawable(rawBlurDrawable, blurRadiusPx,
                             topRadius, topRadius, bottomRadius, bottomRadius);
                     compositeBackground.setCornerRadii(topRadius, topRadius, bottomRadius, bottomRadius);
@@ -333,6 +349,8 @@ public final class ZBoardBlurController {
                 if (root.getBackground() != compositeBackground) {
                     root.setBackground(compositeBackground);
                     scheduleFirstBlurCommit(root);
+                } else if (blurConfigChanged || dimsChanged) {
+                    compositeBackground.invalidateSelf();
                 }
             } else {
                 // Blur drawable unavailable on this device: apply frosted solid tint cleanly
@@ -612,6 +630,8 @@ public final class ZBoardBlurController {
         appliedTopRadius = -1f;
         appliedBottomRadius = -1f;
         appliedPanelFill = 0;
+        appliedRootW = -1;
+        appliedRootH = -1;
         appliedWallpaperKey = "";
     }
 

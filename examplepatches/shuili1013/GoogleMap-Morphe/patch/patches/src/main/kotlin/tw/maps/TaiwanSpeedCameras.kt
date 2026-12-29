@@ -32,7 +32,7 @@ private val speedCameraDataPatch = resourcePatch(
 ) {
     execute {
         for (path in listOf(
-            "tw_points/official.points", "tw_speed_cameras/SOURCE.txt", "tw_tech_enforcement/SOURCE.txt",
+            "tw_points/official.points", "tw_points/community.points", "tw_speed_cameras/SOURCE.txt", "tw_tech_enforcement/SOURCE.txt",
         )) {
             val bytes = object {}.javaClass.getResourceAsStream("/$path")?.use { it.readBytes() }
                 ?: throw PatchException("$path is missing from the patches")
@@ -61,7 +61,7 @@ val taiwanSpeedCamerasPatch = bytecodePatch(
     description = "Sounds a tone before fixed speed cameras, and another before technology enforcement such as " +
         "red light cameras, while navigating by car or motorcycle, also on Android Auto. " +
         "Each is off until turned on in Pamogug. " +
-        "Data: police departments on data.gov.tw, Open Government Data License 1.0.",
+        "Data: police departments on data.gov.tw, Open Government Data License 1.0, and reports by users.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_MAPS)

@@ -196,7 +196,7 @@ public class ZoneWatchTest {
         CameraPlace p = places.get(0);
         assertEquals(600, p.metres, 5);
         assertEquals(CameraPlace.Kind.ZONE, p.kind);
-        assertEquals("區間測速 速限 40 km/h", p.title(true));
+        assertEquals("區間測速 速限 40 km/h", CameraPlaceTest.plain(p.title(true)));
         assertEquals("全長 2.8 公里 · 來源：警政署、縣市警察局", p.about(true));
         assertTrue(p.wanted(true, false));
         assertFalse("goes with the speed cameras", p.wanted(false, true));

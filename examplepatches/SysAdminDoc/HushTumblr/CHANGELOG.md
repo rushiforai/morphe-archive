@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+* The patches are built on Morphe patcher 2.9.2 now, so they need Morphe Manager 2.13.0 or newer.
+* New **Footer buttons on the right** patch, with its switch on the Posts page and off to start. Tumblr spreads the reply, reblog and like buttons across the footer under a post. With this on they sit together at the right beside save and share, the way older Tumblr versions had them, and every button still works the same. It takes effect once Tumblr restarts.
+* New **Hide asks** patch, with its switch on the Feed page and off to start. Answered asks leave your dashboard as each page loads, and so do reblogs of them. Blogs, tags, search and your inbox still show them.
+* The HushTumblr settings look calmer. The greys are darker and the rows a little shorter. The bar names the page you're on, search waits behind a button at its end, and Back closes a search before it leaves the page. A category's tabs are plain text with a line under the open one. Rows start with their names, the **?** is a plain grey question mark, and a switch Tumblr can see ends in one red line led by a small **!**. Collapsed post length, Start tab and Size show your pick at the end of the row. Report a problem, Export and Import show just their names, with what they do behind the **?**.
+* The account notice at the top of the settings is one line now, with **See them** beside Got it to list every switch Tumblr can see. The whole note moved to a new **About your Tumblr account** row under About.
+
 ## 0.0.14 (2026-12-26)
 
 * The patches move from 47.5.0.107 to Tumblr 47.7.0.108, the newest release. Every patch applies to it, so that's the version to patch.

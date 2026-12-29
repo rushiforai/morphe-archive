@@ -35,6 +35,10 @@ private const val COMMAND_EXECUTOR_INTERFACE =
     "Lapp/morphe/extension/music/patches/miniplayer/PlaylistLikeButtonFilter\$CommandExecutor;"
 private const val TWO_COLUMN_BRIDGE_INTERFACE =
     "Lapp/morphe/extension/music/patches/miniplayer/PlaylistLikeButtonFilter\$TwoColumnPresenterBridge;"
+private const val COMPONENT_HOST_BRIDGE_INTERFACE =
+    "Lapp/morphe/extension/music/patches/miniplayer/PlaylistLikeButtonFilter\$ComponentHostBridge;"
+private const val TEXT_CONTENT_BRIDGE_INTERFACE =
+    "Lapp/morphe/extension/music/patches/miniplayer/PlaylistLikeButtonFilter\$TextContentBridge;"
 private const val COMPONENT_HOST_CLASS = "Lcom/facebook/litho/ComponentHost;"
 private const val TEXT_CONTENT_CLASS = "Lcom/facebook/litho/TextContent;"
 private const val EXTENSION_REGISTRY_CLASS = "Lcom/google/protobuf/ExtensionRegistryLite;"
@@ -249,6 +253,26 @@ private object PlaylistComponentHostTouchFingerprint : Fingerprint(
     name = "dispatchTouchEvent",
     returnType = "Z",
     parameters = listOf("Landroid/view/MotionEvent;")
+)
+
+/**
+ * Litho ComponentHost.getTextContent() (not obfuscated).
+ */
+private object PlaylistComponentHostTextContentFingerprint : Fingerprint(
+    definingClass = COMPONENT_HOST_CLASS,
+    name = "getTextContent",
+    returnType = TEXT_CONTENT_CLASS,
+    parameters = listOf()
+)
+
+/**
+ * Litho TextContent.getTextItems() (not obfuscated).
+ */
+private object PlaylistTextContentGetTextItemsFingerprint : Fingerprint(
+    definingClass = TEXT_CONTENT_CLASS,
+    name = "getTextItems",
+    returnType = "Ljava/util/List;",
+    parameters = listOf()
 )
 
 private fun lookupAppClassDef(type: String): ClassDef? {
@@ -582,9 +606,24 @@ val playlistLikeButtonPatch = patch(
             }
         }
 
-        // Verify compile-time Litho stubs are not obfuscated in the target APK.
-        classDefBy(COMPONENT_HOST_CLASS)
-        classDefBy(TEXT_CONTENT_CLASS)
+        // Attach bridge interfaces to Litho classes so extensions do not depend on upstream Litho stubs
+        // and fail fast if the target APK obfuscates them.
+        PlaylistComponentHostTextContentFingerprint.clearMatch()
+        PlaylistComponentHostTextContentFingerprint.let {
+            it.classDef.addPatchInterface(
+                COMPONENT_HOST_BRIDGE_INTERFACE,
+                "patch_playlistLikeGetTextContent",
+                it.method
+            )
+        }
+        PlaylistTextContentGetTextItemsFingerprint.clearMatch()
+        PlaylistTextContentGetTextItemsFingerprint.let {
+            it.classDef.addPatchInterface(
+                TEXT_CONTENT_BRIDGE_INTERFACE,
+                "patch_playlistLikeGetTextItems",
+                it.method
+            )
+        }
 
         // 1. Inspect Litho Element protobufs to catalog Litho playlist song rows (e.g. Recap)
         //    and detect playlist page headers without touching Cronet or network sockets.
@@ -950,7 +989,7 @@ val playlistLikeButtonPatch = patch(
             findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
                 addInstructionsAtControlFlowLabel(
                     index,
-                    "invoke-static/range { p0 .. p0 }, $PLAYLIST_LIKE_CLASS->onComponentHostLayout($COMPONENT_HOST_CLASS)V"
+                    "invoke-static/range { p0 .. p0 }, $PLAYLIST_LIKE_CLASS->onComponentHostLayout(Landroid/view/ViewGroup;)V"
                 )
             }
         }
@@ -966,7 +1005,7 @@ val playlistLikeButtonPatch = patch(
             addInstruction(
                 0,
                 "invoke-static/range { p0 .. p1 }, " +
-                    "$PLAYLIST_LIKE_CLASS->onComponentHostDispatchDrawStart(${COMPONENT_HOST_CLASS}Landroid/graphics/Canvas;)V"
+                    "$PLAYLIST_LIKE_CLASS->onComponentHostDispatchDrawStart(Landroid/view/ViewGroup;Landroid/graphics/Canvas;)V"
             )
         }
 
@@ -974,7 +1013,7 @@ val playlistLikeButtonPatch = patch(
         PlaylistComponentHostTouchFingerprint.method.addInstructions(
             0,
             """
-                invoke-static/range { p0 .. p1 }, $PLAYLIST_LIKE_CLASS->onComponentHostTouch(${COMPONENT_HOST_CLASS}Landroid/view/MotionEvent;)Z
+                invoke-static/range { p0 .. p1 }, $PLAYLIST_LIKE_CLASS->onComponentHostTouch(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z
                 move-result t0
                 if-eqz t0, :original
                 return t0

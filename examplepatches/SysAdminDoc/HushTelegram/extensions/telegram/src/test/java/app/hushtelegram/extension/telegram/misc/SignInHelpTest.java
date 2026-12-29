@@ -24,6 +24,7 @@ import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import app.hushtelegram.extension.shared.SettingsContextRule;
 import app.hushtelegram.extension.shared.Utils;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -210,6 +211,7 @@ public class SignInHelpTest {
         PrivacyPage.broken = false;
         Utils.setContext(RuntimeEnvironment.getApplication());
         ShadowToast.reset();
+        SettingsContextRule.forgetToasts();
     }
 
     @Test

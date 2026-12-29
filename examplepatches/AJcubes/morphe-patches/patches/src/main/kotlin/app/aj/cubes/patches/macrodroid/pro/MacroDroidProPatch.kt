@@ -62,6 +62,19 @@ val macroDroidProPatch = bytecodePatch(
             println("[MacroDroidProPatch] FAIL TamperCheck")
         }
 
+        val tamperFlagMethod = resolveQuiet { TamperFlagFingerprint.method }
+        if (tamperFlagMethod != null) {
+            tamperFlagMethod.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x1
+                    return v0
+                """.trimIndent(),
+            )
+        } else {
+            println("[MacroDroidProPatch] FAIL TamperFlag")
+        }
+
         val limitFreeUseMethod = resolveQuiet { LimitFreeUseFingerprint.method }
         if (limitFreeUseMethod != null) {
             limitFreeUseMethod.addInstructions(

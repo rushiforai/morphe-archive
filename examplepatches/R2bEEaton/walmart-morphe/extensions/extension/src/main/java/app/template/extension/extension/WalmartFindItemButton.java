@@ -23,12 +23,14 @@ public class WalmartFindItemButton {
     // Tag keys to stash state on the tile View
     private static final int TAG_KEY_ACTION = 0x7e000001;
     private static final int TAG_KEY_CALLBACK = 0x7e000002;
+    /** Boolean: this tile's Find item lives as a FIND chip in the shelf-tag row. */
+    private static final int TAG_KEY_FIND_CHIP = 0x7e000003;
 
-    // Known fallback resource IDs for Walmart v26.38
-    private static final int DEFAULT_ID_FIND_ITEM_BUTTON = 0x7f0a505d; // lists_item_detail_find_item_button
-    private static final int DEFAULT_ID_ADD_CART_BUTTON = 0x7f0a5053; // lists_item_detail_add_cart_button (CartQuantityStepper)
-    private static final int DEFAULT_ID_DIVIDER = 0x7f0a50c8; // lists_rewards_margin_view
-    private static final int DEFAULT_ID_BARRIER_BOTTOM = 0x7f0a103c; // barrier_unit_of_measure
+    // Known fallback resource IDs for Walmart v26.49.1
+    private static final int DEFAULT_ID_FIND_ITEM_BUTTON = 0x7f0a5334; // lists_item_detail_find_item_button
+    private static final int DEFAULT_ID_ADD_CART_BUTTON = 0x7f0a532a; // lists_item_detail_add_cart_button (CartQuantityStepper)
+    private static final int DEFAULT_ID_DIVIDER = 0x7f0a53a1; // lists_rewards_margin_view
+    private static final int DEFAULT_ID_BARRIER_BOTTOM = 0x7f0a10dc; // barrier_unit_of_measure
 
     /**
      * Injected at the start of ListDetailTileView.setActionButton(p).
@@ -100,10 +102,24 @@ public class WalmartFindItemButton {
 
         // If this item is unlinked (action is FIND_ITEM), restore default bottom-right layout
         if ("FIND_ITEM".equals(actionName)) {
+            tileView.setTag(TAG_KEY_FIND_CHIP, Boolean.FALSE);
+            WalmartFlashEverywhere.updateFindChip(tileView);
             restoreDefaultLayout((ViewGroup) tileView, findItemBtn, idDivider, idBarrierBottom, context);
             findItemBtn.setVisibility(View.VISIBLE);
             return;
         }
+
+        // Linked item with a shelf-tag row: Find item becomes a FIND chip next to FLASH, and
+        // Walmart's bottom-right buttons go back to their stock layout.
+        if (WalmartFlashEverywhere.hasRow(tileView)) {
+            tileView.setTag(TAG_KEY_FIND_CHIP, Boolean.TRUE);
+            restoreDefaultLayout((ViewGroup) tileView, findItemBtn, idDivider, idBarrierBottom, context);
+            findItemBtn.setVisibility(View.GONE);
+            WalmartFlashEverywhere.updateFindChip(tileView);
+            return;
+        }
+        tileView.setTag(TAG_KEY_FIND_CHIP, Boolean.FALSE);
+        WalmartFlashEverywhere.updateFindChip(tileView);
 
         // For linked items (ADD_TO_CART, SHOP_SIMILAR, SEE_OPTIONS, DEALS_WPLUS, etc.):
         // Reposition strictly BELOW the bottom action button on the right!
@@ -326,7 +342,7 @@ public class WalmartFindItemButton {
             }
         } catch (Throwable ignored) {}
         try {
-            Field f = tileView.getClass().getDeclaredField("L");
+            Field f = tileView.getClass().getDeclaredField("M");
             f.setAccessible(true);
             Object action = f.get(tileView);
             if (action instanceof Enum<?>) {
@@ -336,6 +352,15 @@ public class WalmartFindItemButton {
         return null;
     }
 
+    /** Whether the tile's Find item should show as a FIND chip in the shelf-tag row. */
+    static boolean hasFindAction(View tileView) {
+        return Boolean.TRUE.equals(tileView.getTag(TAG_KEY_FIND_CHIP));
+    }
+
+    static void triggerFindItem(View tileView) {
+        triggerFindItem(tileView, tileView.getTag(TAG_KEY_CALLBACK));
+    }
+
     private static void triggerFindItem(View tileView, Object onActionButtonClicked) {
         Log.i(TAG, "triggerFindItem called");
         if (onActionButtonClicked == null) {
@@ -343,7 +368,7 @@ public class WalmartFindItemButton {
         }
         if (onActionButtonClicked == null) {
             try {
-                Field f = tileView.getClass().getDeclaredField("f");
+                Field f = tileView.getClass().getDeclaredField("g");
                 f.setAccessible(true);
                 onActionButtonClicked = f.get(tileView);
             } catch (Throwable ignored) {}

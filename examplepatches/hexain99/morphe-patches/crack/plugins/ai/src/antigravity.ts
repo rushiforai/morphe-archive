@@ -39,7 +39,9 @@ import { encode } from 'qss';
 import { AbortError } from '@azure/abort-controller';
 import type { AbortSignalLike } from '@azure/abort-controller';
 import { timeoutSignal } from '../../lib/timeout.ts';
+import { isError, postRenewal } from './call.ts';
 import type { CredentialOf } from './credentials.ts';
+import type { AiError } from './result.ts';
 import { toBase64Url } from '../../lib/binary.ts';
 import { isRecord, text } from '../../lib/util.ts';
 import { parse } from './util.ts';
@@ -380,10 +382,10 @@ export type RenewedTokens = Pick<
 export async function refreshAntigravityTokens(
   fetch: typeof globalThis.fetch,
   credential: Pick<CredentialOf<'antigravity'>, 'refreshToken'>,
-): Promise<RenewedTokens> {
+): Promise<RenewedTokens | AiError> {
   const started = Date.now();
-  const r = await fetch(TOKEN_URL, {
-    method: 'POST',
+  const response = await postRenewal(fetch, {
+    url: TOKEN_URL,
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: encode({
       grant_type: 'refresh_token',
@@ -391,13 +393,11 @@ export async function refreshAntigravityTokens(
       client_id: CLIENT_ID,
       client_secret: CLIENT_SECRET,
     }),
-    signal: timeoutSignal(45_000),
   });
-  const body = await r.text();
-  if (!r.ok) {
-    throw new Error(`HTTP ${r.status} ${body.slice(0, 300).replace(/\n/g, ' ')}`);
+  if (isError(response)) {
+    return response;
   }
-  const answer = parse(body);
+  const answer = parse(response.text);
   return {
     accessToken: text(answer.access_token),
     refreshToken: text(answer.refresh_token) || credential.refreshToken,

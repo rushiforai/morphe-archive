@@ -155,12 +155,14 @@ export function createGenerate(
 
     /**
      * Tries the request's shapes in turn, going on to the next when a server rejects an optional one
-     * with a 400 or answers a JSON one with nothing. An answer without a text is billed like any other.
+     * with a 400, and to those without JSON mode when it answers a JSON one with nothing. An answer
+     * without a text is billed like any other, so one that was refused, filtered, or broken off ends
+     * the attempt: another shape would only be refused again.
      */
     async function attempt(): Promise<{ value: AiGeneration } | AiError> {
-      for (let index = 0; ; index++) {
-        const shape = shapes[index];
-        const more = index < shapes.length - 1;
+      let left = shapes;
+      for (;;) {
+        const [shape, ...rest] = left;
         const asked = await model.ask(
           {
             system: request.system ?? [],
@@ -174,7 +176,8 @@ export function createGenerate(
           model.protocol.start(prompt),
         );
         if (isError(asked)) {
-          if (asked.status === 400 && shape.optional && more) {
+          if (asked.status === 400 && shape.optional && rest.length) {
+            left = rest;
             continue;
           }
           return asked;
@@ -209,9 +212,12 @@ export function createGenerate(
               },
             };
           }
-        } else if (shape.json && more) {
-          // Only for an answer without a text: one refused partway shows that the server takes this shape.
-          continue;
+        } else if (shape.json && !error) {
+          const plain = rest.filter((each) => !each.json);
+          if (plain.length) {
+            left = plain;
+            continue;
+          }
         }
         const feedback = isRecord(body.promptFeedback) ? body.promptFeedback : {};
         const said =

@@ -1,6 +1,6 @@
 "use strict";
 // Snackbar, proxies, flashes, scrolling the preview to an element, and the selection ring.
-import "./list-captions.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import "./list-theme.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "./env.js";
 import { $, stageSel } from "./dom.js";
 import { cssNum } from "./motion.js";
@@ -14,6 +14,7 @@ import { availKeys } from "./list-needs.js";
 import { isNote } from "./list-dialogs.js";
 import { syncLocked } from "./list-render.js";
 import { GLIDE_REDUCED } from "./list-glide.js";
+import { pin, pinRoom, pinPaint } from "./list-pin.js";
 import { renderInspector } from "./list-search.js";
 import { progScrollUntil, setProgScrollUntil } from "./list-changes.js";
 import { fT, unghost } from "./select.js";
@@ -38,12 +39,13 @@ const UNSUPPORTED_TEXT = "Preview unsupported yet";
 // with no visible effect (About notes, buttons that open one of Morphe's screens, a key, a provider). Pressing one shows
 // no "preview not supported yet" message: there is nothing for the preview to show (Dec 11, Max: All bookmarks
 // "spawns a 'preview unsupported yet' on the live preview when it's not applicable here")
-const NO_PREVIEW = new Set(["morphe_about", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
+const NO_PREVIEW = new Set(["morphe_about", "morphe_vot_yandex_account", "morphe_caption_appearance_editor", "morphe_caption_known_audio_languages", "morphe_caption_language_order",
   "morphe_caption_translation_menu", "morphe_caption_reset_cc", "morphe_captions_about_$section", "morphe_discord_rpc_about", "morphe_discord_rpc_account",
   "morphe_niconico_comments_translate_deepl_api_key", "morphe_niconico_comments_translate_provider", "morphe_playlist_cleanup_open",
-  "morphe_unwatched_videos_about", "morphe_video_bookmarks_library", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
+  "morphe_unwatched_videos_about", "morphe_daily_video_limit_screen", "morphe_settings_ai_search_type",
   "morphe_music_playlists_select", "morphe_dearrow_anonymize", "morphe_microg_remote_auth", "morphe_microg_stream_spoofing", "morphe_auto_export", "morphe_debug_render_next", "morphe_disable_litho_thread_limit",
-  "morphe_force_rendernext", "morphe_theme_colors"]); // (another renderer for the same picture; a row that opens the colour choices)
+  "morphe_force_rendernext",
+  "morphe_vot_yandex_voice", "morphe_vot_yandex_server", "morphe_vot_yandex_custom_server"]); // (another renderer for the same picture)
 function unsupported(k, v = state[k]) {
   const p = PREF[k];
   if (!p || NO_PREVIEW.has(k)) return false;
@@ -165,7 +167,6 @@ function setQuietFlashUntil(v) { return (quietFlashUntil = v); } // set from ano
 function setParentFlashFor(v) { return (parentFlashFor = v); } // set from another file
 function flashStage(e, times = 1) {
   if (times === 1 && Date.now() < quietFlashUntil) return;
-  if (e.classList.contains("fgbm7")) return; // (its own motion shows the change; the glow would cover it)
   // a part that is folded away (hidden by its setting, drawn at no size) has nothing to light up: its glow showed
   // around the part next to it (on the Explore menu the previous item flashed, not the one changed)
   const q = e.getBoundingClientRect(); if (q.width < 2 || q.height < 2 || e.classList.contains("leaving")) return;
@@ -177,7 +178,7 @@ function flashStage(e, times = 1) {
   e.classList.add("flash"); e.classList.toggle("flat", big); e.classList.toggle("twice", times > 1); wakeRings();
   e._flashT = setTimeout(() => { e.classList.remove("flash", "flat", "twice"); wakeRings(); }, FLASH_MS * times + 40);
 }
-function flashRow(el) { clearTimeout(el._attnT); el.classList.remove("attn"); void el.offsetWidth; el.classList.add("attn"); el._attnT = setTimeout(() => el.classList.remove("attn"), FLASH_MS * 2 + 40); }
+function flashRow(el) { clearTimeout(el._attnT); if (el.matches(".mainsw, .pinned")) el.style.setProperty("--fl0", el.matches(".attn") ? getComputedStyle(el, "::after").opacity : 0); /* (pressed again half way: from there) */ el.classList.remove("attn"); void el.offsetWidth; el.classList.add("attn"); el._attnT = setTimeout(() => el.classList.remove("attn"), FLASH_MS * 2 + 40); }
 // The setting and its element(s) flash together: used when arriving at a setting (search, "Take me there").
 function flashTarget(k) {
   document.querySelectorAll(stageSel(k)).forEach(e => flashStage(e, 2));
@@ -429,8 +430,7 @@ function syncRings() {
   // a flashing part (a switch just changed it, or it is the parent of one) is placed here too: its glow
   // was cut off by the box around it just like a ring (Navigation bar buttons began their
   // hide and show with a glow clipped at the top and bottom), so the layer draws it, ring or not
-  // (a glass badge on the move, fgbm7, has no ring until it is back at its size)
-  const sel = [...new Set([...st.querySelectorAll(".c.sel:not(.fgbm7), .c.flash")])], live = sel.length && st.offsetParent && !$("canvas").classList.contains("show") ? sel : [];
+  const sel = [...new Set([...st.querySelectorAll(".c.sel, .c.flash")])], live = sel.length && st.offsetParent && !$("canvas").classList.contains("show") ? sel : [];
   if (!live.length) { if (layer.firstChild) layer.replaceChildren(); ringQuick = ""; const k = ""; const ch = k !== ringKey; ringKey = k; return ch; }
   const L = layer.getBoundingClientRect(), F = st.getBoundingClientRect();
   // nothing moved since the last frame (the same parts, at the same places, the frame and the layer
@@ -489,7 +489,6 @@ function syncRings() {
   const st = $("stage"); if (st && e.target instanceof Element && (st.contains(e.target) || e.target.contains(st)) && !e.target.closest("#canvas")) wakeRings();
 }, { capture: true, passive: true }));
 window.addEventListener("resize", wakeRings);
-document.addEventListener("animationend", e => { if (/^fgb(in|out)7$/.test(e.animationName)) { e.target.classList.remove("fgbm7", "fgbin7", "fgbout7"); wakeRings(); } });
 // the pop grows away from a clipping edge the part sits against, so it is never cut off there
 function popOrigin(e) {
   const st = $("stage"); if (!st || !st.contains(e)) return;
@@ -526,7 +525,7 @@ function glideScrollTo(sc, targetOf, ms = 620) {
     if (rowGlide !== id) return;
     const raw = targetOf(); if (Number.isNaN(raw)) { rowGlide = null; return; }
     const t = Math.max(0, Math.min(1, (now - t0) / ms)), y1 = Math.max(0, Math.min(sc.scrollHeight - sc.clientHeight, raw));
-    sc.scrollTop = y0 + (y1 - y0) * moveEase(t);
+    sc.scrollTop = y0 + (y1 - y0) * moveEase(t); pinPaint();
     // after the move, hold the row in place a little longer while late layout changes settle
     if (now - t0 < ms + 350) requestAnimationFrame(step); else rowGlide = null;
   };
@@ -543,13 +542,13 @@ function scrollRowIntoView(k, center) {
     const sc = $("scroller"), y = performance.now() < takeMeUntil ? TAKE_ME_Y : .5; takeMeUntil = 0;
     glideScrollTo(sc, () => {
       const r = document.querySelector(`[data-row="${k}"]`); if (!r || selected !== k) return NaN;
-      const two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = two ? 0 : $("stick").offsetHeight;
+      const two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = (two ? 0 : $("stick").offsetHeight) + pinRoom();
       const top = r.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
       return top - stickH - (sc.clientHeight - stickH) * y + r.offsetHeight / 2;
     });
     return;
   }
-  const sc = $("scroller"), two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = two ? 0 : $("stick").offsetHeight;
+  const sc = $("scroller"), two = $("content").offsetWidth >= 600 && !$("content").classList.contains("stacked"), stickH = (two ? 0 : $("stick").offsetHeight) + pinRoom();
   const top = row.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
   const target = center ? top - stickH - (sc.clientHeight - stickH) / 2 + row.offsetHeight / 2 : top - stickH - 8;
   if (center || top < sc.scrollTop + stickH || top + row.offsetHeight > sc.scrollTop + sc.clientHeight) { setProgScrollUntil(performance.now() + 900); sc.scrollTo({ top: target, behavior: "smooth" }); }
@@ -597,7 +596,7 @@ function rubberBand(sc, topEl, botEl) {
   // down by as much, so only the list seems to stretch. Moving the list itself made Chrome lose about 200 px of the
   // scroller's room while it was moved: the list was put back 200 px every frame of the pull, then pulled again
   // (a short list hitched instead of stretching when scrolled down; long lists at their end too).
-  const BOT = botEl === topEl ? topEl : { bottom: true }, pinned = () => [...topEl.children].filter(c => getComputedStyle(c).position === "sticky");
+  const BOT = botEl === topEl ? topEl : { bottom: true }, pinned = () => [...topEl.children].filter(c => getComputedStyle(c).position === "sticky").concat(pin && pin.held ? pin.el : []);
   const put = (el, y) => { if (el === BOT && el !== topEl) { put(topEl, y); pinned().forEach(k => put(k, -y)); return; } el.style.translate = y ? `0 ${y}px` : ""; };
   const stopBounce = () => { if (bounce) { bounce.forEach(a => a.cancel()); bounce = null; } };
   const stopFling = () => { if (flingRaf) { cancelAnimationFrame(flingRaf); flingRaf = 0; } };
@@ -605,7 +604,7 @@ function rubberBand(sc, topEl, botEl) {
   // on a touch screen the top bar follows only these (list-changes.js barFollow). Whatever else moves the list (the
   // page keeping a card in place while one above it changes size, a jump to a setting) never moves the bar.
   // (never a position that is not a number: scrollTop = NaN put the list at its top for one frame)
-  const scrollTo = y => { if (!Number.isFinite(y)) return 0; selfUntil = performance.now() + 120; const b = sc.scrollTop; sc.scrollTop = y; const d = sc.scrollTop - b; if (d && sc.__ownMove) sc.__ownMove(d); return d; };
+  const scrollTo = y => { if (!Number.isFinite(y)) return 0; selfUntil = performance.now() + 120; const b = sc.scrollTop; sc.scrollTop = y; const d = sc.scrollTop - b; if (d) pinPaint(); if (d && sc.__ownMove) sc.__ownMove(d); return d; };
   // How far something else moved the list since the finger (or the fling) last put it at `at`. The page
   // keeps the card being read in place when a card above it changes size (scroll anchoring): the finger
   // used to put the list back where it was every frame, so it jumped back and forth (text doubled up,

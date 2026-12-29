@@ -493,7 +493,11 @@ public final class VoiceText {
         return new ArrayList<>(tags);
     }
 
-    /** Lists the phone's offline languages. A pick is saved and the message read again, or the language downloaded first. */
+    /**
+     * Lists the phone's offline languages. A pick is saved and the message read again, or the language downloaded first.
+     * Below {@link #FIRST_SDK} ready() answers OLD_ANDROID, so the recognizer calls after it never run there.
+     */
+    @TargetApi(FIRST_SDK)
     private static void pickLanguage(Context context, Runnable again) {
         if (SettingsLock.refuses()) return;
         Ready ready = ready(context);
@@ -516,6 +520,7 @@ public final class VoiceText {
         });
     }
 
+    @TargetApi(FIRST_SDK)
     private static void offerLanguages(Context context, List<String> tags, List<String> installed, Runnable again) {
         List<String> labels = new ArrayList<>();
         labels.add(L10n.t(context, "Same as the phone"));
@@ -532,6 +537,7 @@ public final class VoiceText {
     }
 
     /** Has Android fetch a language, with its own screen for it, and lets the recognizer go once it has taken the request. */
+    @TargetApi(FIRST_SDK)
     private static void download(Context context, SpeechRecognizer recognizer, String tag) {
         try {
             recognizer.triggerModelDownload(session(tag, null));

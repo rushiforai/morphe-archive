@@ -129,11 +129,13 @@ final class TestHarness {
         Steer.routeClosedSinceSession = false;
         Steer.navSessionStartElapsed = 0L;
         Steer.lastLiveDrivingSignalElapsed = 0L;
+        Steer.lastPreNavDrivingSignalElapsed = 0L;
         Steer.session(null);
         MapsCameraBridge.flushForNavTransition(false);
 
         SavedOnMap.clearRouteDrawn();
         SavedOnMap.resetWatchdogForTest();
+        MobileCameraOverlay.resetSpotlightStateForTest();
         MobileSpeedCameras.ON = false;
         Looper.drainMainLooper();
         MobileSpeedCameras.ON = true;

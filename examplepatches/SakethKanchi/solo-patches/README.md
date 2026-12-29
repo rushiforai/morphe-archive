@@ -67,7 +67,7 @@ The machine-readable list is in [patches-list.json](patches-list.json).
 2. Open an untouched **WebNovel 8.26.0 APKM** in Morphe. In Expert mode, select **WebNovel GmsCore compatibility** and the patches you want.
 3. Patch and install. Open **Profile → Settings → Patch controls** in WebNovel.
 
-Google sign-in needs a trusted `app.revanced.android.gms` provider. When updating, keep the same APK signing key. See [install help](docs/DEVELOPMENT.md#installing) for details.
+Google sign-in defaults to Morphe MicroG (`app.morphe.android.gms`). If you use ReVanced MicroG, select `app.revanced.android.gms` when patching. Install the selected provider from a source you trust. When updating, keep the same APK signing key. See [install help](docs/DEVELOPMENT.md#installing) for details.
 
 Unofficial patches only. No APKs, paid unlocks, or account-safety guarantees.
 

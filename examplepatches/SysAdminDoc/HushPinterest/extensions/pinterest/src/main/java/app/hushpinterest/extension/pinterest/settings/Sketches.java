@@ -127,6 +127,7 @@ final class Sketches {
         put(sketches, Settings.HIDE_NAV_NOTIFICATIONS, (p, on) -> navButton(p, on, 3));
         put(sketches, Settings.HIDE_NAV_SEARCH, (p, on) -> navButton(p, on, 1));
         put(sketches, Settings.MESSAGES_TAB, Sketches::messagesTab);
+        put(sketches, Settings.HIDE_BAR_NAMES, Sketches::barNames);
         put(sketches, Settings.HIDE_HOME_TABS, Sketches::homeTabs);
         put(sketches, Settings.HIDE_NAV_BADGE, Sketches::navBadge);
         choice(sketches, "action_nav_badge_color", () -> L10n.t("Pinterest's red"), () -> L10n.t("Your color"),
@@ -597,6 +598,23 @@ final class Sketches {
         float x = 5.5f / 6;
         p.box(x - 0.045f, y - 0.022f, 0.09f, 0.036f, 0.035f, p.palette.changed);
         p.dot(x - 0.025f, y + 0.02f, 0.012f, p.palette.changed);
+    }
+
+    /** A taller bar with a name under each button while off, the icon-only bar while on. */
+    private static void barNames(PicturePair.Pen p, boolean on) {
+        homeTabsRow(p, p.palette.quiet);
+        grid(p, 0.09f);
+        if (on) {
+            bottomBar(p, -1, -1, p.palette.screen);
+            return;
+        }
+        float top = BAR - 0.04f;
+        p.box(0, top, 1, 1 - top, 0, p.palette.screen);
+        for (int icon = 0; icon < 5; icon++) {
+            float x = (icon + 0.5f) / 5;
+            navIcon(p, icon, x, top + 0.042f, p.palette.quiet);
+            p.text(x - 0.05f, top + 0.078f, 0.1f, p.palette.changed);
+        }
     }
 
     /** Home's tabs at the top while off, the pins moving up into their place while on. */

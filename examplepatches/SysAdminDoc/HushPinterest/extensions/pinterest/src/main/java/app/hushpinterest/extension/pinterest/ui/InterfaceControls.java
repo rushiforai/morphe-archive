@@ -828,6 +828,25 @@ public final class InterfaceControls {
         }
     }
 
+    /**
+     * Called with Pinterest's answer to whether the bottom bar wears names under its icons, non-zero
+     * for yes, where the main screen sets the bar up and where it picks each tab's size and style
+     * (#67). With Hide bottom bar names on the answer is no, so Pinterest builds its own icon-only
+     * bar: no names, and the shorter tabs it used before names came in. Pinterest settles this once
+     * per start. Off or paused, its answer goes through. Never throws.
+     */
+    public static boolean barNames(int pinterest) {
+        if (pinterest == 0) return false;
+        try {
+            if (!UiHooks.enabled(FamilyNames.HIDE_NAVIGATION_BUTTONS, Settings.HIDE_BAR_NAMES)) return true;
+            HookStatus.counted(FamilyNames.HIDE_NAVIGATION_BUTTONS, "bottom bar names left off");
+            return false;
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.HIDE_NAVIGATION_BUTTONS, "bottom bar names", failure);
+            return true;
+        }
+    }
+
     private static ViewGroup searchHeader(View field) {
         for (ViewParent parent = field.getParent(); parent instanceof ViewGroup; parent = parent.getParent()) {
             if (SEARCH_HEADERS.contains(resourceName((View) parent))) return (ViewGroup) parent;

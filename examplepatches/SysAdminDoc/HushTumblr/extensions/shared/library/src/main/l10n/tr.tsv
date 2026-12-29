@@ -265,7 +265,6 @@ Leaves the badges out after blog names in posts, replies and messages. A blog's 
 Text size	Metin boyutu
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Tumblr'ın metnini telefonunun yazı tipi boyutundan daha büyük ya da küçük yapar. Boyutu aşağıdan seç.
 Size	Boyut
-%1$s of your phone's text size. Tap to change.	Telefonunun metin boyutunun %1$s kadarı. Değiştirmek için dokun.
 Couldn't save the size. Try again.	Boyut kaydedilemedi. Tekrar dene.
 # context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
 More images per post	Gönderi başına daha fazla görsel
@@ -637,7 +636,6 @@ About 10 lines	Yaklaşık 10 satır
 About half a screen	Yaklaşık yarım ekran
 About a screen	Yaklaşık bir ekran
 About two screens	Yaklaşık iki ekran
-%1$s. Tap to change.	%1$s. Değiştirmek için dokun.
 Couldn't save the length. Try again.	Uzunluk kaydedilemedi. Yeniden dene.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	Uzun metinleri aç
@@ -793,14 +791,18 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	Katıl düğmelerini gizle
 Takes the Join button out of the header of community posts in your feeds.	Akışlarındaki topluluk gönderilerinin başlığındaki Katıl düğmesini kaldırır.
-# context: title of the notice card at the top of the settings main page
+# context: title of the notice card at the top of the settings main page, of the row under About that opens the whole note, and of that note's dialog
 About your Tumblr account	Tumblr hesabın hakkında
-# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+# context: the whole note in the dialog the About your Tumblr account row under About opens; Automattic is the company that runs Tumblr; the red ! is the mark on some switches
 Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblr'ın koşulları uygulamanın bunun gibi değiştirilmiş sürümlerine izin vermiyor, ama şimdiye kadar HushTumblr kullandığı için askıya alınan ya da yasaklanan bir Tumblr hesabı bildirimi görmedik. Kırmızı ! işaretli anahtarlar, uygulamanın Tumblr'ın arkasındaki şirket olan Automattic'e söylediklerini değiştirir, bu yüzden Automattic onların açık olduğunu görebilir.
 # context: button on the warning card and in a setting's help sheet; one tap closes it
 Got it	Anladım
-# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
-Version %1$s for Tumblr %2$s	Tumblr %2$s için sürüm %1$s
+# context: the one-line text of the notice card at the top of the settings main page, under its title About your Tumblr account; the red ! is the mark on switches Tumblr's servers can see
+Tumblr can see the switches with a red !, so leave those off if you'd rather keep that private.	Tumblr kırmızı ! işaretli anahtarları görebilir, bunu kendine saklamak istersen onları kapalı bırak.
+# context: button on the notice card beside Got it; a tap opens Search listing every switch with the red !
+See them	Göster
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	Önce %s ayarını aç.
 # context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
 Content	İçerik
 # context: name of a group of categories on the settings main page: how Tumblr looks
@@ -835,7 +837,7 @@ Everything here is already at its default.	Buradaki her şey zaten varsayılan d
 Tap to apply changes	Değişiklikleri uygulamak için dokun
 # context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
 Coffee Ko-fi donate	Kahve Ko-fi bağış
-# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+# context: red line under a switch whose change Tumblr's servers can see, led by a small red !; See them on the notice card searches for this exact line
 Tumblr can see this.	Tumblr bunu görebilir.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Resim: %1$s, %2$s, sonra %3$s
@@ -870,3 +872,9 @@ Enter valid Tumblr blog names, one a line.	Her satıra bir tane olacak şekilde 
 Blogs saved	Bloglar kaydedildi
 The list is empty. Tap to add blog names.	Liste boş. Blog adları eklemek için dokunun.
 Always shows reblogs from: %1$s	Yeniden bloglamaları her zaman gösterilenler: %1$s
+# context: the Footer buttons on the right switch on the Posts page, and its summary. The footer is the row of buttons under each post (reply, reblog, like, save, share); keep Tumblr's own words for those buttons, as the other footer switches do.
+Footer buttons on the right	Alt düğmeler sağda
+Groups the reply, reblog and like buttons together at the right of the footer under posts, the way older Tumblr versions did, instead of spreading them across it.	Yanıt, RB ve beğeni düğmelerini gönderilerin altındaki satıra yaymak yerine eski Tumblr sürümlerindeki gibi sağda bir arada gösterir.
+# context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
+Hide asks	Soruları gizle
+Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	Yanıtlanmış soruları ve onların RB'lerini panondan kaldırır. Bloglar, etiketler, arama ve gelen kutun onları göstermeye devam eder.

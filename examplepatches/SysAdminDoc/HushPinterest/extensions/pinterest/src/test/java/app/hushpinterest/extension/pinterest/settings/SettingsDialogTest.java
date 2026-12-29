@@ -104,7 +104,10 @@ public class SettingsDialogTest {
     public void theLargestTextOnANarrowScreenKeepsTheNameAndTheHintWhole() {
         RuntimeEnvironment.setFontScale(2f);
         try (ActivityController<Activity> narrow = Robolectric.buildActivity(Activity.class).setup()) {
-            View screen = show(narrow.get()).getView();
+            SettingsDialog dialog = show(narrow.get());
+            // The field is folded until the bar's search button opens it.
+            dialog.openSearch();
+            View screen = dialog.getView();
             layOut(screen);
             ShadowLooper.idleMainLooper();
             layOut(screen);
@@ -181,66 +184,26 @@ public class SettingsDialogTest {
         assertEquals(Layout.HYPHENATION_FREQUENCY_NORMAL, title.getHyphenationFrequency());
     }
 
-    /** A 360 dp phone at twice the text size: the icon left "screenshot" too narrow a column to stay whole. */
-    @Test @Config(qualifiers = "w360dp-h780dp-480dpi") @GraphicsMode(GraphicsMode.Mode.NATIVE)
-    public void theLargestTextTakesAPlainIconsRoomForTheTitle() {
-        View[] plain = new View[2];
-        View[] marked = new View[2];
-        for (int at = 0; at < 2; at++) {
-            RuntimeEnvironment.setFontScale(at + 1f);
-            try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
-                plain[at] = switchRow(host.get(), "hushpinterest_some_switch");
-                // The account notice sends people looking for the red !, so it keeps its place.
-                marked[at] = switchRow(host.get(), Settings.DISABLE_ANALYTICS.key);
-            }
-        }
-        assertTrue("the usual text size lost its icon", iconShows(plain[0]));
-        assertFalse("the icon still takes the title's room", iconShows(plain[1]));
-        assertTrue(iconShows(marked[0]));
-        assertTrue("the red ! is gone", iconShows(marked[1]));
-        assertTrue("the title got no wider", plain[1].findViewById(android.R.id.title).getWidth()
-                > marked[1].findViewById(android.R.id.title).getWidth());
-    }
-
-    private static View switchRow(Activity host, String key) {
-        SwitchPreference row = new SwitchPreference(host);
-        row.setKey(key);
-        row.setPersistent(false);
-        row.setTitle("No screenshot share menu");
-        row.setIcon(SettingsIcons.icon(host, SettingsIcons.MENU, ScreenColors.DEFAULT.heading));
-        View view = row.getView(null, new FrameLayout(host));
-        ScreenColors.DEFAULT.paintRow(view, row);
-        layOut(view);
-        return view;
-    }
-
-    private static boolean iconShows(View row) {
-        View icon = row.findViewById(android.R.id.icon);
-        return icon.getVisibility() == View.VISIBLE && ((View) icon.getParent()).getVisibility() == View.VISIBLE;
-    }
-
-    /** A page's name and a dialog's broke "diagnostics" and "HushPinterest" after any letter at large text. */
+    /** A dialog's title broke "HushPinterest" after any letter at large text. */
     @Test
-    public void largeTextSplitsAPagesNameAndADialogsTitleWithAHyphen() {
+    public void largeTextSplitsADialogsTitleWithAHyphen() {
         for (float scale : new float[]{1f, 2f}) {
             RuntimeEnvironment.setFontScale(scale);
             try (ActivityController<Activity> host = Robolectric.buildActivity(Activity.class).setup()) {
-                TextView name = PageHero.build(host.get(), "Pause, backup and diagnostics", 0, SettingsIcons.MENU).findViewWithTag(PageHero.NAME);
                 TextView title = new TextView(host.get());
                 ScreenColors.title(title);
-                assertEquals("page name at " + scale, scale > 1, name.getHyphenationFrequency() == Layout.HYPHENATION_FREQUENCY_NORMAL);
                 assertEquals("dialog title at " + scale, scale > 1, title.getHyphenationFrequency() == Layout.HYPHENATION_FREQUENCY_NORMAL);
             }
         }
     }
 
-    /** The open page's chip, wider than the screen at large text, was cut at both ends. */
+    /** The open page's tab, wider than the screen at large text, was cut at both ends. */
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void aChipWiderThanTheScreenShowsItsBeginning() {
         List<CategoryStrip.Chip> chips = new ArrayList<>();
-        chips.add(new CategoryStrip.Chip("Updates", "Updates", SettingsIcons.MENU));
-        chips.add(new CategoryStrip.Chip("Pause", "Pause, backup and diagnostics", SettingsIcons.MENU));
-        chips.add(new CategoryStrip.Chip("About", "About", SettingsIcons.MENU));
+        chips.add(new CategoryStrip.Chip("Updates", "Updates"));
+        chips.add(new CategoryStrip.Chip("Pause", "Pause, backup and diagnostics"));
+        chips.add(new CategoryStrip.Chip("About", "About"));
         for (int direction : new int[]{View.LAYOUT_DIRECTION_LTR, View.LAYOUT_DIRECTION_RTL}) {
             for (int width : new int[]{200, 2000}) {
                 CategoryStrip strip = new CategoryStrip(controller.get(), ScreenColors.DEFAULT);

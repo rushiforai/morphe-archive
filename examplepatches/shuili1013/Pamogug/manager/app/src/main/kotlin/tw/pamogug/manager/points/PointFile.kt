@@ -2,6 +2,7 @@ package tw.pamogug.manager.points
 
 import org.json.JSONException
 import org.json.JSONObject
+import tw.pamogug.core.PointsContract
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -24,17 +25,19 @@ class PointFile private constructor(val bytes: ByteArray, val made: String, priv
         const val FORMAT = "tw-enforcement-points"
         const val MAX_BYTES = 4_000_000
         private const val MAX_TEXT = 24_000_000
+        /** Of the official ones. Of reports there may be few, or none. */
         private const val MIN_POINTS = 1000
         val MADE = Regex("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ")
         /** The same as in Maps, which leaves out any other. */
         private val ANNOUNCED = setOf("official", "confirmed", "maybe_removed")
 
-        /** Throws an [IOException] unless Maps can use it. */
-        fun read(bytes: ByteArray): PointFile {
+        /** The file of a [layer]. Throws an [IOException] unless Maps can use it. */
+        fun read(bytes: ByteArray, layer: String = PointsContract.LAYER_OFFICIAL): PointFile {
             if (bytes.size > MAX_BYTES) throw IOException("Too large")
             try {
                 val file = JSONObject(GZIPInputStream(ByteArrayInputStream(bytes)).use { it.upTo(MAX_TEXT) }.decodeToString())
                 if (file.optString("format") != FORMAT || file.optInt("version") != VERSION) throw IOException("Another format")
+                if (file.optString("layer", PointsContract.LAYER_OFFICIAL) != layer) throw IOException("Another layer")
                 val made = file.getString("made")
                 if (!MADE.matches(made)) throw IOException("No date")
                 val points = file.getJSONArray("points")
@@ -46,7 +49,7 @@ class PointFile private constructor(val bytes: ByteArray, val made: String, priv
                     if (status == "pending") pending++
                     if (status in ANNOUNCED && point.optDouble("lat") in 21.5..26.6 && point.optDouble("lng") in 118.0..122.6) since += since(point.optJSONObject("active"))
                 }
-                if (since.size < MIN_POINTS) throw IOException("Only ${since.size} points")
+                if (layer == PointsContract.LAYER_OFFICIAL && since.size < MIN_POINTS) throw IOException("Only ${since.size} points")
                 return PointFile(bytes, made, since, pending)
             } catch (e: JSONException) {
                 throw IOException("Not readable", e)

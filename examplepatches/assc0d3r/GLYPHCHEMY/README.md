@@ -35,10 +35,10 @@
     <img src="https://img.shields.io/badge/LIVE%20SITE-CATALOGUE-FF658C?style=for-the-badge&logo=googlechrome&logoColor=FFF5EB&labelColor=140E24" alt="Open GLYPHCHEMY website" />
   </a>
   <!-- PATCH-STATS:START -->
-  <img src="https://img.shields.io/badge/MANIFEST-1.5.16-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
-  <img src="https://img.shields.io/badge/PATCHES-165-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
-  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-160-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
-  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-5-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
+  <img src="https://img.shields.io/badge/MANIFEST-1.8.1-8a6df0?style=for-the-badge&logo=json&logoColor=white&labelColor=171528" alt="Manifest version">
+  <img src="https://img.shields.io/badge/PATCHES-174-a78bfa?style=for-the-badge&logo=stackblitz&logoColor=white&labelColor=171528" alt="Patch count">
+  <img src="https://img.shields.io/badge/ON%20BY%20DEFAULT-168-16a36a?style=for-the-badge&logo=checkmarx&logoColor=white&labelColor=171528" alt="Patches on by default">
+  <img src="https://img.shields.io/badge/OFF%20BY%20DEFAULT-6-c58b39?style=for-the-badge&logo=toggleleft&logoColor=white&labelColor=171528" alt="Patches off by default">
 <!-- PATCH-STATS:END -->
 </p>
 
@@ -97,12 +97,12 @@ Patch names, ON/OFF defaults, summary badges, and compatibility counts are recon
 <!-- PATCH-COMPAT:START -->
 | Package | Gboard build | Manifest coverage |
 | --- | --- | :---: |
-| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 165 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **140 / 165 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 165 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **81 / 165 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 165 patches** |
-| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **165 / 165 patches** |
+| `com.google.android.inputmethod.latin` | `18.5.4.993608717-release-arm64-v8a` | **9 / 174 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-arm64-v8a` | **142 / 174 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.1.1022711984-beta-arm64-v8a` | **1 / 174 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-arm64-v8a` | **83 / 174 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-beta-arm64-v8a` | **1 / 174 patches** |
+| `com.google.android.inputmethod.latin` | `18.8.3.1022711984-release-arm64-v8a` | **174 / 174 patches** |
 <!-- PATCH-COMPAT:END -->
 
 > [!NOTE]
@@ -245,7 +245,7 @@ Generated from every package/build pair in `compatiblePackages`; coverage counts
 ## Patch Features
 
 <!-- PATCH-FEATURES:START -->
-**Manifest:** `1.5.16` · **165 patches** · **160 ON by default** · **5 OFF by default**
+**Manifest:** `1.8.1` · **174 patches** · **168 ON by default** · **6 OFF by default**
 
 > 🟢 **ON** means Morphe selects the patch by default. 🟠 **OFF** means it is opt-in. These labels describe source defaults only; they do not tell you what is currently installed or active on your phone.
 
@@ -328,6 +328,8 @@ Gesture typing, deletion controls, candidate handling, haptics and text-entry be
 | **Shift Recase Guard Selection Hook** | 🟢 **ON** | Resets Shift re-case when the selection or cursor changes. |
 | **Smart Space Commit Hook** | 🟢 **ON** | Calls SmartSpaceRuntime.onPunctuationCommitted from Gboard's commit path. **Requires:** `Toolbar Text Action Service Capture`. |
 | **Shift + Backspace Forward Delete** | 🟢 **ON** | Hold Shift and press Backspace to delete the character after the cursor, like the Delete key on a computer keyboard. |
+| **Suggestion Strip Slots** | 🟢 **ON** | Lets the suggestion strip above the keys show 5 words instead of 3 (3 by default). |
+| **Typing & Layout Flags (18.8.3)** | 🟢 **ON** | Typing and layout flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: Manual capitals are protected, physical-keyboard auto-capitalization is on, and Emoji Kitchen suggestions stay out of the typing strip. |
 
 ### 🎙️ Voice typing & dictation
 
@@ -352,6 +354,7 @@ Rambler integration, voice dictionaries, spoken editing, custom endpoints and mi
 | **Full Transcript Chip** | 🟢 **ON** | Shows the undoable Full transcript chip whenever Gboard AI rewrites dictated text, suppressing dead chips on lone trailing periods. |
 | **Verbatim Mode** | 🟢 **ON** | Commits spoken ASR transcripts verbatim while keeping an undoable 'Cleaned up' chip for the AI-edited text and bypassing on-device Lite cleanup when enabled. **Requires:** `Full Transcript Chip`. |
 | **GigaAM-Dev & Cloud Voice** | 🟢 **ON** | Lightweight offline GigaAM-Dev (transcribe.cpp), cloud ASR (ElevenLabs, Deepgram, Groq), dynamic dictation modal with pause/resume, and external offline YDIC dictionary for Gboard. **Options:** 2 configurable options in Morphe. |
+| **Voice & Rambler Flags (18.8.3)** | 🟢 **ON** | Voice and Rambler flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: Calmer Rambler animations, no Rambler promos or survey, voice auto-punctuation and end beep, and an Enter key on the voice toolbar. |
 
 ### ✍️ Writing, language & text tools
 
@@ -369,6 +372,7 @@ Writing assistance, scan-to-text, autofill, grammar, smart suggestions and trans
 | **Rambler AI Write & Saved Prompts** | 🟢 **ON** | Fixes Describe your edit, adds one-tap saved prompts to both AI Write panels, and lets you show or hide built-in styles on the AI Rewrite bar. Verified on Gboard 18.5.4 (current GboardWu target); newer versions are best-effort and unverified. |
 | **Learned words backup** | 🟢 **ON** | Adds the Learned words backup settings screen. |
 | **One-Tap AI Rewrite Button** | 🟢 **ON** | Adds a permanent ✨ AI Rewrite button beside Gboard's microphone icon (all languages), a Material You settings hub inside Patches & Rambler Enhancements, synced Rambler prompts, and optional Auto-Send. |
+| **Dictionaries & Predictions** | 🟢 **ON** | Choose resource versions for dictionaries, predictions, and input correction. |
 
 ### 📋 Clipboard, toolbar & productivity
 
@@ -383,6 +387,7 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Clipboard Custom Character Limit** | 🟢 **ON** | Customizes the maximum character count for each text clipboard item. |
 | **FTP Server** | 🟢 **ON** | Adds a LAN FTP server with file browsing, transfers, and download resume. |
 | **Floating Web Search** | 🟢 **ON** | Opens a floating web page directly from Gboard to quickly search for the information you need. |
+| **Quick Insert** | 🟢 **ON** | Enable the Quick Insert panel and toolbar access point. |
 | **Snippets & Scripts** | 🟢 **ON** | Adds a toolbar floating panel for inserting saved text snippets or running JavaScript scripts. |
 | **Second Toolbar Row** | 🟢 **ON** | Keeps a persistent second row of Gboard toolbar buttons visible even while typing. |
 | **Top Toolbar Item Count** | 🟢 **ON** | Customizes the Gboard top toolbar item count. |
@@ -402,6 +407,7 @@ Clipboard controls, toolbar actions, quick insertion, local file transfer, scrip
 | **Toolbar Text Action Service Capture** | 🟢 **ON** | Bind Gboard's InputMethodService instance to the extension so toolbar text actions can operate on the current input connection, and release it when the service is destroyed. |
 | **Autofill Toolbar Button** | 🟢 **ON** | Adds a secure Autofill quick-access button to the toolbar and tools grid to manually trigger your active Android Autofill provider (Bitwarden, Google Password Manager, Samsung Pass, 1Password, KeePassDX, Proton Pass) when automatic suggestions do not appear. Includes an optional fallback to open your password manager if the active field rejects manual Autofill. |
 | **Z-Board Inline Calculator** | 🟢 **ON** | 100% offline BigDecimal recursive-descent calculator engine (ZBoardCalculatorEngine) for the suggestion strip. Note: suggestion-strip bytecode hook target is PENDING verification against a clean Gboard 18.8.3 XAPK. **Options:** 1 configurable option in Morphe. |
+| **Paste, Privacy & Promo Flags (18.8.3)** | 🟢 **ON** | Clipboard, privacy and clutter flags for Gboard 18.8.3, ported from bin0culars/bin0culars-patches: A plain-text paste chip, no Rambler voice clips kept for training, and Gboard tips, promos, banners and tooltips turned off. |
 
 ### 🌐 Layouts, languages & emoji
 
@@ -422,6 +428,8 @@ Keyboard layouts, accessibility, language-specific controls and emoji-panel arra
 | **Latin Globe Key Ignore Interval** | 🟢 **ON** | Add an independent English globe key ignore interval override for post-typing language-switch delay. |
 | **Per-app keyboard language** | 🟢 **ON** | Adds an "App keyboard language" screen (under "LW patch" in Gboard settings): pick, for each installed app, which of your Gboard languages the keyboard switches to when it opens there (or Default to leave it). Apps set to Default get the previous language back. |
 | **Zhuyin Slide Input Pointer Anchor** | 🟢 **ON** | 18.0.3 pvi reset key **Requires:** `Gboard Pointer Owner Composer`. |
+| **Swipe Space to Switch Language** | 🟠 **OFF** | Swipe left or right on the space bar to switch keyboard language instead of moving the cursor. |
+| **Full keyboard option (18.8.3)** | 🟢 **ON** | Gboard's own option for a full keyboard with Esc, Tab, Ctrl and arrow keys, which it hides behind the enable_pk_simulator flag. Ported from bin0culars/bin0culars-patches. |
 | **Emoji Frequent Enhancements** | 🟢 **ON** | Improves the frequent emoji panel in Gboard's emoji picker with better rendering, ordering, and loading of frequently used emojis. |
 | **Emoji Search Fallback** | 🟢 **ON** | Provides fallback suggestions (recent emojis, popular emojis) when emoji search returns no results, ensuring users always have emoji options available. |
 | **Hide Long-Press Accents** | 🟢 **ON** | Hide accented Latin variants in letter long-press popups while keeping symbols, editing shortcuts, and non-Latin keyboards unchanged. |
@@ -440,6 +448,7 @@ Package identity, branding, app profiles, settings access, system integration an
 | --- | :---: | --- |
 | **Change package name** | 🟢 **ON** | Installs Gboard under its own package name, alongside stock Gboard. Enabling it requires uninstalling the built-in Gboard first because the patched copy is not signed with Google's key. **Options:** 1 configurable option in Morphe. |
 | **Custom branding** | 🟢 **ON** | Changes Gboard's app name and launcher icon. Choose the Parakeet icon, Gboard's original icon or one of five other designs. **Options:** 2 configurable options in Morphe. |
+| **Access Points menu style** | 🟢 **ON** | Switch between the new and legacy Access Points menu styles. |
 | **Crash reporter (debug)** | 🟢 **ON** | For debugging. After a keyboard crash, the error is saved and copied to your clipboard the next time the keyboard starts, so it can be pasted into a bug report. This replaces whatever was on the clipboard. Off by default. |
 | **Developer options** | 🟢 **ON** | Enables Developer options and the Flag Editor, allowing you to modify flag values. |
 | **Patch Conflict & Synergy Advisor** | 🟢 **ON** | Adds an in-settings diagnostics page that reports missing companion patches, conflicting settings, overlapping gestures, and recommended pairings. |

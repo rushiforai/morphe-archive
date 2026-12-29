@@ -7,19 +7,69 @@ package app.morphe.patches.pinedrama.interaction.downloads
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patches.pinedrama.misc.navigation.branchTargets
 import app.morphe.util.addInstructions
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 internal const val VIEW_HOLDER = "Landroidx/recyclerview/widget/RecyclerView\$ViewHolder;"
 private const val GRID_PICKER = "Lapp/morphe/extension/pinedrama/download/GridPicker;"
 private const val GRID_AWEME = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
 private const val COLLECTION_CONTENT_ASSEM =
     "Lcom/ss/android/ugc/aweme/favorites/business/collection/assem/CollectionContentAssem;"
+
+/** A drama detail page's episode row, a name PineDrama keeps. */
+internal const val SERIES_EPISODE_CELL =
+    "Lcom/ss/android/ugc/aweme/series/seriesdetail/powercell/SeriesDetailViewItemCell;"
+
+/** A row of the list form of a drama's Episodes sheet, a name PineDrama keeps. */
+internal const val EPISODE_PANEL_LIST_CELL = "Lcom/ss/android/ugc/aweme/episodepanel/EpisodePanelListItemCell;"
+
+/** PineDrama's episode model, which a detail page row wraps; its `aweme` field is the post. */
+internal const val EPISODE_MODEL = "Lcom/ss/android/ugc/aweme/model/PaidVideoItem;"
+
+/**
+ * A drama detail page episode row's bind (SeriesDetailViewItemCell.Y9 on 48.3.4): the one-row
+ * method the cell's onBindItemView bridge casts its row for and calls. The row (X/0KRT) holds
+ * [EPISODE_MODEL] in a field.
+ */
+internal object SeriesEpisodeRowBindFingerprint : Fingerprint(
+    definingClass = SERIES_EPISODE_CELL,
+    returnType = "V",
+    custom = { method, classDef -> method.isCalledByBindBridge(classDef) },
+)
+
+/**
+ * The Episodes sheet's list row bind: EpisodePanelListItemCell's own onBindItemView, which casts
+ * its row (X/057s on 48.3.4, the post in a field) and draws it.
+ */
+internal object EpisodePanelRowBindFingerprint : Fingerprint(
+    definingClass = EPISODE_PANEL_LIST_CELL,
+    name = "onBindItemView",
+    returnType = "V",
+    custom = { method, _ -> method.parameterTypes.size == 1 && !AccessFlags.BRIDGE.isSet(method.accessFlags) },
+)
+
+/** Whether the class's one-row onBindItemView bridge calls this one-parameter instance method. */
+internal fun Method.isCalledByBindBridge(classDef: ClassDef): Boolean {
+    if (AccessFlags.STATIC.isSet(accessFlags) || parameterTypes.size != 1 || name == "onBindItemView") return false
+    val parameters = parameterTypes.map(CharSequence::toString)
+    return classDef.methods.any { bridge ->
+        bridge.name == "onBindItemView" && bridge.parameterTypes.size == 1 &&
+            bridge.implementation?.instructions?.any { instruction ->
+                ((instruction as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                    it.definingClass == definingClass && it.name == name &&
+                        it.parameterTypes.map(CharSequence::toString) == parameters
+                } == true
+            } == true
+    }
+}
 
 /** How far up the holder's superclasses RecyclerView.ViewHolder is looked for. */
 private const val HOLDER_DEPTH = 8
@@ -131,6 +181,37 @@ internal fun MutableMethod.hookGridPickFromField(superclassOf: (String) -> Strin
             iget-object v0, p0, $VIEW_HOLDER->itemView:Landroid/view/View;
             iget-object v1, p0, ${post.definingClass}->${post.name}:${post.type}
             invoke-static { v0, v1 }, $GRID_PICKER->bind(Landroid/view/View;Ljava/lang/Object;)V
+        """,
+    )
+}
+
+/**
+ * Why a drama episode row bind can't take the picker's hook, or null when it can: the grid
+ * holder's checks, the row as its one parameter, and nothing in the bind jumping back to its first
+ * instruction, where the hook goes.
+ */
+internal fun Method.episodeRowPickProblem(superclassOf: (String) -> String?): String? {
+    if (AccessFlags.STATIC.isSet(accessFlags)) return "the episode row bind is static"
+    if (parameterTypes.size != 1 || !parameterTypes.single().startsWith("L")) {
+        return "the episode row bind doesn't take one row"
+    }
+    if (0 in branchTargets()) return "the episode row bind jumps back to its start"
+    return holderProblem(superclassOf)
+}
+
+/**
+ * Hands each drama episode row's root view and row to the picker before PineDrama draws it. The
+ * picker reads the post from the row and gives an episode the account hasn't unlocked no circle
+ * (Discussion #12), so nothing here can reach a paid episode.
+ */
+internal fun MutableMethod.hookEpisodeRowPick(superclassOf: (String) -> String?) {
+    episodeRowPickProblem(superclassOf)?.let { throw PatchException("Advanced downloads: $it.") }
+    addInstructions(
+        0,
+        """
+            iget-object v0, p0, $VIEW_HOLDER->itemView:Landroid/view/View;
+            move-object/from16 v1, p1
+            invoke-static { v0, v1 }, $GRID_PICKER->bindRow(Landroid/view/View;Ljava/lang/Object;)V
         """,
     )
 }

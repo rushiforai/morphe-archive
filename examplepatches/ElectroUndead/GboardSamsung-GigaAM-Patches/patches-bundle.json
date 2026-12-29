@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T16:40:00",
-  "description": "## v4.27.2-voice.12 (2026-12-26)\n\n- **Clipboard Clear Animation & Instant UI Refresh:** added smooth staggered fade/scale-out animation when clearing clipboard items, plus forced adapter and ContentObserver refresh so cleared items disappear immediately without reopening the clipboard panel.\n- **Reset Patch Settings to Defaults:** added a confirmation-guarded 'Reset patch settings to defaults' option in Patches -> More that restores all patch preferences without touching native Gboard settings or personal data.",
-  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.12/patches-4.27.2-voice.12.mpp",
+  "created_at": "2026-12-29T09:05:00",
+  "description": "## v4.27.2-voice.17 (2026-12-29)\n\n- **Full-Dictionary YDIC Prefix Lookup & Typo Correction:** removed the 2048-entry prefix scan cap with a fast frequency index and binary prefix bounds (sub-millisecond top results across the entire dictionary) plus typo-correction lookup in the YDIC suggestion strip so single Cyrillic letters, common prefixes, and typos always show accurate suggestions.\n- **Native Toolbar Reveal on YDIC Dismiss (x):** tapping the x button on the YDIC strip (or typing Cyrillic tokens with no dictionary matches) when \"Hide stock Gboard suggestions\" is enabled now natively opens Gboard's clickable AccessPointsBar toolbar (Stickers, GIF, Clipboard) via AccessPointsManager instead of showing Google's stock words or leaving a blank bar.\n- **Cleaner Context Switching:** Enter newlines, Latin input, and empty fields reliably restore stock suggestions or toolbar shortcuts without lingering hidden candidates.",
+  "download_url": "https://github.com/ElectroUndead/Gboard-ASR/releases/download/v4.27.2-voice.17/patches-4.27.2-voice.17.mpp",
   "signature_download_url": "",
-  "version": "4.27.2-voice.12"
+  "version": "4.27.2-voice.17"
 }

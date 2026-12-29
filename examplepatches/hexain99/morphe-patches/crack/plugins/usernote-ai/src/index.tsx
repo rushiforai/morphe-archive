@@ -121,12 +121,18 @@ palace.plugin({
       save(next) {
         const saved = readSettings(next);
         const text = JSON.stringify(saved);
-        writing = writing
+        const written = writing
           .then(() => documents.write('settings', text))
-          .catch((error: unknown) =>
-            logger.error(`Cannot save the settings: ${errorMessage(error)}`),
+          .then(
+            () => true,
+            (error: unknown) => {
+              logger.error(`Cannot save the settings: ${errorMessage(error)}`);
+              return false;
+            },
           );
+        writing = written;
         change(saved);
+        return written;
       },
       onChange(listener) {
         listeners.add(listener);

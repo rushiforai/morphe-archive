@@ -7,6 +7,8 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 public class CameraPlaceTest {
@@ -22,7 +24,7 @@ public class CameraPlaceTest {
     }
 
     private static void check(String title, CameraPlace.Kind kind, String... kinds) {
-        assertEquals(title, place(kinds).title(true));
+        assertEquals(title, plain(place(kinds).title(true)));
         assertEquals(kind, place(kinds).kind);
     }
 
@@ -39,9 +41,38 @@ public class CameraPlaceTest {
         // Two devices at one junction are one place with one card.
         check("科技執法 闖紅燈測速照相 速限 50 km/h", CameraPlace.Kind.ENFORCEMENT, "speed", "red");
         check("科技執法 未停讓行人等 2 項", CameraPlace.Kind.ENFORCEMENT, "lane", "pedestrian");
-        assertEquals("Enforcement: red light, speed 50 km/h", place("red speed").title(false));
+        assertEquals("Enforcement: red light, speed 50 km/h", plain(place("red speed").title(false)));
         assertEquals("a limit only where speed is measured", 0, place("red").limit);
         assertEquals(50, place("red", "speed").limit);
+    }
+
+    private static CameraPlace of(int limit, int slow, boolean national, boolean county, boolean reported, String... kinds) {
+        return new CameraPlace(0, Collections.singletonList(new SpeedCameraData.Camera("a", county, national, county, reported, 0, 0, -1, 0, limit, slow,
+                "", null, Arrays.asList(kinds))));
+    }
+
+    /** Without what only says where a line may end. */
+    static String plain(String title) { return title.replace("\u2060", "").replace('\u00A0', ' '); }
+
+    @Test public void givesTheLimitOfTheSlowLane() {
+        CameraPlace speed = of(50, 40, true, false, false, "speed"), red = of(60, 40, false, true, true, "red");
+        assertEquals("測速照相 速限 50／慢車道 40", plain(speed.title(true)));
+        assertEquals("Speed camera 50 / slow lane 40", plain(speed.title(false)));
+        assertEquals("測速照相 速限 50，慢車道 40", speed.spoken(true));
+        assertEquals("Speed camera 50, slow lane 40", speed.spoken(false));
+        assertEquals("sign and tone stay those of the fast lane", 50, speed.limit);
+        assertEquals("科技執法 闖紅燈照相 速限 60／慢車道 40", plain(red.title(true)));
+        assertEquals("Enforcement: red light 60 / slow lane 40", plain(red.title(false)));
+        assertFalse("measures no speed", red.speed);
+        assertEquals("科技執法 闖紅燈照相", of(60, 0, false, true, false, "red").title(true));
+        assertEquals("測速照相 速限 50 km/h", of(50, 0, true, false, false, "speed").spoken(true));
+    }
+
+    @Test public void saysWhatUsersReported() {
+        assertEquals("資料來源：網友回報", of(40, 0, false, false, true, "speed").source(true));
+        assertEquals("Source: Reported by users", of(40, 0, false, false, true, "speed").source(false));
+        assertEquals("資料來源：警政署、縣市警察局、網友回報", of(50, 0, true, true, true, "speed").source(true));
+        assertEquals("Source: 縣市警察局, reported by users", of(60, 40, false, true, true, "red").source(false));
     }
 
     @Test public void joinsTheTwoLists() {
@@ -56,7 +87,7 @@ public class CameraPlaceTest {
         assertEquals(1000, both.metres, 1);
         assertEquals(2, both.ids().size());
         assertEquals("the speed camera's comes first", 60, both.limit);
-        assertEquals("科技執法 闖紅燈測速照相 速限 60 km/h", both.title(true));
+        assertEquals("科技執法 闖紅燈測速照相 速限 60 km/h", plain(both.title(true)));
         assertEquals("資料來源：警政署、縣市警察局", both.source(true));
         assertTrue(both.wanted(true, false) && both.wanted(false, true));
         assertFalse(both.wanted(false, false));

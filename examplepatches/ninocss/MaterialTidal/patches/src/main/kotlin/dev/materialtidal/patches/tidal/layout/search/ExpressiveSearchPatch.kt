@@ -142,10 +142,11 @@ private fun injectFloatBeforeRoundedCornerShape(
 
 @Suppress("unused")
 val expressiveSearchPatch = patch(
-    name = "M3 search",
-    description = "Redesigns Search & Explore with rounded Monet search bars, frosted sticky headers, expressive filter pills, and Monet-harmonized genre and browse cards.",
+    name = "M3 search & explore",
+    description = "Redesigns Search & Explore with Monet search bars, frosted headers, filter pills, and browse cards.",
     default = true,
 ) {
+    category("Layout")
     dependsOn(materialYouThemePatch)
 
     compatibleWith(COMPATIBILITY_TIDAL)
@@ -157,7 +158,7 @@ val expressiveSearchPatch = patch(
         default = "pill",
         values = SEARCH_BAR_STYLE_CHOICES,
         title = "Search bar shape",
-        description = "Corner style used for the Search input bar across Explore and active search screens (also adjustable live in Settings → MaterialTidal).",
+        description = "Corner style for the Search input bar on Explore and search screens.",
         required = true,
     )
 
@@ -165,7 +166,7 @@ val expressiveSearchPatch = patch(
         key = "expressiveSearchCards",
         default = true,
         title = "Expressive Genre & Explore cards",
-        description = "Style Browse/Explore genre tiles, pill tags, and navigation rows as tonal Material 3 cards (also adjustable live in Settings → MaterialTidal).",
+        description = "Tonal Material 3 styling for genre tiles, tags, and navigation rows.",
         required = true,
     )
 
@@ -173,7 +174,7 @@ val expressiveSearchPatch = patch(
         key = "expressiveSearchHeaderBlur",
         default = true,
         title = "Frosted glass Search header",
-        description = "Float scrolling Explore and Search results smoothly beneath a frosted blurred header bar (also adjustable live in Settings → MaterialTidal).",
+        description = "Float scrolling content beneath a frosted blurred header bar.",
         required = true,
     )
 

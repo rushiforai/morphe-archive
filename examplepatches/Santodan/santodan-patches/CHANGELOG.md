@@ -1,3 +1,22 @@
+## [0.25.0](https://github.com/Santodan/santodan-patches/compare/v0.24.0...v0.25.0) (2026-12-28)
+
+### ✨ New Features
+
+* **nuviotv:** preload only the focused Continue Watching card after 1s [skip ci] ([af92d5e](https://github.com/Santodan/santodan-patches/commit/af92d5ea72bf68190dd5ebbea95904259321400f))
+* **reddit:** keep the hidden-profile notice above recovered activity [skip ci] ([a3e8df2](https://github.com/Santodan/santodan-patches/commit/a3e8df204c12e796419407ad57fb77744179fefd))
+* **reddit:** show comments from users who blocked you [skip ci] ([1b583f4](https://github.com/Santodan/santodan-patches/commit/1b583f4a1cc1970edaf970fe01e5856ce9726131))
+* **reddit:** show hidden posts and comments on user profiles [skip ci] ([40080ac](https://github.com/Santodan/santodan-patches/commit/40080ac6748332d85bd4921fef71b314368b5c1d))
+
+### 🚀 Updated App Support
+
+* **carscanner:** support 2.2.64 and match the renamed ECU predicate [skip ci] ([d91dd9f](https://github.com/Santodan/santodan-patches/commit/d91dd9fe328a5e83ad33958053d6a7e2a5457aa1))
+* **fylo:** support 3.3 and pin the reviewed Pro contract [skip ci] ([505c801](https://github.com/Santodan/santodan-patches/commit/505c8018049a1b5aff40ac71a55521e41db478ef))
+* **monet:** support 1.1.10 and add any-version card and catalog patches [skip ci] ([c93e3f1](https://github.com/Santodan/santodan-patches/commit/c93e3f1fd37f65b4ad6b459c432ec76c8eff8310))
+* **peafowl:** support GMS_28.0.4, add premium patch and fix the startup crash [skip ci] ([2675074](https://github.com/Santodan/santodan-patches/commit/26750744fee40c2c04814d84ce536a12bd1898dd))
+* **pillo:** support 0.6.31 and add any-version variants [skip ci] ([010e676](https://github.com/Santodan/santodan-patches/commit/010e6760b775f25c14866f738d3c1518d9b8b59e))
+* **reddit:** support 2026.52.0 and add any-version filter, flair and guest patches [skip ci] ([b27db13](https://github.com/Santodan/santodan-patches/commit/b27db1369a1bfa43be9df04cb74d96a7ae1261a4))
+* **swt:** support 4.3.1 and add any-version variants [skip ci] ([f794d7f](https://github.com/Santodan/santodan-patches/commit/f794d7f15f560a9e1dc07f135a1b64251506e83e))
+
 ## [0.24.0](https://github.com/Santodan/santodan-patches/compare/v0.23.0...v0.24.0) (2026-12-03)
 
 ### ✨ New Features

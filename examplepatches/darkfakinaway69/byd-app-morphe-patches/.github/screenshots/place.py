@@ -1,7 +1,7 @@
 """Puts the drawn Car info settings (shots/settings.png) in the README: .github/assets/car-info-settings.webp.
 
-The cards' other pictures are real screenshots of Maps on an emulator (2026-12-27, 1.4.6-dev.2): not drawn here, so a release doesn't replace them.
-Portrait's were made again with 1.5.0 (2026-12-27): 1080 x 1920 at 200 dpi, the song and sample lyrics from a stand-in player that fills the session extras of
+The cards' other pictures are real screenshots of Maps on an emulator (Now playing's 2026-12-27, 1.5.1-dev.4; those with Car info 2026-12-28, 1.5.1): not drawn here, so a release doesn't replace them.
+1920 x 1080 and 1080 x 1920 at 200 dpi, the song and sample lyrics from a stand-in player that fills the session extras of
 SessionExtras.java. No real lyrics in them: they are copyrighted. New pictures get a new file name, or GitHub keeps showing the old ones."""
 import sys
 from PIL import Image, ImageDraw, ImageFilter

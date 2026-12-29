@@ -49,6 +49,59 @@ abstract class HomeRules extends BannerRules {
         capability(c.callee, placed);
     }
 
+    /** The feature Pinterest asks about before it puts names under the bottom bar's icons; enum names survive. */
+    static final String BAR_NAMES_FEATURE = "NAV_BAR_LABEL";
+
+    /**
+     * Hide bottom bar names (#67): every place Pinterest loads the bar names feature, hands only
+     * it to a boolean check and moves the answer into a register then hands that answer to the
+     * hook right after, taking the hook's answer back into the same register, with nothing
+     * landing inside the hand-over. A build that never asks leaves the switch out.
+     */
+    void barNames(Contract c) {
+        String hook = c.strings.get(0);
+        List<Method> askers = new ArrayList<>();
+        List<List<Integer>> asks = new ArrayList<>();
+        for (Method stock : clean.methods.values()) {
+            if (stock.getDefiningClass().startsWith(OWN) || stock.getImplementation() == null) continue;
+            List<Instruction> body = instructions(stock);
+            List<Integer> found = new ArrayList<>();
+            for (int k = 0; k + 2 < body.size(); k++) {
+                if (body.get(k).getOpcode() != Opcode.SGET_OBJECT || !(reference(body.get(k)) instanceof FieldReference f)
+                        || !f.getName().equals(BAR_NAMES_FEATURE) || !f.getType().equals(f.getDefiningClass())) continue;
+                if (!(reference(body.get(k + 1)) instanceof MethodReference check) || !check.getReturnType().equals("Z")
+                        || check.getParameterTypes().size() != 1 || !check.getParameterTypes().get(0).toString().equals(f.getType())) continue;
+                List<Integer> passed = arguments(body.get(k + 1));
+                if (passed.size() == 2 && passed.get(1) == firstRegister(body.get(k))
+                        && body.get(k + 2).getOpcode() == Opcode.MOVE_RESULT) found.add(k + 2);
+            }
+            if (!found.isEmpty()) { askers.add(stock); asks.add(found); }
+        }
+        if (askers.isEmpty()) { capability(c.callee, false); return; }
+        boolean placed = true;
+        for (int n = 0; n < askers.size(); n++) {
+            Method stock = askers.get(n);
+            List<Instruction> was = instructions(stock);
+            Method m = actual(stock);
+            List<Integer> sites = calls(m, hook, asks.get(n).size());
+            if (m == null || sites.size() != asks.get(n).size()) { placed = false; continue; }
+            List<Instruction> body = instructions(m);
+            boolean asked = true;
+            for (int s = 0; s < sites.size() && asked; s++) {
+                int at = sites.get(s);
+                int answer = firstRegister(was.get(asks.get(n).get(s)));
+                asked = at > 0 && at + 1 < body.size() && body.get(at - 1).getOpcode() == Opcode.MOVE_RESULT
+                        && firstRegister(body.get(at - 1)) == answer
+                        && body.get(at).getOpcode() == Opcode.INVOKE_STATIC_RANGE && arguments(body.get(at)).equals(List.of(answer))
+                        && body.get(at + 1).getOpcode() == Opcode.MOVE_RESULT && firstRegister(body.get(at + 1)) == answer
+                        && onlyFrom(m, at, at - 1) && onlyFrom(m, at + 1, at);
+            }
+            if (!asked) { fail(hook + " doesn't take each bar names answer right after Pinterest moves it in " + m); placed = false; }
+            else for (int at : sites) remove(m, at, at + 2);
+        }
+        capability(c.callee, placed);
+    }
+
     /**
      * Opening tab: the main screen's one pending tab reader, an instance (Intent)V method naming
      * the pending tab extra and the extra that keeps it, hands this and the intent to the hook

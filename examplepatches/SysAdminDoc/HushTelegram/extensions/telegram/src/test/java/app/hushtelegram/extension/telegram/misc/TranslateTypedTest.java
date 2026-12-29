@@ -361,6 +361,9 @@ public class TranslateTypedTest {
             assertEquals("way " + i, "Stopped. Your text is as you left it.", said());
             assertEquals("way " + i, "hello", box.getText().toString());
             ShadowToast.reset();
+            // Each way is a tap of its own, long after Android hid the last one's toast. Nothing
+            // hides a toast here, so the fifth would wait behind the first four.
+            SettingsContextRule.forgetToasts();
             PauseForTests.resume();
             user = 100;
             Settings.TRANSLATE_TYPED.save(true);

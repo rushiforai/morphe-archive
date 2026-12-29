@@ -68,6 +68,7 @@ import app.morphe.extension.shared.theme.ThemeUtils;
 import app.morphe.extension.shared.ui.Dim;
 import app.morphe.extension.shared.ui.SheetBottomDialog;
 import app.morphe.extension.youtube.patches.keywordfilter.EnhancedKeywordContentFilter.MatchLogEntry;
+import app.morphe.extension.youtube.patches.keywordfilter.EnhancedKeywordContentFilter.MatchOrigin;
 import app.morphe.extension.youtube.settings.Settings;
 
 /** Filter match log bottom sheet. */
@@ -91,6 +92,7 @@ public final class EnhancedKeywordStatsHelper {
     private static final String KEY_EXPORT_TRIGGER = "export_trigger";
     private static final String KEY_EXPORT_META = "export_meta";
     private static final String KEY_EXPORT_RULE = "export_rule";
+    private static final String KEY_EXPORT_CHANNEL_ID = "export_channel_id";
 
     private record ExportOptions(
             boolean includeTitle,
@@ -98,7 +100,8 @@ public final class EnhancedKeywordStatsHelper {
             boolean includeUrl,
             boolean includeTrigger,
             boolean includeMeta,
-            boolean includeRule
+            boolean includeRule,
+            boolean includeChannelId
     ) {}
 
     private enum FilterTab {
@@ -113,7 +116,9 @@ public final class EnhancedKeywordStatsHelper {
         List<MatchLogEntry> logs = EnhancedKeywordContentFilter.getRecentMatchLogs();
         Preference matchLogPref = new Preference(context);
         matchLogPref.setTitle(str("morphe_hide_keyword_log_title"));
-        if (logs.isEmpty()) {
+        if (!KeywordFilterSettings.HIDE_KEYWORD_CONTENT_LOG_ENABLED.get() && logs.isEmpty()) {
+            matchLogPref.setSummary(str("morphe_hide_keyword_log_summary_disabled"));
+        } else if (logs.isEmpty()) {
             matchLogPref.setSummary(str("morphe_hide_keyword_log_summary_empty"));
         } else {
             matchLogPref.setSummary(str("morphe_hide_keyword_log_summary", nf.format(logs.size())));
@@ -141,8 +146,8 @@ public final class EnhancedKeywordStatsHelper {
             final int chipSelectedText = isDark ? 0xFF0F0F0F : 0xFFFFFFFF;
             final int dividerColor = isDark ? 0x1FFFFFFF : 0x14000000;
 
-            SheetBottomDialog.DraggableLinearLayout mainLayout =
-                    SheetBottomDialog.createMainLayout(context, bgColor);
+            LinearLayout mainLayout =
+                    SheetBottomDialog.createMainLayout(context);
 
                         TextView titleView = new TextView(context);
             titleView.setText(str("morphe_hide_keyword_log_title"));
@@ -173,7 +178,7 @@ public final class EnhancedKeywordStatsHelper {
                         ViewGroup.LayoutParams.MATCH_PARENT, Dim.dp40));
                 mainLayout.addView(footer);
 
-                SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, mainLayout, 200);
+                SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, mainLayout);
                 dialogHolder[0] = dialog;
                 dialog.show();
                 return;
@@ -317,7 +322,7 @@ public final class EnhancedKeywordStatsHelper {
             footer.addView(okBtn, btnLp3);
             mainLayout.addView(footer);
 
-            SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, mainLayout, 200);
+            SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, mainLayout);
             dialogHolder[0] = dialog;
             dialog.show();
         } catch (Exception ex) {
@@ -345,7 +350,8 @@ public final class EnhancedKeywordStatsHelper {
             avatarUrl = channelAvatarCache.get(initialAuthor.toLowerCase(Locale.ROOT));
         }
         String timeStr = timeFormat.format(new Date(entry.timestampMs()));
-        String sourceLabel = formatSourceLabel(entry.source(), isRu);
+        String sourceLabel = formatOriginLabel(entry.origin(), isRu);
+        String channelId = entry.channelId() != null ? entry.channelId().trim() : "";
 
         if (hasVideo) {
             // Top horizontal row: 16:9 thumbnail + full untruncated video title
@@ -421,6 +427,23 @@ public final class EnhancedKeywordStatsHelper {
             metaTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             metaCol.addView(metaTv);
 
+            if (!channelId.isEmpty()) {
+                TextView chanIdTv = new TextView(context);
+                chanIdTv.setText("ID: " + channelId);
+                chanIdTv.setTextColor(secondaryTextColor);
+                chanIdTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                chanIdTv.setSingleLine(true);
+                chanIdTv.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                chanIdTv.setOnClickListener(v -> {
+                    ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("ChannelId", channelId));
+                        Utils.showToastShort(isRu ? "ID канала скопирован: " + channelId : "Channel ID copied: " + channelId);
+                    }
+                });
+                metaCol.addView(chanIdTv);
+            }
+
             bottomRow.addView(metaCol, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -481,6 +504,23 @@ public final class EnhancedKeywordStatsHelper {
             metaTv.setTextColor(secondaryTextColor);
             metaTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             authorCol.addView(metaTv);
+
+            if (!channelId.isEmpty()) {
+                TextView chanIdTv = new TextView(context);
+                chanIdTv.setText("ID: " + channelId);
+                chanIdTv.setTextColor(secondaryTextColor);
+                chanIdTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f);
+                chanIdTv.setSingleLine(true);
+                chanIdTv.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+                chanIdTv.setOnClickListener(v -> {
+                    ClipboardManager cm = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("ChannelId", channelId));
+                        Utils.showToastShort(isRu ? "ID канала скопирован: " + channelId : "Channel ID copied: " + channelId);
+                    }
+                });
+                authorCol.addView(chanIdTv);
+            }
 
             headerRow.addView(authorCol, new LinearLayout.LayoutParams(
                     0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -694,7 +734,8 @@ public final class EnhancedKeywordStatsHelper {
                 prefs.getBoolean(KEY_EXPORT_URL, true),
                 prefs.getBoolean(KEY_EXPORT_TRIGGER, true),
                 prefs.getBoolean(KEY_EXPORT_META, true),
-                prefs.getBoolean(KEY_EXPORT_RULE, false)
+                prefs.getBoolean(KEY_EXPORT_RULE, false),
+                prefs.getBoolean(KEY_EXPORT_CHANNEL_ID, true)
         );
     }
 
@@ -707,6 +748,7 @@ public final class EnhancedKeywordStatsHelper {
                 .putBoolean(KEY_EXPORT_TRIGGER, opts.includeTrigger())
                 .putBoolean(KEY_EXPORT_META, opts.includeMeta())
                 .putBoolean(KEY_EXPORT_RULE, opts.includeRule())
+                .putBoolean(KEY_EXPORT_CHANNEL_ID, opts.includeChannelId())
                 .apply();
     }
 
@@ -716,8 +758,8 @@ public final class EnhancedKeywordStatsHelper {
                                                int chipBgColor, int chipSelectedBg,
                                                int chipSelectedText, int dividerColor, boolean isRu) {
         ExportOptions saved = loadExportOptions(context);
-        SheetBottomDialog.DraggableLinearLayout layout =
-                SheetBottomDialog.createMainLayout(context, bgColor);
+        LinearLayout layout =
+                SheetBottomDialog.createMainLayout(context);
 
         TextView header = new TextView(context);
         header.setText(isRu ? "Что копировать" : "Fields to export");
@@ -754,6 +796,9 @@ public final class EnhancedKeywordStatsHelper {
         CheckBox cbRule = addExportOptionRow(context, optionsCol,
                 isRu ? "Полное правило фильтра" : "Full filter rule",
                 saved.includeRule(), fgColor, cardBgColor);
+        CheckBox cbChannelId = addExportOptionRow(context, optionsCol,
+                isRu ? "ID канала (UC...)" : "Channel ID (UC...)",
+                saved.includeChannelId(), fgColor, cardBgColor);
 
         layout.addView(optionsCol);
 
@@ -781,10 +826,12 @@ public final class EnhancedKeywordStatsHelper {
                             cbUrl.isChecked(),
                             cbTrigger.isChecked(),
                             cbMeta.isChecked(),
-                            cbRule.isChecked()
+                            cbRule.isChecked(),
+                            cbChannelId.isChecked()
                     );
                     if (!chosen.includeTitle() && !chosen.includeAuthor() && !chosen.includeUrl()
-                            && !chosen.includeTrigger() && !chosen.includeMeta() && !chosen.includeRule()) {
+                            && !chosen.includeTrigger() && !chosen.includeMeta()
+                            && !chosen.includeRule() && !chosen.includeChannelId()) {
                         Utils.showToastShort(isRu ? "Выберите хотя бы одно поле" : "Select at least one field");
                         return;
                     }
@@ -800,7 +847,7 @@ public final class EnhancedKeywordStatsHelper {
         footer.addView(doCopyBtn, lp2);
         layout.addView(footer);
 
-        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, layout, 180);
+        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, layout);
         exportDialogHolder[0] = dialog;
         dialog.show();
     }
@@ -865,7 +912,7 @@ public final class EnhancedKeywordStatsHelper {
                                              boolean isRu, ExportOptions opts) {
         List<String> lines = new ArrayList<>();
         String timeStr = timeFormat.format(new Date(entry.timestampMs()));
-        String sourceLabel = formatSourceLabel(entry.source(), isRu);
+        String sourceLabel = formatOriginLabel(entry.origin(), isRu);
         String statusLabel = entry.debugMode()
                 ? (isRu ? "Отладка" : "Debug")
                 : (isRu ? "Скрыто" : "Hidden");
@@ -890,6 +937,9 @@ public final class EnhancedKeywordStatsHelper {
             lines.add((entry.source() == Source.COMMENTS
                     ? (isRu ? "Автор: " : "Author: ")
                     : (isRu ? "Канал: " : "Channel: ")) + author);
+        }
+        if (opts.includeChannelId() && entry.channelId() != null && !entry.channelId().isEmpty()) {
+            lines.add((isRu ? "ID канала: " : "Channel ID: ") + entry.channelId());
         }
         if (opts.includeTrigger() && entry.matchedWord() != null && !entry.matchedWord().isEmpty()) {
             lines.add((isRu ? "Триггер: " : "Trigger: ") + entry.matchedWord());
@@ -958,11 +1008,15 @@ public final class EnhancedKeywordStatsHelper {
         return m.find() ? text.substring(m.end()).trim() : text.trim();
     }
 
-    private static String formatSourceLabel(Source source, boolean isRu) {
-        return switch (source) {
+    private static String formatOriginLabel(@Nullable MatchOrigin origin, boolean isRu) {
+        if (origin == null) return isRu ? "Главная" : "Home";
+        return switch (origin) {
             case HOME -> isRu ? "Главная" : "Home";
             case SUBSCRIPTIONS -> isRu ? "Подписки" : "Subscriptions";
             case SEARCH -> isRu ? "Поиск" : "Search";
+            case CHANNEL -> isRu ? "Канал" : "Channel";
+            case RELATED -> isRu ? "Под видео" : "Under video";
+            case SHORTS -> "Shorts";
             case COMMENTS -> isRu ? "Комментарии" : "Comments";
         };
     }

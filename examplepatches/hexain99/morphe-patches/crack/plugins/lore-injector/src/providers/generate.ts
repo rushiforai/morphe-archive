@@ -374,12 +374,14 @@ export function apiMissingReason(
     : '';
 }
 
-/** The model a feature uses: its own setting, else the extraction model, else the provider's default. */
-export function featureModel(config: Config, key: ModelSetting, fallback: string): string {
+/**
+ * The model a feature uses: its own setting, else the extraction model, else the provider's default.
+ * An OpenAI-compatible server has no default, and the ai plugin refuses a call that names no model.
+ */
+export function featureModel(config: Config, key: ModelSetting): string {
   return (
     configuredModel(config, key) ||
     configuredModel(config, 'autoExtModel') ||
-    generationFallbackModel(config) ||
-    fallback
+    generationFallbackModel(config)
   );
 }

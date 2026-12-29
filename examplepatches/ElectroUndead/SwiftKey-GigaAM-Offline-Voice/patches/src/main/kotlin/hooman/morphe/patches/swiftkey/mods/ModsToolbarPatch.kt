@@ -14,8 +14,10 @@ import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -63,6 +65,17 @@ internal val modsToolbarPatch = bytecodePatch(description = "Supports extra tool
         val idCall = (message + 1 until factory.instructions.size).first { factory.instructions[it].opcode == Opcode.INVOKE_STATIC }
         val id = factory.getInstruction<FiveRegisterInstruction>(idCall).registerC
         if (free > 15 || id > 15) throw PatchException("Toolbar factory registers out of range")
+
+        // Editor already has a factory case, but its stock item can be hidden.
+        val editorCase = (0 until start).singleOrNull { index ->
+            val literal = factory.instructions[index]
+            val branch = factory.instructions[index + 1]
+            literal.opcode == Opcode.CONST_16 && (literal as NarrowLiteralInstruction).narrowLiteral == 36 &&
+                branch.opcode == Opcode.IF_EQ && (branch as TwoRegisterInstruction).registerA == id &&
+                branch.registerB == (literal as OneRegisterInstruction).registerA
+        } ?: throw PatchException("Stock toolbar editor case changed")
+        val editorTemp = factory.getInstruction<OneRegisterInstruction>(editorCase).registerA
+
         factory.addInstructionsWithLabels(start, """
             const-class v$free, $toggleType
             invoke-static {v$free, v$id}, $ITEMS->create(Ljava/lang/Class;I)Ljava/lang/Object;
@@ -70,6 +83,13 @@ internal val modsToolbarPatch = bytecodePatch(description = "Supports extra tool
             if-eqz v$free, :stock_item
             return-object v$free
         """, ExternalLabel("stock_item", factory.getInstruction(start)))
+        factory.addInstructionsWithLabels(editorCase, """
+            const-class v$editorTemp, $toggleType
+            invoke-static {v$editorTemp, v$id}, $ITEMS->createEditor(Ljava/lang/Class;I)Ljava/lang/Object;
+            move-result-object v$editorTemp
+            if-eqz v$editorTemp, :stock_editor
+            return-object v$editorTemp
+        """, ExternalLabel("stock_editor", factory.getInstruction(editorCase)))
 
         val itemInterface = classDefBy(toggleType).interfaces.singleOrNull()
             ?: throw PatchException("Toolbar item interface changed")

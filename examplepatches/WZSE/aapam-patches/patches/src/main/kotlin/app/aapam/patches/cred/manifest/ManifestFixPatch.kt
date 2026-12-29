@@ -1,11 +1,12 @@
 package app.aapam.patches.cred.manifest
 
 import app.aapam.patches.cred.shared.Constants
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
 import org.w3c.dom.Element
 
 @Suppress("unused")
-val manifestFixPatch = resourcePatch {
+val manifestFixPatch = patch {
     compatibleWith(Constants.COMPATIBILITY_CRED)
 
     execute {

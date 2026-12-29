@@ -84,6 +84,59 @@ public class SettingsSearchAliasesTest {
         assertFinds(search, "sanitize", "Clean up shared links");
     }
 
+    /**
+     * Morphe lists patches by name and their rows rarely repeat it: Look like the store app's switch
+     * is Pass PineDrama's install checks, and the patch's name found nothing (#16). Every patch's name
+     * typed whole finds a row of a setting it owns, after the rows that show the words.
+     */
+    @Test public void everyPatchNameFindsItsRows() throws Exception {
+        PineDramaPreferenceFragment search = attachSearch();
+        assertFinds(search, "Look like the store app", "Pass PineDrama's install checks");
+
+        Method indexed = PineDramaPreferenceFragment.class.getDeclaredMethod("searchableRows", android.content.Context.class);
+        indexed.setAccessible(true);
+        Map<String, String> titles = new java.util.HashMap<>();
+        for (Object row : (List<?>) indexed.invoke(search, owner.get())) {
+            SettingsSearchController.SearchResult result = (SettingsSearchController.SearchResult) row;
+            titles.put(result.key, result.title);
+        }
+        org.json.JSONObject patches = new org.json.JSONObject(new String(java.nio.file.Files.readAllBytes(
+                repositoryFile("patches/settings-defaults-owners.json").toPath()),
+                java.nio.charset.StandardCharsets.UTF_8)).getJSONObject("patches");
+        List<String> missed = new ArrayList<>();
+        for (java.util.Iterator<String> names = patches.keys(); names.hasNext(); ) {
+            String name = names.next();
+            org.json.JSONArray fields = patches.getJSONArray(name);
+            List<String> rows = new ArrayList<>();
+            for (int index = 0; index < fields.length(); index++) {
+                String title = titles.get(settingKey(fields.getString(index)));
+                if (title != null) rows.add(title);
+            }
+            List<String> found = search(search, name);
+            if (Collections.disjoint(found, rows)) missed.add(name + " owns " + rows + " and found " + found);
+        }
+        assertTrue("patch names that find none of their rows:\n" + String.join("\n", missed), missed.isEmpty());
+    }
+
+    private static String settingKey(String field) throws Exception {
+        for (Class<?> owner : new Class<?>[]{Settings.class, app.morphe.extension.shared.settings.BaseSettings.class}) {
+            try {
+                return ((app.morphe.extension.shared.settings.Setting<?>) owner.getField(field).get(null)).key;
+            } catch (NoSuchFieldException notHere) {
+                // The other class declares it.
+            }
+        }
+        throw new AssertionError("settings-defaults-owners.json names " + field + ", which no settings class declares");
+    }
+
+    private static java.io.File repositoryFile(String name) {
+        for (String candidate : new String[]{name, "../../" + name, "../../../" + name}) {
+            java.io.File file = new java.io.File(candidate);
+            if (file.isFile()) return file;
+        }
+        throw new AssertionError("could not find " + name + " from " + new java.io.File(".").getAbsolutePath());
+    }
+
     @Test public void anUnselectedChoiceFindsItsRowOnceAndOpensTheChoices() throws Exception {
         PineDramaPreferenceFragment search = attachSearch();
         String label = "Opus (.ogg), a smaller file";

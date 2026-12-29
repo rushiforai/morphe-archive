@@ -467,6 +467,14 @@ public class Settings extends BaseSettings {
             new BooleanSetting("hushtumblr_hide_save_button", FALSE, true);
 
     /**
+     * The footer under posts packs its buttons together at its right edge instead of spreading
+     * reply, reblog and like across it ({@link app.hushtumblr.extension.tumblr.ui.FooterButtons}).
+     * Off to start.
+     */
+    public static final BooleanSetting FOOTER_BUTTONS_RIGHT =
+            new BooleanSetting("hushtumblr_footer_buttons_right", FALSE, true);
+
+    /**
      * The bottom bar's Dashboard tab doesn't show its unread count
      * ({@link app.hushtumblr.extension.tumblr.ui.BottomBar}). Off to start.
      */
@@ -609,6 +617,13 @@ public class Settings extends BaseSettings {
      */
     public static final BooleanSetting HIDE_TEXT_POSTS =
             new BooleanSetting("hushtumblr_hide_text_posts", FALSE);
+
+    /**
+     * Answered asks, a reblog of one included, leave each page of the dashboard
+     * ({@link app.hushtumblr.extension.tumblr.timeline.DashboardPosts}). Off to start.
+     */
+    public static final BooleanSetting HIDE_ASKS =
+            new BooleanSetting("hushtumblr_hide_asks", FALSE);
 
     /**
      * Text posts leave each page of the dashboard unless they're from a blog the account follows,

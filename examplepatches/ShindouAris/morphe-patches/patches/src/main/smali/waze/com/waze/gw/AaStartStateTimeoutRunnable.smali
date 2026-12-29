@@ -4,12 +4,12 @@
 
 .implements Ljava/lang/Runnable;
 
-.field public final a:Lcom/waze/car_lib/f/u;
+.field public final a:Lcom/waze/car_lib/f/t;
 
-.method public constructor <init>(Lcom/waze/car_lib/f/u;)V
+.method public constructor <init>(Lcom/waze/car_lib/f/t;)V
     .locals 0
 
-    iput-object p1, p0, Lcom/waze/gw/AaStartStateTimeoutRunnable;->a:Lcom/waze/car_lib/f/u;
+    iput-object p1, p0, Lcom/waze/gw/AaStartStateTimeoutRunnable;->a:Lcom/waze/car_lib/f/t;
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
     return-void
 .end method
@@ -18,9 +18,9 @@
     .locals 2
 
     :try_start_0
-    iget-object v0, p0, Lcom/waze/gw/AaStartStateTimeoutRunnable;->a:Lcom/waze/car_lib/f/u;
-    sget-object v1, Lcom/waze/car_lib/f/s;->b:Lcom/waze/car_lib/f/s;
-    invoke-virtual {v0, v1}, Lcom/waze/car_lib/f/u;->A(Lcom/waze/car_lib/f/s;)V
+    iget-object v0, p0, Lcom/waze/gw/AaStartStateTimeoutRunnable;->a:Lcom/waze/car_lib/f/t;
+    sget-object v1, Lcom/waze/car_lib/f/r;->b:Lcom/waze/car_lib/f/r;
+    invoke-virtual {v0, v1}, Lcom/waze/car_lib/f/t;->A(Lcom/waze/car_lib/f/r;)V
     :try_end_0
     .catch Ljava/lang/Throwable; {:try_start_0 .. :try_end_0} :catch_0
     return-void

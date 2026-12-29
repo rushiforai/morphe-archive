@@ -23,6 +23,7 @@ import org.w3c.dom.Element
 private const val V2RAY_SERVICE = "Lapp/jumpjumpvpn/jumpjumpvpn/vpn/service/V2RayVpnService;"
 private const val VPN_HELPER_H = "Lapp/jumpjumpvpn/jumpjumpvpn/vpn/service/h;"
 private const val VPN_HELPER_HB = "Lapp/jumpjumpvpn/jumpjumpvpn/vpn/service/h\$b;"
+private const val XVPN_STATE_ENUM = "Lapp/jumpjumpvpn/jumpjumpvpn/xvpn_core/f;"
 private const val STATE_BRIDGE = "$EXTENSION_PACKAGE/VpnStateBridge;"
 private const val TILE_SERVICE_FQN = "app.jumpjump.extension.QuickTileService"
 
@@ -87,7 +88,7 @@ val quickSettingsTilePatch = patch(
             }
         }
 
-        // 3. Hook V2RayVpnService.onStartCommand to capture from_qs extra
+        // 3. Hook V2RayVpnService lifecycle to record authoritative cross-process own-VPN state and capture from_qs extra
         val v2Class = mutableClassDefBy(V2RAY_SERVICE)
         val onStartCommand = v2Class.methods.firstOrNull {
             it.name == "onStartCommand" &&
@@ -95,17 +96,52 @@ val quickSettingsTilePatch = patch(
         } ?: error("V2RayVpnService.onStartCommand not found")
         onStartCommand.addInstructions(
             0,
-            "invoke-static {p1}, $STATE_BRIDGE->captureFromQs(Landroid/content/Intent;)V"
+            "invoke-static {p0, p1}, $STATE_BRIDGE->onServiceStart(Landroid/content/Context;Landroid/content/Intent;)V"
         )
+        v2Class.methods.firstOrNull {
+            it.name == "onDestroy" && it.parameterTypes.isEmpty()
+        }?.addInstructions(
+            0,
+            "invoke-static {p0}, $STATE_BRIDGE->onServiceStopped(Landroid/content/Context;)V"
+        ) ?: error("V2RayVpnService.onDestroy not found")
+        v2Class.methods.firstOrNull {
+            it.name == "onRevoke" && it.parameterTypes.isEmpty()
+        }?.addInstructions(
+            0,
+            "invoke-static {p0}, $STATE_BRIDGE->onServiceStopped(Landroid/content/Context;)V"
+        ) ?: error("V2RayVpnService.onRevoke not found")
 
-        // 4. Guard h.b0() heartbeat timeout when running headless from QS tile
+        // 4. Guard heartbeat timeout (h.b0 in 3.6.5, h.h0 in 3.6.6) when running headless from QS tile
         val hClass = mutableClassDefBy(VPN_HELPER_H)
+        hClass.methods.firstOrNull {
+            it.returnType == "V" && it.parameterTypes == listOf(XVPN_STATE_ENUM)
+        }?.addInstructions(
+            0,
+            "invoke-static {p1}, $STATE_BRIDGE->onVpnStateChanged(Ljava/lang/Enum;)V"
+        ) ?: error("State setter (xvpn_core/f)V not found in vpn/service/h")
+        val connectSuccessMethod = hClass.methods.firstOrNull { method ->
+            method.returnType == "V" &&
+                method.parameterTypes.isEmpty() &&
+                method.implementation?.instructions?.any {
+                    it.stringRefValue() == "connectFinished success"
+                } == true
+        }?.name ?: error("Connect-success method not found in vpn/service/h")
+
         var heartbeatPatched = false
         for (method in hClass.methods) {
             val impl = method.implementation ?: continue
             val insns = impl.instructions.toList()
             val strs = insns.mapNotNull { it.stringRefValue() }
             if ("not app reply" !in strs || "current heart package:" !in strs) continue
+
+            val counterField = insns.firstNotNullOfOrNull { insn ->
+                val fr = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                if (insn.opcode == Opcode.SGET && fr?.definingClass == VPN_HELPER_H && fr.type == "I") {
+                    fr.name
+                } else {
+                    null
+                }
+            } ?: error("Heartbeat counter int field not found in vpn/service/h.${method.name}")
 
             // Insert at index 0 so no existing branch (e.g., if-eqz h.p -> :cond_0) skips over the guard.
             method.addInstructions(
@@ -115,7 +151,7 @@ val quickSettingsTilePatch = patch(
                     move-result v0
                     if-eqz v0, :cond_qs_alive
                     const/4 v0, 0x0
-                    sput v0, $VPN_HELPER_H->o:I
+                    sput v0, $VPN_HELPER_H->$counterField:I
                     return-void
                     :cond_qs_alive
                     nop
@@ -126,7 +162,7 @@ val quickSettingsTilePatch = patch(
         }
         check(heartbeatPatched) { "Failed to patch heartbeat guard in vpn/service/h" }
 
-        // 5. Patch h$b.connectFinished: bypass mainProcessIsRunning disconnect & trigger h.t0() directly in qsMode
+        // 5. Patch h$b.connectFinished: bypass mainProcessIsRunning disconnect & trigger connect-success directly in qsMode
         val hbClass = mutableClassDefBy(VPN_HELPER_HB)
         val connectFinished = hbClass.methods.firstOrNull {
             it.name == "connectFinished" &&
@@ -144,8 +180,10 @@ val quickSettingsTilePatch = patch(
         check(nmIdx >= 0) { "NODEMEASURESUCCESS not found in h\$b.connectFinished" }
         val fCallIdx = (nmIdx + 1..minOf(nmIdx + 4, insns.lastIndex)).firstOrNull {
             val mr = insns[it].methodRef()
-            mr?.definingClass == VPN_HELPER_H && mr.name == "F"
-        } ?: error("h.F call after NODEMEASURESUCCESS not found")
+            mr?.definingClass == VPN_HELPER_H &&
+                mr.returnType == "V" &&
+                mr.parameterTypes == listOf(VPN_HELPER_H, XVPN_STATE_ENUM)
+        } ?: error("State dispatch call after NODEMEASURESUCCESS not found")
         val fCall = insns[fCallIdx] as FiveRegisterInstruction
         val hObjReg = fCall.registerC
         val tmpReg = (insns[nmIdx] as OneRegisterInstruction).registerA
@@ -159,7 +197,7 @@ val quickSettingsTilePatch = patch(
                 invoke-static {}, $STATE_BRIDGE->isQsMode()Z
                 move-result v$tmpReg
                 if-eqz v$tmpReg, :cond_qs_ui
-                invoke-virtual {v$hObjReg}, $VPN_HELPER_H->t0()V
+                invoke-virtual {v$hObjReg}, $VPN_HELPER_H->$connectSuccessMethod()V
                 goto :cond_qs_done
                 :cond_qs_ui
                 nop

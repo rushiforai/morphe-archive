@@ -451,6 +451,41 @@ public class PinMediaTest {
         assertEquals(360.0 * 640, PinMedia.videoArea(rendition(base + "_360w_t1.mp4", 720, 1280)), 0.001);
     }
 
+    /**
+     * #77 as Pinterest 14.47.0 sent it (Debug log, 2026-12-25): five HEVC MP4 tiers and three
+     * streams, every one 720x1280, and no width or tier in the file names. The tie went to T1, the
+     * smallest file, so a saved video looked worse than it played.
+     */
+    @Test public void issue77TheTopTierWinsWhenEveryTierSaysTheSameSize() {
+        Map<String, Object> list = new HashMap<>();
+        list.put("V_DASH_HEVC", rendition(DASH, 720, 1280));
+        for (int tier = 1; tier <= 5; tier++) {
+            list.put("V_HEVC_MP4_T" + tier + "_V2", rendition(MP4_T1.replace("/t1/", "/t" + tier + "/"), 720, 1280));
+        }
+        list.put("V_HLSV3_MOBILE", rendition(HLS_AVC, 720, 1280));
+        list.put("V_HLS_HEVC", rendition(HLS_HEVC, 720, 1280));
+        String top = MP4_T1.replace("/t1/", "/t5/");
+        assertEquals("T5, not the first key", top, PinMedia.source(Map.of("id", "48061921672907234",
+                "is_video", true, "images", COVER, "videos", Map.of("video_list", list))).url);
+
+        // Pinterest's own model classes choose the same way.
+        Pin pin = new Pin();
+        pin.isVideo = true;
+        pin.videos = new Video();
+        pin.videos.list.put("V_HEVC_MP4_T1_V2", new Image(MP4_T1, 720, 1280));
+        pin.videos.list.put("V_HEVC_MP4_T3_V2", new Image(MP4_T1.replace("/t1/", "/t3/"), 720, 1280));
+        pin.videos.list.put("V_HLSV3_MOBILE", new Image(HLS_AVC, 720, 1280));
+        assertEquals(MP4_T1.replace("/t1/", "/t3/"), PinMedia.source(pin).url);
+
+        assertEquals(5, PinMedia.keyTier("V_HEVC_MP4_T5_V2"));
+        assertEquals(4, PinMedia.keyTier("V_AV1_V2_MP4_T4"));
+        assertEquals(0, PinMedia.keyTier("V_HLSV3_MOBILE"));
+        assertEquals(0, PinMedia.keyTier("V_720P"));
+        // A tier the file name gives still comes first: 14.46.0's T3 was _720w_t2.mp4, its T2 _720w_t1.mp4.
+        assertTrue(PinMedia.tier("V_HEVC_MP4_T3_V2", "https://v1.pinimg.com/x/aa_720w_t2.mp4")
+                > PinMedia.tier("V_HEVC_MP4_T2_V2", "https://v1.pinimg.com/x/aa_720w_t1.mp4"));
+    }
+
     @Test public void atTheSameSizeAnMp4WinsThenH264BeforeHevcBeforeAv1() {
         Map<String, Object> list = issue58Videos();
         list.put("V_HEVC_MP4_T4_V2", rendition(MP4_T4, 720, 1280));

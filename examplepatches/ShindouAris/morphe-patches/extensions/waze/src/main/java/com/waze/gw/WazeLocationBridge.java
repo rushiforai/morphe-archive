@@ -45,6 +45,9 @@ final class WazeLocationBridge {
     private static void resolve() throws Exception {
         Throwable latest = null;
         String[][] versions = {
+                // Waze 5.30 uses the wrapper consumed by LocationSink.c.
+                {"com.waze.location.aq", "com.waze.location.bu", "g.a.c", "bh", "5.30",
+                        "com.waze.location.as"},
                 // Waze 5.27: sink.d(LocationUpdate(Location, WazeSource)); the DI locator moved to
                 // kotlinx.coroutines.db.u(Class).
                 {"com.waze.location.ah", "com.waze.location.bo", "kotlinx.coroutines.db", "u", "5.27",

@@ -8,7 +8,6 @@ import app.morphe.patcher.patch.resourcePatch
 import hooman.morphe.patches.swiftkey.Localized
 import hooman.morphe.patches.swiftkey.addLocalizedStrings
 import hooman.morphe.patches.swiftkey.swiftKeyCompatibility
-import org.w3c.dom.Element
 
 private const val KEYBOARD_SERVICE = "Lcom/touchtype/KeyboardService;"
 private const val SYNC = "Lapp/morphe/extension/swiftkey/MacClipboardSync;"
@@ -54,24 +53,7 @@ private val macClipboardSyncResources = resourcePatch {
                 setAttribute("android:parentActivityName", "com.touchtype.materialsettingsx.NavigationActivity")
             })
         }
-        document("res/xml/prefsx_home_screen.xml").use { doc ->
-            val preference = doc.createElement("Preference").apply {
-                setAttribute("android:key", "swiftkey_mac_clipboard_sync")
-                setAttribute("android:title", "@string/mac_clipboard_sync_title")
-                setAttribute("android:summary", "@string/mac_clipboard_sync_summary")
-                setAttribute("android:icon", "@drawable/mac_clipboard_sync_icon")
-                setAttribute("android:persistent", "false")
-                appendChild(doc.createElement("intent").apply {
-                    setAttribute("android:targetPackage", packageName)
-                    setAttribute("android:targetClass", SETTINGS_ACTIVITY)
-                })
-            }
-            val root = doc.documentElement
-            val anchor = (0 until root.childNodes.length).mapNotNull { root.childNodes.item(it) as? Element }
-                .singleOrNull { it.getAttribute("android:key") == "@string/pref_home_launch_layout_and_keys_prefs" }
-                ?: throw PatchException("SwiftKey layout/settings preference changed")
-            root.insertBefore(preference, anchor.nextSibling)
-        }
+
     }
 }
 

@@ -64,9 +64,12 @@ public final class ChatLock {
         Notification.EXTRA_SELF_DISPLAY_NAME, Notification.EXTRA_TEMPLATE, Notification.EXTRA_IS_GROUP_CONVERSATION,
         "android.wearable.EXTENSIONS", "android.car.EXTENSIONS", "android.tv.EXTENSIONS"};
 
-    /** Asks the phone's own lock. Tests swap it. */
+    /**
+     * Asks the phone's own lock. [no] is the person saying no or the lock giving up; [later] is Android calling the prompt
+     * off before anyone answered, like when Messenger wasn't in front yet (#437), so it's asked again. Tests swap it.
+     */
     interface Asker {
-        void ask(Context context, String title, Runnable yes, Runnable no);
+        void ask(Context context, String title, Runnable yes, Runnable no, Runnable later);
     }
 
     static volatile Asker asker = ChatLock::askPhone;
@@ -146,7 +149,7 @@ public final class ChatLock {
                     if (asked().remove(key) != null) save();
                 }
                 toast("chat_lock_unlocked");
-            }, null);
+            }, null, null);
             return;
         }
         if (!canAsk.test(context)) {
@@ -178,7 +181,13 @@ public final class ChatLock {
                 if (key == null || !saved().containsKey(key)) return;
             }
             Settings.enabled(KEY);
-            new Gate(view, key).start();
+            // A view Messenger hands over again keeps one gate, the new one.
+            Gate before = null;
+            synchronized (ChatLock.class) {
+                for (Gate gate : gates) if (gate.chat.get() == view) before = gate;
+            }
+            if (before != null) before.drop(view);
+            new Gate(view, fragment, key).start();
         } catch (Throwable error) {
             Settings.hookFailed(KEY, "Can't lock the chat", error);
         }
@@ -220,15 +229,24 @@ public final class ChatLock {
         return null;
     }
 
-    /** One locked chat on screen. Only touched on the main thread. */
-    static final class Gate implements View.OnAttachStateChangeListener, ViewTreeObserver.OnDrawListener {
+    /**
+     * One locked chat's view. Only touched on the main thread. It stays with the view while it comes and goes, since
+     * Messenger can put the same chat view back without handing it over again, which left it blank with nothing asked
+     * (#437).
+     */
+    static final class Gate implements View.OnAttachStateChangeListener, ViewTreeObserver.OnDrawListener,
+            ViewTreeObserver.OnWindowFocusChangeListener {
         final WeakReference<View> chat;
+        final WeakReference<Object> fragment;
         final String key;
         boolean open;
         boolean asking;
+        /** Said no, or the phone can't ask: nothing more is asked until the chat closes or comes back. */
+        boolean declined;
 
-        Gate(View view, String key) {
+        Gate(View view, Object fragment, String key) {
             chat = new WeakReference<>(view);
+            this.fragment = new WeakReference<>(fragment);
             this.key = key;
         }
 
@@ -245,15 +263,69 @@ public final class ChatLock {
         }
 
         @Override public void onViewAttachedToWindow(View view) {
-            view.getViewTreeObserver().addOnDrawListener(this);
-            if (!open) ask();
+            if (!stillLocked()) {
+                drop(view);
+                view.setVisibility(View.VISIBLE);
+                return;
+            }
+            open = false;
+            declined = false;
+            view.setVisibility(View.INVISIBLE);
+            ViewTreeObserver tree = view.getViewTreeObserver();
+            tree.addOnDrawListener(this);
+            tree.addOnWindowFocusChangeListener(this);
+            askWhenInFront(view);
         }
 
         @Override public void onViewDetachedFromWindow(View view) {
-            // The chat closed. The next one that opens has a gate of its own.
+            // The chat closed. It locks, and asks again if the same view comes back.
             open = false;
-            view.getViewTreeObserver().removeOnDrawListener(this);
+            declined = false;
+            ViewTreeObserver tree = view.getViewTreeObserver();
+            tree.removeOnDrawListener(this);
+            tree.removeOnWindowFocusChangeListener(this);
+        }
+
+        /** Messenger's window in front again, after the prompt, another app or the screen going off. */
+        @Override public void onWindowFocusChanged(boolean focused) {
+            View view = chat.get();
+            if (focused && view != null) askWhenInFront(view);
+        }
+
+        /**
+         * Asks once Messenger's window has focus. Android refuses a prompt from an app that isn't in front yet, and asking
+         * as the screen started got that refusal on a reopen from the launcher, which read as a no and backed out of
+         * Messenger every time (#437).
+         */
+        void askWhenInFront(View view) {
+            if (open || asking || declined || !view.hasWindowFocus()) return;
+            view.post(this::ask);
+        }
+
+        /** Whether the chat on this view is still a locked one, with the switch on. */
+        boolean stillLocked() {
+            String now = key;
+            Object owner = fragment.get();
+            if (owner != null) {
+                try {
+                    String read = keyOf(owner);
+                    if (read != null) now = read;
+                } catch (IllegalAccessException | RuntimeException unreadable) {
+                    // The key it had when it was handed over.
+                }
+            }
+            if (!Settings.wouldUse(KEY)) return false;
+            synchronized (ChatLock.class) {
+                return saved().containsKey(now);
+            }
+        }
+
+        /** Lets go of the view for good. */
+        void drop(View view) {
             view.removeOnAttachStateChangeListener(this);
+            ViewTreeObserver tree = view.getViewTreeObserver();
+            tree.removeOnDrawListener(this);
+            tree.removeOnWindowFocusChangeListener(this);
             synchronized (ChatLock.class) {
                 gates.remove(this);
             }
@@ -269,9 +341,10 @@ public final class ChatLock {
 
         void ask() {
             View view = chat.get();
-            if (view == null || asking || open) return;
+            if (view == null || asking || open || declined || !view.isAttachedToWindow() || !view.hasWindowFocus()) return;
             Context context = view.getContext();
             if (!canAsk.test(context)) {
+                declined = true;
                 toast("chat_lock_no_screen_lock");
                 leave(view);
                 return;
@@ -288,14 +361,18 @@ public final class ChatLock {
                 if (shown != null) shown.setVisibility(View.VISIBLE);
             }, () -> {
                 asking = false;
+                declined = true;
                 View closing = chat.get();
                 if (closing != null) leave(closing);
+            }, () -> {
+                // Called off before anyone answered: the chat stays blank and asks when the window has focus again.
+                asking = false;
             });
         }
 
         /** Messenger left the screen: the chat locks again and asks when it's back. */
         void relock() {
-            if (asking || !open) return;
+            if (!open) return;
             open = false;
             View view = chat.get();
             if (view != null) view.setVisibility(View.INVISIBLE);
@@ -321,7 +398,10 @@ public final class ChatLock {
         return null;
     }
 
-    /** Watches Messenger's screens once, so a chat locks again when its screen stops and asks when it starts. */
+    /**
+     * Watches Messenger's screens once, so a chat locks again when its screen stops. It asks again once its window has
+     * focus, which the gate itself listens for.
+     */
     private static void watch(Context context) {
         synchronized (ChatLock.class) {
             if (watching) return;
@@ -334,12 +414,7 @@ public final class ChatLock {
                 for (Gate gate : gatesOf(activity)) gate.relock();
             }
 
-            @Override public void onActivityStarted(Activity activity) {
-                for (Gate gate : gatesOf(activity)) {
-                    View view = gate.chat.get();
-                    if (view != null && view.isAttachedToWindow()) gate.ask();
-                }
-            }
+            @Override public void onActivityStarted(Activity activity) { }
 
             @Override public void onActivityResumed(Activity activity) {
                 resumed = new WeakReference<>(activity);
@@ -385,7 +460,7 @@ public final class ChatLock {
     // Lint reads the extension's own manifest; Messenger's holds USE_BIOMETRIC, an install-time permission.
     @android.annotation.SuppressLint("MissingPermission")
     @TargetApi(30)
-    static void askPhone(Context context, String title, Runnable yes, Runnable no) {
+    static void askPhone(Context context, String title, Runnable yes, Runnable no, Runnable later) {
         try {
             android.hardware.biometrics.BiometricPrompt prompt = new android.hardware.biometrics.BiometricPrompt.Builder(context)
                 .setTitle(title)
@@ -398,9 +473,13 @@ public final class ChatLock {
                 }
 
                 @Override public void onAuthenticationError(int code, CharSequence why) {
+                    // Android calling it off isn't an answer, so the chat asks again (#437).
+                    if (code == android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_CANCELED) {
+                        if (later != null) later.run();
+                        return;
+                    }
                     // A cancel says nothing. Anything else, like too many tries, gets the phone's own words.
                     if (code != android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED
-                            && code != android.hardware.biometrics.BiometricPrompt.BIOMETRIC_ERROR_CANCELED
                             && why != null && why.length() > 0) {
                         Toast.makeText(context, why, Toast.LENGTH_SHORT).show();
                     }

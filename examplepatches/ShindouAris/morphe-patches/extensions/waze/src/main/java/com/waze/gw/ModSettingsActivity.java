@@ -1271,10 +1271,11 @@ public class ModSettingsActivity extends Activity {
         if (android.os.Build.VERSION.SDK_INT >= 29) SatelliteSettings.add(this,root,rows);
 
         addSection(root, I18n.tr("settings.map"));
+        addSwitch(root, I18n.tr("settings.share_drive_pin"), DrivePin.PREF, true);
         addSwitch(root, I18n.tr("settings.oled_map"), ModAssets.OLED, ModAssets.OLED_DEFAULT,
                 on -> android.widget.Toast.makeText(this, I18n.tr("settings.applies_after_restarting_waze"),
                         android.widget.Toast.LENGTH_SHORT).show());
-        addSwitch(root, I18n.tr("settings.show_the_wazemod_quick_report"), "mod_reports_enabled", true);
+        if (Gateway.canReport()) addSwitch(root, I18n.tr("settings.show_the_wazemod_quick_report"), "mod_reports_enabled", true);
         addSwitch(root, I18n.tr("settings.center_the_map_in_landscape"), "center_landscape_map", true);
         addSection(root, SettingsCatalog.tr("signs"));
         addSwitch(root, I18n.tr("settings.show_wme_data_signs_on_the"),
@@ -4811,7 +4812,7 @@ public class ModSettingsActivity extends Activity {
                 });
         addSlider(root, I18n.tr("settings.bubble_background_opacity"), Bubble.PREF_OPACITY,
                 0, 100, 1, Bubble.DEFAULT_OPACITY, "%", false, null, Bubble::refresh);
-        addSwitch(root, I18n.tr("settings.tap_the_speed_limit_sign_to"), "bubble_speed_report", true);
+        if (Gateway.canReport()) addSwitch(root, I18n.tr("settings.tap_the_speed_limit_sign_to"), "bubble_speed_report", true);
     }
 
     /** Live status of the xADAS link, with what to do next, so a silent switch is never a mystery. */
@@ -5537,16 +5538,9 @@ public class ModSettingsActivity extends Activity {
         vertical.setOnClickListener(bubbleLayoutClick(1, basic, horizontal, vertical, info));
         info.setOnClickListener(bubbleLayoutClick(3, basic, horizontal, vertical, info));
 
-        // Floating map: its own switch. While navigating it replaces the bubble; the style picked above is what
-        // shows the rest of the time.
+        // Android manages PiP permission separately from the traffic bubble.
         addSwitch(root, I18n.tr("settings.floating_map_while_navigating_when_not"),
-                "float_map", false, new BoolCb() {
-                    @Override public void on(boolean enabled) {
-                        if (enabled && !Bubble.canShow(ModSettingsActivity.this)) {
-                            Bubble.requestPermission(ModSettingsActivity.this);
-                        }
-                    }
-                });
+                "float_map", false, null);
         ImageView floatPreview = new ImageView(this);
         floatPreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         floatPreview.setAdjustViewBounds(true);

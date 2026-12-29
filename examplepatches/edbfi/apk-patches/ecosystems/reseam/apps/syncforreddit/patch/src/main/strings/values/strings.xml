@@ -22,8 +22,12 @@
     <string name="otherdiscussions_description">Fixes \"Other discussions\" failing to load, by searching Reddit for the link instead.</string>
     <string name="thumbnails">Fix post thumbnails</string>
     <string name="thumbnails_description">Fixes post thumbnails not loading.</string>
+    <string name="random">Fix Random</string>
+    <string name="random_description">Fixes Random and links to r/random failing to load, by opening a random popular subreddit, and removes Random NSFW. Reddit retired both.</string>
     <string name="redgifs">Fix Redgifs</string>
     <string name="redgifs_description">Fixes Redgifs videos not loading, Enhanced autoplay\'s included.</string>
+    <string name="subredditlinks">Fix subreddit and user links</string>
+    <string name="subredditlinks_description">Opens links to subreddits, users and multireddits in Sync\'s own screens when they are on np.reddit.com or new.reddit.com, start with http://, or have a question mark after the name, as shared links do.</string>
     <string name="tenor">Fix Tenor previews</string>
     <string name="tenor_description">Fixes previews of Tenor links in comments and posts staying blank.</string>
     <string name="videodownloads">Fix video downloads</string>
@@ -32,6 +36,8 @@
     <string name="morecomments_description">Fixes \"View more\" not loading further comments.</string>
     <string name="gfycat">Hide Gfycat link previews</string>
     <string name="gfycat_description">Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023.</string>
+    <string name="commentimages">Show images in comments</string>
+    <string name="commentimages_description">Shows images uploaded to comments at full width instead of as a link.</string>
     <string name="spoofclient">Spoof client</string>
     <string name="spoofclient_description">Restores login and browsing by using another app\'s Reddit OAuth client.</string>
     <string name="spoofclient_clientid">OAuth client ID</string>

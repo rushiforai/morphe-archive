@@ -16,14 +16,10 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.preference.Preference;
 import android.preference.TwoStatePreference;
-import android.text.Layout;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.DynamicDrawableSpan;
-import android.text.style.ImageSpan;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityManager;
 import android.widget.TextView;
 
@@ -32,7 +28,7 @@ import androidx.annotation.Nullable;
 import app.morphe.extension.shared.L10n;
 
 /**
- * A switch's description, behind a small "?" at the end of its title so the page stays short. A tap
+ * A switch's description, behind a small "?" at the end of its title's line so the page stays short. A tap
  * on the ? opens the {@link HelpSheet} with the description and, for a switch that changes how
  * Threads looks, a picture of the change. A screen reader keeps the description under the title,
  * and the row offers "Show description" as an action too.
@@ -40,6 +36,8 @@ import app.morphe.extension.shared.L10n;
 final class DescriptionInfo {
     /** The row action that opens the sheet, for a screen reader. */
     static final int SHOW_ACTION = 0x48540101;
+    /** The title's tag while it carries the ?, so a recycled row can be put back. */
+    static final String TAG = "hushthreads_description_info";
 
     private DescriptionInfo() {
     }
@@ -63,21 +61,29 @@ final class DescriptionInfo {
 
     /**
      * Puts the ? at the end of a bound [view]'s title, opening [row]'s sheet, and hides the
-     * description under it unless a screen reader is on or the row is greyed out, where the
-     * description says what to turn on first.
+     * description under it unless a screen reader is on or the row is greyed out, where the line
+     * under the title says why ({@link ScreenColors#restingLine}). The ? is the title's end drawable
+     * and the title fills its column, so the ? sits by the switch and the marks line up down the
+     * card (HushGram's DescriptionInfo and ScreenColors.paintRow), not right after the name.
      */
     static void bind(View view, Preference row, ScreenColors colors) {
         TextView title = view.findViewById(android.R.id.title);
         if (title == null || TextUtils.isEmpty(row.getTitle())) return;
-        int size = Math.round(title.getTextSize());
-        Mark mark = new Mark(colors, size);
+        // A little under the title's letters, so a larger font size grows it along with them.
+        float density = view.getResources().getDisplayMetrics().density;
+        int size = Math.max(Math.round(16 * density), Math.round(title.getTextSize() * 0.9f));
+        Mark mark = new Mark(colors.hint, size);
         mark.setBounds(0, 0, size, size);
-        SpannableStringBuilder text = new SpannableStringBuilder(row.getTitle()).append("  ");
-        text.setSpan(new ImageSpan(mark, DynamicDrawableSpan.ALIGN_BASELINE), text.length() - 1, text.length(),
-                Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        title.setText(text);
+        title.setCompoundDrawablesRelative(null, null, mark, null);
+        title.setCompoundDrawablePadding(Math.round(6 * density));
+        title.setTag(TAG);
+        ViewGroup.LayoutParams across = title.getLayoutParams();
+        if (across != null && across.width != ViewGroup.LayoutParams.MATCH_PARENT) {
+            across.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            title.setLayoutParams(across);
+        }
         title.setContentDescription(row.getTitle());
-        int reach = Math.max(size, Math.round(48 * view.getResources().getDisplayMetrics().density));
+        int reach = Math.max(size, Math.round(48 * density));
         title.setOnTouchListener(new View.OnTouchListener() {
             private boolean down;
 
@@ -85,7 +91,7 @@ final class DescriptionInfo {
             public boolean onTouch(View touched, MotionEvent event) {
                 switch (event.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
-                        down = onMark(title, event.getX(), event.getY(), size, reach);
+                        down = onMark(title, event.getX(), reach);
                         return down;
                     case MotionEvent.ACTION_UP:
                         if (down) open(touched.getContext(), row);
@@ -110,51 +116,72 @@ final class DescriptionInfo {
         return L10n.t("Show description");
     }
 
-    /** Whether a touch at [x], [y] on [title] lands within [reach] of the ? at its end. */
-    static boolean onMark(TextView title, float x, float y, int size, int reach) {
-        Layout layout = title.getLayout();
-        CharSequence text = title.getText();
-        if (layout == null || text.length() == 0) return false;
-        int last = text.length() - 1;
-        int line = layout.getLineForOffset(last);
-        float edge = layout.getPrimaryHorizontal(last) + title.getTotalPaddingLeft() - title.getScrollX();
-        float centre = layout.isRtlCharAt(last) ? edge - size / 2f : edge + size / 2f;
-        float top = layout.getLineTop(line) + title.getTotalPaddingTop() - title.getScrollY();
-        float bottom = layout.getLineBottom(line) + title.getTotalPaddingTop() - title.getScrollY();
-        float slack = Math.max(0, (reach - (bottom - top)) / 2f);
-        return Math.abs(x - centre) <= reach / 2f && y >= top - slack && y <= bottom + slack;
+    /**
+     * Takes the ? off a recycled [view] bound to a switch without one, with the tap that opened the
+     * sheet of the row the view showed before.
+     */
+    static void clear(View view) {
+        TextView title = view.findViewById(android.R.id.title);
+        if (title == null || !TAG.equals(title.getTag())) return;
+        title.setCompoundDrawablesRelative(null, null, null, null);
+        title.setOnTouchListener(null);
+        title.setContentDescription(null);
+        title.setTag(null);
     }
 
-    /** A "?" on a soft disc in the heading color. */
+    /** Whether [view]'s title carries the ?. */
+    static boolean marked(View view) {
+        TextView title = view.findViewById(android.R.id.title);
+        return title != null && TAG.equals(title.getTag());
+    }
+
+    /** The ? at the end of [title], or null. */
+    @Nullable
+    static Mark mark(TextView title) {
+        Drawable end = title.getCompoundDrawablesRelative()[2];
+        return end instanceof Mark ? (Mark) end : null;
+    }
+
+    /** Whether a touch at [x] on [title] lands within [reach] of the ? at its end. */
+    static boolean onMark(TextView title, float x, int reach) {
+        Mark mark = mark(title);
+        if (mark == null) return false;
+        int size = mark.getBounds().width();
+        boolean rtl = title.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+        float centre = rtl ? title.getPaddingLeft() + size / 2f : title.getWidth() - title.getPaddingRight() - size / 2f;
+        return Math.abs(x - centre) <= reach / 2f;
+    }
+
+    /**
+     * A plain "?" in the hint gray (the 2026-12-28 review): no disc behind it, so a page of switches
+     * doesn't grow a second column of badges beside them.
+     */
     static final class Mark extends Drawable {
-        private final Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
+        /** The color the "?" is drawn in. */
+        final int color;
         private final Paint glyph = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final int size;
 
-        Mark(ScreenColors colors, int size) {
+        Mark(int color, int size) {
+            this.color = color;
             this.size = size;
-            disc.setColor((colors.heading & 0x00FFFFFF) | 0x33000000);
-            glyph.setColor(colors.heading);
+            glyph.setColor(color);
             glyph.setTextAlign(Paint.Align.CENTER);
-            glyph.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+            glyph.setTextSize(size * 0.95f);
+            glyph.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         }
 
         @Override
         public void draw(Canvas canvas) {
             Rect bounds = getBounds();
-            float diameter = Math.min(bounds.width(), bounds.height()) * 0.92f;
-            float x = bounds.exactCenterX();
-            float y = bounds.exactCenterY();
-            canvas.drawCircle(x, y, diameter / 2, disc);
-            glyph.setTextSize(diameter * 0.66f);
             Paint.FontMetrics metrics = glyph.getFontMetrics();
-            canvas.drawText("?", x, y - (metrics.ascent + metrics.descent) / 2, glyph);
+            canvas.drawText("?", bounds.exactCenterX(), bounds.exactCenterY() - (metrics.ascent + metrics.descent) / 2, glyph);
         }
 
         @Override public int getIntrinsicWidth() { return size; }
         @Override public int getIntrinsicHeight() { return size; }
-        @Override public void setAlpha(int alpha) { disc.setAlpha(alpha); glyph.setAlpha(alpha); }
-        @Override public void setColorFilter(@Nullable ColorFilter filter) { disc.setColorFilter(filter); glyph.setColorFilter(filter); }
+        @Override public void setAlpha(int alpha) { glyph.setAlpha(alpha); }
+        @Override public void setColorFilter(@Nullable ColorFilter filter) { glyph.setColorFilter(filter); }
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 }

@@ -1,0 +1,6 @@
+<resources>
+    <string name="voidhack_menu_title">Navigation</string>
+    <string name="voidhack_menu_navigation">Visible tabs</string>
+    <string name="voidhack_menu_keep_one">Keep at least one tab visible.</string>
+    <string name="voidhack_menu_restart">Restart Apple Music to apply your changes.</string>
+</resources>

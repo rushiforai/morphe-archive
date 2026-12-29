@@ -699,7 +699,6 @@ theme_cleared	Đã quay lại màu hình nền
 theme_change	đổi màu giao diện
 theme_file_help	Chủ đề là một đoạn văn bản như {"name": "Sunset", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true}. Accent tô lại màu xanh của Messenger và neutral tô lại các màu xám. Cả hai giữ nguyên độ sáng của Messenger nên chữ vẫn dễ đọc. Sao chép chủ đề cho bạn các màu đang dùng để chỉnh sửa hoặc chia sẻ. Lưu chủ đề vào tệp giữ chủ đề dưới dạng tệp .json, còn Mở tệp chủ đề sẽ dùng một tệp như vậy.
 about	Giới thiệu về HushMessenger
-version	Phiên bản
 installed	Các điều khiển đã cài đặt
 screen_art_blurry	Phiên bản tải xuống Messenger này chỉ chứa các biểu tượng cho màn hình %1$s dpi, trong khi điện thoại này là %2$s dpi, vì vậy biểu tượng sẽ bị mờ. Để khắc phục, vui lòng vá phiên bản trên APKMirror được dán nhãn là nodpi hoặc phù hợp với màn hình của bạn.
 copy	Sao chép thông tin cài đặt
@@ -1574,3 +1573,7 @@ forward_several_go	Chuyển tiếp
 forward_several_step	Tin nhắn %1$d/%2$d
 # context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
 forward_several_stopped	Đã dừng ở %1$d/%2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta có thể thấy các công tắc có dấu ! màu đỏ, nên hãy để chúng tắt nếu bạn lo lắng.
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	Xem

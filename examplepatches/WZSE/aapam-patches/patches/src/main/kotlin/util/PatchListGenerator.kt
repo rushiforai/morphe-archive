@@ -44,6 +44,7 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
         JsonPatch(
             name = patch.name!!,
             description = patch.description,
+            category = patch.category,
             default = patch.default,
             dependencies = patch.dependencies.map { it.javaClass.simpleName },
             // Map each Compatibility to a JsonCompatibility object with full metadata.
@@ -54,6 +55,7 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
                     name = compat.name,
                     description = compat.description,
                     apkFileType = compat.apkFileType?.name,
+                    formFactor = compat.formFactor?.name,
                     // Format as #RRGGBB string for readability; null if not set
                     appIconColor = compat.appIconColor?.let { "#%06X".format(it) },
                     signatures = compat.signatures,
@@ -106,6 +108,7 @@ private fun generatePatchList(version: String, patches: Set<Patch>) {
 private class JsonPatch(
     val name: String? = null,
     val description: String? = null,
+    val category: String? = null,
     val default: Boolean = true,
     val dependencies: List<String>,
     /** Null means the patch is universal and applies to any app. */
@@ -134,6 +137,8 @@ private class JsonCompatibility(
     val description: String?,
     /** Target unpatched app file type, e.g. APK, APKM. Null if not specified. */
     val apkFileType: String?,
+    /** Target device form factor, e.g. MOBILE, TV. Null if not specified. */
+    val formFactor: String?,
     /** App icon background color as #RRGGBB string, or null if not set. */
     val appIconColor: String?,
     /** Valid SHA-256 signatures of the app. */

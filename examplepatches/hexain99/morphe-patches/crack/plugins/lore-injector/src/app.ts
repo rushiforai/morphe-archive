@@ -337,6 +337,7 @@ export function createApp(platform: Platform): App {
                       {
                         id: 'lore',
                         title: '로어',
+                        label: '자동 · 로어',
                         origin: 'auto',
                         text: block.text.trim(),
                         reason: `이 메시지에 맞는 로어입니다: ${block.names.join(', ')}`,

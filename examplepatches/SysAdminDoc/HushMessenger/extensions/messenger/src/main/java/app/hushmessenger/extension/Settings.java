@@ -854,8 +854,15 @@ public final class Settings {
     public static boolean hidePeopleSection(boolean original) { return original || enabled("people"); }
     public static boolean keepPeopleSection(boolean original) { return original && !enabled("people"); }
     public static boolean suppressTyping() { return enabled("typing"); }
-    /** Every analytics upload service, job and retry asks this as it starts, so a change applies to the next upload. */
-    public static boolean stopAnalyticsUploads() { return enabled("analytics_uploads"); }
+    /**
+     * Every analytics upload service, job and retry asks this as it starts, so a change applies to the next upload. A
+     * skipped start also trims the batches that pile up with no upload to delete them (#427).
+     */
+    public static boolean stopAnalyticsUploads() {
+        boolean stop = enabled("analytics_uploads");
+        if (stop) AnalyticsStore.trimSoon(appContext);
+        return stop;
+    }
     /** The extra holding the Messenger that the analytics logger's upload starter waits on. */
     static final String UPLOAD_STARTER = "_messenger";
     /**

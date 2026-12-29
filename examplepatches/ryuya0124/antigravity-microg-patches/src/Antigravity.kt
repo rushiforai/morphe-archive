@@ -3,8 +3,10 @@ package app.morphe.patches.antigravity
 import app.morphe.patcher.StringComparisonType
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
+import app.morphe.patcher.patch.FormFactor
 import app.morphe.patcher.patch.ResourcePatchContext
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.classDefBy
@@ -34,6 +36,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 private const val original = "com.google.android.apps.antigravity"
 private const val originalSha1 = "23508e20330e66922857b7be3ad8a227a147ff11"
+private const val originalSha256 = "618fbe3ba053b7bc58d8b0e9899af7074af6f8a4005b4980d91d8ea842813215"
 private const val clone = "$original.morphe"
 private const val morphe = "app.morphe"
 private const val legacy = "app.revanced"
@@ -43,9 +46,16 @@ private const val phenotypePermission = "com.google.android.gms.permission.PHENO
 private const val pushAction = "com.google.android.c2dm.intent.RECEIVE"
 private const val phenotypeAction = "com.google.android.gms.phenotype.UPDATE"
 private const val version = "2026.12.18.1048586977"
+// 新しい Morphe Manager のアプリカード表示・公式 APK 署名確認・形式案内に使う互換情報。
 private val target = Compatibility(
-    packageName = original, name = "Antigravity",
-    targets = listOf(AppTarget(version = version, minSdk = 33))
+    packageName = original,
+    name = "Antigravity",
+    description = "Run Antigravity with Morphe MicroG on Android 13 and later.",
+    apkFileType = ApkFileType.APKM,
+    appIconColor = 0x3087FB,
+    signatures = setOf(originalSha256),
+    targets = listOf(AppTarget(version = version, minSdk = 33)),
+    formFactor = FormFactor.MOBILE
 )
 
 private val authorities = listOf(
@@ -389,7 +399,7 @@ private fun resolveServices(): () -> Unit {
 @Suppress("DEPRECATION")
 val microg = bytecodePatch(
     name = "Antigravity microG support",
-    description = "Use Morphe MicroG 8.0+ or legacy MicroG RE 7.x automatically for account discovery, account selection, OAuth2 sign-in, and faster startup in Antigravity.",
+    description = "Sign in to Antigravity on Android 13 and later with Morphe MicroG 8.0+ or legacy microG RE 7.x automatically, with faster startup and update notifications.",
     default = true
 ) {
     compatibleWith(target)

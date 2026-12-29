@@ -54,7 +54,7 @@ family|systemShare|System share sheet|pinShare
 family|hideScreenshotShare|No screenshot share menu|screenshotShare
 family|hideAssistant|Hide Assistant|assistantEntries,aiTips
 family|hideSearchHistory|Hide search history|searchHistory,recentSearchRows,recentSearchHeading,searchLanding,searchSuggestions
-family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge,landingTab,messagesTab,searchBarTop
+family|hideNavigationButtons|Hide navigation buttons|navigationButtons,homeTabs,searchKeyboard,navBadge,landingTab,messagesTab,searchBarTop,barNames
 family|hideHeaderButtons|Hide header buttons|headerButtons,creatorHub
 family|amoledBlack|AMOLED black|blackBottomBar,blackComments,blackPinMenu,blackSaveSheet,blackSheets,blackBoards,blackToasts,blackButtons,blackSearchGuides,blackSettingsCard,blackSearchBubbles,transparentGestureBar,transparentStatusBar,pinUnderStatusBar,pagesUnderStatusBar
 family|hideCloseupButtons|Hide closeup buttons|closeupButtons,closeupSearchLabel,closeupActionBar,closeupRemix,closeupShuffles,closeupRemixedFrom,closeupVisitSite,closeupSaveButton
@@ -246,6 +246,10 @@ mutation|navBadge|navBadge|Lapp/hushpinterest/extension/pinterest/ui/InterfaceCo
 # Opening tab hands the main screen and its intent to the extension first thing in the screen's
 # pending tab reader, so a start from the icon can name the chosen tab there.
 mutation|landingTab|landingTab|Lapp/hushpinterest/extension/pinterest/ui/LandingTab;->beforePendingTab(Landroid/app/Activity;Landroid/content/Intent;)V
+# Hide bottom bar names hands the extension each answer Pinterest gets when it asks whether the
+# bottom bar wears names, right after the answer is moved into its register, and takes the
+# extension's answer back into that register. A build that never asks has no capability.
+mutation|barNames|barNames|Lapp/hushpinterest/extension/pinterest/ui/InterfaceControls;->barNames(I)Z
 # Hide tips and tooltips passes every model the experience store hands out through kept(), and the
 # code that shows an experience asks decline() first. Hide Save button hint rides the same two hooks,
 # so its flag is expected only where the experience enum names ANDROID_SABR_SAVE_FOR_LATER_TOOLTIP.

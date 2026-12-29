@@ -193,6 +193,196 @@ public class TurnPreviewFixesTest {
         assertTrue("badge should move off the route line, y=" + out[1], out[1] > 10f);
     }
 
+    private static double[][] buildCircularArc(double r, double startDeg, double endDeg, double stepDeg) {
+        int n = Math.max(2, (int) Math.round(Math.abs(endDeg - startDeg) / stepDeg));
+        double[] xs = new double[n + 1];
+        double[] ys = new double[n + 1];
+        for (int i = 0; i <= n; i++) {
+            double rad = Math.toRadians(startDeg + (endDeg - startDeg) * i / n);
+            xs[i] = r * Math.cos(rad);
+            ys[i] = r * Math.sin(rad);
+        }
+        return new double[][] {xs, ys};
+    }
+
+    @Test
+    public void estimateRoundaboutCenter_threeWidelySpacedPoints_keepsBothEndpoints() {
+        for (boolean leftHand : new boolean[] {false, true}) {
+            double[][] arc = buildCircularArc(60.0, 0.0, leftHand ? -90.0 : 90.0, 45.0);
+            double[] center = new double[3];
+            assertTrue(TurnPreviewData.estimateRoundaboutCenter(arc[0], arc[1], 3, leftHand, center));
+            assertEquals(0.0, center[0], 0.01);
+            assertEquals(0.0, center[1], 0.01);
+            assertEquals(120.0, center[2], 0.01);
+        }
+    }
+
+    @Test
+    public void estimateRoundaboutCenter_flaredAndTailedExit3_recoversTrueCenter() {
+        // Reproduce screenshot: RHT R=11.4m, ~250 deg CCW ring with 10m entry tail and CW exit flare.
+        double[][] ring = buildCircularArc(11.4, -80.0, 170.0, 25.0);
+        int rn = ring[0].length;
+        int total = 2 + rn + 5;
+        double[] xs = new double[total];
+        double[] ys = new double[total];
+        xs[0] = 2.0; ys[0] = -21.0;
+        xs[1] = 2.0; ys[1] = -16.0;
+        System.arraycopy(ring[0], 0, xs, 2, rn);
+        System.arraycopy(ring[1], 0, ys, 2, rn);
+        // CW exit flare curving slightly upward/right after leaving West side (-11.4, 0)
+        xs[2 + rn] = -14.0; ys[2 + rn] = 3.5;
+        xs[2 + rn + 1] = -18.0; ys[2 + rn + 1] = 4.2;
+        xs[2 + rn + 2] = -23.0; ys[2 + rn + 2] = 4.2;
+        xs[2 + rn + 3] = -29.0; ys[2 + rn + 3] = 5.5;
+        xs[2 + rn + 4] = -35.0; ys[2 + rn + 4] = 7.0;
+
+        double[] out = new double[3];
+        assertTrue("RHT Exit 3 with entry/exit flares should resolve",
+                TurnPreviewData.estimateRoundaboutCenter(xs, ys, total, false, out));
+        double err = Math.hypot(out[0], out[1]);
+        assertTrue("RHT center error=" + err + " (" + out[0] + "," + out[1] + ")", err <= 2.0);
+        assertTrue("RHT diameter=" + out[2], out[2] >= 19.0 && out[2] <= 27.0);
+
+        // LHT mirror (~250 deg CW) with entry/exit tails.
+        double[] lhtXs = new double[total];
+        double[] lhtYs = new double[total];
+        for (int i = 0; i < total; i++) {
+            lhtXs[i] = -xs[i];
+            lhtYs[i] = ys[i];
+        }
+        double[] outLht = new double[3];
+        assertTrue("LHT Exit 3 with entry/exit flares should resolve",
+                TurnPreviewData.estimateRoundaboutCenter(lhtXs, lhtYs, total, true, outLht));
+        double errLht = Math.hypot(outLht[0], outLht[1]);
+        assertTrue("LHT center error=" + errLht + " (" + outLht[0] + "," + outLht[1] + ")", errLht <= 2.0);
+        assertTrue("LHT diameter=" + outLht[2], outLht[2] >= 19.0 && outLht[2] <= 27.0);
+
+        // Mini-roundabout (R = 4.5m, 270 deg).
+        double[][] mini = buildCircularArc(4.5, -90.0, 180.0, 30.0);
+        double[] outMini = new double[3];
+        assertTrue("Mini-roundabout R=4.5m should resolve",
+                TurnPreviewData.estimateRoundaboutCenter(mini[0], mini[1], mini[0].length, false, outMini));
+        double errMini = Math.hypot(outMini[0], outMini[1]);
+        assertTrue("Mini center error=" + errMini, errMini <= 1.5);
+        assertTrue("Mini diameter=" + outMini[2], outMini[2] >= 7.5 && outMini[2] <= 10.5);
+    }
+
+    @Test
+    public void estimateRoundaboutCenterFallback_allSweepsRhtAndLht_staysInsideIsland() {
+        double[] out = new double[3];
+
+        // RHT Exit 3 (250 deg) pure and with entry/exit tails
+        double[][] rht250 = buildCircularArc(11.4, -80.0, 170.0, 25.0);
+        TurnPreviewData.estimateRoundaboutCenterFallback(rht250[0], rht250[1], rht250[0].length, false, out);
+        assertTrue("RHT 250deg pure fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+
+        int rn = rht250[0].length;
+        double[] tailedX = new double[rn + 6];
+        double[] tailedY = new double[rn + 6];
+        tailedX[0] = 2.0; tailedY[0] = -21.0;
+        tailedX[1] = 2.0; tailedY[1] = -16.0;
+        System.arraycopy(rht250[0], 0, tailedX, 2, rn);
+        System.arraycopy(rht250[1], 0, tailedY, 2, rn);
+        tailedX[2 + rn] = -16.0; tailedY[2 + rn] = 2.0;
+        tailedX[3 + rn] = -21.0; tailedY[3 + rn] = 3.0;
+        tailedX[4 + rn] = -26.0; tailedY[4 + rn] = 4.0;
+        tailedX[5 + rn] = -31.0; tailedY[5 + rn] = 5.0;
+        TurnPreviewData.estimateRoundaboutCenterFallback(tailedX, tailedY, tailedX.length, false, out);
+        assertTrue("RHT 250deg tailed fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+
+        // LHT Exit 3 (270 deg CW)
+        double[][] lht270 = buildCircularArc(11.4, 270.0, 0.0, 25.0);
+        TurnPreviewData.estimateRoundaboutCenterFallback(lht270[0], lht270[1], lht270[0].length, true, out);
+        assertTrue("LHT 270deg fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+
+        // RHT & LHT Exit 2 (180 deg)
+        double[][] rht180 = buildCircularArc(11.4, -90.0, 90.0, 25.0);
+        TurnPreviewData.estimateRoundaboutCenterFallback(rht180[0], rht180[1], rht180[0].length, false, out);
+        assertTrue("RHT 180deg fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+
+        double[][] lht180 = buildCircularArc(11.4, 270.0, 90.0, 25.0);
+        TurnPreviewData.estimateRoundaboutCenterFallback(lht180[0], lht180[1], lht180[0].length, true, out);
+        assertTrue("LHT 180deg fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+
+        // RHT U-turn (340 deg & 360 deg)
+        double[][] ut340 = buildCircularArc(12.0, -90.0, 250.0, 25.0);
+        TurnPreviewData.estimateRoundaboutCenterFallback(ut340[0], ut340[1], ut340[0].length, false, out);
+        assertTrue("RHT 340deg fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+
+        double[][] ut360 = buildCircularArc(12.0, -90.0, 270.0, 25.0);
+        TurnPreviewData.estimateRoundaboutCenterFallback(ut360[0], ut360[1], ut360[0].length, false, out);
+        assertTrue("RHT 360deg fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+
+        // RHT Exit 1 (90 deg)
+        double[][] rht90 = buildCircularArc(11.4, -90.0, 0.0, 15.0);
+        TurnPreviewData.estimateRoundaboutCenterFallback(rht90[0], rht90[1], rht90[0].length, false, out);
+        assertTrue("RHT 90deg fallback off-center: (" + out[0] + "," + out[1] + ")",
+                Math.hypot(out[0], out[1]) <= 3.0);
+    }
+
+    @Test
+    public void nudgeBadgeOffRoute_surroundedSmallRing_keepsCenter() {
+        float[] out = new float[2];
+
+        // Small 270 deg C-ring (R=8.0 dp and R=12.7 dp)
+        for (double r : new double[] {8.0, 12.7}) {
+            double[][] cRing = buildCircularArc(r, -90.0, 180.0, 15.0);
+            float[] rx = new float[cRing[0].length];
+            float[] ry = new float[cRing[1].length];
+            for (int i = 0; i < rx.length; i++) {
+                rx[i] = (float) cRing[0][i];
+                ry[i] = (float) cRing[1][i];
+            }
+            TurnPreviewMapRenderer.nudgeBadgeOffRoute(0f, 0f, rx, ry, rx.length,
+                    13.0f, 14.0f, -1000f, -1000f, 1000f, 1000f, out);
+            assertEquals("R=" + r + " C-ring X should not nudge", 0f, out[0], 0.01f);
+            assertEquals("R=" + r + " C-ring Y should not nudge", 0f, out[1], 0.01f);
+        }
+
+        // 180 deg semicircle (R=8.0 dp) + straight entry/exit arms
+        double[][] semi = buildCircularArc(8.0, -90.0, 90.0, 15.0);
+        int sn = semi[0].length;
+        float[] sx = new float[sn + 2];
+        float[] sy = new float[sn + 2];
+        sx[0] = 0f; sy[0] = -30f;
+        for (int i = 0; i < sn; i++) {
+            sx[i + 1] = (float) semi[0][i];
+            sy[i + 1] = (float) semi[1][i];
+        }
+        sx[sn + 1] = 0f; sy[sn + 1] = 30f;
+        TurnPreviewMapRenderer.nudgeBadgeOffRoute(0f, 0f, sx, sy, sx.length,
+                13.0f, 14.0f, -1000f, -1000f, 1000f, 1000f, out);
+        assertEquals(0f, out[0], 0.01f);
+        assertEquals(0f, out[1], 0.01f);
+
+        // 360 deg ring (R=6.0 dp)
+        double[][] full = buildCircularArc(6.0, -90.0, 270.0, 15.0);
+        float[] fx = new float[full[0].length];
+        float[] fy = new float[full[1].length];
+        for (int i = 0; i < fx.length; i++) {
+            fx[i] = (float) full[0][i];
+            fy[i] = (float) full[1][i];
+        }
+        TurnPreviewMapRenderer.nudgeBadgeOffRoute(0f, 0f, fx, fy, fx.length,
+                13.0f, 14.0f, -1000f, -1000f, 1000f, 1000f, out);
+        assertEquals(0f, out[0], 0.01f);
+        assertEquals(0f, out[1], 0.01f);
+
+        // 1-sided flared arc below (0, 0) must still nudge upward away from the route
+        float[] ax = {-20f, -10f, 0f, 10f, 20f};
+        float[] ay = {-8f, -5f, -4f, -5f, -8f};
+        TurnPreviewMapRenderer.nudgeBadgeOffRoute(0f, 0f, ax, ay, ax.length,
+                13.0f, 14.0f, -1000f, -1000f, 1000f, 1000f, out);
+        assertTrue("1-sided arc should still nudge upward, y=" + out[1], out[1] > 5f);
+    }
+
     // Fix 7: pin headroom expands span only for visibly clipped-near-top pins.
     @Test
     public void adjustViewportForPinHeadroom_clippedPinExpanded_farPinUntouched() {

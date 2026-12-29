@@ -1,187 +1,604 @@
-## [1.5.0](https://github.com/Akash-Sriram/morphe-google-photos/compare/v1.4.1...v1.5.0) (2026-09-19)
+## [2.0.0](https://github.com/RookieEnough/De-Vanced/compare/v1.8.0...v2.0.0) (2026-12-26)
 
-### 🐛 Bug Fixes
+### ⚠ BREAKING CHANGES
 
-* **flags:** purge obsolete 3024 and legacy memory flags, align 3999 to official dump ([e729331](https://github.com/Akash-Sriram/morphe-google-photos/commit/e72933185457d609d3ca07ab8fba03380db98d26))
-* **flags:** purge truncated 4-digit flags, use verified 8-digit keys, and ensure synchronous persistence ([f6c0d66](https://github.com/Akash-Sriram/morphe-google-photos/commit/f6c0d666be8572a2959ee3dcd1ec7440a93da6c9))
-* **flags:** sync recipe toggle state bidirectionally with Curated Flags and write zero-values on disable ([97b0788](https://github.com/Akash-Sriram/morphe-google-photos/commit/97b0788457f2a97b8aea116e861d90b659d4fbe6))
-* **photos:** align story cutouts, system fonts, OneGoogle avatar, and seed data ([4e294c2](https://github.com/Akash-Sriram/morphe-google-photos/commit/4e294c28fc8dd65e8830f60a3ffff1c49d00cf17))
-* **photos:** resolve Locked Folder cloud backup on mod package name ([02caf09](https://github.com/Akash-Sriram/morphe-google-photos/commit/02caf093742bc5b273fc0a178163e05139471c6c))
-* **ui:** dynamic flag count in reset menu, now shows correct 29 instead of stale 26 ([0821a8a](https://github.com/Akash-Sriram/morphe-google-photos/commit/0821a8a1bbd32bf982c0186af424f749ed583e9e))
+* De-Vanced now uses Morphe Patcher 2.0, and releases are signed with a new key.
 
 ### ✨ New Features
 
-* **flags:** add 45709528 (Enhanced Pixel Processing) to curated flags, updating total to 25 ([0e6466f](https://github.com/Akash-Sriram/morphe-google-photos/commit/0e6466f32af3e38ca6e8f9d9fa99ae14f6f95fb4))
-* **flags:** add curated flags table and refine patch definitions ([8c0e159](https://github.com/Akash-Sriram/morphe-google-photos/commit/8c0e1599ae8dea90e5c624f2839eabdde83cf72b))
-
-## [1.4.1](https://github.com/Akash-Sriram/De-Vanced/compare/v1.4.0...v1.4.1) (2026-09-18)
-
-### 🐛 Bug Fixes
-
-* **ci:** prevent gradlew.bat line ending changes from failing backmerge ([3af9529](https://github.com/Akash-Sriram/De-Vanced/commit/3af95291e23708bce7e7153cb9f3384ff10b0aa2))
-
-## [1.4.0](https://github.com/Akash-Sriram/De-Vanced/compare/v1.3.1...v1.4.0) (2026-09-18)
+* Update to Morphe Patcher 2.0 ([1de7bcd](https://github.com/RookieEnough/De-Vanced/commit/1de7bcdfb1365b059bc6c8e3c7f065a287153e61))
+* Update to Morphe Patcher 2.0 ([d0aa44d](https://github.com/RookieEnough/De-Vanced/commit/d0aa44de6113c0881e7d2680d36ce58ceb0071d7))
+* Use Morphe Patcher 2.0 and a new signing key ([9348163](https://github.com/RookieEnough/De-Vanced/commit/934816372e2cb6e1ac01231902f16a73f3f3c215))
 
 ### 🐛 Bug Fixes
 
-* **ci:** remove duplicate release note generation from semantic-release ([4d6093e](https://github.com/Akash-Sriram/De-Vanced/commit/4d6093eb7ef2cfafca26ce6c63f8dbf4b1f2d7bc))
-* **photos:** catch Throwable and skip framework views during avatar reflection ([6aa80b8](https://github.com/Akash-Sriram/De-Vanced/commit/6aa80b8c562d773b4aa46d61dd593e180fe2605b))
-* **photos:** restore global background model seeder and clean readiness gates ([336e7f5](https://github.com/Akash-Sriram/De-Vanced/commit/336e7f59875d62a8f423f23fe8ba54c2c65bb6cd))
+* **Peacock TV - Hide ads:** Match the final method of 7.9.21 ([cd8d1bd](https://github.com/RookieEnough/De-Vanced/commit/cd8d1bd1d8feb56c8fd6016a6ec87ade5375892e))
+* Remove Angulus patch that no longer works with current app versions ([2c0e235](https://github.com/RookieEnough/De-Vanced/commit/2c0e235b833009b169f153a1ddca269a95205031))
+* Remove NU.nl patches that no longer work with current app versions ([ea6ccae](https://github.com/RookieEnough/De-Vanced/commit/ea6ccaee76a956ac6e4edccf6887ae7b016e4d46))
+
+## [2.0.0-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.8.0...v2.0.0-dev.1) (2026-12-26)
+
+### ⚠ BREAKING CHANGES
+
+* De-Vanced now uses Morphe Patcher 2.0, and releases are signed with a new key.
 
 ### ✨ New Features
 
-* **photos:** align with latest patch template and refine photo patches ([8b6468a](https://github.com/Akash-Sriram/De-Vanced/commit/8b6468a1194f19a9dbce20fdd762f3bd4027a68c))
+* Update to Morphe Patcher 2.0 ([1de7bcd](https://github.com/RookieEnough/De-Vanced/commit/1de7bcdfb1365b059bc6c8e3c7f065a287153e61))
+* Update to Morphe Patcher 2.0 ([d0aa44d](https://github.com/RookieEnough/De-Vanced/commit/d0aa44de6113c0881e7d2680d36ce58ceb0071d7))
+* Use Morphe Patcher 2.0 and a new signing key ([9348163](https://github.com/RookieEnough/De-Vanced/commit/934816372e2cb6e1ac01231902f16a73f3f3c215))
 
-## [1.3.1](https://github.com/Akash-Sriram/De-Vanced/compare/v1.3.0...v1.3.1) (2026-09-16)
+### 🐛 Bug Fixes
+
+* **Peacock TV - Hide ads:** Match the final method of 7.9.21 ([cd8d1bd](https://github.com/RookieEnough/De-Vanced/commit/cd8d1bd1d8feb56c8fd6016a6ec87ade5375892e))
+* Remove Angulus patch that no longer works with current app versions ([2c0e235](https://github.com/RookieEnough/De-Vanced/commit/2c0e235b833009b169f153a1ddca269a95205031))
+* Remove NU.nl patches that no longer work with current app versions ([ea6ccae](https://github.com/RookieEnough/De-Vanced/commit/ea6ccaee76a956ac6e4edccf6887ae7b016e4d46))
+
+## [1.9.0-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.8.0...v1.9.0-dev.1) (2026-12-26)
+
+### ✨ New Features
+
+* Update to Morphe Patcher 2.0 ([1de7bcd](https://github.com/RookieEnough/De-Vanced/commit/1de7bcdfb1365b059bc6c8e3c7f065a287153e61))
+* Update to Morphe Patcher 2.0 ([d0aa44d](https://github.com/RookieEnough/De-Vanced/commit/d0aa44de6113c0881e7d2680d36ce58ceb0071d7))
+
+### 🐛 Bug Fixes
+
+* **Peacock TV - Hide ads:** Match the final method of 7.9.21 ([cd8d1bd](https://github.com/RookieEnough/De-Vanced/commit/cd8d1bd1d8feb56c8fd6016a6ec87ade5375892e))
+* Remove Angulus patch that no longer works with current app versions ([2c0e235](https://github.com/RookieEnough/De-Vanced/commit/2c0e235b833009b169f153a1ddca269a95205031))
+* Remove NU.nl patches that no longer work with current app versions ([ea6ccae](https://github.com/RookieEnough/De-Vanced/commit/ea6ccaee76a956ac6e4edccf6887ae7b016e4d46))
+
+## [1.8.0](https://github.com/RookieEnough/De-Vanced/compare/v1.7.0...v1.8.0) (2026-12-25)
+
+### ✨ New Features
+
+* **Google Photos - MicroG support:** Use Morphe MicroG 8.0 ([#203](https://github.com/RookieEnough/De-Vanced/issues/203)) ([f001735](https://github.com/RookieEnough/De-Vanced/commit/f001735efe8e605b58bcf32523e3b2c0b2d8807e))
+
+## [1.8.0-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.7.0...v1.8.0-dev.1) (2026-12-25)
+
+### ✨ New Features
+
+* **Google Photos - MicroG support:** Use Morphe MicroG 8.0 ([#203](https://github.com/RookieEnough/De-Vanced/issues/203)) ([f001735](https://github.com/RookieEnough/De-Vanced/commit/f001735efe8e605b58bcf32523e3b2c0b2d8807e))
+
+## [1.7.0](https://github.com/RookieEnough/De-Vanced/compare/v1.6.7...v1.7.0) (2026-12-23)
+
+### ✨ New Features
+
+* **Google Photos:** Add support for `8.2.1.1030128190` ([84887ab](https://github.com/RookieEnough/De-Vanced/commit/84887abdebd423beb2bca1fb9099e9d033935a91))
+
+## [1.6.7](https://github.com/RookieEnough/De-Vanced/compare/v1.6.6...v1.6.7) (2026-12-22)
+
+### 🐛 Bug Fixes
+
+* Update Google Photos compatibility declaration ([cf672d1](https://github.com/RookieEnough/De-Vanced/commit/cf672d10fec321ceb4674b3de0ea90af6297bcd2))
+
+## [1.6.6](https://github.com/RookieEnough/De-Vanced/compare/v1.6.5...v1.6.6) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Hide "Uncertified device" dialog ([ebaf6ec](https://github.com/RookieEnough/De-Vanced/commit/ebaf6ecfd8afbbffc67c93e9edbc07bb51080071))
+
+## [1.6.6-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.6.5...v1.6.6-dev.1) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Hide "Uncertified device" dialog ([ebaf6ec](https://github.com/RookieEnough/De-Vanced/commit/ebaf6ecfd8afbbffc67c93e9edbc07bb51080071))
+
+## [1.6.5](https://github.com/RookieEnough/De-Vanced/compare/v1.6.4...v1.6.5) (2026-11-29)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Hide "Uncertified device" dialog ([6dc7040](https://github.com/RookieEnough/De-Vanced/commit/6dc7040371fde3e3868785f5a0043bf109bb7d08))
+
+## [1.6.5-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.6.4...v1.6.5-dev.1) (2026-11-28)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Hide "Uncertified device" dialog ([6dc7040](https://github.com/RookieEnough/De-Vanced/commit/6dc7040371fde3e3868785f5a0043bf109bb7d08))
+
+## [1.6.4](https://github.com/RookieEnough/De-Vanced/compare/v1.6.3...v1.6.4) (2026-11-04)
+
+### 🐛 Bug Fixes
+
+* **Messenger:** Add support for `586.0.0.55.92` ([#177](https://github.com/RookieEnough/De-Vanced/issues/177)) ([17584e2](https://github.com/RookieEnough/De-Vanced/commit/17584e2903e907c1d63b408cbf4201fc7b76a8e0))
+* **Strava:** Fix `Overwrite media upload parameters` patch ([7c7a9af](https://github.com/RookieEnough/De-Vanced/commit/7c7a9af6e39c6ea892d4883151e2ddefe52376cc))
+
+## [1.6.4-dev.2](https://github.com/RookieEnough/De-Vanced/compare/v1.6.4-dev.1...v1.6.4-dev.2) (2026-11-04)
+
+### 🐛 Bug Fixes
+
+* **Messenger:** Add support for `586.0.0.55.92` ([#177](https://github.com/RookieEnough/De-Vanced/issues/177)) ([17584e2](https://github.com/RookieEnough/De-Vanced/commit/17584e2903e907c1d63b408cbf4201fc7b76a8e0))
+
+## [1.6.4-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.6.3...v1.6.4-dev.1) (2026-11-03)
+
+### 🐛 Bug Fixes
+
+* **Strava:** Fix `Overwrite media upload parameters` patch ([7c7a9af](https://github.com/RookieEnough/De-Vanced/commit/7c7a9af6e39c6ea892d4883151e2ddefe52376cc))
+
+## [1.6.3](https://github.com/RookieEnough/De-Vanced/compare/v1.6.2...v1.6.3) (2026-11-02)
+
+### 🐛 Bug Fixes
+
+* **Microsoft Lens:** Prevent native JVM invalidation ([#174](https://github.com/RookieEnough/De-Vanced/issues/174)) ([bcfbd3c](https://github.com/RookieEnough/De-Vanced/commit/bcfbd3cd20b43233c8a6ef0b4c5da7951a0e7d1e))
+* **Pixiv:** support 6.202.1 ([#171](https://github.com/RookieEnough/De-Vanced/issues/171)) ([33daeac](https://github.com/RookieEnough/De-Vanced/commit/33daeacd6872ee76c5d9a1aca235d3900e958d13))
+* Remove old Twitch patches that are now available at multiple other sources ([8d1cbbb](https://github.com/RookieEnough/De-Vanced/commit/8d1cbbb6f10eefabd62a6e91af3a7e17fdb14dd0))
+
+## [1.6.3-dev.3](https://github.com/RookieEnough/De-Vanced/compare/v1.6.3-dev.2...v1.6.3-dev.3) (2026-11-02)
+
+### 🐛 Bug Fixes
+
+* Remove old Twitch patches that are now available at multiple other sources ([8d1cbbb](https://github.com/RookieEnough/De-Vanced/commit/8d1cbbb6f10eefabd62a6e91af3a7e17fdb14dd0))
+
+## [1.6.3-dev.2](https://github.com/RookieEnough/De-Vanced/compare/v1.6.3-dev.1...v1.6.3-dev.2) (2026-11-02)
+
+### 🐛 Bug Fixes
+
+* **Microsoft Lens:** Prevent native JVM invalidation ([#174](https://github.com/RookieEnough/De-Vanced/issues/174)) ([bcfbd3c](https://github.com/RookieEnough/De-Vanced/commit/bcfbd3cd20b43233c8a6ef0b4c5da7951a0e7d1e))
+
+## [1.6.3-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.6.2...v1.6.3-dev.1) (2026-10-31)
+
+### 🐛 Bug Fixes
+
+* **Pixiv:** support 6.202.1 ([#171](https://github.com/RookieEnough/De-Vanced/issues/171)) ([33daeac](https://github.com/RookieEnough/De-Vanced/commit/33daeacd6872ee76c5d9a1aca235d3900e958d13))
+
+## [1.6.2](https://github.com/RookieEnough/De-Vanced/compare/v1.6.1...v1.6.2) (2026-10-29)
+
+### 🐛 Bug Fixes
+
+* **Amazon Music:** Use correct version constrain ([3bb19eb](https://github.com/RookieEnough/De-Vanced/commit/3bb19eb04645d315d8e5df7f2eb0d4194d2810eb))
+
+## [1.6.1](https://github.com/RookieEnough/De-Vanced/compare/v1.6.0...v1.6.1) (2026-10-28)
+
+### 🐛 Bug Fixes
+
+* **Amazon Music:** Add version constrain of last release known to work ([6419abc](https://github.com/RookieEnough/De-Vanced/commit/6419abcff86265e5872f155e5e1821baad55ca86))
+
+## [1.6.0](https://github.com/RookieEnough/De-Vanced/compare/v1.5.1...v1.6.0) (2026-10-24)
+
+### ✨ New Features
+
+* Restore Disney+ patches ([1c2e6a9](https://github.com/RookieEnough/De-Vanced/commit/1c2e6a9e8cd73bbe9587e46707b2c22605b1b358))
+
+## [1.5.1](https://github.com/RookieEnough/De-Vanced/compare/v1.5.0...v1.5.1) (2026-10-04)
+
+### 🐛 Bug Fixes
+
+* **Amazon Music:** Resolve app crash on startup ([114c5fc](https://github.com/RookieEnough/De-Vanced/commit/114c5fca44d634bf01f23bd58aac63eccd9120dd))
+
+## [1.5.1-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.5.0...v1.5.1-dev.1) (2026-10-04)
+
+### 🐛 Bug Fixes
+
+* **Amazon Music:** Resolve app crash on startup ([114c5fc](https://github.com/RookieEnough/De-Vanced/commit/114c5fca44d634bf01f23bd58aac63eccd9120dd))
+
+## [1.5.0](https://github.com/RookieEnough/De-Vanced/compare/v1.4.4...v1.5.0) (2026-10-02)
+
+### 🐛 Bug Fixes
+
+* add missing junit to version catalog ([82a7d5c](https://github.com/RookieEnough/De-Vanced/commit/82a7d5ce10c7304a2f66c4c5c57bff279cd38457))
+* **facebook:** match static flag instead of exact access flags in KeepAskedStartTab fingerprint ([c22c02d](https://github.com/RookieEnough/De-Vanced/commit/c22c02d1a0a538736e434b4a32f3435864842f22))
+* **facebook:** normalize downloads to H.264/AAC-LC in single pass ([432f243](https://github.com/RookieEnough/De-Vanced/commit/432f243f07468e54cf1ca0d3d05c9e87828fbce7)), closes [#154](https://github.com/RookieEnough/De-Vanced/issues/154)
+* **facebook:** prefer H.264 video and AAC audio in download variant selection ([4e8759e](https://github.com/RookieEnough/De-Vanced/commit/4e8759ef71d0bf3657c79ea22a93b2c89bf14977)), closes [#154](https://github.com/RookieEnough/De-Vanced/issues/154)
+* **facebook:** prevent AMOLED theme recursion crash in Messenger DMs ([c667a13](https://github.com/RookieEnough/De-Vanced/commit/c667a134f22c95e3b52c047f35cff0e64012035b))
+
+### ✨ New Features
+
+* **Facebook:** add full 580 patch set ([7c90029](https://github.com/RookieEnough/De-Vanced/commit/7c9002965f3c30a1d11bd564169e944af9e6edd1))
+
+## [1.5.0-dev.4](https://github.com/RookieEnough/De-Vanced/compare/v1.5.0-dev.3...v1.5.0-dev.4) (2026-09-29)
+
+### 🐛 Bug Fixes
+
+* **facebook:** normalize downloads to H.264/AAC-LC in single pass ([432f243](https://github.com/RookieEnough/De-Vanced/commit/432f243f07468e54cf1ca0d3d05c9e87828fbce7)), closes [#154](https://github.com/RookieEnough/De-Vanced/issues/154)
+
+## [1.5.0-dev.3](https://github.com/RookieEnough/De-Vanced/compare/v1.5.0-dev.2...v1.5.0-dev.3) (2026-09-29)
+
+### 🐛 Bug Fixes
+
+* **facebook:** prefer H.264 video and AAC audio in download variant selection ([4e8759e](https://github.com/RookieEnough/De-Vanced/commit/4e8759ef71d0bf3657c79ea22a93b2c89bf14977)), closes [#154](https://github.com/RookieEnough/De-Vanced/issues/154)
+
+## [1.5.0-dev.2](https://github.com/RookieEnough/De-Vanced/compare/v1.5.0-dev.1...v1.5.0-dev.2) (2026-09-29)
+
+### 🐛 Bug Fixes
+
+* **facebook:** prevent AMOLED theme recursion crash in Messenger DMs ([c667a13](https://github.com/RookieEnough/De-Vanced/commit/c667a134f22c95e3b52c047f35cff0e64012035b))
+
+## [1.5.0-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.4.4...v1.5.0-dev.1) (2026-09-28)
+
+### 🐛 Bug Fixes
+
+* add missing junit to version catalog ([82a7d5c](https://github.com/RookieEnough/De-Vanced/commit/82a7d5ce10c7304a2f66c4c5c57bff279cd38457))
+* **facebook:** match static flag instead of exact access flags in KeepAskedStartTab fingerprint ([c22c02d](https://github.com/RookieEnough/De-Vanced/commit/c22c02d1a0a538736e434b4a32f3435864842f22))
+
+### ✨ New Features
+
+* **Facebook:** add full 580 patch set ([7c90029](https://github.com/RookieEnough/De-Vanced/commit/7c9002965f3c30a1d11bd564169e944af9e6edd1))
+
+## [1.4.4](https://github.com/RookieEnough/De-Vanced/compare/v1.4.3...v1.4.4) (2026-09-20)
+
+### 🐛 Bug Fixes
+
+* **Peacock TV:** Restore `Hide ads` patch ([dbd5846](https://github.com/RookieEnough/De-Vanced/commit/dbd584672223ca2d9248657c6069de631f6b2f04))
+
+## [1.4.4-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.4.3...v1.4.4-dev.1) (2026-09-20)
+
+### 🐛 Bug Fixes
+
+* **Peacock TV:** Restore `Hide ads` patch ([dbd5846](https://github.com/RookieEnough/De-Vanced/commit/dbd584672223ca2d9248657c6069de631f6b2f04))
+
+## [1.4.3](https://github.com/RookieEnough/De-Vanced/compare/v1.4.2...v1.4.3) (2026-09-19)
+
+### 🐛 Bug Fixes
+
+* **Pixiv:** Support `6.196.0` in `Remove popular search time limit`, rework `Hide ads` gate ([#139](https://github.com/RookieEnough/De-Vanced/issues/139)) ([a65f085](https://github.com/RookieEnough/De-Vanced/commit/a65f085802e349c2330e108b23cc16d48308280a))
+* Rename `Change package name` to `Clone app` ([912fc71](https://github.com/RookieEnough/De-Vanced/commit/912fc71b5e6bc734859a30e7f7a838677827fe47))
+
+## [1.4.3-dev.2](https://github.com/RookieEnough/De-Vanced/compare/v1.4.3-dev.1...v1.4.3-dev.2) (2026-09-18)
+
+### 🐛 Bug Fixes
+
+* Rename `Change package name` to `Clone app` ([912fc71](https://github.com/RookieEnough/De-Vanced/commit/912fc71b5e6bc734859a30e7f7a838677827fe47))
+
+## [1.4.3-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.4.2...v1.4.3-dev.1) (2026-09-17)
+
+### 🐛 Bug Fixes
+
+* **Pixiv:** Support `6.196.0` in `Remove popular search time limit`, rework `Hide ads` gate ([#139](https://github.com/RookieEnough/De-Vanced/issues/139)) ([a65f085](https://github.com/RookieEnough/De-Vanced/commit/a65f085802e349c2330e108b23cc16d48308280a))
+
+## [1.4.2](https://github.com/RookieEnough/De-Vanced/compare/v1.4.1...v1.4.2) (2026-09-15)
+
+### 🐛 Bug Fixes
+
+* **Pixiv:** Update compatibility declaration ([f05037e](https://github.com/RookieEnough/De-Vanced/commit/f05037e17f1c0b57fdf1a08f51855a0afcb3a982))
+
+## [1.4.1](https://github.com/RookieEnough/De-Vanced/compare/v1.4.0...v1.4.1) (2026-09-15)
+
+### 🚀 Updated App Support
+
+* **Google Photos:** Add support for `7.92.0.977185651` ([d9eb14d](https://github.com/RookieEnough/De-Vanced/commit/d9eb14ded12660ef5182b014bdf54b77184a36a4))
+
+## [1.4.1-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.4.0...v1.4.1-dev.1) (2026-09-13)
+
+### 🚀 Updated App Support
+
+* **Google Photos:** Add support for `7.92.0.977185651` ([d9eb14d](https://github.com/RookieEnough/De-Vanced/commit/d9eb14ded12660ef5182b014bdf54b77184a36a4))
+
+## [1.4.0](https://github.com/RookieEnough/De-Vanced/compare/v1.3.4...v1.4.0) (2026-09-11)
+
+### ✨ New Features
+
+* **Pixv:** Add limited support for `6.196.0` ([c015942](https://github.com/RookieEnough/De-Vanced/commit/c015942828a4b9847e233da26bcd8aa1eb54b548))
+
+## [1.3.4](https://github.com/RookieEnough/De-Vanced/compare/v1.3.3...v1.3.4) (2026-09-11)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Change to slightly older recommended version for better compatibility ([3a5251b](https://github.com/RookieEnough/De-Vanced/commit/3a5251bdc9d3dcdd1ca80434eb494473b8e7b6cc))
+
+## [1.3.3](https://github.com/RookieEnough/De-Vanced/compare/v1.3.2...v1.3.3) (2026-09-10)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Add version recommendation ([ccc5c29](https://github.com/RookieEnough/De-Vanced/commit/ccc5c292e5fad038f26324743400d12ed3596a30))
+
+## [1.3.3-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.3.2...v1.3.3-dev.1) (2026-09-10)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Add version recommendation ([ccc5c29](https://github.com/RookieEnough/De-Vanced/commit/ccc5c292e5fad038f26324743400d12ed3596a30))
+
+## [1.3.2](https://github.com/RookieEnough/De-Vanced/compare/v1.3.1...v1.3.2) (2026-09-06)
+
+### 🐛 Bug Fixes
+
+* **Strava - Add route export:** Patch additional methods ([42c8273](https://github.com/RookieEnough/De-Vanced/commit/42c8273e87a7a401842cd7de8b00e7e07aa2a8ae))
+
+## [1.3.2-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.3.1...v1.3.2-dev.1) (2026-09-05)
+
+### 🐛 Bug Fixes
+
+* **Strava - Add route export:** Patch additional methods ([42c8273](https://github.com/RookieEnough/De-Vanced/commit/42c8273e87a7a401842cd7de8b00e7e07aa2a8ae))
+
+## [1.3.1](https://github.com/RookieEnough/De-Vanced/compare/v1.3.0...v1.3.1) (2026-08-31)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Fix avatar OAuth scope, JSON parser, and error logging ([c6aa971](https://github.com/RookieEnough/De-Vanced/commit/c6aa9710730c5196766e54fb2cb08e6ded4995a1))
+
+## [1.3.1-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.3.0...v1.3.1-dev.1) (2026-08-31)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Fix avatar OAuth scope, JSON parser, and error logging ([c6aa971](https://github.com/RookieEnough/De-Vanced/commit/c6aa9710730c5196766e54fb2cb08e6ded4995a1))
+
+## [1.3.0](https://github.com/RookieEnough/De-Vanced/compare/v1.2.2...v1.3.0) (2026-08-31)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Clone app-owned permissions ([5e13642](https://github.com/RookieEnough/De-Vanced/commit/5e136425b7c1923d8180d22c04518adb479f4558))
+* **Google Photos:** Handle GmsCore avatar auth consent ([#118](https://github.com/RookieEnough/De-Vanced/issues/118)) ([473b2f8](https://github.com/RookieEnough/De-Vanced/commit/473b2f8bc709958db98dff8d7e398584a093200e))
+* **Google Photos:** Improve OneGoogle avatar support with GmsCore ([#114](https://github.com/RookieEnough/De-Vanced/issues/114)) ([267c89f](https://github.com/RookieEnough/De-Vanced/commit/267c89fb72334ab2b2e077b60ca3a770a8389461))
+
+### ✨ New Features
+
+* **Pixiv:** Add `Remove popular search time limit` patch ([#108](https://github.com/RookieEnough/De-Vanced/issues/108)) ([ddd7d78](https://github.com/RookieEnough/De-Vanced/commit/ddd7d78210cfe240fd1fc09735041b0930d8df12))
+* **Strava:** Add `Add activity export` patch ([#117](https://github.com/RookieEnough/De-Vanced/issues/117)) ([ba5d516](https://github.com/RookieEnough/De-Vanced/commit/ba5d516e7c976c3ed6e676c81c950141c2f4d3aa))
+* **Strava:** Add route export patch for GPX and TCX files ([#112](https://github.com/RookieEnough/De-Vanced/issues/112)) ([fbe54e5](https://github.com/RookieEnough/De-Vanced/commit/fbe54e5b8967eab18fd19b7f4bb7b04ceb446053))
+
+### 🚀 Updated App Support
+
+* **Strava:** Add support for `477.14` ([#113](https://github.com/RookieEnough/De-Vanced/issues/113)) ([4dd9025](https://github.com/RookieEnough/De-Vanced/commit/4dd902544736a03a3ced48c48a74f2ed7026bea2))
+
+## [1.3.0-dev.6](https://github.com/RookieEnough/De-Vanced/compare/v1.3.0-dev.5...v1.3.0-dev.6) (2026-08-30)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Handle GmsCore avatar auth consent ([#118](https://github.com/RookieEnough/De-Vanced/issues/118)) ([473b2f8](https://github.com/RookieEnough/De-Vanced/commit/473b2f8bc709958db98dff8d7e398584a093200e))
+
+## [1.3.0-dev.5](https://github.com/RookieEnough/De-Vanced/compare/v1.3.0-dev.4...v1.3.0-dev.5) (2026-08-29)
+
+### ✨ New Features
+
+* **Strava:** Add `Add activity export` patch ([#117](https://github.com/RookieEnough/De-Vanced/issues/117)) ([ba5d516](https://github.com/RookieEnough/De-Vanced/commit/ba5d516e7c976c3ed6e676c81c950141c2f4d3aa))
+
+## [1.3.0-dev.4](https://github.com/RookieEnough/De-Vanced/compare/v1.3.0-dev.3...v1.3.0-dev.4) (2026-08-27)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Improve OneGoogle avatar support with GmsCore ([#114](https://github.com/RookieEnough/De-Vanced/issues/114)) ([267c89f](https://github.com/RookieEnough/De-Vanced/commit/267c89fb72334ab2b2e077b60ca3a770a8389461))
+
+## [1.3.0-dev.3](https://github.com/RookieEnough/De-Vanced/compare/v1.3.0-dev.2...v1.3.0-dev.3) (2026-08-26)
+
+### 🚀 Updated App Support
+
+* **Strava:** Add support for `477.14` ([#113](https://github.com/RookieEnough/De-Vanced/issues/113)) ([4dd9025](https://github.com/RookieEnough/De-Vanced/commit/4dd902544736a03a3ced48c48a74f2ed7026bea2))
+
+## [1.3.0-dev.2](https://github.com/RookieEnough/De-Vanced/compare/v1.3.0-dev.1...v1.3.0-dev.2) (2026-08-26)
+
+### ✨ New Features
+
+* **Strava:** Add route export patch for GPX and TCX files ([#112](https://github.com/RookieEnough/De-Vanced/issues/112)) ([fbe54e5](https://github.com/RookieEnough/De-Vanced/commit/fbe54e5b8967eab18fd19b7f4bb7b04ceb446053))
+
+## [1.3.0-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.2.3-dev.1...v1.3.0-dev.1) (2026-08-23)
+
+### ✨ New Features
+
+* **Pixiv:** Add `Remove popular search time limit` patch ([#108](https://github.com/RookieEnough/De-Vanced/issues/108)) ([ddd7d78](https://github.com/RookieEnough/De-Vanced/commit/ddd7d78210cfe240fd1fc09735041b0930d8df12))
+
+## [1.2.3-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.2.2...v1.2.3-dev.1) (2026-08-23)
+
+### 🐛 Bug Fixes
+
+* **Google Photos:** Clone app-owned permissions ([5e13642](https://github.com/RookieEnough/De-Vanced/commit/5e136425b7c1923d8180d22c04518adb479f4558))
+
+## [1.2.2](https://github.com/RookieEnough/De-Vanced/compare/v1.2.1...v1.2.2) (2026-08-18)
+
+### 🐛 Bug Fixes
+
+* **Strava:** Add app recommendation of the latest fully working app version ([8e2074e](https://github.com/RookieEnough/De-Vanced/commit/8e2074e89c917e9e4c64d103954d2035ca8b5a7b))
+
+## [1.2.1](https://github.com/RookieEnough/De-Vanced/compare/v1.2.0...v1.2.1) (2026-08-12)
+
+### 🐛 Bug Fixes
+
+* **Messenger:** Change recommended app version to `573.0.0.44.88` ([b58dc31](https://github.com/RookieEnough/De-Vanced/commit/b58dc314f17c1f826fc198486fe3fbeb249e8daf))
+
+## [1.2.1-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.2.0...v1.2.1-dev.1) (2026-08-12)
+
+### 🐛 Bug Fixes
+
+* **Messenger:** Change recommended app version to `573.0.0.44.88` ([b58dc31](https://github.com/RookieEnough/De-Vanced/commit/b58dc314f17c1f826fc198486fe3fbeb249e8daf))
+
+## [1.2.0](https://github.com/RookieEnough/De-Vanced/compare/v1.1.1...v1.2.0) (2026-08-12)
+
+### ✨ New Features
+
+* remove outdated apps maintained in other repos ([#94](https://github.com/RookieEnough/De-Vanced/issues/94)) ([e554c2b](https://github.com/RookieEnough/De-Vanced/commit/e554c2b5daeeaccd77279b777a6e5d32388bfdc6))
+
+## [1.1.1](https://github.com/RookieEnough/De-Vanced/compare/v1.1.0...v1.1.1) (2026-08-12)
+
+### 🐛 Bug Fixes
+
+* **Facebook:** Fix version to last known version that patches and works correctly ([133a0e7](https://github.com/RookieEnough/De-Vanced/commit/133a0e77985d2b18b387e297e6af60c5c6d59671))
+* **Messenger:** Fix version to last known version that patches and works correctly ([4f5edef](https://github.com/RookieEnough/De-Vanced/commit/4f5edef137a687f8c504f6edcd23584cdc184cde))
+
+## [1.1.1-dev.1](https://github.com/RookieEnough/De-Vanced/compare/v1.1.0...v1.1.1-dev.1) (2026-08-11)
+
+### 🐛 Bug Fixes
+
+* **Facebook:** Fix version to last known version that patches and works correctly ([133a0e7](https://github.com/RookieEnough/De-Vanced/commit/133a0e77985d2b18b387e297e6af60c5c6d59671))
+* **Messenger:** Fix version to last known version that patches and works correctly ([4f5edef](https://github.com/RookieEnough/De-Vanced/commit/4f5edef137a687f8c504f6edcd23584cdc184cde))
+
+# [1.1.0](https://github.com/RookieEnough/De-Vanced/compare/v1.0.4...v1.1.0) (2026-08-05)
 
 
 ### Bug Fixes
 
-* **photos:** bypass GmsCore battery optimization and background check dialogs ([24e3a1e](https://github.com/Akash-Sriram/De-Vanced/commit/24e3a1ebc1def251d36abfa856e23cd1ebbe5c96))
-
-# [1.3.0](https://github.com/Akash-Sriram/De-Vanced/compare/v1.2.3...v1.3.0) (2026-09-15)
+* constrain versionCode range and tighten AiFabComponent fingerprint ([c88625b](https://github.com/RookieEnough/De-Vanced/commit/c88625bdfe6e71b9ab5b764d9d139793f363115e))
+* fix inbox ads patch errors in newer versions ([de0a110](https://github.com/RookieEnough/De-Vanced/commit/de0a110ac8ce36423144c841a0f1ec6e05383356))
+* **google-photos:** restore account persistence patch on 7.87 ([f7cb7f0](https://github.com/RookieEnough/De-Vanced/commit/f7cb7f061d4b86f4e21f1a30064863a35e0258ee))
+* remove trailing comma in resourcePatch ([c4d673b](https://github.com/RookieEnough/De-Vanced/commit/c4d673bfe0077fe285dd6e0a0e7c6b0ad1466bd2))
 
 
 ### Features
 
-* **photos:** dynamic ML model discovery and download from MDD manifests ([e39c700](https://github.com/Akash-Sriram/De-Vanced/commit/e39c700c7a19173fcf5c2a848afbdd3c8cddc389))
+* add patch to open links externally always ([397c720](https://github.com/RookieEnough/De-Vanced/commit/397c7202069ebcb6a11c4841bc10c513d78b3fbc))
+* add patch to spoof app version ([abe0dde](https://github.com/RookieEnough/De-Vanced/commit/abe0dde474db0df9c56450ed4d1285d1e806d8ea))
+* Amazon Music - add Rename shared permissions patch ([f273b5a](https://github.com/RookieEnough/De-Vanced/commit/f273b5aa866a786312bcc91c8596e2ee64970552))
+* extend hide facebook button to hide facebook navigation from multiple places ([c50ad2b](https://github.com/RookieEnough/De-Vanced/commit/c50ad2b9efa9215bed1eb37a44d1541d31a5618d))
+* remove meta ai elements from few more pages ([b2ebbe4](https://github.com/RookieEnough/De-Vanced/commit/b2ebbe4127c9d7fea1f50b91e88d23b7f4877c80))
 
-## [1.2.3](https://github.com/Akash-Sriram/De-Vanced/compare/v1.2.2...v1.2.3) (2026-09-13)
-
-
-### Bug Fixes
-
-* **Google Photos v7.92:** Restore ML Models and Fix Story Crashes ([9fa2350](https://github.com/Akash-Sriram/De-Vanced/commit/9fa23505e4c76790da39d84ae18035dd1d1f168b))
-* **photos:** revert crashy dynamic story fingerprinting and separate model readiness gates safely ([e34f695](https://github.com/Akash-Sriram/De-Vanced/commit/e34f695c4200ace18840cdb8a5ea2cba8af48e01))
-* **photos:** use dynamic fingerprinting for memory style flags ([62bc026](https://github.com/Akash-Sriram/De-Vanced/commit/62bc026b4cf2320f6a017ec80688a15361e27ece))
-
-## [1.2.2](https://github.com/Akash-Sriram/De-Vanced/compare/v1.2.1...v1.2.2) (2026-09-13)
+## [1.0.4](https://github.com/RookieEnough/De-Vanced/compare/v1.0.3...v1.0.4) (2026-05-13)
 
 
 ### Bug Fixes
 
-* **photos:** unconditionally report models as loaded to fix 0MB bug for Moods suite ([c032335](https://github.com/Akash-Sriram/De-Vanced/commit/c0323359bc4aa4ee2f870ca89681c10fe5364dd0))
-
-## [1.2.1](https://github.com/Akash-Sriram/De-Vanced/compare/v1.2.0...v1.2.1) (2026-09-13)
-
-
-### Bug Fixes
-
-* **photos:** bump REMOTE_MODELS_URL to v1.1-models to support 72 models ([8dfc0c3](https://github.com/Akash-Sriram/De-Vanced/commit/8dfc0c329d8e7949de904c59ae901d27ed752735))
-* **photos:** remove leftover Google CDN fallback from seeder ([2022eaf](https://github.com/Akash-Sriram/De-Vanced/commit/2022eaf1c6f062f49b38f4965f272db9359e6e47))
-
-# [1.2.0](https://github.com/Akash-Sriram/De-Vanced/compare/v1.1.0...v1.2.0) (2026-09-13)
+* avoid forcing Photos frictionless login ([9cb1e11](https://github.com/RookieEnough/De-Vanced/commit/9cb1e117551bf759c11163417cef160b3f9bac37))
+* release v1.0.4 (Photos account persistence + TikTok defaults) ([b04a57e](https://github.com/RookieEnough/De-Vanced/commit/b04a57e97d82d8e236e0979ff1069c540380f353))
+* stabilize Google Photos GmsCore support ([b3ef0b6](https://github.com/RookieEnough/De-Vanced/commit/b3ef0b672fd411d468fc80ca827056266352ba14))
 
 
-### Features
 
-* **photos:** add dynamic auto-fingerprinting and v7.92 support for memory style flags ([8bd398c](https://github.com/Akash-Sriram/De-Vanced/commit/8bd398c50093da46f594f6bd7b8f02a845f93ee4))
-* **photos:** expand neural model pack to 72 models with Moods suite ([764ff87](https://github.com/Akash-Sriram/De-Vanced/commit/764ff87a822e1e550cecd4526a52da26c8f99ac1))
-
-# [1.1.0](https://github.com/Akash-Sriram/De-Vanced/compare/v1.0.0...v1.1.0) (2026-09-13)
-
-
-### Features
-
-* **photos:** port SystemProperties spoofing to cover native C/C++ property reads ([605e4cb](https://github.com/Akash-Sriram/De-Vanced/commit/605e4cb5451379f02370b503df4451dbade37774))
-
-# 1.0.0 (2026-09-12)
 
 
 ### Bug Fixes
 
-* avoid forcing Photos frictionless login ([9cb1e11](https://github.com/Akash-Sriram/De-Vanced/commit/9cb1e117551bf759c11163417cef160b3f9bac37))
-* change googlephotos extension to base shared and remove unused cert pinning patch ([6c93248](https://github.com/Akash-Sriram/De-Vanced/commit/6c93248de1039ede74d92af8d4d18f4ce1b44787))
-* **ci:** restore semantic-release rules so feat, fix, and release commits trigger versions ([3728b97](https://github.com/Akash-Sriram/De-Vanced/commit/3728b978519854968a56847075aa9d58565a85e3))
-* **flags:** prevent auto-reseeding defaults on clear-all and enforce high-contrast dialog buttons ([bbcb716](https://github.com/Akash-Sriram/De-Vanced/commit/bbcb7160ea420512e23ce87b0e5a8d6f6d23dcc2)), closes [hi#contrast](https://github.com/hi/issues/contrast)
-* google photos patch logic ([58f8bc8](https://github.com/Akash-Sriram/De-Vanced/commit/58f8bc80dfd601cfe5a5dfee81e64d78bab0f496))
-* **googlephotos:** enable complete Maps SDK multi-DEX routing and MicroG-RE VTM support ([c6ce1b5](https://github.com/Akash-Sriram/De-Vanced/commit/c6ce1b5b1ec6a8aae48a914617fbd2f901165e03))
-* **googlephotos:** fix Map Explore current location FAB and persistent location puck ([50386ec](https://github.com/Akash-Sriram/De-Vanced/commit/50386ecc07672f1ca1eebed30855b81642748955))
-* **googlephotos:** isolate Phenotype from GmsCore wipe and fix HomeActivity startup lifecycle hook ([26c03a9](https://github.com/Akash-Sriram/De-Vanced/commit/26c03a94c243504330c01d3ce22f52d95de82b6a))
-* **googlephotos:** make legacy check optional to prevent matching errors ([ffcf044](https://github.com/Akash-Sriram/De-Vanced/commit/ffcf0447961f9f4c0e214ec0c9ded7e7e775a4e6))
-* **googlephotos:** prevent NullPointerException in BackupNotificationManager during local media sync scheduling ([7b481ae](https://github.com/Akash-Sriram/De-Vanced/commit/7b481ae5e61e2310c8f7813036bfda8f8194b4cc))
-* **googlephotos:** resolve classcast exception in smali string injection ([669f375](https://github.com/Akash-Sriram/De-Vanced/commit/669f37545acc687eb00d0fc2fe7d2fe749c34a7d))
-* **googlephotos:** resolve DCIM backup control patch compatibility issues ([8096849](https://github.com/Akash-Sriram/De-Vanced/commit/8096849b16c29fd04600fe1e830aeea5d09cad1f))
-* **googlephotos:** resolve HomeActivity onCreate fingerprint and remove redundant constructor hooks ([bbf7a21](https://github.com/Akash-Sriram/De-Vanced/commit/bbf7a21bba34453ca9e6fe9d06f1f304078c7af3))
-* **googlephotos:** silence avatar fetch error toasts and avoid redundant build-number update dialogs ([63aa7b4](https://github.com/Akash-Sriram/De-Vanced/commit/63aa7b4e5d6002d9780ef374e45ea562b92a879e))
-* **googlephotos:** use single userinfo.profile scope and support direct avatar fallback from accountManager ([a3bfb5a](https://github.com/Akash-Sriram/De-Vanced/commit/a3bfb5a746decfbe019c7968c56e509d01e5ed81))
-* inline changePackageNamePatch as private implementation to hide it ([0976e55](https://github.com/Akash-Sriram/De-Vanced/commit/0976e55733cf04a58ee1c4fc3270b7e3d7affbe5))
-* make Google Photos spoof build patch self-contained ([7b431dd](https://github.com/Akash-Sriram/De-Vanced/commit/7b431dd5a707231b5289db60a6fdee5d24b27832))
-* make gradlew executable ([3be2ec5](https://github.com/Akash-Sriram/De-Vanced/commit/3be2ec51fff5990c174c166e7a02625971832063))
-* **phenotype:** use theme-independent button backgrounds and high contrast text for Samsung OneUI & AOSP ([2c9e9fe](https://github.com/Akash-Sriram/De-Vanced/commit/2c9e9fe6d04860f652b48c5a4f597d5b4f34010b))
-* **photos:** fix editor launch by reverting unnecessary package name string rewrites and finalize phenotype UI defaults ([c29f936](https://github.com/Akash-Sriram/De-Vanced/commit/c29f9369760aad5b8f52ba030b328f7a114ac554))
-* **photos:** handle signed-out state and support avatar in account switcher list ([f7c82ee](https://github.com/Akash-Sriram/De-Vanced/commit/f7c82ee420526db3c10a721fcac6f3c915e00ecc))
-* **photos:** remove duplicate Morphe Photos compatibility target ([7099408](https://github.com/Akash-Sriram/De-Vanced/commit/70994082e501851e7a362dfefc644b8a1d593a6d))
-* **photos:** render avatar in clean circle with anti-aliased border ring ([5411a4e](https://github.com/Akash-Sriram/De-Vanced/commit/5411a4eac78e9e4a22757ff34ecf114e5be464d0))
-* **photos:** resolve avatar loading with openid scope and dynamic view binding ([18315d8](https://github.com/Akash-Sriram/De-Vanced/commit/18315d89db51ded1a255395963de50695db53958))
-* **photos:** support onboarding bottom sheet account avatar and multi-depth row binding ([6f8cdaa](https://github.com/Akash-Sriram/De-Vanced/commit/6f8cdaa12bf9c02470e64e5ccadbc74d40e3d782))
-* release 1.0.1 ([b68b315](https://github.com/Akash-Sriram/De-Vanced/commit/b68b31503e57a9253237a3bf2be8bacfd23f7c86))
-* release 1.0.1 ([26175cf](https://github.com/Akash-Sriram/De-Vanced/commit/26175cf2910917be08734a741087018e127a1648))
-* release v1.0.3 with Google Recorder fix ([c03c701](https://github.com/Akash-Sriram/De-Vanced/commit/c03c701a6ba658afb4f4f2093faca9e6bc91e49c))
-* release v1.0.4 (Photos account persistence + TikTok defaults) ([b04a57e](https://github.com/Akash-Sriram/De-Vanced/commit/b04a57e97d82d8e236e0979ff1069c540380f353))
-* restore GmsCoreSupportPatch to shared extension module ([ec9ce23](https://github.com/Akash-Sriram/De-Vanced/commit/ec9ce239f2159c5f6219b48a1431663f5a1005de))
-* stabilize Google Photos GmsCore support ([b3ef0b6](https://github.com/Akash-Sriram/De-Vanced/commit/b3ef0b672fd411d468fc80ca827056266352ba14))
+* **Google Photos:** fix “Select account” prompt on every restart under MicroG by preventing internal account-selection validation from clearing the selected account (tested on **7.66.00**).
+* **Google Recorder:** improve `Remove device restrictions` fingerprint reliability with `custom` matching plus a bytecode-content fallback when class names move.
+
+### TikTok
+
+* Enable **all** TikTok patches by default on **43.6.2** and **43.8.3**.
+* Keep **Settings** + **Enable Open Debug** as **43.6.2-only** (not compatible with 43.8.3).
+
+## [1.0.4](https://github.com/RookieEnough/De-ReVanced/compare/v1.0.3...v1.0.4) (2026-04-14)
+
+### Bug Fixes
+
+* **Google Photos:** fix “Select account” prompt on every restart under MicroG by preventing internal account-selection validation from clearing the selected account (tested on **7.66.00**).
+* **Google Recorder:** improve `Remove device restrictions` fingerprint reliability with `custom` matching plus a bytecode-content fallback when class names move.
+
+### TikTok
+
+* Enable **all** TikTok patches by default on **43.6.2** and **43.8.3**.
+* Keep **Settings** + **Enable Open Debug** as **43.6.2-only** (not compatible with 43.8.3).
+
+## [1.0.3](https://github.com/RookieEnough/De-ReVanced/compare/v1.0.2...v1.0.3) (2026-04-02)
 
 
-### Features
+### Bug Fixes
 
-* **flags:** set exact default UI preset flags and fix photo editor launch ([235b894](https://github.com/Akash-Sriram/De-Vanced/commit/235b8941bc4f38d14e3a5e75d2a3ec15d6368e8c))
-* **googlephotos:** add PhenotypeFlagManager with Import/Export, clean top toolbar and decouple update checker ([171b43e](https://github.com/Akash-Sriram/De-Vanced/commit/171b43eb31fe56153dcebd82dd4065112d3ff328))
-* **googlephotos:** add standalone Account avatar patch and decouple GmsCore support ([1008618](https://github.com/Akash-Sriram/De-Vanced/commit/1008618e4ea510c779573ab1914eb36851f2f0b0))
-* **googlephotos:** bundle verified floating pill Phenotype XML and hook Application early seeding ([ad3efba](https://github.com/Akash-Sriram/De-Vanced/commit/ad3efbaf4bc2b162295090d9041e8ae67dc733c5))
-* **googlephotos:** stabilize non-root support with 2021 feature flags, avatar bridge & media fixes ([507c805](https://github.com/Akash-Sriram/De-Vanced/commit/507c805de8078257006dc2a167e688a8188fa8ab))
-* **photos:** add background streaming downloader for non-root model provisioning ([f265b26](https://github.com/Akash-Sriram/De-Vanced/commit/f265b2631a32740a9e3ebb91716ddb4968978850))
-* **photos:** add Google Photos avatar bridge and Play Services signature bypass ([#114](https://github.com/Akash-Sriram/De-Vanced/issues/114)) ([9e29ee7](https://github.com/Akash-Sriram/De-Vanced/commit/9e29ee7beaeeb43576a047568debcd44a7b7cad3))
-* **photos:** add PhotosModelSeeder for persistent ML model and MDD rehydration ([712ffee](https://github.com/Akash-Sriram/De-Vanced/commit/712ffee068bb4065cbbf6207af2190db8e8bca78))
-* **photos:** bundle full 223KB official phenotype flags for modern floating pill navigation ([6977531](https://github.com/Akash-Sriram/De-Vanced/commit/6977531df9f843e7a7867bb2f9cee02c285a2287))
-* **photos:** bundle official phenotype flags and auto-seed in-memory on first launch ([d3d112b](https://github.com/Akash-Sriram/De-Vanced/commit/d3d112be46b40daf78b647a0bf01ebddab7e90aa))
-* **photos:** embed clean official phenotype flags with dynamic account sync and early application hook ([cb6c752](https://github.com/Akash-Sriram/De-Vanced/commit/cb6c7520e770148b26b5a80634bd991d3c44e8a2))
-* **photos:** enable all Google Photos patches by default and prune obsolete legacy patches ([e6f9655](https://github.com/Akash-Sriram/De-Vanced/commit/e6f965520fa9fa0f1984ffe5d2789bb72fc4119b))
-* **photos:** enable all PIXEL_PRELOAD and PIXEL_EXPERIENCE features ([d2ecdf4](https://github.com/Akash-Sriram/De-Vanced/commit/d2ecdf41a7eaa015881022b1a17506ac8e4be55b))
-* **photos:** enable modern Pixel experience features across multi-DEX for redesigned Collections UI ([ad26f7e](https://github.com/Akash-Sriram/De-Vanced/commit/ad26f7eac45e52dab53c4949d76d7955f2d30617))
-* **photos:** hard-bake memory style flags and local font fallback for scrapbook cutouts ([5f72625](https://github.com/Akash-Sriram/De-Vanced/commit/5f7262588e0b0f5c9af06136df9f31c29f80c335))
-* **photos:** limit default spoof features to Pixel 2016 and add model readiness gates ([d5de929](https://github.com/Akash-Sriram/De-Vanced/commit/d5de929597c681a8d04f24c4e9dadb0ab1eaf084))
-* **photos:** pre-fetch avatars on launch and bind account row avatars dynamically ([c921078](https://github.com/Akash-Sriram/De-Vanced/commit/c9210781302fa96c4a3205173d47698c83f26652))
-* **photos:** redesign phenotype flag manager with M3 floating modal, live GMS Flags API sync, and unified dialogs ([1b38d88](https://github.com/Akash-Sriram/De-Vanced/commit/1b38d88d78fd417ebb3579fb10c63d84638cf84d))
-* **photos:** sync official phenotype flags and optimize flag manager UI ([5cf6026](https://github.com/Akash-Sriram/De-Vanced/commit/5cf60269162a95f8a76a39d42168ec6d274623de))
-* relax FrictionlessEligibilityFingerprint to support Google Photos 7.87.0+ ([3eef011](https://github.com/Akash-Sriram/De-Vanced/commit/3eef011b82ddaadb745f972ae2e1f4ea2be00b16))
-* release v1.1.0 ([901b2ec](https://github.com/Akash-Sriram/De-Vanced/commit/901b2ec28fb8e5863d2085d471f0cf529de08422))
+* release v1.0.3 with Google Recorder fix ([c03c701](https://github.com/RookieEnough/De-ReVanced/commit/c03c701a6ba658afb4f4f2093faca9e6bc91e49c))
 
-# [1.0.0](https://github.com/Akash-Sriram/De-Vanced/releases/tag/v1.0.0) (2026-09-13)
 
-Welcome to the inaugural standalone release of **De-Vanced (Morphe Patches)**! This release consolidates months of advanced research and engineering into a unified, out-of-the-box experience for Google Photos on both rooted and non-rooted devices (including Samsung Galaxy S24, Pixel, OnePlus, Xiaomi, and more).
+
+
+
+### Bug Fixes
+
+* **Google Recorder — Remove device restrictions:** fingerprint and bytecode hook updated for current app builds — match `RecorderApplication.onCreate` without a fixed feature string, detect any `com.google.android.feature…PIXEL…` `const-string`, and apply the restriction bypass (fixes fingerprint mismatch on newer Recorder versions).
+
+### Maintenance
+
+* **Attribution:** add a standard `Forked from` source header across Kotlin sources that were still missing it.
+
+## [1.0.2](https://github.com/RookieEnough/De-ReVanced/compare/v1.0.1...v1.0.2) (2026-04-02)
+
+
+### Bug Fixes
+
+* **ci:** restore semantic-release rules so feat, fix, and release commits trigger versions ([3728b97](https://github.com/RookieEnough/De-ReVanced/commit/3728b978519854968a56847075aa9d58565a85e3))
+* release v1.0.3 with Google Recorder fix ([c03c701](https://github.com/RookieEnough/De-ReVanced/commit/c03c701a6ba658afb4f4f2093faca9e6bc91e49c))
+
+
+
+
+
+### Bug Fixes
+
+* **ci:** restore semantic-release rules so feat, fix, and release commits trigger versions ([3728b97](https://github.com/RookieEnough/De-ReVanced/commit/3728b978519854968a56847075aa9d58565a85e3))
+* **ci:** append `CHANGELOG.md` section to GitHub release notes when present
+
+### Morphe Manager integration
+
+* Bumped Morphe Gradle plugin to **1.2.0** and **morphe-patcher** to **1.3.3** (GitHub Packages: `gpr.user` / `gpr.key`).
+* All patches declare **`compatibleWith(Compatibility(...))`** via `AppCompatibilities` so Manager shows human-readable app titles and icon tint colors.
+* **`patches-list.json`** now includes a root **`appNames`** map (package → display name) and, for each patch, a **`compatibility`** array with `name`, `packageName`, `appIconColor`, optional `description`, and **`targets`** (version pins). This fixes the detail view where only package IDs appeared after tapping an app.
+* **Bundle artwork:** place **`patch-bundle.png`** in the same directory as **`patch-bundles.json`** so Morphe Manager can show that image instead of the user avatar for the bundle (per upstream guidance).
+
+### Compatibility tuning
+
+* **Google News** (`com.google.android.apps.magazines`): pinned to version **5.108.0.644447823** for all News-related patches.
+* **TikTok:** **Settings** and **Enable Open Debug** remain **43.6.2-only** (not supported on 43.8.3); descriptions state this explicitly. Other TikTok patches keep their existing 43.6.2 / 43.8.3 splits.
+
+### New app targets (16)
+
+Patches and extensions were added or expanded for:
+
+1. Bandcamp  
+2. Angulus  
+3. GMX Mail  
+4. Free Phone (GMX)  
+5. Hex Editor  
+6. Google Recorder  
+7. irplus  
+8. NU.nl  
+9. Nothing X  
+10. Peacock TV  
+11. Viber  
+12. TikTok  
+13. Twitch  
+14. Adobe Photoshop Mix  
+15. Threads  
+16. Facebook  
+
+### Notes
+
+* Regenerate **`patches-list.json`** with `./gradlew :patches:generatePatchesList` (or full `:patches:build`) after changes.
+
+## [1.0.3](https://github.com/RookieEnough/De-ReVanced/compare/v1.0.2...v1.0.3) (2026-04-01)
+
+### Bug Fixes
+
+* **Google Recorder — Remove device restrictions:** fingerprint and bytecode hook updated for current app builds — match `RecorderApplication.onCreate` without a fixed feature string, detect any `com.google.android.feature…PIXEL…` `const-string`, and apply the restriction bypass (fixes fingerprint mismatch on newer Recorder versions).
+
+### Maintenance
+
+* **Attribution:** add a standard `Forked from` source header across Kotlin sources that were still missing it.
+
+## [1.0.2](https://github.com/RookieEnough/De-ReVanced/compare/v1.0.1...v1.0.2) (2026-04-01)
+
+### Bug Fixes
+
+* **ci:** restore semantic-release rules so feat, fix, and release commits trigger versions ([3728b97](https://github.com/RookieEnough/De-ReVanced/commit/3728b978519854968a56847075aa9d58565a85e3))
+* **ci:** append `CHANGELOG.md` section to GitHub release notes when present
+
+### Morphe Manager integration
+
+* Bumped Morphe Gradle plugin to **1.2.0** and **morphe-patcher** to **1.3.3** (GitHub Packages: `gpr.user` / `gpr.key`).
+* All patches declare **`compatibleWith(Compatibility(...))`** via `AppCompatibilities` so Manager shows human-readable app titles and icon tint colors.
+* **`patches-list.json`** now includes a root **`appNames`** map (package → display name) and, for each patch, a **`compatibility`** array with `name`, `packageName`, `appIconColor`, optional `description`, and **`targets`** (version pins). This fixes the detail view where only package IDs appeared after tapping an app.
+* **Bundle artwork:** place **`patch-bundle.png`** in the same directory as **`patch-bundles.json`** so Morphe Manager can show that image instead of the user avatar for the bundle (per upstream guidance).
+
+### Compatibility tuning
+
+* **Google News** (`com.google.android.apps.magazines`): pinned to version **5.108.0.644447823** for all News-related patches.
+* **TikTok:** **Settings** and **Enable Open Debug** remain **43.6.2-only** (not supported on 43.8.3); descriptions state this explicitly. Other TikTok patches keep their existing 43.6.2 / 43.8.3 splits.
+
+### New app targets (16)
+
+Patches and extensions were added or expanded for:
+
+1. Bandcamp  
+2. Angulus  
+3. GMX Mail  
+4. Free Phone (GMX)  
+5. Hex Editor  
+6. Google Recorder  
+7. irplus  
+8. NU.nl  
+9. Nothing X  
+10. Peacock TV  
+11. Viber  
+12. TikTok  
+13. Twitch  
+14. Adobe Photoshop Mix  
+15. Threads  
+16. Facebook  
+
+### Notes
+
+* Regenerate **`patches-list.json`** with `./gradlew :patches:generatePatchesList` (or full `:patches:build`) after changes.
 
 ---
 
-### ✨ Core Highlights & Features
+## [1.0.1](https://github.com/RookieEnough/De-ReVanced/compare/v1.0.0...v1.0.1) (2026-03-06)
 
-#### 🧠 Neural Model Auto-Seeder & Background Streaming (`PhotosModelSeeder`)
-- **Seamless Non-Root Delivery**: Automatically provisions all official TensorFlow Lite ML models required for Google Photos AI editing tools.
-- **Moods & Creative Lab Expansion**: Bundled complete 20-asset neural suite (Vision Transformer ToneFix model `vit_tonefix_v2.tflite`, 10 3D LUT profiles, 5 film textures, and 2 light leak overlays) bringing the total bundle to 72 verified models (~336.8 MB) with automated MDD group registration.
-- **In-App Background Downloader**: On fresh installs (such as on Samsung Galaxy S24), streams and unzips the verified model pack directly from GitHub Releases CDN with zero user intervention.
-- **Clear-Data Immunity**: Simultaneously caches all models and MDD manifests into persistent external storage (`/storage/emulated/0/Android/media/app.morphe.android.apps.photos/`), ensuring models instantly rehydrate after "Clear Data" without needing network access.
-- **Model Readiness Smali Gates**: Hard-baked bytecode overrides for `Lanqb`, `Lanrk`, `Laspz`, and `Larea` to report Magic Eraser, Portrait Segmenter, and Sky replacement models as loaded and ready.
+### Bug Fixes
 
-#### ☁️ Unlimited Original Quality Backup (Pixel 2016 Spoof)
-- **Permanent Unmetered Cloud Storage**: Default feature spoofing set to original Google Pixel (`NEXUS_PRELOAD`) for unlimited photo and video backups at full original quality.
-- **Tensor TPU Crash Prevention**: Selectively avoids newer Pixel 8/9 spoof flags (`PIXEL_2023_MIDYEAR_PRELOAD`) that trigger missing `.darwinn` Tensor NPU hardware traps on Qualcomm Snapdragon and Samsung Exynos chipsets.
+* Fixed all issues related to Google Photos  ([58f8bc8](https://github.com/RookieEnough/De-ReVanced/commit/58f8bc80dfd601cfe5a5dfee81e64d78bab0f496))
 
-#### 🎛️ Complete Official Phenotype Flags Engine (2,492 Flags)
-- **Zero-Config Feature Parity**: Embeds the full set of 2,492 production phenotype flags (`PhenotypeSeedData.java`), automatically seeded into SharedPreferences on first boot.
-- **In-App Phenotype Flag Manager**: Access and customize experimental Google Photos flags directly from the app toolbar with built-in search, toggle overrides, and JSON import/export.
-- **Dynamic Google Account Synchronization**: Automatically links the active Google account token across multi-account environments to preserve individual settings.
+### Features
 
-#### 👤 Dynamic Google Account Avatar Bridge
-- **Native Account Switcher Support**: Fetches and renders user Google profile avatars dynamically in circular anti-aliased views across top app bars and account switcher sheets without requiring Google Play Services signature spoofing.
-
-#### 🎨 Scrapbook Memories & Local Font Provider Bypass
-- **Offline Font Resolution**: Hard-bakes a local font provider bypass (`BakeMemoryStyleFlagsPatch.kt`) pointing to system `/system/fonts/` (Roboto, Noto Serif), eliminating corrupted cutout text or crashes caused by missing GMS font certificates.
-- **Memory Styles**: Fully unlocks modern scrapbooking styles, animated collage templates, and memory music playback.
-
----
-
-### 📦 Compatibility
-- **Target Application**: Google Photos (`com.google.android.apps.photos` / `app.morphe.android.apps.photos`)
-- **Supported Versions**: `7.0.0` - `7.92.0+`
-- **Supported Android Versions**: Android 8.0 (API 26) through Android 15 (API 35)
-- **Supported Architectures**: `arm64-v8a`, `armeabi-v7a`
+* Added Messenger patches — disable typing indicator, hide inbox ads, hide inbox subtabs, hide Facebook button, remove Meta AI ([58f8bc8](https://github.com/RookieEnough/De-ReVanced/commit/58f8bc80dfd601cfe5a5dfee81e64d78bab0f496))
+* Added Inshorts patches — hide ads ([58f8bc8](https://github.com/RookieEnough/De-ReVanced/commit/58f8bc80dfd601cfe5a5dfee81e64d78bab0f496))
+* Added Amazon Shopping patches — always allow deep-linking ([58f8bc8](https://github.com/RookieEnough/De-ReVanced/commit/58f8bc80dfd601cfe5a5dfee81e64d78bab0f496))

@@ -72,9 +72,9 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v2026.12.8](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.8)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;23 patches total
+> **[v2026.12.9](https://github.com/hexain99/morphe-patches/releases/tag/v2026.12.9)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;26 patches total
 <details open>
-<summary>📦 Crack&nbsp;&nbsp;•&nbsp;&nbsp;21 patches</summary>
+<summary>📦 Crack&nbsp;&nbsp;•&nbsp;&nbsp;24 patches</summary>
 <br>
 
 **Package name:** `com.wrtn.character`
@@ -86,6 +86,7 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
+| [C4 · Crack Chat arChiving Cabinet](#c4-crack-chat-archiving-cabinet) | A port of the C4 userscript. Adds "대화 HTML로 보관" to chat settings to save a chat, with its pictures and memory, as an HTML file that reads offline. |  |
 | [Chat mode prompts](#chat-mode-prompts) | Adds a prompt you write for each chat mode to messages sent in that mode, then removes it from the chat. |  |
 | [Collapsible code blocks](#collapsible-code-blocks) | Makes AI reply code blocks collapsible, with a setting for their default state. |  |
 | [Disable hot updates](#disable-hot-updates) | Blocks over-the-air JS updates and forced Google Play updates, and runs the APK bundle (or the pinned one). |  |
@@ -96,17 +97,19 @@ java -jar morphe-cli.jar patch -p piko.mpp -e "NewX: Hide new posts pill" -p hex
 | [Fill cut-off footers](#fill-cut-off-footers) | Uses your AI connection to finish cut-off reply footers, such as status panels. Off by default per chat. |  |
 | [Hide adult story chats in Recents](#hide-adult-story-chats-in-recents) | Adds "성인 스토리 최근 앱 화면 가리기" to blank adult story chats in Recents; screenshots still work. |  |
 | [Hyperthymesia](#hyperthymesia) | Adds a memory plugin with rules, reminders, and background AI learning. Opt-in per chat. | • Encoder packs URL |
-| [Image cache size](#image-cache-size) | Adds "이미지 캐시" to the app's settings to choose how much storage Crack uses to keep images it has loaded, and sets how much memory it uses. | • Memory cache size (MB) |
+| [Image cache size](#image-cache-size) | Adds "이미지 캐시" to the app's settings to choose how much storage Crack uses to keep images it has loaded and to clear them, and sets how much memory it uses. | • Memory cache size (MB) |
 | [Inject JavaScript](#inject-javascript) | Runs a custom JS or Hermes bundle from a URL or file before Crack's bundle. | • Bundle URL<br>• Embedded bundle file |
 | [Install plugins from URLs](#install-plugins-from-urls) | Adds "플러그인 관리" to Settings to install auto-updating plugins from URLs. Only install trusted ones. |  |
 | [Lore injector](#lore-injector) | Adds an AI-extracted lorebook injected into chat messages, synced with 에리의 크랙 로어 인젝터. |  |
 | [Pin last-known-good bundle](#pin-last-known-good-bundle) | Pins Crack to the latest verified hot update bundle for its version. | • Last-known-good bundle |
 | [Quality of life](#quality-of-life) | Makes small improvements across Crack, with settings under "편의 기능" in the app's settings. |  |
+| [RE-Member](#re-member) | Gives the AI the long-term memories that fit your message, and uses your AI connection to rewrite Crack's chat summaries. Off by default. |  |
 | [Show developer tools](#show-developer-tools) | Adds the internal "개발자 도구" menu and Storybook to Settings. |  |
 | [Show reply details](#show-reply-details) | Shows the turn number, letter count, time, and crackers spent under each reply in story chats. On by default, with a switch per chat. |  |
-| [Spending statistics](#spending-statistics) | Adds a page to MY that charts the crackers and money you spent, with your top stories, chat modes, and extras. |  |
+| [Spending statistics](#spending-statistics) | Adds a page to MY that charts the crackers and money you spent, with your top stories, chat modes, and extras, and lists when the crackers you have left expire. |  |
 | [Spoof package name](#spoof-package-name) | Reports com.wrtn.character to servers even when installed under another package name. |  |
 | [User note AI](#user-note-ai) | Adds AI compression and review under the user note using your own API key. |  |
+| [Wiki index](#wiki-index) | Gives the AI the parts of a story's wiki that fit your message, in the chats where you turn it on. |  |
 
 </details>
 

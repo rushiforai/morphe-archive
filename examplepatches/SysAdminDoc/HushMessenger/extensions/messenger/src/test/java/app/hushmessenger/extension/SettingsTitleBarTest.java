@@ -2,15 +2,15 @@ package app.hushmessenger.extension;
 
 import android.app.Activity;
 import android.graphics.Rect;
+import android.graphics.Typeface;
 import android.os.Looper;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -21,56 +21,76 @@ import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
-/** HushGram's header and bar: the page opens on the icon, name and version, and the bar names the page only when they don't. */
+/**
+ * HushGram's 2026-12-28 bar: Back, then the logo and HushMessenger on the main page, a category's name on its page or
+ * Search settings during a search, and the search button at the end. No header row, and the version line sits in About.
+ */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35, qualifiers = "w400dp-h900dp-mdpi")
 public class SettingsTitleBarTest {
     @Before public void reset() {
         Settings.initialize(RuntimeEnvironment.getApplication());
         Settings.preferences.edit().clear().commit();
-        OpenSections.all();
+        OpenSections.only();
     }
 
-    @Test public void headerPutsTheLogoBesideTheNameAndVersionAtTheTopOfTheMainPage() throws Exception {
+    @After public void scaleBack() {
+        RuntimeEnvironment.setFontScale(1f);
+    }
+
+    @Test public void barShowsTheLogoAndNameOnTheMainPageWithSearchAtItsEnd() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
-            LinearLayout header = root.findViewWithTag(SettingsHeader.HEADER);
-            ImageView icon = header.findViewWithTag(SettingsHeader.ICON);
-            TextView name = header.findViewWithTag(SettingsHeader.NAME);
-            TextView version = header.findViewWithTag(SettingsHeader.VERSION);
-            assertSame("The header comes first on the page", header, ((ViewGroup) header.getParent()).getChildAt(0));
-            assertSame(root.findViewWithTag("find_control"), ((ViewGroup) header.getParent()).findViewWithTag("find_control"));
-            assertEquals(14, header.getPaddingStart());
-            assertEquals(12, header.getPaddingTop());
-            assertEquals(14, header.getPaddingEnd());
-            assertEquals(8, header.getPaddingBottom());
+            LinearLayout bar = root.findViewWithTag("bar");
+            LinearLayout names = root.findViewWithTag("bar_names");
+            ImageButton search = root.findViewWithTag("search_button");
+            // One order in every state: Back, the names, search.
+            assertSame(root.findViewWithTag("back"), bar.getChildAt(0));
+            assertSame(names, bar.getChildAt(1));
+            assertSame(search, bar.getChildAt(2));
+            assertSame(root.findViewWithTag("search_title"), names.getChildAt(0));
+            assertSame(root.findViewWithTag("page_name"), names.getChildAt(1));
+            assertSame(root.findViewWithTag(SettingsHeader.BRAND), names.getChildAt(2));
 
-            // HushGram's header row: the logo on the cards' text line, then the name over the version beside it.
-            assertEquals(44, icon.getWidth());
-            assertEquals(44, icon.getHeight());
-            assertEquals(ImageView.ScaleType.FIT_CENTER, icon.getScaleType());
-            assertEquals(SettingsHeader.SIDE_DP, left(icon));
-            assertEquals(SettingsHeader.SIDE_DP + 44 + 12, left(name));
-            assertEquals(left(name), left(version));
-            assertEquals(middle(icon), (top(name) + top(version) + version.getHeight()) / 2, 1);
-
-            assertEquals(4, version.getTop() - name.getBottom());
-            assertEquals(1, name.getMaxLines());
-            assertEquals(22f, name.getTextSize(), 0.01f);
-            assertEquals(13f, version.getTextSize(), 0.01f);
+            LinearLayout brand = root.findViewWithTag(SettingsHeader.BRAND);
+            ImageView icon = brand.findViewWithTag(SettingsHeader.ICON);
+            TextView name = brand.findViewWithTag(SettingsHeader.NAME);
+            assertTrue(brand.isShown());
+            assertFalse(root.findViewWithTag("page_name").isShown());
+            assertFalse(root.findViewWithTag("search_title").isShown());
+            assertEquals(26, icon.getWidth());
+            assertEquals(26, icon.getHeight());
+            assertEquals(SettingsHeader.LOGO_GAP_DP, left(name) - (left(icon) + icon.getWidth()));
             assertEquals("HushMessenger", name.getText().toString());
-            assertTrue(ShimmerTitle.wears(name));
-
-            // The icon is decoration and the name is the page's heading.
-            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
+            assertEquals(20f, name.getTextSize(), 0.01f);
+            assertEquals(1, name.getMaxLines());
+            assertEquals(android.text.TextUtils.TruncateAt.END, name.getEllipsize());
+            assertEquals("Plain title color, no gradient", new SettingsUi(screen.get(), SettingsTheme.light(screen.get())).text, name.getCurrentTextColor());
+            assertNull(name.getPaint().getShader());
+            assertFalse(ShimmerTitle.wears(name));
             assertTrue(name.createAccessibilityNodeInfo().isHeading());
-            for (View part : new View[] {header, icon, name, version}) {
-                assertFalse("Nothing on the header can be tapped: " + part.getTag(), part.isClickable());
+            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, icon.getImportantForAccessibility());
+            for (View part : new View[] {brand, icon, name}) {
+                assertFalse("Nothing on the brand can be tapped", part.isClickable());
                 assertFalse(part.hasOnClickListeners());
             }
 
-            String messenger = screen.get().getPackageManager().getPackageInfo(screen.get().getPackageName(), 0).versionName;
-            assertEquals(SettingsHeader.versionLine(new SettingsText(screen.get()), messenger), version.getText().toString());
+            // The search button ends the bar the way Back starts it: 48 dp, its glyph 16 dp in from the edge.
+            assertTrue(search.isShown());
+            assertEquals(48, search.getWidth());
+            assertEquals(48, search.getHeight());
+            assertEquals(new SettingsText(screen.get()).get("search_settings"), search.getContentDescription().toString());
+            Rect place = new Rect();
+            assertTrue(search.getGlobalVisibleRect(place));
+            assertEquals(396, place.right);
+
+            // No header row on the page: the version line sits under About.
+            TextView version = root.findViewWithTag(SettingsHeader.VERSION);
+            assertFalse(version.isShown());
+            View about = root.findViewWithTag("about");
+            assertTrue("The version is in About", isInside(version, about));
+            assertNull(root.findViewWithTag("page_header"));
+            assertNull(root.findViewWithTag("wordmark"));
         }
     }
 
@@ -85,93 +105,99 @@ public class SettingsTitleBarTest {
         assertFalse(SettingsHeader.versionLine(text, null).contains("Messenger"));
     }
 
-    @Test public void barLeavesTheNameOffWhileTheHeaderShowsItAndNamesThePageOnceItScrollsAway() {
+    @Test public void aboutShowsTheVersionLineForThisMessenger() throws Exception {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
-            TextView wordmark = root.findViewWithTag("wordmark");
-            View bar = (View) wordmark.getParent().getParent();
-            int barHeight = bar.getHeight();
-            assertEquals("The header names the page, so the bar doesn't", View.INVISIBLE, wordmark.getVisibility());
-
-            View name = root.findViewWithTag(SettingsHeader.NAME);
-            ScrollView controls = scroll(root.findViewWithTag("controls_page"));
-            controls.scrollTo(0, bottomInPage(controls, name) + 1);
+            root.findViewWithTag("category_about").performClick();
             layout(screen.get(), 400, 900);
-            assertTrue(controls.getScrollY() > 0);
-            assertEquals(View.VISIBLE, wordmark.getVisibility());
-            assertEquals("HushMessenger", wordmark.getText().toString());
-            assertEquals("The bar keeps its height either way", barHeight, bar.getHeight());
-
-            // Part of the name back on screen is enough for the bar to leave it off again.
-            controls.scrollTo(0, bottomInPage(controls, name) - 4);
-            layout(screen.get(), 400, 900);
-            assertEquals(View.INVISIBLE, wordmark.getVisibility());
-            controls.scrollTo(0, 0);
-            layout(screen.get(), 400, 900);
-            assertEquals(View.INVISIBLE, wordmark.getVisibility());
+            TextView version = root.findViewWithTag(SettingsHeader.VERSION);
+            assertTrue(version.isShown());
+            String messenger = screen.get().getPackageManager().getPackageInfo(screen.get().getPackageName(), 0).versionName;
+            assertEquals(SettingsHeader.versionLine(new SettingsText(screen.get()), messenger), version.getText().toString());
         }
     }
 
-    @Test public void barSaysSearchSettingsWhileASearchIsTyped() {
+    @Test public void aCategorysPageNamesItselfInTheBar() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
-            TextView wordmark = root.findViewWithTag("wordmark");
-            EditText search = root.findViewWithTag("find_control");
-            search.setText("People");
-            layout(screen.get(), 400, 900);
-            assertEquals(View.VISIBLE, wordmark.getVisibility());
-            assertEquals(new SettingsText(screen.get()).get("search_settings"), wordmark.getText().toString());
-            // The header stays on screen while searching.
-            assertTrue(root.findViewWithTag(SettingsHeader.HEADER).isShown());
-            search.setText("   ");
-            layout(screen.get(), 400, 900);
-            assertEquals("HushMessenger", wordmark.getText().toString());
-            assertEquals(View.INVISIBLE, wordmark.getVisibility());
-            search.setText("");
-            layout(screen.get(), 400, 900);
-            assertEquals(View.INVISIBLE, wordmark.getVisibility());
-        }
-    }
-
-    @Test public void aCategorysPageNamesItselfUnderTheBarAndTheBarTakesTheNameOnceItScrollsAway() {
-        OpenSections.only();
-        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
-            View root = layout(screen.get(), 400, 900);
-            TextView wordmark = root.findViewWithTag("wordmark");
             root.findViewWithTag("category_privacy").performClick();
             layout(screen.get(), 400, 900);
-            assertFalse(root.findViewWithTag(SettingsHeader.HEADER).isShown());
-            TextView hero = root.findViewWithTag("page_hero_title");
-            assertTrue(hero.isShown());
-            assertEquals(View.INVISIBLE, wordmark.getVisibility());
-            assertEquals(hero.getText().toString(), wordmark.getText().toString());
-            ScrollView controls = scroll(root.findViewWithTag("controls_page"));
-            controls.scrollTo(0, bottomInPage(controls, hero) + 1);
-            layout(screen.get(), 400, 900);
-            assertEquals(View.VISIBLE, wordmark.getVisibility());
-            assertEquals(hero.getText().toString(), wordmark.getText().toString());
-            // Back on the main page, the header names it again.
+            TextView pageName = root.findViewWithTag("page_name");
+            assertTrue(pageName.isShown());
+            assertEquals(new SettingsText(screen.get()).get("privacy"), pageName.getText().toString());
+            assertFalse(root.findViewWithTag(SettingsHeader.BRAND).isShown());
+            assertTrue(root.findViewWithTag("search_button").isShown());
+            // A long name shrinks to fit rather than losing letters.
+            assertEquals(TextView.AUTO_SIZE_TEXT_TYPE_UNIFORM, pageName.getAutoSizeTextType());
+            assertEquals(20f, pageName.getAutoSizeMaxTextSize(), 0.01f);
+            assertEquals(Typeface.NORMAL, pageName.getTypeface().getStyle());
+            assertTrue(pageName.createAccessibilityNodeInfo().isHeading());
+            // No header row of its own: only a little room over the first card.
+            assertNull(root.findViewWithTag("page_hero_title"));
+            assertEquals(SettingsActivity.HERO_ROOM_DP, root.findViewWithTag("page_hero").getHeight());
             screen.get().onBackPressed();
             layout(screen.get(), 400, 900);
-            assertEquals("HushMessenger", wordmark.getText().toString());
-            assertEquals(View.INVISIBLE, wordmark.getVisibility());
+            assertTrue(root.findViewWithTag(SettingsHeader.BRAND).isShown());
+            assertFalse(pageName.isShown());
         }
     }
 
-    @Test public void backEndsASearchAndTheBarGivesTheNameBackToTheHeader() {
+    @Test public void searchButtonOpensTheFieldAndBackFoldsItBeforeLeavingThePage() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
-            TextView wordmark = root.findViewWithTag("wordmark");
             EditText search = root.findViewWithTag("find_control");
+            assertFalse("Folded on the main page", search.isShown());
+            root.findViewWithTag("category_privacy").performClick();
+            layout(screen.get(), 400, 900);
+            assertFalse("Folded on a category's page", search.isShown());
+
+            root.findViewWithTag("search_button").performClick();
+            layout(screen.get(), 400, 900);
+            assertTrue(search.isShown());
+            assertTrue(search.hasFocus());
+            assertFalse("The button goes while the field is open", root.findViewWithTag("search_button").isShown());
+            assertTrue("Nothing typed: the page keeps its name", root.findViewWithTag("page_name").isShown());
+
+            // Open with nothing typed: Back folds it and stays on the page.
+            screen.get().onBackPressed();
+            layout(screen.get(), 400, 900);
+            assertFalse(search.isShown());
+            assertTrue(root.findViewWithTag("page_name").isShown());
+            assertFalse(screen.get().isFinishing());
+
+            // Typed in: the bar says so, and one Back ends the search and folds the field.
+            root.findViewWithTag("search_button").performClick();
             search.setText("People");
             layout(screen.get(), 400, 900);
-            assertEquals(new SettingsText(screen.get()).get("search_settings"), wordmark.getText().toString());
+            assertTrue(root.findViewWithTag("search_title").isShown());
+            assertEquals(new SettingsText(screen.get()).get("search_settings"),
+                root.<TextView>findViewWithTag("search_title").getText().toString());
+            assertFalse(root.findViewWithTag("page_name").isShown());
             screen.get().onBackPressed();
             layout(screen.get(), 400, 900);
             assertEquals("", search.getText().toString());
+            assertFalse(search.isShown());
+            assertTrue(root.findViewWithTag("page_name").isShown());
+
+            // The next Back leaves the page for the main page.
+            screen.get().onBackPressed();
+            layout(screen.get(), 400, 900);
+            assertTrue(root.findViewWithTag(SettingsHeader.BRAND).isShown());
             assertFalse(screen.get().isFinishing());
-            assertEquals("HushMessenger", wordmark.getText().toString());
-            assertEquals(View.INVISIBLE, wordmark.getVisibility());
+        }
+    }
+
+    @Test public void theFieldIsFilledWithRoundedCornersAndAMagnifier() {
+        try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            View root = layout(screen.get(), 400, 900);
+            root.findViewWithTag("search_button").performClick();
+            layout(screen.get(), 400, 900);
+            EditText search = root.findViewWithTag("find_control");
+            assertNotNull("A magnifier leads the field", search.getCompoundDrawablesRelative()[0]);
+            assertEquals(new SettingsText(screen.get()).get("search_settings"), search.getHint().toString());
+            Rect place = new Rect();
+            assertTrue(search.getGlobalVisibleRect(place));
+            assertEquals("On the cards' 16 dp line", SettingsUi.CARD_SIDE, place.left);
         }
     }
 
@@ -189,10 +215,7 @@ public class SettingsTitleBarTest {
             assertTrue(back.getGlobalVisibleRect(place));
             // The touch area reaches into the bar's padding, so the arrow itself sits 16 dp in.
             assertEquals(4, place.left);
-            TextView wordmark = root.findViewWithTag("wordmark");
-            int[] spot = new int[2];
-            wordmark.getLocationInWindow(spot);
-            assertTrue("The title follows Back", spot[0] >= place.right);
+            assertTrue("The name follows Back", left(root.findViewWithTag("bar_names")) >= place.right);
         }
     }
 
@@ -207,46 +230,39 @@ public class SettingsTitleBarTest {
             assertTrue(back.getGlobalVisibleRect(place));
             assertEquals(396, place.right);
             assertEquals(View.LAYOUT_DIRECTION_RTL, back.getLayoutDirection());
+            assertTrue(root.findViewWithTag("search_button").getGlobalVisibleRect(place));
+            assertEquals(4, place.left);
         }
     }
 
-    @Test @Config(qualifiers = "w320dp-h360dp-mdpi") public void shortWindowDropsTheHeaderAndTheBarNamesThePage() {
+    @Test @Config(qualifiers = "w320dp-h360dp-mdpi") public void shortWindowScrollsTheBarAwayWithThePage() {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 320, 360);
-            assertEquals(View.GONE, root.findViewWithTag(SettingsHeader.HEADER).getVisibility());
-            assertEquals(View.VISIBLE, root.<TextView>findViewWithTag("wordmark").getVisibility());
+            View bar = root.findViewWithTag("bar");
+            assertTrue(isInside(bar, root.findViewWithTag("controls_page")));
+            assertTrue(root.findViewWithTag(SettingsHeader.BRAND).isShown());
         }
     }
 
-    @Test public void lightLookWearsTheLightGradientOnTheName() {
-        Settings.preferences.edit().putBoolean("light", true).commit();
+    @Test public void theLogoMakesRoomForTheNamePastATextScaleOfOnePointThree() {
+        RuntimeEnvironment.setFontScale(1.5f);
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get(), 400, 900);
-            TextView name = root.findViewWithTag(SettingsHeader.NAME);
-            assertTrue(ShimmerTitle.wears(name));
-            assertEquals(View.INVISIBLE, root.<TextView>findViewWithTag("wordmark").getVisibility());
+            assertEquals(View.GONE, root.findViewWithTag(SettingsHeader.ICON).getVisibility());
+            assertTrue(root.findViewWithTag(SettingsHeader.NAME).isShown());
         }
+    }
+
+    private static boolean isInside(View view, View ancestor) {
+        for (View at = view; at != null; at = at.getParent() instanceof View ? (View) at.getParent() : null)
+            if (at == ancestor) return true;
+        return false;
     }
 
     private static int left(View view) {
         int[] spot = new int[2];
         view.getLocationInWindow(spot);
         return spot[0];
-    }
-
-    private static int top(View view) {
-        int[] spot = new int[2];
-        view.getLocationInWindow(spot);
-        return spot[1];
-    }
-
-    private static int middle(View view) { return top(view) + view.getHeight() / 2; }
-
-    /** How far down the page the bottom of [view] is. */
-    private static int bottomInPage(ScrollView page, View view) {
-        Rect place = new Rect(0, 0, view.getWidth(), view.getHeight());
-        ((ViewGroup) page.getChildAt(0)).offsetDescendantRectToMyCoords(view, place);
-        return place.bottom;
     }
 
     private static View layout(Activity activity, int width, int height) {
@@ -258,14 +274,5 @@ public class SettingsTitleBarTest {
             Shadows.shadowOf(Looper.getMainLooper()).idle();
         }
         return root;
-    }
-
-    private static ScrollView scroll(View view) {
-        if (view instanceof ScrollView) return (ScrollView) view;
-        if (view instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) view).getChildCount(); i++) {
-            ScrollView found = scroll(((ViewGroup) view).getChildAt(i));
-            if (found != null) return found;
-        }
-        return null;
     }
 }

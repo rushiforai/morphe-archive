@@ -13,7 +13,7 @@ val fctv33FullscreenBackPatch = resourcePatch(
 ) {
     compatibleWith(COMPATIBILITY_FCTV33)
     execute {
-        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.324" && packageMetadata.versionCode == "324") { "Unsupported FCTV33 version." }
+        check(packageMetadata.packageName == "com.fctv77.app" && packageMetadata.versionName == "3.0.325" && packageMetadata.versionCode == "325") { "Unsupported FCTV33 version." }
         val ns = "http://schemas.android.com/apk/res/android"
         fun nodes(root: org.w3c.dom.Document, id: String, numeric: String): List<Element> {
             val all = root.getElementsByTagName("*")
@@ -21,7 +21,7 @@ val fctv33FullscreenBackPatch = resourcePatch(
                 it.getAttributeNS(ns, "id").let { value -> value == "@id/$id" || value == "@$numeric" }
             }
         }
-        // On build 324: layout_hls_video = res/jE.xml, activity_player = res/Sn.xml.
+        // On build 325: layout_hls_video = res/jE.xml, activity_player = res/Sn.xml.
         document("res/Sn.xml").use { activity ->
             document("res/jE.xml").use { player ->
                 val root = player.documentElement

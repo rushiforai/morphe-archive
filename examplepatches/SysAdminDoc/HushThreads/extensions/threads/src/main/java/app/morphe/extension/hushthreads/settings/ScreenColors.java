@@ -27,10 +27,12 @@ import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.graphics.drawable.StateListDrawable;
 import android.os.Build;
+import android.preference.ListPreference;
 import android.preference.Preference;
 import android.preference.PreferenceCategory;
 import android.preference.PreferenceGroup;
 import android.preference.TwoStatePreference;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -39,11 +41,14 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.RelativeLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+
+import app.morphe.extension.shared.L10n;
 
 import app.morphe.extension.shared.settings.preference.ImmediateAction;
 
@@ -97,31 +102,32 @@ final class ScreenColors {
     static final int CONTAINER_RADIUS = 12;
 
     private ScreenColors() {
-        // WCAG 2.2 ratios on the black page, its card and the dialog, measured 2026-11-05.
+        // WCAG 2.2 ratios on the black page, its card and the dialog, measured 2026-12-28.
         background = Color.BLACK;
-        // Threads' own dark surfaces: the card one step off black, the dialog one above it.
-        card = 0xFF181818;
-        dialog = 0xFF262626;
-        // 19.21 on the page, 16.25 on the card, 13.85 on the dialog.
-        title = 0xFFF3F5F7;
-        // 8.83, 7.47, 6.36.
-        summary = 0xFFA8A8A8;
-        // 5.42 on the card, 4.62 on the dialog.
-        hint = 0xFF8E8E8E;
-        // 8.58 on the page, 7.26 on the card, 6.19 on the dialog.
+        // The 2026-12-28 redesign's neutral greys: cards just raised enough off the black page
+        // to show the groups, and a dialog one step above them.
+        card = 0xFF121214;
+        dialog = 0xFF18181B;
+        // 19.29 on the page, 17.18 on the card, 16.27 on the dialog.
+        title = 0xFFF5F5F7;
+        // 8.16, 7.27, 6.89.
+        summary = 0xFFA1A1A6;
+        // 5.74 on the card, 5.43 on the dialog.
+        hint = 0xFF8E8E93;
+        // 8.58 on the page, 7.65 on the card, 7.24 on the dialog.
         heading = 0xFF6AA7FF;
-        // 3.66 on the card, 3.12 on the dialog; white reads on it at 4.85.
+        // 3.86 on the card, 3.65 on the dialog; white reads on it at 4.85.
         accent = 0xFF236BE7;
-        // 3.7 on the card, 4.5 on the page; the light grey knob reads on it at 3.4.
+        // 3.97 on the card, 4.46 on the page; the light grey knob reads on it at 3.4.
         switchOff = 0xFF737379;
-        // 5.2 on the card; the white knob reads on it at 3.4.
+        // 5.45 on the card; the white knob reads on it at 3.4.
         switchOn = 0xFF2E9E4C;
-        divider = 0xFF2E2E2E;
-        // 5.6 on the card, 6.3 on the page.
+        divider = 0xFF2A2A2D;
+        // 5.90 on the card, 6.62 on the page.
         danger = 0xFFFF5449;
-        // 1.31 on the card: an edge, not a control's boundary. A focused row's outline is the
-        // heading, 7.26.
-        outline = 0xFF2E2E2E;
+        // 1.34 on the card: an edge, not a control's boundary. A focused row's outline is the
+        // heading, 7.65.
+        outline = 0xFF2C2C2E;
         onAccent = Color.WHITE;
     }
 
@@ -144,6 +150,24 @@ final class ScreenColors {
     }
 
     /**
+     * [color] for a disabled row's title, at 60% (the 2026-12-28 redesign): at 38% the title read
+     * dimmer than the line under it, so a resting row's order turned upside down.
+     */
+    static ColorStateList titleWhenDisabled(int color) {
+        int dimmed = (color & 0x00FFFFFF) | 0x99000000;
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
+    }
+
+    /**
+     * [color] for a disabled row's summary, at 75%: that line is where a greyed-out row says what
+     * to turn on first, and at 38% it read at about 2:1 on the card.
+     */
+    static ColorStateList summaryWhenDisabled(int color) {
+        int dimmed = (color & 0x00FFFFFF) | 0xBF000000;
+        return new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{dimmed, color});
+    }
+
+    /**
      * The text of a dialog's outlined actions, such as Cancel. The accent reads at 3.1:1 on the
      * dialog, under the 4.5:1 text needs, so these take the heading colour.
      */
@@ -155,8 +179,11 @@ final class ScreenColors {
     void paintRow(View row, Preference preference) {
         TextView title = row.findViewById(android.R.id.title);
         if (title != null) {
-            title.setTextColor(dimmedWhenDisabled(this.title));
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            title.setTextColor(titleWhenDisabled(this.title));
+            // Reset to defaults is the page's own action: its name alone, in the heading blue.
+            if (SettingsNavigation.RESET.equals(preference.getKey())) title.setTextColor(dimmedWhenDisabled(heading));
+            // Every row's name in one regular weight, on the main page and a category's alike.
+            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             if (title.getParent() instanceof View) {
                 View text = (View) title.getParent();
                 text.setPadding(0, 0, 0, 0);
@@ -165,8 +192,22 @@ final class ScreenColors {
         }
         TextView summary = row.findViewById(android.R.id.summary);
         if (summary != null) {
-            summary.setTextColor(dimmedWhenDisabled(this.summary));
+            summary.setTextColor(summaryWhenDisabled(this.summary));
             summary.setLineSpacing(0, 1);
+            summary.setPaddingRelative(0, dp(row, 2), 0, 0);
+            // A greyed-out switch names the one to turn on first in place of its description, which
+            // stays behind its "?".
+            if (!preference.isEnabled()) {
+                CharSequence line = restingLine(preference);
+                if (line != null && line != preference.getSummary()) summary.setText(line);
+            }
+            // Greyed-out rows in a card that rest for the same reason say it once, on the first. A row
+            // of choices among them shows its value instead, which valueAtEnd puts at the end.
+            if (!preference.isEnabled() && sameReasonAsAbove(preference)) {
+                CharSequence value = restingValue(preference);
+                if (TextUtils.isEmpty(value)) summary.setVisibility(View.GONE);
+                else summary.setText(value);
+            }
         }
         View widget = row.findViewById(android.R.id.switch_widget);
         if (widget instanceof Switch) {
@@ -181,7 +222,8 @@ final class ScreenColors {
             toggle.setSplitTrack(false);
             toggle.setThumbTintList(new ColorStateList(states, new int[]{half(onAccent), half(offThumb()), onAccent, offThumb()}));
             toggle.setTrackTintList(new ColorStateList(states, new int[]{half(switchOn), half(switchOff), switchOn, switchOff}));
-            // Long titles use the whole column, with the switch beside the description.
+            // Long titles use the whole column, with the switch beside the line under them, or at
+            // the end of the name's line when nothing shows under it (placeSwitch).
             ViewGroup frame = row.findViewById(android.R.id.widget_frame);
             if (title != null && summary != null && title.getParent() instanceof android.widget.RelativeLayout
                     && frame != null && frame.getParent() != title.getParent()) {
@@ -195,7 +237,9 @@ final class ScreenColors {
                 column.addView(frame, place);
                 android.widget.RelativeLayout.LayoutParams description =
                         (android.widget.RelativeLayout.LayoutParams) summary.getLayoutParams();
-                description.setMarginEnd(dp(row, 52));
+                // The pill and the same gap a name keeps from it (SWITCH_ROOM_DP): a long greyed-out
+                // reason ran right up to the switch with the pill's width alone.
+                description.setMarginEnd(dp(row, SWITCH_ROOM_DP));
                 summary.setLayoutParams(description);
             }
         }
@@ -203,37 +247,37 @@ final class ScreenColors {
         ImageView icon = row.findViewById(android.R.id.icon);
         // Decoration: the row's title already says what it is, so a screen reader skips the icon.
         if (icon != null) icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        if (icon != null && preference.getIcon() != null) {
-            // The main page's rows wear a colored tile with the glyph in white; every other row
-            // keeps its line icon.
-            int tile = CategoryTiles.color(preference);
-            int size = tile != 0 ? CategoryTiles.TILE_DP : 24;
+        View iconFrame = icon != null && icon.getParent() instanceof ViewGroup && icon.getParent() != row
+                ? (View) icon.getParent() : null;
+        if (icon != null && preference.getIcon() != null && leadsWithGlyph(preference)) {
+            // The main page's rows lead with their glyph alone, in the summary's grey: the colored
+            // tiles they wore made a column of badges down the page. The grid view keeps its tiles.
             ViewGroup.LayoutParams imageSize = icon.getLayoutParams();
-            imageSize.width = dp(row, size);
-            imageSize.height = dp(row, size);
+            imageSize.width = dp(row, GLYPH_DP);
+            imageSize.height = dp(row, GLYPH_DP);
             icon.setLayoutParams(imageSize);
-            int glyph = tile != 0 ? dp(row, CategoryTiles.GLYPH_INSET_DP) : 0;
-            icon.setPadding(glyph, glyph, glyph, glyph);
-            icon.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-            if (tile != 0) {
-                icon.setImageTintList(ColorStateList.valueOf(Color.WHITE));
-                icon.setBackground(CategoryTiles.tile(row.getContext(), tile, CategoryTiles.RADIUS_DP));
-                icon.setImageAlpha(preference.isEnabled() ? 0xFF : 0x80);
-            } else {
-                icon.setImageTintList(dimmedWhenDisabled(heading));
-                icon.setBackground(null);
-                icon.setImageAlpha(0xFF);
+            icon.setPadding(0, 0, 0, 0);
+            icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            icon.setImageTintList(dimmedWhenDisabled(this.summary));
+            icon.setBackground(null);
+            icon.setImageAlpha(0xFF);
+            if (iconFrame != null) {
+                iconFrame.setPaddingRelative(0, 0, dp(row, 16), 0);
+                iconFrame.setMinimumWidth(0);
+                ViewGroup.LayoutParams frameSize = iconFrame.getLayoutParams();
+                frameSize.width = dp(row, GLYPH_DP + 16);
+                iconFrame.setLayoutParams(frameSize);
             }
-            if (icon.getParent() instanceof ViewGroup) {
-                ViewGroup frame = (ViewGroup) icon.getParent();
-                frame.setPaddingRelative(0, 0, dp(row, 14), 0);
-                frame.setMinimumWidth(0);
-                ViewGroup.LayoutParams frameSize = frame.getLayoutParams();
-                frameSize.width = dp(row, size + 14);
-                frame.setLayoutParams(frameSize);
-            }
+        } else if (iconFrame != null && iconFrame.getId() == android.R.id.icon_frame) {
+            // A category's rows start with their names. Gone, not invisible, so the text takes the
+            // room; Preference shows the frame again when it binds a row with an icon.
+            iconFrame.setVisibility(View.GONE);
+        } else if (icon != null) {
+            icon.setVisibility(View.GONE);
         }
         paintSurface(row, preference);
+        // Last, once the reason has settled what the summary holds.
+        valueAtEnd(row, preference);
     }
 
     /**
@@ -257,8 +301,8 @@ final class ScreenColors {
      * Group boundaries follow the visible rows, including a filtered search result. A row on the
      * page itself ([overview]) runs edge to edge with square corners and its side and top strokes
      * pushed a dp off its bounds, so the page has no hairline down either edge and one between
-     * rows. A section's rows share one card, inset 18 dp, rounded at its top and bottom, with
-     * 4 dp more room above its first row and below its last. The card's height is the row's: its
+     * rows. A section's rows share one card, inset 16 dp, rounded at its top and bottom, with
+     * 6 dp more room above its first row and below its last. The card's height is the row's: its
      * text wraps at any font size and the row grows to fit.
      */
     void paintSurface(View row, Preference preference, boolean first, boolean last, boolean overview) {
@@ -278,8 +322,8 @@ final class ScreenColors {
         row.setBackground(preference.isSelectable()
                 ? new RippleDrawable(interactionRipple(heading), inset, null).mutate() : inset);
         // Explicit padding after the inset background prevents its padding from moving the text.
-        int horizontal = overview ? 32 : 30;
-        int vertical = overview ? 6 : 10;
+        int horizontal = CARD_SIDE_DP + CARD_TEXT_DP;
+        int vertical = overview ? 8 : 10;
         row.setPaddingRelative(dp(row, horizontal), dp(row, vertical + above),
                 dp(row, horizontal), dp(row, vertical + below));
         if (row instanceof LinearLayout && ((LinearLayout) row).getOrientation() == LinearLayout.HORIZONTAL) {
@@ -292,11 +336,11 @@ final class ScreenColors {
                 parts.getChildAt(index).setLayoutParams(place);
             }
         }
-        row.setMinimumHeight(dp(row, (overview ? 56 : 64) + above + below));
+        row.setMinimumHeight(dp(row, ROW_MIN_DP + above + below));
         TextView title = row.findViewById(android.R.id.title);
-        if (title != null) title.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 15 : 16);
+        if (title != null) title.setTextSize(TypedValue.COMPLEX_UNIT_SP, TITLE_SP);
         TextView summary = row.findViewById(android.R.id.summary);
-        if (summary != null) summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, overview ? 12 : 13);
+        if (summary != null) summary.setTextSize(TypedValue.COMPLEX_UNIT_SP, SUMMARY_SP);
         // Two rows of one card meet at a hairline that starts where the text does.
         if (first) {
             row.setForeground(null);
@@ -308,7 +352,9 @@ final class ScreenColors {
                 ViewGroup.LayoutParams size = frame.getLayoutParams();
                 if (frame.getVisibility() == View.VISIBLE && size != null && size.width > 0) lead = size.width;
             }
-            row.setForeground(new Hairline(divider, row.getPaddingStart() + lead, side, Math.max(1, dp(row, 1) / 2)));
+            // It stops as far in from the card's other edge, so it never runs into the card's side.
+            row.setForeground(new Hairline(divider, row.getPaddingStart() + lead,
+                    dp(row, CARD_SIDE_DP + CARD_TEXT_DP), Math.max(1, dp(row, 1) / 2)));
         }
     }
 
@@ -320,31 +366,223 @@ final class ScreenColors {
         return interactionOutline(card, heading, card);
     }
 
+    /** A section label's size, and how far it keeps from the screen's side: just in from the card's edge. */
+    static final int LABEL_SP = 15;
+    static final int LABEL_SIDE_DP = ScreenColors.CARD_SIDE_DP + 4;
+    /** A label's room over it and under it, before the card's own 6 dp edge. */
+    static final int LABEL_ABOVE_DP = 14;
+    static final int LABEL_BELOW_DP = 4;
+
     /**
-     * A group's name over its card: quiet small capitals outside any card, lined up with the
-     * card's text edge.
+     * A group's name over its card: a quiet grey label in sentence case outside any card (the
+     * 2026-12-28 redesign; small capitals before that).
      */
     void paintGroupLabel(View row) {
         TextView title = row.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(summary);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-            title.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-            title.setLetterSpacing(0.06f);
-            title.setAllCaps(true);
-        }
+        if (title != null) paintLabelText(title);
         row.setBackground(null);
         row.setForeground(null);
-        int side = CARD_SIDE_DP + 14;
-        row.setPaddingRelative(dp(row, side), dp(row, 22), dp(row, side), dp(row, 8));
+        row.setPaddingRelative(dp(row, LABEL_SIDE_DP), dp(row, LABEL_ABOVE_DP), dp(row, LABEL_SIDE_DP),
+                dp(row, LABEL_BELOW_DP));
         row.setMinimumHeight(0);
     }
 
+    private void paintLabelText(TextView title) {
+        title.setTextColor(summary);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, LABEL_SP);
+        title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        title.setLetterSpacing(0);
+        title.setAllCaps(false);
+    }
+
+    /** The main page's glyphs, drawn in the summary grey with no tile behind them. */
+    static final int GLYPH_DP = 22;
+
+    /**
+     * Whether [preference]'s row starts with a glyph: the main page's own rows do, and the ones the
+     * grid view draws as colored tiles. A category's rows start with their names (2026-12-28).
+     */
+    static boolean leadsWithGlyph(Preference preference) {
+        return CategoryTiles.color(preference) != 0 || !(preference.getParent() instanceof PreferenceCategory);
+    }
+
+    /**
+     * What a greyed-out switch says under its title: "Turn on X first." for the switch it waits on
+     * (the 2026-12-28 review: a resting row showed its whole description and never said why it
+     * rested). The summary itself, the same object, for a row that's on or waits on no switch found.
+     */
+    @Nullable
+    static CharSequence restingLine(Preference preference) {
+        CharSequence summary = preference.getSummary();
+        if (preference.isEnabled() || !(preference instanceof TwoStatePreference)) return summary;
+        CharSequence waitsOn = offSwitchAbove(preference, 0);
+        return waitsOn == null ? summary : L10n.f("Turn on %s first.", L10n.isolate(waitsOn));
+    }
+
+    /** The title of the switch [preference] waits on that is off, looking up past one that rests itself. */
+    @Nullable
+    private static CharSequence offSwitchAbove(Preference preference, int depth) {
+        String key = preference.getDependency();
+        if (depth > 4 || key == null || preference.getPreferenceManager() == null) return null;
+        Preference parent = preference.getPreferenceManager().findPreference(key);
+        if (!(parent instanceof TwoStatePreference) || TextUtils.isEmpty(parent.getTitle())) return null;
+        if (!((TwoStatePreference) parent).isChecked()) return parent.getTitle();
+        return parent.isEnabled() ? null : offSwitchAbove(parent, depth + 1);
+    }
+
+    /** The value a greyed-out row of choices still holds, or null for any other row. */
+    @Nullable
+    static CharSequence restingValue(Preference preference) {
+        return preference instanceof ListPreference ? ((ListPreference) preference).getEntry() : null;
+    }
+
+    /**
+     * Whether a greyed-out row above [preference] in its card already gives the same reason, as
+     * Save replies with a video and its two choices do in a build without Filter comments. Rows
+     * greyed for another reason in between don't make it say it again; a heading starts a new card.
+     */
+    static boolean sameReasonAsAbove(Preference preference) {
+        PreferenceGroup parent = preference.getParent();
+        CharSequence line = restingLine(preference);
+        if (parent == null || TextUtils.isEmpty(line)) return false;
+        String reason = reason(line);
+        int at = parent.getPreferenceCount() - 1;
+        while (at >= 0 && parent.getPreference(at) != preference) at--;
+        for (at--; at >= 0; at--) {
+            Preference above = parent.getPreference(at);
+            if (above instanceof HushThreadsPreferenceFragment.Subheading) return false;
+            CharSequence aboveLine = above.isEnabled() ? null : restingLine(above);
+            if (!TextUtils.isEmpty(aboveLine) && reason(aboveLine).equals(reason)) return true;
+        }
+        return false;
+    }
+
+    /**
+     * [line] without the marks that keep a name's direction apart from the words around it, so a
+     * name isolated in one line equals the same name typed plainly in another.
+     */
+    static String reason(CharSequence line) {
+        StringBuilder text = new StringBuilder(line.length());
+        for (int at = 0; at < line.length(); at++) {
+            char letter = line.charAt(at);
+            boolean mark = letter == 0x200E || letter == 0x200F || (letter >= 0x202A && letter <= 0x202E)
+                    || (letter >= 0x2066 && letter <= 0x2069);
+            if (!mark) text.append(letter);
+        }
+        return text.toString();
+    }
+
+    /** The room a switch beside its name keeps from the name: the pill and a gap. */
+    static final int SWITCH_ROOM_DP = ScreenColors.TRACK_WIDTH_DP + 8;
+
+    /**
+     * A switch with nothing in sight under its name (the description behind its "?") sits at the
+     * end of the name's line, so the row is one line tall (2026-12-28). With a line under the name,
+     * a reason or a red line, it stays beside that line, under the name. Call after the row has
+     * settled its summary.
+     */
+    static void placeSwitch(View row) {
+        TextView title = row.findViewById(android.R.id.title);
+        TextView summary = row.findViewById(android.R.id.summary);
+        View frame = row.findViewById(android.R.id.widget_frame);
+        if (title == null || summary == null || frame == null || frame.getParent() != title.getParent()
+                || !(frame.getLayoutParams() instanceof RelativeLayout.LayoutParams)
+                || !(title.getLayoutParams() instanceof RelativeLayout.LayoutParams)) {
+            return;
+        }
+        boolean alone = summary.getVisibility() != View.VISIBLE || TextUtils.isEmpty(summary.getText());
+        RelativeLayout.LayoutParams place = (RelativeLayout.LayoutParams) frame.getLayoutParams();
+        RelativeLayout.LayoutParams name = (RelativeLayout.LayoutParams) title.getLayoutParams();
+        if (alone) {
+            place.removeRule(RelativeLayout.BELOW);
+            place.addRule(RelativeLayout.CENTER_VERTICAL);
+            place.topMargin = 0;
+            name.addRule(RelativeLayout.CENTER_VERTICAL);
+            name.setMarginEnd(dp(row, SWITCH_ROOM_DP));
+        } else {
+            place.removeRule(RelativeLayout.CENTER_VERTICAL);
+            place.addRule(RelativeLayout.BELOW, android.R.id.title);
+            place.topMargin = dp(row, 4);
+            name.removeRule(RelativeLayout.CENTER_VERTICAL);
+            // A name with a "?" keeps the switch's room, so its ? stays in the column the others make.
+            name.setMarginEnd(DescriptionInfo.marked(row) ? dp(row, SWITCH_ROOM_DP) : 0);
+        }
+        frame.setLayoutParams(place);
+        title.setLayoutParams(name);
+    }
+
+    /** A value this short sits at the end of its title's line; a longer one stays under the title. */
+    static final int VALUE_AT_END_CHARS = 24;
+
+    /**
+     * A row of choices shows what's picked at the end of the title's line, before the chevron, as
+     * the redesign draws them (2026-12-28). Only a short one-line value: a greyed-out row's reason or
+     * a long choice stays under the title, as on every other row. A recycled row moved here is put
+     * back. True when [row]'s summary now sits at the end.
+     */
+    static boolean valueAtEnd(View row, Preference preference) {
+        TextView title = row.findViewById(android.R.id.title);
+        TextView summary = row.findViewById(android.R.id.summary);
+        if (title == null || summary == null || !(title.getParent() instanceof RelativeLayout)
+                || summary.getParent() != title.getParent()
+                || !(title.getLayoutParams() instanceof RelativeLayout.LayoutParams)
+                || !(summary.getLayoutParams() instanceof RelativeLayout.LayoutParams)) {
+            return false;
+        }
+        CharSequence text = summary.getText();
+        boolean wanted = preference instanceof ListPreference && summary.getVisibility() == View.VISIBLE
+                && !TextUtils.isEmpty(text) && text.length() <= VALUE_AT_END_CHARS && TextUtils.indexOf(text, '\n') < 0;
+        RelativeLayout.LayoutParams titleAt = (RelativeLayout.LayoutParams) title.getLayoutParams();
+        RelativeLayout.LayoutParams summaryAt = (RelativeLayout.LayoutParams) summary.getLayoutParams();
+        if (wanted) {
+            // Held at the start too: with only START_OF, the name slides over to sit against the value.
+            titleAt.addRule(RelativeLayout.ALIGN_PARENT_START);
+            titleAt.addRule(RelativeLayout.START_OF, android.R.id.summary);
+            summaryAt.removeRule(RelativeLayout.BELOW);
+            summaryAt.removeRule(RelativeLayout.ALIGN_START);
+            summaryAt.removeRule(RelativeLayout.ALIGN_LEFT);
+            summaryAt.addRule(RelativeLayout.ALIGN_BASELINE, android.R.id.title);
+            summaryAt.addRule(RelativeLayout.ALIGN_PARENT_END);
+            summaryAt.setMarginStart(dp(row, 12));
+        } else if (atEnd(summary)) {
+            // Android's own layout: the summary under the title, lined up with its start.
+            titleAt.removeRule(RelativeLayout.ALIGN_PARENT_START);
+            titleAt.removeRule(RelativeLayout.START_OF);
+            summaryAt.removeRule(RelativeLayout.ALIGN_BASELINE);
+            summaryAt.removeRule(RelativeLayout.ALIGN_PARENT_END);
+            summaryAt.addRule(RelativeLayout.BELOW, android.R.id.title);
+            summaryAt.addRule(RelativeLayout.ALIGN_START, android.R.id.title);
+            summaryAt.setMarginStart(0);
+        } else {
+            return false;
+        }
+        title.setLayoutParams(titleAt);
+        summary.setLayoutParams(summaryAt);
+        summary.setTextAlignment(wanted ? View.TEXT_ALIGNMENT_VIEW_END : View.TEXT_ALIGNMENT_VIEW_START);
+        return wanted;
+    }
+
+    /** Whether [summary] sits at the end of its title's line, put there by {@link #valueAtEnd}. */
+    static boolean atEnd(TextView summary) {
+        return summary.getLayoutParams() instanceof RelativeLayout.LayoutParams
+                && ((RelativeLayout.LayoutParams) summary.getLayoutParams()).getRule(RelativeLayout.ALIGN_BASELINE)
+                == android.R.id.title;
+    }
+
+    /** Every row's name, on the main page and a category's alike: one size, one weight. */
+    static final int TITLE_SP = 17;
+    /** The line under a name. */
+    static final int SUMMARY_SP = 14;
+
     /** A card's outer corners. The rows inside one meet square, with a hairline between them. */
-    static final int CARD_RADIUS_DP = 14;
+    static final int CARD_RADIUS_DP = 12;
     static final int JOIN_RADIUS_DP = 0;
     /** How far a card keeps from either side of the screen. */
-    static final int CARD_SIDE_DP = 18;
+    static final int CARD_SIDE_DP = 16;
+    /** How far a row's text keeps from its card's edge. */
+    static final int CARD_TEXT_DP = 16;
+    /** The least a row inside a card is tall, on the main page and a category's alike. */
+    static final int ROW_MIN_DP = 52;
     /** A switch: a 52 by 32 pill with a round 24 dp knob 4 dp in from its ends. */
     static final int TRACK_WIDTH_DP = 52;
     static final int TRACK_HEIGHT_DP = 32;
@@ -446,17 +684,12 @@ final class ScreenColors {
                 controlSurface(action, Color.TRANSPARENT, ELEMENT_RADIUS, Color.TRANSPARENT), null));
     }
 
-    /** A section title, in the heading colour, over the cards it names. */
+    /** A section title over the cards it names: the same quiet grey label as a group's name. */
     void paintHeading(View row) {
         TextView title = row.findViewById(android.R.id.title);
-        if (title != null) {
-            title.setTextColor(heading);
-            title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-            title.setLetterSpacing(0.055f);
-            title.setAllCaps(true);
-        }
-        row.setPaddingRelative(dp(row, 22), dp(row, 20), dp(row, 22), dp(row, 8));
+        if (title != null) paintLabelText(title);
+        row.setPaddingRelative(dp(row, LABEL_SIDE_DP), dp(row, LABEL_ABOVE_DP), dp(row, LABEL_SIDE_DP),
+                dp(row, LABEL_BELOW_DP));
     }
 
     /** Marks the chevron a row was given, so a recycled row's can be found and taken off. */

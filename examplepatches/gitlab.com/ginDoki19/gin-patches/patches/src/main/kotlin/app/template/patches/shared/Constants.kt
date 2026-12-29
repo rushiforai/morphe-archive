@@ -16,7 +16,7 @@ object Constants {
     /** SHA-256 of the official Vicky Bonick signing certificate used by 1DM 21.0 (30271). */
     private const val ONEDM_SIGNER_SHA256 = "9f48b6b2741fe7e4f78ea7375f469e99086c07f45a6c7f38407f0483d2451ce7"
 
-    /** SHA-256 of the official signing certificate used by CRICFy TV 7.5 (55). */
+    /** SHA-256 of the official signing certificate used by CRICFy TV 7.6 (56). */
     private const val CRICFY_SIGNER_SHA256 = "f2cd86fcbc92461a3300cec47b6f74d20f0c89dd7162ecc333b3dd2c16e79841"
 
     /** SHA-256 of the official signing certificate used by CricZ TV 7.3 (10). */
@@ -37,7 +37,7 @@ object Constants {
     private const val LIVXOW_SIGNER_SHA256 = "9ff349c0c047abd68e169980484b43926b6ff2d251a430fe44e3ae3e2930e1d2"
 
     /**
-     * SHA-256 of the official signing certificate used by fctv33 3.0.324.
+     * SHA-256 of the official signing certificate used by fctv33 3.0.325.
      *
      * Issuer/subject are "live" with a 2023-04-17 to 2123-03-24 validity window; the SHA-1 that the
      * app compiles in for its own self-check is 0AD61B698455C4A4A56AF6875A398BD22AF5E92F.
@@ -83,10 +83,10 @@ object Constants {
         signatures = setOf(CRICFY_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "7.5",
-                versionCode = 55,
+                version = "7.6",
+                versionCode = 56,
                 minSdk = 24,
-                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
+                description = "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 56"
             )
         ),
         formFactor = null
@@ -435,7 +435,7 @@ object Constants {
     )
 
     /**
-     * fctv33 3.0.324 (324).
+     * fctv33 3.0.325 (325).
      *
      * One APK, two UI trees: `com.rblive.app.*` for phones and `com.rblive.tv.*` for TV boxes, chosen
      * at runtime by `DeviceUtils.isTVDeviceType()`. Both ship in the same package, so this covers the
@@ -449,10 +449,10 @@ object Constants {
         signatures = setOf(FCTV33_SIGNER_SHA256),
         targets = listOf(
             AppTarget(
-                version = "3.0.324",
-                versionCode = 324,
+                version = "3.0.325",
+                versionCode = 325,
                 minSdk = 21,
-                description = "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324",
+                description = "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325",
             )
         ),
         formFactor = FormFactor.MOBILE

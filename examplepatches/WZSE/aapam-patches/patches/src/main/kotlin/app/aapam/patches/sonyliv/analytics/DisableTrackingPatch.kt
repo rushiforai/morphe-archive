@@ -4,9 +4,9 @@ import app.aapam.patches.sonyliv.shared.AppsFlyerTrackParamsFingerprint
 import app.aapam.patches.sonyliv.shared.CleverTapQueueFlushFingerprint
 import app.aapam.patches.sonyliv.shared.CleverTapSendQueueFingerprint
 import app.aapam.patches.sonyliv.shared.Constants
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.document
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
 import org.w3c.dom.Element
 
 private val FIREBASE_DISABLE_FLAGS = mapOf(
@@ -18,7 +18,7 @@ private val FIREBASE_DISABLE_FLAGS = mapOf(
     "firebase_performance_collection_enabled" to "false",
 )
 
-private val disableFirebaseTrackingResourcePatch = resourcePatch(
+private val disableFirebaseTrackingResourcePatch = patch(
     name = "Disable Firebase tracking",
     description = "Disables Firebase Analytics, Crashlytics, and Performance data collection via manifest flags.",
 ) {
@@ -53,7 +53,7 @@ private val disableFirebaseTrackingResourcePatch = resourcePatch(
 }
 
 @Suppress("unused")
-val disableTrackingPatch = bytecodePatch(
+val disableTrackingPatch = patch(
     name = "Disable tracking",
     description = "Disables CleverTap, Firebase Analytics/Crashlytics, and AppsFlyer tracking and telemetry exfiltration.",
 ) {
@@ -62,24 +62,12 @@ val disableTrackingPatch = bytecodePatch(
 
     execute {
         // CleverTap: Drop queue flushing
-        CleverTapQueueFlushFingerprint.method.addInstructions(
-            0,
-            "return-void",
-        )
+        CleverTapQueueFlushFingerprint.method.returnEarly()
 
         // CleverTap: Drop network transmission of event batches
-        CleverTapSendQueueFingerprint.method.addInstructions(
-            0,
-            """
-                const/4 v0, 0x0
-                return v0
-            """,
-        )
+        CleverTapSendQueueFingerprint.method.returnEarly(false)
 
         // AppsFlyer: Short-circuit tracking parameter builder
-        AppsFlyerTrackParamsFingerprint.method.addInstructions(
-            0,
-            "return-void",
-        )
+        AppsFlyerTrackParamsFingerprint.method.returnEarly()
     }
 }

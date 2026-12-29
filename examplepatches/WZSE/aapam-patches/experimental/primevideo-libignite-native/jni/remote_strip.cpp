@@ -402,6 +402,55 @@ int corrupt_remote_resolver_session(char* buf, size_t len, bool apply) {
     return changed;
 }
 
+int strip_pause_ad_urls(char* buf, size_t len, bool apply) {
+    if (buf == nullptr || len == 0) return 0;
+
+    static constexpr const char* kKeys[] = {
+        "\"pauseBehavior\":",
+        "\"pauseAdsResolutionUrl\":",
+    };
+    static constexpr size_t kKeyLens[] = {
+        sizeof("\"pauseBehavior\":") - 1,
+        sizeof("\"pauseAdsResolutionUrl\":") - 1,
+    };
+
+    int changed = 0;
+    for (size_t k = 0; k < 2; ++k) {
+        const char* key = kKeys[k];
+        const size_t key_len = kKeyLens[k];
+        for (size_t p = 0; p + key_len < len; ++p) {
+            if (memcmp(buf + p, key, key_len) != 0) continue;
+            size_t open = skip_ws(buf, len, p + key_len);
+            if (open >= len || buf[open] != '"') {
+                p += key_len - 1;
+                continue;
+            }
+            size_t after = scan_val(buf, len, open);
+            if (after == kTrunc || after <= open + 2) {
+                p = open;
+                continue;
+            }
+            // Strict guard: only strip when the value looks like a pause-ad URL.
+            size_t val_start = open + 1;
+            size_t val_end = after - 1;
+            if (!contains_bytes(buf, val_start, val_end, "/getAds", 7) &&
+                !contains_bytes(buf, val_start, val_end, "PAUSE_ADS", 9)) {
+                p = val_end;
+                continue;
+            }
+            if (apply) {
+                // Keep opening quote, close immediately at open + 1, pad the
+                // rest (through the original closing quote) with JSON spaces.
+                buf[open + 1] = '"';
+                for (size_t i = open + 2; i <= val_end; ++i) buf[i] = ' ';
+            }
+            ++changed;
+            p = val_end;
+        }
+    }
+    return changed;
+}
+
 bool contains_marker(const char* buf, size_t len) {
     if (buf == nullptr || len == 0) return false;
     size_t pos = 0;

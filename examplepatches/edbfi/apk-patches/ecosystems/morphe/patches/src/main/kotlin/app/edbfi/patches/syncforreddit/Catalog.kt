@@ -75,10 +75,24 @@ internal object Catalog {
             default = true,
         )
 
+    val RANDOM =
+        CatalogPatch(
+            name = "Fix Random",
+            description = "Fixes Random and links to r/random failing to load, by opening a random popular subreddit, and removes Random NSFW. Reddit retired both.",
+            default = true,
+        )
+
     val REDGIFS =
         CatalogPatch(
             name = "Fix Redgifs",
             description = "Fixes Redgifs videos not loading, Enhanced autoplay's included.",
+            default = true,
+        )
+
+    val SUBREDDITLINKS =
+        CatalogPatch(
+            name = "Fix subreddit and user links",
+            description = "Opens links to subreddits, users and multireddits in Sync's own screens when they are on np.reddit.com or new.reddit.com, start with http://, or have a question mark after the name, as shared links do.",
             default = true,
         )
 
@@ -107,6 +121,13 @@ internal object Catalog {
         CatalogPatch(
             name = "Hide Gfycat link previews",
             description = "Hides the blank previews of Gfycat links in comments and posts. Gfycat shut down in 2023.",
+            default = true,
+        )
+
+    val COMMENTIMAGES =
+        CatalogPatch(
+            name = "Show images in comments",
+            description = "Shows images uploaded to comments at full width instead of as a link.",
             default = true,
         )
 

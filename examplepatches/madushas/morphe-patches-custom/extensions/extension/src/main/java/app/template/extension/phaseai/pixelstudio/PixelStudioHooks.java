@@ -3,9 +3,15 @@ package app.template.extension.phaseai.pixelstudio;
 import android.accounts.Account;
 import android.accounts.AccountManager;
 import android.content.Context;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Parcelable;
+import android.util.Log;
+
+import app.template.extension.extension.GmsCoreSupportPatch;
+
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,7 +19,49 @@ import java.util.List;
 
 /** Entry points Pixel Studio's patches call. */
 public final class PixelStudioHooks {
+    private static final String TAG = "MorphePixelStudio";
+    static final String ACCOUNT_PROVIDER_METHOD = "get_accounts";
+    static final String ACCOUNT_PROVIDER_ACCOUNTS_KEY = "accounts";
+    /** Rewritten to the active GMS vendor group by the GmsCore support patch. */
+    static final String DEFAULT_ACCOUNT_TYPE = "com.google";
+
     private PixelStudioHooks() {}
+
+    /** Test seam for the provider-first account lookup. */
+    interface AccountQuery<A> {
+        List<A> fromMicrogProvider(String accountType);
+        List<A> fromAccountManager(String accountType);
+    }
+
+    /**
+     * MicroG's account provider grants the calling app visibility before returning accounts.
+     * Android's AccountManager alone can return an empty list to a re-signed app on Android 16
+     * even though MicroG holds the signed-in account, so query the provider first and only
+     * fall back to AccountManager when the provider is absent or empty.
+     */
+    static <A> List<A> resolveAccounts(AccountQuery<A> query, String accountType) {
+        List<A> fromProvider = null;
+        try {
+            fromProvider = query.fromMicrogProvider(accountType);
+        } catch (Throwable ignored) {
+            // No MicroG provider (stock GMS or an unsupported fork): use AccountManager.
+        }
+        if (fromProvider != null && !fromProvider.isEmpty()) return fromProvider;
+        try {
+            List<A> fromManager = query.fromAccountManager(accountType);
+            return fromManager == null ? Collections.emptyList() : fromManager;
+        } catch (Throwable failure) {
+            return fromProvider == null ? Collections.emptyList() : fromProvider;
+        }
+    }
+
+    static String normalizeAccountType(String requested) {
+        return requested == null || requested.isEmpty() ? DEFAULT_ACCOUNT_TYPE : requested;
+    }
+
+    static String accountProviderAuthority() {
+        return GmsCoreSupportPatch.getGmsCorePackageName() + ".auth.accounts";
+    }
 
     /** Entry point for Pixel Studio's patched application: publishes the long-press shortcut. */
     public static void publishLauncherShortcut(Context context) {
@@ -23,34 +71,45 @@ public final class PixelStudioHooks {
 
     /**
      * Replaces the bundled GMS GoogleAuth (AANG) account-list request with the accounts
-     * visible through Android's AccountManager (MicroG registers them as "com.google").
-     * The app's OneGoogle/TikTok account layer uses this to map an account id to an
-     * obfuscated Gaia account object; MicroG does not implement the AANG service, so the
-     * stock client would fail with API_DISABLED and show the generic account error screen.
+     * returned by MicroG's account provider (with AccountManager as fallback). The app's
+     * OneGoogle/TikTok account layer uses this to map an account id to an obfuscated Gaia
+     * account object; MicroG does not implement the AANG service, so the stock client would
+     * fail with API_DISABLED and show the generic account error screen.
      */
     public static Object googleAuthAccounts(Object client, Object request) {
         try {
             Context context = contextFromGoogleApiClient(client);
-            String accountType = stringField(request, "a", "com.google");
-            if (accountType == null || accountType.isEmpty()) accountType = "com.google";
-            Account[] raw = AccountManager.get(context).getAccountsByType(accountType);
+            String accountType = normalizeAccountType(stringField(request, "a", DEFAULT_ACCOUNT_TYPE));
+            List<Account> raw = resolveAccounts(new AccountQuery<Account>() {
+                @Override public List<Account> fromMicrogProvider(String type) {
+                    return queryMicrogAccounts(context, type);
+                }
+
+                @Override public List<Account> fromAccountManager(String type) {
+                    Account[] accounts = AccountManager.get(context).getAccountsByType(type);
+                    if (accounts == null) return Collections.emptyList();
+                    List<Account> list = new ArrayList<>();
+                    Collections.addAll(list, accounts);
+                    return list;
+                }
+            }, accountType);
+            Log.i(TAG, "GoogleAuth accounts type=" + accountType + " count=" + raw.size());
             Class<?> accountClass = Class.forName("jxu");
             Constructor<?> accountConstructor = accountClass.getConstructor(
                     String.class, String.class, String.class);
             List<Object> accounts = new ArrayList<>();
-            if (raw != null) {
-                for (Account account : raw) {
-                    if (account == null || account.name == null) continue;
-                    String type = account.type == null ? accountType : account.type;
-                    // jxu.a obfuscated gaia id, jxu.b account type, jxu.c account name.
-                    accounts.add(accountConstructor.newInstance(account.name, type, account.name));
-                }
+            for (Account account : raw) {
+                if (account == null || account.name == null) continue;
+                String type = account.type == null ? accountType : account.type;
+                // jxu.a obfuscated gaia id, jxu.b account type, jxu.c account name.
+                accounts.add(accountConstructor.newInstance(account.name, type, account.name));
             }
             Class<?> responseClass = Class.forName("jxp");
             Object response = responseClass.getConstructor(List.class, List.class)
                     .newInstance(accounts, Collections.emptyList());
             return completedGoogleAuthTask(response);
         } catch (Throwable failure) {
+            Log.w(TAG, "GoogleAuth account response failed; returning empty list", failure);
             try {
                 Class<?> responseClass = Class.forName("jxp");
                 return completedGoogleAuthTask(responseClass.getConstructor(List.class, List.class)
@@ -58,6 +117,27 @@ public final class PixelStudioHooks {
             } catch (Throwable ignored) {
                 throw new IllegalStateException("Unable to build GoogleAuth accounts response", failure);
             }
+        }
+    }
+
+    private static List<Account> queryMicrogAccounts(Context context, String accountType) {
+        try {
+            Bundle result = context.getContentResolver().call(
+                    Uri.parse("content://" + accountProviderAuthority()),
+                    ACCOUNT_PROVIDER_METHOD,
+                    accountType,
+                    null);
+            if (result == null) return Collections.emptyList();
+            Parcelable[] parcelables = result.getParcelableArray(ACCOUNT_PROVIDER_ACCOUNTS_KEY);
+            if (parcelables == null) return Collections.emptyList();
+            List<Account> accounts = new ArrayList<>();
+            for (Parcelable parcelable : parcelables) {
+                if (parcelable instanceof Account) accounts.add((Account) parcelable);
+            }
+            return accounts;
+        } catch (Throwable failure) {
+            Log.d(TAG, "MicroG account provider unavailable; using AccountManager", failure);
+            return Collections.emptyList();
         }
     }
 

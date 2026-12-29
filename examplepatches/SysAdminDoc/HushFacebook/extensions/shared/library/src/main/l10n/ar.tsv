@@ -986,7 +986,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	إخفاء الشريط العلوي
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	يزيل شريط الرئيسية العلوي كله مع المساحة التي كان يشغلها، فتبدأ الخلاصة من أعلى الشاشة. يختفي كل ما في الشريط معه، وإذا كانت علامات التبويب في الأعلى فإنها تبقى. يبقى الشريط إن كانت القائمة فيه. تظل إعدادات Hushfacebook تُفتح من الاختصار على أيقونة فيسبوك. أعد تشغيل فيسبوك لترى التغيير.
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	يزيل شريط الرئيسية العلوي كله مع المساحة التي كان يشغلها، فتبدأ الخلاصة من أعلى الشاشة. يختفي كل ما في الشريط معه، وإذا كانت علامات التبويب في الأعلى فإنها تبقى. تختفي القائمة أيضًا، وتبقى في أعلى كل علامة تبويب أخرى. تظل إعدادات Hushfacebook تُفتح من الاختصار على أيقونة فيسبوك. أعد تشغيل فيسبوك لترى التغيير.
 Hides the For you searches Facebook suggests when you open search. Your recent searches and the suggestions as you type stay.	يخفي عمليات البحث عن لك التي يقترحها فيسبوك عندما تفتح البحث. عمليات بحثك الأخيرة والاقتراحات أثناء الكتابة تبقى.
 Hides the Imagine me button on posts and the Imagine option when you write a post or create a story. Everything else works as before.	يخفي زر تخيلني على المنشورات وخيار تخيل عندما تكتب منشورًا أو تنشئ قصة. كل شيء آخر يعمل كما كان.
 Hides the Join button next to the group's name on posts from groups you haven't joined, and the Join group bar under their videos. On a group's reel, the Join or Joined button next to its name goes too. A change shows on the posts drawn after it.	يخفي زر الانضمام بجانب اسم المجموعة على منشورات مجموعات لم تنضم إليها، وشريط الانضمام إلى المجموعة تحت فيديوهاتها. وفي ريلز المجموعة يختفي أيضًا زر الانضمام أو تم الانضمام بجانب اسمها. يظهر التغيير على المنشورات المرسومة بعده.
@@ -1099,6 +1099,8 @@ In News feed, Hide Reels in the feed blocks the rows of reels between posts.	ف�
 In Opening Facebook, Marketplace only blocks the feed, the Reels tab and the other social tabs after a restart.	في فتح فيسبوك، يحجب Marketplace فقط الخلاصة وتبويب الريلز والتبويبات الاجتماعية الأخرى بعد إعادة التشغيل.
 In Reels and Watch, Hide the Reels tab blocks it after a restart.	في الريلز وWatch، يحجب إخفاء تبويب الريلز التبويب بعد إعادة التشغيل.
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	في قائمة الأشخاص الذين تفاعلوا مع منشور، يصبح الزر على كل صف، مثل إضافة صديق أو رسالة، حجبًا. نقرة واحدة تفتح شاشة الحجب الخاصة بفيسبوك.
+Hold a profile picture to see it bigger	اضغط مطولًا على صورة الملف الشخصي لرؤيتها أكبر
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	في قائمة الأشخاص الذين تفاعلوا مع منشور، اضغط مطولًا على صورة الشخص لرؤيتها كبيرة. تُغلقها نقرة أو زر الرجوع، وتظل النقرة العادية تفتح ملفه الشخصي. تُحمّل القائمة صورًا أكبر ما دام هذا مفعّلًا.
 In this order: %1$s. Facebook opens on the first one. Restart Facebook after you change this.	بهذا الترتيب: %1$s. يفتح فيسبوك على الأول. أعد تشغيل فيسبوك بعد تغيير هذا.
 In Video and audio, Tap to play blocks autoplay, so reels and other videos wait for your tap.	في الفيديو والصوت، يحجب النقر للتشغيل التشغيل التلقائي، لذلك تنتظر الريل والفيديوهات الأخرى نقرتك.
 In-app proxy	وسيط داخل التطبيق
@@ -1454,7 +1456,7 @@ Posts in another language show translated, with See original under them. Each po
 Posts in the feed show all of their text, so there's no See more to tap. Tap the text to fold it back. Reel captions have their own switch under Reels and Watch.	المنشورات في الخلاصة تظهر كل نصها، لذلك لا يوجد عرض المزيد تضغط عليه. اضغط على النص لطيها مرة أخرى. أوصاف الريلز لديها مفتاحها الخاص تحت ريلز وWatch.
 Posts stay however many reactions they have.	المنشورات تبقى مهما كانت التفاعلات التي لديها.
 posts your filters matched	المنشورات التي تطابقها فلاترك
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	المنشورات التي تجاوزتها تبقى خارج الخلاصة عند إعادة تحميلها. القائمة تبقى على هذا الهاتف. إيقاف هذا يفرّغها.
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	المنشورات التي تجاوزتها أو تفاعلت معها تبقى خارج الخلاصة عند إعادة تحميلها. القائمة تبقى على هذا الهاتف. إيقاف هذا يفرّغها.
 posts you've seen	المنشورات التي رأيتها
 Posts you've seen will stay hidden for %1$s.	المنشورات التي رأيتها ستظل مخفية لمدة %1$s.
 Posts, comments and reel captions stay in the language they were written in. Facebook's See translation link stays under them.	المنشورات والتعليقات وأوصاف الريلز تبقى باللغة التي كُتبت بها. رابط عرض الترجمة من فيسبوك يبقى أسفلها.
@@ -2139,7 +2141,6 @@ Uses %1$s, the color Hushfacebook was patched with. Type a color code to change 
 Uses Facebook's own white. Type a color code to change it.	يستخدم الأبيض الخاص بفيسبوك. اكتب رمز لون لتغييره.
 Version	الإصدار
 Version %1$s	الإصدار %1$s
-Version %1$s for Facebook %2$s	الإصدار %1$s لفيسبوك %2$s
 Version number Google Play sees	رقم الإصدار الذي يراه Google Play
 Video	فيديو
 Video and audio	الفيديو والصوت
@@ -2268,6 +2269,10 @@ Your list of 3-dot menu items to hide will be empty.	قائمة عناصر قا�
 Your list of 3-dot menu items to hide will hold %1$d item.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصر.
 Your list of 3-dot menu items to hide will hold %1$d items.	قائمة عناصر قائمة النقاط الثلاث المطلوب إخفاؤها ستضم %1$d عنصر.
 Your list of feed types to hide will be empty.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستكون فارغة.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	ستظهر كل التفاعلات في المعاينات.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	ستستبعد المعاينات %1$s.
 Your list of feed types to hide will hold %1$d type.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوع.
 Your list of feed types to hide will hold %1$d types.	قائمة أنواع الخلاصة المطلوب إخفاؤها ستضم %1$d نوع.
 Your list of Menu tiles to hide will be empty.	قائمة بلاطات القائمة المطلوب إخفاؤها ستكون فارغة.
@@ -2674,8 +2679,8 @@ Sections as tiles	الأقسام كمربعات
 Descriptions behind an info button	الأوصاف خلف زر المعلومات
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	حول حسابك
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	لا يسمح فيسبوك بالنسخ المعدّلة من تطبيقه. حتى الآن لم نرَ أي بلاغات عن حظر حسابات فيسبوك بسبب استخدام هذه التعديلات. المفاتيح التي عليها علامة ! حمراء تغيّر ما يخبر به التطبيق Meta، لذا يمكن لـ Meta أن ترى متى تكون مفعّلة. اتركها متوقفة إذا كنت تفضّل إبقاء ذلك خاصًا.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	لم تصلنا حتى الآن أي بلاغات عن حظر حسابات فيسبوك، لكن Meta يمكنها أن ترى المفاتيح التي عليها علامة ! حمراء عندما تكون مفعّلة.
 # context: button that closes the notice under the settings header for good
 Got it	حسنًا
 Show About your account	عرض «حول حسابك»
@@ -2873,7 +2878,7 @@ Upload photos in HD	رفع الصور بدقة HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	تُرفع الصور التي تنشرها في موجزك عبر رفع HD الخاص بفيسبوك، حتى 6144 بكسل على الضلع الأطول بدلًا من 2048. يسري على الصورة التالية التي تنشرها.
 Appear offline	الظهور بلا اتصال
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	لا يراك أصدقاؤك نشطًا أثناء استخدامك فيسبوك، وتظل ترى من هو نشط. يسري في المرة التالية التي ينتقل فيها فيسبوك إلى الخلفية أو يعود منها.
-Show them	عرضها
+See them	عرضها
 Turn them all off	إيقافها كلها
 None of them are on.	لا شيء منها مفعّل.
 Switches Meta can see are off.	المفاتيح التي يمكن لـ Meta رؤيتها متوقفة.
@@ -3141,6 +3146,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	إخفاء الريلز التي شاهدتها بالفعل
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	الريلز التي شغّلتها لبضع ثوانٍ تبقى خارج الريلز التي تُحمَّل بعدها، في تبويب الريلز وبعد ريل تفتحه من الرئيسية. الريل الذي فتحته والريل الذي يعمل الآن يبقيان.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	احتساب الريلز التي تتجاوزها
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	الريل الذي يعمل على شاشتك لثانية تقريبًا يُحتسب مشاهَدًا أيضًا، فيبقى خارجًا كذلك الريل الذي تتجاوزه بعد نظرة.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	شغّل %1$s في خلاصة الأخبار لإبقائها خارج الريلز.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -3218,3 +3227,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves|two	%1$s عمليتا حفظ
 %1$s saves|few	%1$s عمليات حفظ
 %1$s saves|many	%1$s عملية حفظ
+Run Reels behind the tab bar	الريلز خلف شريط التبويبات
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	مع تشغيل أشرطة شفافة أو شريط التبويبات المستدير ووجود التبويبات في الأسفل، يستقر الريل على الحافة السفلية للشاشة خلف شريط التبويبات، وينتقل الشريط الأسود الذي يتركه فيسبوك إلى أعلاه بدل أن يكون تحت الوصف. ويُظهر الريل الذي ينتظر لمسة غلافه في المكان الذي يضعه فيه فيسبوك حتى يبدأ تشغيله. عند تشغيل "ملء الشاشة بالريلز"، يكون الريل الذي يملأ الشاشة خلف شريط التبويبات أصلًا، لذا لا يحرّك هذا الخيار إلا الريلز التي لا تملأ الشاشة.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	التفاعلات المستبعدة من المعاينات
+None picked. Every reaction shows in the previews.	لم يتم اختيار شيء. تظهر كل التفاعلات في المعاينات.
+Left out: %s	مستبعدة: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	شغّل %1$s أولًا.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	حجم وجوه التفاعل
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	حجم وجوه التفاعل أسفل المنشورات وأعلى التعليقات وعلى التعليقات، كنسبة مئوية من حجم فيسبوك، من %1$s إلى %2$s. اتركه فارغًا لاستخدام %3$s. يظهر التغيير على المنشورات المرسومة بعده.
+Reaction faces show at %1$s percent of Facebook's size.	تظهر وجوه التفاعل بنسبة %1$s بالمئة من حجم فيسبوك.

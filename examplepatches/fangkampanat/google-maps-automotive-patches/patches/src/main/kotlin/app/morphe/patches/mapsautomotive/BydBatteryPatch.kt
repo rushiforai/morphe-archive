@@ -141,7 +141,8 @@ val bydBatteryPatch = bytecodePatch(
     name = "BYD battery (EV)",
     description = "Feeds the BYD battery into Maps' EV routing (battery on arrival, chargers). " +
         "On by default on DiLink 3 cars with BYD's energy tables, unless the car's own data is too far from the table; off on " +
-        "DiLink 5. A Settings row turns it on or off " +
+        "DiLink 5. A plug-in hybrid on DiLink 3 gets its battery and fuel level only, as Maps can't calculate the battery on " +
+        "arrival for a car that also uses fuel. A Settings row turns it on or off " +
         "and sets the battery to arrive with at charging stops and at the destination, whether Maps adds charging stops by " +
         "itself, and the car's fastest DC charging for the charging times (Auto learns it from the car's DC charges). By default Maps also sends the battery " +
         "percentage and this car's energy model to your Google account, so Google Maps on your phone can show the battery; " +

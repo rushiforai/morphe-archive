@@ -39,10 +39,11 @@ private fun blurStrengthToCode(value: String?): Int = when (value) {
 
 @Suppress("unused")
 val syllableLyricsPatch = patch(
-    name = "Syllable-synced karaoke lyrics",
-    description = "Upgrades full-screen lyrics with word-by-word karaoke sweep highlighting, gentle lift physics, depth-of-field blur on inactive lines, duet layout, and open community lyric providers with automatic fallback to TIDAL lyrics.",
+    name = "Syllable karaoke lyrics",
+    description = "Word-by-word karaoke lyrics with blur, duet layout, and community lyric fallback.",
     default = true,
 ) {
+    category("Audio")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -53,7 +54,7 @@ val syllableLyricsPatch = patch(
         key = "lyricsProgressiveBlur",
         default = true,
         title = "Progressive blur on inactive lines",
-        description = "Applies smooth depth-of-field blur to inactive lyric lines, clearing as each line enters focus or while scrolling (also adjustable live in Settings → MaterialTidal).",
+        description = "Blurs inactive lyric lines and clears them as they come into focus.",
         required = true,
     )
 
@@ -62,7 +63,7 @@ val syllableLyricsPatch = patch(
         default = "balanced",
         values = LYRICS_BLUR_STRENGTH_CHOICES,
         title = "Lyrics blur intensity",
-        description = "Controls how strongly inactive lyric lines blur based on distance from the active line (also adjustable live in Settings → MaterialTidal).",
+        description = "How strongly inactive lyric lines blur with distance from the active line.",
         required = true,
     )
 

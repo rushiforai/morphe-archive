@@ -81,7 +81,7 @@ scen("player", "disable_tv_autoconnect", (box, on) => {
   if (on) return "";
   at(0, KEEP);
   const key = (i, st) => `<span style="position:absolute;${st};translate:-50% -50%;display:grid">${ico7(i, 8)}</span>`;
-  at(900, () => dev.insertAdjacentHTML("beforeend", `<div class="npr7 new7" data-part="" style="position:absolute;inset:0;z-index:6;background:#0f0f0f;padding:7px 6px;display:grid;grid-auto-rows:max-content;gap:8px;color:#eee;animation:sheetup .4s var(--ease)">
+  at(500, () => dev.insertAdjacentHTML("beforeend", `<div class="npr7 new7" data-part="" style="position:absolute;inset:0;z-index:6;background:#0f0f0f;padding:7px 6px;display:grid;grid-auto-rows:max-content;gap:8px;color:#eee;animation:sheetup .4s var(--ease)">
     <div style="display:flex;align-items:center;gap:4px">${ico7("down", 9)}<b style="flex:1;font-size:7px;text-align:center">${CAST_TV}</b>${ico7("cast", 9, "#3ea6ff")}</div>
     <div style="display:flex;gap:5px;align-items:center;background:#212121;border-radius:5px;padding:4px"><span style="width:28px;height:16px;border-radius:2px;background:${ART[1]};background-size:cover;flex:none"></span><span style="min-width:0;font-size:6px;line-height:1.25">First try at a knot</span></div>
     <div style="position:relative;width:64px;height:64px;border-radius:50%;background:#272727;justify-self:center">${key("up", "left:50%;top:14%")}${key("down", "left:50%;top:86%")}<span style="position:absolute;left:14%;top:50%;translate:-50% -50%;rotate:-90deg;display:grid">${ico7("up", 8)}</span><span style="position:absolute;left:86%;top:50%;translate:-50% -50%;rotate:90deg;display:grid">${ico7("up", 8)}</span><span style="position:absolute;inset:19px;border-radius:50%;background:#444;display:grid;place-items:center;font-size:6.5px;font-weight:600">OK</span></div>
@@ -120,13 +120,13 @@ const NP_LIST = [[1, "Clearing the site"], [2, "Laying the base"], [3, "First wa
 SCN_HOLD.morphe_keep_playlist_panel_position = 3200;
 scen("player", "keep_playlist_panel_position", (box, on) => {
   const row = ([a, t], i) => `<div class="npi7" style="height:${NP_ROW}px;box-sizing:border-box;display:flex;gap:4px;align-items:center;padding:0 2px;border-radius:3px;transition:background .25s;${i ? "" : "background:#3a3a3a"}"><span class="npn7" style="width:6px;font-size:5px;color:#aaa;display:grid;place-items:center;flex:none">${i ? i + 1 : ico7("play", 5)}</span><span style="width:25px;height:14px;border-radius:2px;background:${ART[a]};background-size:cover;flex:none"></span><span style="min-width:0;font-size:6px;line-height:1.2">${t}</span></div>`;
-  box.innerHTML = device("port", pageRows(player7(NP_LIST[0][0]) + `<div style="border-radius:5px;background:#1b1b1b;padding:4px 3px 0"><b style="font-size:7px;padding-left:2px">Cabin build</b><div style="height:${NP_ROW * 5}px;margin-top:3px;overflow:hidden"><div class="npo7" style="transition:transform .45s var(--ease)">${NP_LIST.map(row).join("")}</div></div></div>`));
+  box.innerHTML = device("port", pageRows(player7(NP_LIST[0][0]) + `<div style="border-radius:5px;background:#1b1b1b;padding:4px 3px 0"><b style="font-size:7px;padding-left:2px">Cabin build</b><div style="height:${NP_ROW * 5}px;margin-top:3px;overflow:hidden"><div class="npo7" style="transition:transform .3s var(--ease)">${NP_LIST.map(row).join("")}</div></div></div>`));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), rows = dev.querySelectorAll(".npi7"), to = 3;
   at(0, KEEP);
   ghTap(dev, f, () => rows[to], 700, () => {
     rows[0].style.background = ""; rows[to].style.background = "#3a3a3a"; rows[0].querySelector(".npn7").textContent = "1"; rows[to].querySelector(".npn7").innerHTML = ico7("play", 5);
     pageTurn7(dev.querySelector(".plv7"), () => { dev.querySelector(".plv7").style.background = ART[NP_LIST[to][0]]; }, "fade");
-    if (!on) at(1450, () => { dev.querySelector(".npo7").style.transform = `translateY(-${to * NP_ROW}px)`; });
+    if (!on) at(120, () => { dev.querySelector(".npo7").style.transform = `translateY(-${to * NP_ROW}px)`; });
   });
   return "";
 });
@@ -140,7 +140,7 @@ function npComments(box, style) {
   const dev = box.querySelector(".dev");
   if (!style) return "";
   at(0, KEEP);
-  at(900, () => dev.querySelectorAll(".cm7").forEach((c, i) => {
+  at(500, () => dev.querySelectorAll(".cm7").forEach((c, i) => {
     if (!NP_CM[i][2]) return; // (already in the app language)
     const h0 = c.offsetHeight, body = c.lastElementChild, [, og, tr] = NP_CM[i], d = 380 * scStretch;
     pageTurn7(body, () => { body.innerHTML = t(og, tr); }, "fade");

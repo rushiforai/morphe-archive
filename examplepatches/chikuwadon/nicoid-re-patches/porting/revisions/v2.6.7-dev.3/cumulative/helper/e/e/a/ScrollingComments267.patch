@@ -1,0 +1,11 @@
+--- base.smali
++++ current.smali
+@@ -683,7 +683,7 @@
+     move-result v13
+ 
+     .line 102
+-    invoke-static {v1}, Le/e/a/CommentMotion;->position(Ljava/lang/Object;)F
++    invoke-virtual {v8, v1}, Le/e/a/ScrollingComments267$State;->visual(Ljava/lang/Object;)F
+ 
+     move-result v15
+ 

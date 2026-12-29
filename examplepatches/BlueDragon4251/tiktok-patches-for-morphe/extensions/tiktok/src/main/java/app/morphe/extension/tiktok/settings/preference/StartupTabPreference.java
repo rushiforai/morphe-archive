@@ -1,7 +1,6 @@
 package app.morphe.extension.tiktok.settings.preference;
 
 import android.content.Context;
-import android.preference.ListPreference;
 import android.view.View;
 
 import java.util.ArrayList;
@@ -16,7 +15,7 @@ import app.morphe.extension.tiktok.navigation.StartupTabController;
 import app.morphe.extension.tiktok.settings.Settings;
 
 @SuppressWarnings("deprecation")
-public final class StartupTabPreference extends ListPreference {
+public final class StartupTabPreference extends ThemedListPreference {
     public StartupTabPreference(Context context, StringSetting setting) {
         super(context);
         setTitle("Startup feed");

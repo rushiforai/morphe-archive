@@ -136,8 +136,8 @@ public class FeedCardLayoutPatch {
         CARDS_WITH_AVATAR_GLOW(true, false, true),
         CARDS_WITH_ACTION_BUTTONS_AND_AVATAR_GLOW(true, true, true),
         /**
-         * Cards with the like and dislike counts, the comment and save to Watch later buttons,
-         * without the like and menu buttons.
+         * Cards with the comment and save to Watch later buttons, without the like button,
+         * and with rounded top corners.
          */
         CARDS_WITH_LIKE_DISLIKE_WATCH_LATER(true, true, false);
 
@@ -519,7 +519,7 @@ public class FeedCardLayoutPatch {
         if (LAYOUT.actionButtons && !isPlaylist) {
             addActionButtons(metadata, contentId, menuOnTap);
             if (WATCH_LATER_LAYOUT) {
-                applyWatchLaterRow(metadata, contentId, onTap, menuOnTap);
+                applyWatchLaterRow(metadata);
             }
         }
 
@@ -1441,39 +1441,25 @@ public class FeedCardLayoutPatch {
     }
 
     /**
-     * The row of the "Cards with like and dislike counts, comment and save buttons" layout: the like button
-     * is replaced by the like and dislike counts, as one text which opens the video, the comment and save
-     * buttons stay, and the three dot button is removed.
+     * The row of the "Cards with comment and save buttons" layout: the like button is removed,
+     * the comment and save buttons stay.
      */
-    private static void applyWatchLaterRow(LockupMetadataViewModel.Builder metadata, String videoId,
-                                           InnertubeCommandHolder openVideo, InnertubeCommandHolder menuOnTap) {
+    private static void applyWatchLaterRow(LockupMetadataViewModel.Builder metadata) {
         metadata.clearTitleStyle();
 
         for (int i = 0; i < metadata.getActionButtonsCount(); i++) {
             if (metadata.getActionButtons(i).hasLikeButtonViewModel()) {
                 metadata.removeActionButtons(i);
-                // One text for both counts, such as "L:1.2K/D:200": two buttons would leave the room
-                // of a button between the counts. Without a like count there is no text.
-                String label = FeedCardWatchLaterLayout.countsLabel(FeedCardWatchLaterLayout.getCounts(videoId));
-                if (label != null) {
-                    metadata.addActionButtons(i, ActionButton.newBuilder()
-                            .setButtonViewModel(ButtonViewModel.newBuilder()
-                                    .setTitle(label)
-                                    .setAccessibilityText(label)
-                                    .setOnTap(openVideo)
-                                    .setStyle(BUTTON_STYLE_MONO)
-                                    .setType(BUTTON_TYPE_TEXT)
-                                    .setButtonSize(BUTTON_SIZE_COMPACT)));
-                }
                 break;
             }
         }
+    }
 
-        if (FeedCardWatchLaterLayout.isMenuRemoved() && menuOnTap.hasInnertubeCommand()) {
-            // A long press on the card runs the command of the removed button, see FeedVideoActionsPatch.
-            metadata.clearMenuButton();
-            FeedCardWatchLaterLayout.rememberMenu(videoId, menuOnTap.getInnertubeCommand().toByteArray());
-        }
+    /**
+     * @return If the top corners of the cards are rounded by {@link FeedCardTopCorners}.
+     */
+    static boolean roundsTopCorners() {
+        return isPatchIncluded() && WATCH_LATER_LAYOUT;
     }
 
     /**
@@ -1502,7 +1488,7 @@ public class FeedCardLayoutPatch {
                     .setMenuButton(metadata.getMenuButton().toBuilder()
                             .setButtonViewModel(menuButton.toBuilder().setOnTap(menuOnTap)));
             addActionButtons(row, videoId, menuOnTap);
-            applyWatchLaterRow(row, videoId, InnertubeCommandHolder.parseFrom(cardOnTap), menuOnTap);
+            applyWatchLaterRow(row);
 
             return card.toBuilder()
                     .setViewModel(card.getViewModel().toBuilder().setLockupViewModel(lockupViewModel.toBuilder()

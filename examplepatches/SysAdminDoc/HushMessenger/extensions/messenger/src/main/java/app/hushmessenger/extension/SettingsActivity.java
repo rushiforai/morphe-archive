@@ -48,11 +48,17 @@ public final class SettingsActivity extends Activity {
     SettingsUi ui;
     SettingsText text;
     private LinearLayout controlsPage;
-    private LinearLayout header, brand, controlsContent, pageHeader;
-    /** The main page's groups of category rows, the rows under them, a category page's title and the account notice. */
+    private LinearLayout header, brand, controlsContent;
+    /** The main page's groups of category rows, the rows under them, a category page's top room and the account notice. */
     private LinearLayout homeGroups, homeBottom, hero, riskNotice, suspendedSteps;
-    private TextView heroTitle;
-    private android.widget.ImageView heroTile;
+    /** The bar's names: Search settings, a category's, and HushMessenger's logo and name. Only one shows at a time. */
+    private TextView searchTitle, pageName;
+    private LinearLayout brandMark;
+    /** The bar's search button, the search field's row, and the tabs' row with Page up, Page down and Restart at its end. */
+    private android.widget.ImageButton searchButton;
+    private LinearLayout searchRow, tabsRow;
+    /** Whether the search button opened the field, which otherwise stays folded until there's something typed in it. */
+    private boolean searchOpen;
     /** Each category's row on the main page, by section id. */
     private final Map<String, LinearLayout> categoryRows = new java.util.LinkedHashMap<>();
     /** Each category's tile in the grid, by section id. */
@@ -69,9 +75,7 @@ public final class SettingsActivity extends Activity {
     /** #356: the App group's Lock these settings row, and the screen in settings' place while the lock asks. */
     final SettingsLockRow settingsLock = new SettingsLockRow(this);
     private ScrollView controlsScroll;
-    private TextView reminder, wordmark, headerName, gmsCoreNotice;
-    /** The bar title's visibility as last set here, so it changes only when what it should show does. */
-    private int barTitleShown = -1;
+    private TextView reminder, gmsCoreNotice;
     private EditText search;
     private SettingsDialog licenses;
     private boolean compact, scrollHeader, binding, lightTheme, recreatingTheme, lightRowFollows;
@@ -191,6 +195,8 @@ public final class SettingsActivity extends Activity {
     /** Results from other screens that came in while the lock asked, handed over once settings are built. */
     private final List<Runnable> afterUnlock = new ArrayList<>();
     static final int UNDO_MILLIS = 10_000;
+    /** The room over a category's first card past the page's own 12 dp, so the tabs' hairline sits 16 dp above it. */
+    static final int HERO_ROOM_DP = 4;
     static final int SAVE_CHOICES = 7101, READ_CHOICES = 7102, PICK_FONT = 7103, PICK_AUTO_REPLY_PICTURE = 7104, SAVE_MESSAGE_LOG = 7105,
         PICK_HOME_HEADER = 7106, PICK_TAB_ICON = 7107, PICK_RECORDING_FOLDER = 7108, SAVE_THEME = 7109, READ_THEME = 7110,
         PICK_HOME_HEADER_FONT = 7111, PICK_CHAT_SOUND = 7112, PICK_EMOJI_FONT = 7113, SAVE_MESSAGE_LOG_MEDIA = 7114,
@@ -333,7 +339,7 @@ public final class SettingsActivity extends Activity {
         {"external_browser", "Open web links externally", "Opens web links (http and https) in your default browser. Other link types work as before.", "links_bubbles"},
         {"link_player", "Play video links in the chat", "A shared YouTube, TikTok, Instagram or Facebook video plays in a window over the chat instead of sending you to the app or the browser. The video comes from the site's own player, and the window keeps no cookies. Shortened links (youtu.be aside), Facebook stories and anything that isn't a video page open the way they always did.", "links_bubbles"},
         {"bubbles", "Allow chat bubbles", "Choose Stock, Chat heads or Android bubbles below. Android bubbles need Android 11 or newer, a supported account and notification permission. Restart Messenger after changing.", "links_bubbles"},
-        {"analytics_uploads", "Stop analytics uploads", "Stops Messenger's background services from uploading usage statistics. It still records them on your phone, and they can upload after you turn this off.", "tracking"},
+        {"analytics_uploads", "Stop analytics uploads", "Stops Messenger's background services from uploading usage statistics. It still records them on your phone, keeping the newest 16 MB, and those can upload after you turn this off.", "tracking"},
         {"attribution_uploads", "Stop ad attribution uploads", "Stops the job that reads your phone's advertising ID and sends it to Meta with your ad tracking setting. The ID itself doesn't change.", "tracking"},
         {"ad_events", "Stop inbox and ad link logging", "Stops two reports Messenger logs. One says which part of your chat list was on screen, which Messenger files under inbox ads. The other says which ad brought you in when a link from an ad opens a chat.", "tracking"},
         {"dwell_tracking", "Stop attention time logging", "Stops the report Messenger files when you leave a screen, which says how long you looked at each thing on it, in what order, and how often you came back.", "tracking"},
@@ -541,33 +547,29 @@ public final class SettingsActivity extends Activity {
         root.addView(controlsPage, new LinearLayout.LayoutParams(-1, 0, 1));
         controlsScroll = scrollPage(controlsPage);
         controlsContent = pageContent(controlsScroll);
-        // The page opens on HushMessenger's icon, name and version, and the bar leaves the name off while it shows.
-        pageHeader = SettingsHeader.create(this, ui, text, hostVersion());
-        controlsContent.addView(pageHeader, new LinearLayout.LayoutParams(-1, -2));
-        headerName = pageHeader.findViewWithTag(SettingsHeader.NAME);
-        headerName.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> updateBarTitle());
-        controlsScroll.setOnScrollChangeListener((view, x, y, oldX, oldY) -> updateBarTitle());
-        // What a changed Messenger means for the account, until Got it.
-        if (!RiskNotice.dismissed(Settings.preferences)) {
-            riskNotice = RiskNotice.create(this, ui, text, this::dismissRiskNotice);
-            LinearLayout.LayoutParams noticeSpace = new LinearLayout.LayoutParams(-1, -2);
-            noticeSpace.topMargin = ui.dp(8);
-            noticeSpace.bottomMargin = ui.dp(14);
-            controlsContent.addView(riskNotice, noticeSpace);
-        }
         buildControls(controlsContent);
+        // What a changed Messenger means for the account, until Got it, first on the page. Made once the switches are in,
+        // so See them shows only for a build with a red ! switch.
+        if (!RiskNotice.dismissed(Settings.preferences)) {
+            riskNotice = RiskNotice.create(this, ui, text, anyMetaSees() ? this::seeMetaSees : null, this::dismissRiskNotice);
+            LinearLayout.LayoutParams noticeSpace = new LinearLayout.LayoutParams(-1, -2);
+            // The first group's label keeps its own 14 dp above.
+            noticeSpace.bottomMargin = ui.dp(4);
+            controlsContent.addView(riskNotice, 0, noticeSpace);
+        }
         reminder = ui.text(text.get("reopen"), 12, ui.muted, false);
-        reminder.setPadding(ui.dp(18), ui.dp(12), ui.dp(18), ui.dp(32));
+        reminder.setPadding(ui.dp(SettingsUi.CARD_SIDE), ui.dp(12), ui.dp(SettingsUi.CARD_SIDE), ui.dp(32));
         ui.add(controlsPage, reminder, 0);
         buildApp(controlsContent);
         buildHome(controlsContent);
-        // A chip for each category, in the main page's order.
+        // A tab for each category, in the main page's order.
         List<String[]> chips = new ArrayList<>();
-        for (String id : categoryRows.keySet()) chips.add(new String[] {id, text.get(titleId(id)), sectionIcon(id)});
+        for (String id : categoryRows.keySet()) chips.add(new String[] {id, text.get(titleId(id))});
         strip.fill(chips, this::showPage);
         // A page this build doesn't have (an older build's id, a category with nothing installed) opens the main page.
         if (!sections.containsKey(page)) page = "home";
         paintNewSections();
+        searchOpen = state != null && state.getBoolean("search_open");
         search.setText(state == null ? "" : state.getString("query", ""));
         if (state != null) {
             int length = search.length();
@@ -806,6 +808,33 @@ public final class SettingsActivity extends Activity {
             parent.removeViewAt(at);
             parent.addView(row, at, params);
         }
+        shareReasons();
+    }
+
+    /**
+     * A reason several greyed switches in one card share shows once, under the first of them on show (HushGram's "Turn on
+     * X first." once per card), so a card of "Keep another way in" lines reads as one. Each row still reads its reason out.
+     */
+    private void shareReasons() {
+        for (LinearLayout[] parts : sections.values()) markReasons(parts[0], new java.util.HashSet<>(), true);
+    }
+
+    /** Walks [view], [visible] saying whether everything above it shows. A reason line's own visibility is this pass's to set. */
+    private static void markReasons(View view, java.util.Set<String> shown, boolean visible) {
+        if (view instanceof TextView && String.valueOf(view.getTag()).startsWith("unavailable_")) {
+            // A row out of sight keeps its line, so it has one when a search shows it alone.
+            boolean repeat = visible && !shown.add(((TextView) view).getText().toString());
+            int next = repeat ? View.GONE : View.VISIBLE;
+            if (view.getVisibility() != next) view.setVisibility(next);
+            return;
+        }
+        if (!(view instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) view;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            boolean line = child instanceof TextView && String.valueOf(child.getTag()).startsWith("unavailable_");
+            markReasons(child, shown, visible && (line || child.getVisibility() == View.VISIBLE));
+        }
     }
 
     /** The Light theme row, usable only while Follow your phone's dark mode is off. */
@@ -918,12 +947,12 @@ public final class SettingsActivity extends Activity {
         if (compact == next && scrollHeader == nextScrollHeader) return;
         compact = next;
         scrollHeader = nextScrollHeader;
-        // Content pages already pad 18 dp, so a header or reminder moved inside them adds none.
+        // Content pages already pad 16 dp, so a header or reminder moved inside them adds none.
         header.setPadding(ui.dp(scrollHeader ? 0 : 16), ui.dp(compact ? 4 : 8), ui.dp(scrollHeader ? 0 : 16), 0);
         placeBrand();
         placeHeader();
         ((ViewGroup) reminder.getParent()).removeView(reminder);
-        reminder.setPadding(ui.dp(compact ? 0 : 18), ui.dp(12), ui.dp(compact ? 0 : 18), ui.dp(compact ? 16 : 32));
+        reminder.setPadding(ui.dp(compact ? 0 : SettingsUi.CARD_SIDE), ui.dp(12), ui.dp(compact ? 0 : SettingsUi.CARD_SIDE), ui.dp(compact ? 16 : 32));
         ui.add(compact ? controlsContent : controlsPage, reminder, 0);
         // A short window keeps its height for the rows, so the bar names the page instead.
         applyMode();
@@ -939,29 +968,54 @@ public final class SettingsActivity extends Activity {
     }
 
     /**
-     * The bar's title: Search settings while there's a search, else the page's name, HushMessenger on the main page. It
-     * stays off while the page's own header shows that name, so the bar holds only the back arrow.
+     * The bar's name, after HushGram's showTitle: Search settings while there's a search, else the category's name on its
+     * page, and HushMessenger's logo and name on the main page. The search button ends it while the field is folded.
      */
     private void updateBarTitle() {
-        if (wordmark == null || search == null) return;
-        boolean typed = !search.getText().toString().trim().isEmpty();
+        if (pageName == null || search == null) return;
         boolean home = "home".equals(page);
-        CharSequence shown = typed ? text.get("search_settings") : home ? "HushMessenger" : text.get(titleId(page));
-        if (!android.text.TextUtils.equals(shown, wordmark.getText())) wordmark.setText(shown);
-        // Invisible rather than gone, so the bar keeps its height and the rows don't jump as the header scrolls.
-        int visibility = !typed && onScreen(home ? headerName : heroTitle) ? View.INVISIBLE : View.VISIBLE;
-        if (visibility == barTitleShown) return;
-        barTitleShown = visibility;
-        wordmark.setVisibility(visibility);
+        boolean typed = search.length() > 0;
+        if (!typed && !home) {
+            String name = text.get(titleId(page));
+            if (!name.contentEquals(pageName.getText())) pageName.setText(name);
+        }
+        showIn(searchTitle, typed);
+        showIn(pageName, !typed && !home);
+        showIn(brandMark, !typed && home);
+        // A build with nothing installed has nothing to search.
+        showIn(searchButton, !searchUnfolded() && !controlRows.isEmpty());
     }
 
-    /** Whether any of [name] is on screen in the list, counting one not laid out yet as showing. */
-    private boolean onScreen(View name) {
-        if (name == null || !name.isShown()) return false;
-        if (name.getHeight() == 0) return true;
-        android.graphics.Rect place = new android.graphics.Rect(0, 0, name.getWidth(), name.getHeight());
-        controlsContent.offsetDescendantRectToMyCoords(name, place);
-        return place.bottom > controlsScroll.getScrollY();
+    /** Shows or hides [view], touching it only when that changes, so a page change asks for no needless layout. */
+    private static void showIn(View view, boolean shown) {
+        int visibility = shown ? View.VISIBLE : View.GONE;
+        if (view.getVisibility() != visibility) view.setVisibility(visibility);
+    }
+
+    /** Whether the search field shows: the bar's button opened it, or something is typed in it. */
+    private boolean searchUnfolded() {
+        return searchOpen || search.length() > 0;
+    }
+
+    /** The bar's search button: the field unfolds at the top of the page with the keyboard's focus. */
+    private void openSearch() {
+        searchOpen = true;
+        applyMode();
+        controlsScroll.scrollTo(0, 0);
+        search.requestFocus();
+        ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showSoftInput(search, InputMethodManager.SHOW_IMPLICIT);
+    }
+
+    /** Ends a search: the field empties and folds, and lets go of the keyboard. */
+    private void foldSearch() {
+        searchOpen = false;
+        if (search.hasFocus()) {
+            search.clearFocus();
+            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(), 0);
+        }
+        // Emptying the field runs the filter, which shows the page again.
+        if (search.length() > 0) search.setText("");
+        else applyMode();
     }
 
     private void placeBrand() {
@@ -974,11 +1028,15 @@ public final class SettingsActivity extends Activity {
         parent.addView(brand, 0, params);
     }
 
-    /** The brand row's place: into its parent's padding, so Back's touch area starts 4 dp from the edge and its arrow 16. */
+    /**
+     * The bar's place: into its parent's padding, so Back's touch area starts 4 dp from the edge and its arrow 16, and the
+     * search button's ends the same way at the other edge.
+     */
     private LinearLayout.LayoutParams brandSpace(LinearLayout parent) {
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        // The header pads 16 dp, a page 18.
-        params.setMarginStart(-ui.dp(parent == header ? 12 : 14));
+        // The header and a page both pad 16 dp.
+        params.setMarginStart(-ui.dp(12));
+        params.setMarginEnd(-ui.dp(12));
         return params;
     }
 
@@ -986,27 +1044,22 @@ public final class SettingsActivity extends Activity {
         LinearLayout parent = scrollHeader ? controlsContent : (LinearLayout) controlsPage.getParent();
         if (header.getParent() != parent) {
             ((ViewGroup) header.getParent()).removeView(header);
-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-            if (scrollHeader) {
-                // Inside a page the bar keeps the 16 dp line it has above one.
-                params.setMarginStart(-ui.dp(2));
-                params.setMarginEnd(-ui.dp(2));
-            }
-            parent.addView(header, 0, params);
+            // Inside a page the bar keeps the 16 dp line it has above one, which is the page's own padding.
+            parent.addView(header, 0, new LinearLayout.LayoutParams(-1, -2));
         }
         placeRestartBar(parent);
     }
 
     /**
-     * The restart bar sits under the list, on the 18 dp line and above the gesture bar the window pads for. When the keyboard
+     * The restart bar sits under the list, on the cards' 16 dp line and above the gesture bar the window pads for. When the keyboard
      * leaves the list almost no room, it goes into the page under the bar, with the header, and scrolls away with it.
      */
     private void placeRestartBar(LinearLayout parent) {
         if (restartRow.getParent() == parent) return;
         if (restartRow.getParent() != null) ((ViewGroup) restartRow.getParent()).removeView(restartRow);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-1, -2);
-        // A page's content already pads 18 dp at the sides.
-        int side = ui.dp(scrollHeader ? 0 : 18);
+        // A page's content already pads 16 dp at the sides.
+        int side = ui.dp(scrollHeader ? 0 : SettingsUi.CARD_SIDE);
         params.setMargins(side, ui.dp(8), side, ui.dp(8));
         if (scrollHeader) parent.addView(restartRow, parent.indexOfChild(header) + 1, params);
         else parent.addView(restartRow, params);
@@ -1020,66 +1073,53 @@ public final class SettingsActivity extends Activity {
         // The bar reaches into the padding, so Back's arrow lines up 16 dp from the edge with all 48 dp of it tappable.
         header.setClipToPadding(false);
         ui.add(root, header, 0);
+        // HushGram's bar (the 2026-12-28 redesign): Back, then the one name that fits the moment, then search at the end.
+        // Its children keep that order in every state. Open Messenger is a row in the App group.
         brand = ui.row();
-        if (ui.largeText) brand.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout bar = ui.row();
-        android.widget.ImageButton back = new android.widget.ImageButton(this);
-        back.setTag("back");
-        back.setImageDrawable(SettingsIcons.icon(this, SettingsIcons.BACK, ui.heading));
-        back.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        back.setPadding(0, 0, 0, 0);
-        back.setBackground(ui.interactive(ui.background, 0, 12, ui.heading));
-        back.setContentDescription(text.get("back"));
-        // What the system Back does, so a settings screen opened from the app drawer closes the same way.
-        back.setOnClickListener(view -> onBackPressed());
+        brand.setTag("bar");
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.ImageButton back = headerIcon("back", text.get("back"), SettingsIcons.icon(this, SettingsIcons.BACK, ui.heading),
+            // What the system Back does, so a settings screen opened from the app drawer closes the same way.
+            view -> onBackPressed());
+        back.setTooltipText(null);
         LinearLayout.LayoutParams backSpace = new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48));
         backSpace.setMarginEnd(ui.dp(8));
-        bar.addView(back, backSpace);
-        LinearLayout wordmarkColumn = ui.column();
-        TextView title = ui.title("HushMessenger", 20);
-        title.setTag("wordmark");
-        title.setAccessibilityHeading(true);
-        // Linear font scaling on Android 13 and older could otherwise split the wordmark mid-word.
-        title.setMaxLines(1);
-        title.setAutoSizeTextTypeUniformWithConfiguration(14, 20, 1, TypedValue.COMPLEX_UNIT_SP);
-        ui.add(wordmarkColumn, title, 0);
-        wordmark = title;
+        brand.addView(back, backSpace);
+        LinearLayout names = ui.column();
+        names.setTag("bar_names");
+        searchTitle = SettingsHeader.name(this, ui, text.get("search_settings"));
+        searchTitle.setTag("search_title");
+        searchTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        names.addView(searchTitle, new LinearLayout.LayoutParams(-1, -2));
+        pageName = SettingsHeader.name(this, ui, "");
+        pageName.setTag("page_name");
+        // A long name shrinks to fit rather than losing its last letters.
+        pageName.setAutoSizeTextTypeUniformWithConfiguration(14, SettingsHeader.NAME_SP, 1, TypedValue.COMPLEX_UNIT_SP);
+        names.addView(pageName, new LinearLayout.LayoutParams(-1, -2));
+        brandMark = SettingsHeader.brand(this, ui);
+        names.addView(brandMark, new LinearLayout.LayoutParams(-1, -2));
         // Only a preview build, a Root Mount over the wrong build or GmsCore support without microG-RE says anything
         // under the name, since those are warnings.
         if (Settings.preview) {
             TextView notice = ui.text(text.get("preview_notice"), 13, ui.warning, false);
             notice.setTag("preview_notice");
-            ui.add(wordmarkColumn, notice, 4);
+            ui.add(names, notice, 4);
         } else if (MountedBuild.find(this) != null) {
             TextView notice = ui.text(MountedBuild.notice(text), 13, ui.warning, false);
             notice.setTag("mounted_build_mismatch");
-            ui.add(wordmarkColumn, notice, 4);
+            ui.add(names, notice, 4);
         } else if (GmsCore.patchedIn(this)) {
             // Added whenever the patch is in and shown only while microG-RE is missing, so installing it and coming
             // back clears the warning (onResume).
             gmsCoreNotice = ui.text(text.get("gmscore_without_microg", GmsCore.microGName()), 13, ui.warning, false);
             gmsCoreNotice.setTag("gmscore_without_microg");
-            ui.add(wordmarkColumn, gmsCoreNotice, 4);
+            ui.add(names, gmsCoreNotice, 4);
             showGmsCoreNotice();
         }
-        bar.addView(wordmarkColumn, new LinearLayout.LayoutParams(0, -2, 1));
-        // HushGram's bar: Back, and the page's name only once the page's own header has scrolled away. Open Messenger
-        // is a row in the App group now.
-        brand.addView(bar, new LinearLayout.LayoutParams(ui.largeText ? -1 : 0, -2, ui.largeText ? 0 : 1));
-        // #207: Page up and Page down for the long list, and Restart whether or not a change waits on one. They end the bar,
-        // or under large text and on screens under 360 dp (ui.largeText), where the bar needs the whole width, go under it
-        // at its end. Either way they move with the bar when a short window scrolls it away.
-        LinearLayout pageTools = ui.row();
-        pageTools.setTag("page_tools");
-        pageTools.addView(headerIcon("page_up", text.get("page_up"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, 90),
-            view -> pageBy(-1)));
-        pageTools.addView(headerIcon("page_down", text.get("page_down"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, -90),
-            view -> pageBy(1)));
-        pageTools.addView(headerIcon("restart_icon", text.get("restart"), SettingsIcons.icon(this, SettingsIcons.TOOLS, ui.heading),
-            view -> HostScreens.restartInto(this, page)));
-        LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
-        if (ui.largeText) toolsSpace.gravity = Gravity.END;
-        brand.addView(pageTools, toolsSpace);
+        brand.addView(names, new LinearLayout.LayoutParams(0, -2, 1));
+        searchButton = headerIcon("search_button", text.get("search_settings"), SettingsIcons.icon(this, SettingsIcons.SEARCH, ui.heading),
+            view -> openSearch());
+        brand.addView(searchButton);
         header.addView(brand, brandSpace(header));
         // HushGram's Restart now (SettingsDialog.restartBar and paintRestart): off until a change waits on a restart, then
         // one green button under the list on every page (placeRestartBar puts it there), in every look. The restart glyph's
@@ -1089,7 +1129,7 @@ public final class SettingsActivity extends Activity {
         restartRow.setGravity(Gravity.CENTER_VERTICAL);
         android.graphics.drawable.GradientDrawable restartSurface = new android.graphics.drawable.GradientDrawable();
         restartSurface.setColor(SettingsUi.RESTART_GREEN);
-        restartSurface.setCornerRadius(ui.dp(SettingsUi.CARD_RADIUS));
+        restartSurface.setCornerRadius(ui.dp(SettingsUi.RESTART_RADIUS));
         restartRow.setBackground(new android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(SettingsUi.RESTART_TINT), restartSurface, restartSurface));
         restartRow.setElevation(ui.dp(6));
@@ -1124,24 +1164,48 @@ public final class SettingsActivity extends Activity {
         restartNow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         restartRow.addView(restartNow, new LinearLayout.LayoutParams(-1, -2));
         restartRow.setVisibility(View.GONE);
-        // HushGram's chips (CategoryStrip): every category, on a category's page only. Under the bar, they stay at the top
-        // while the page scrolls. They span the screen, past the bar's 16 dp.
+        // HushGram's tabs (CategoryStrip): every category, on a category's page only. Under the bar, they stay at the top
+        // while the page scrolls, over the hairline. They span the screen, past the bar's 16 dp.
         strip = new CategoryStrip(ui);
+        tabsRow = ui.row();
+        tabsRow.setTag("tabs_row");
+        tabsRow.setBackground(CategoryStrip.surface(ui));
+        // #207: Page up and Page down for the long list, and Restart whether or not a change waits on one. They end the
+        // tabs, where they were first asked for, since the bar now holds the page's name and search. Under large text and on
+        // screens under 360 dp (ui.largeText) the tabs need the whole width, so the buttons go under them at the end.
+        LinearLayout pageTools = ui.row();
+        pageTools.setTag("page_tools");
+        pageTools.addView(headerIcon("page_up", text.get("page_up"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, 90),
+            view -> pageBy(-1)));
+        pageTools.addView(headerIcon("page_down", text.get("page_down"), SettingsIcons.turned(this, SettingsIcons.BACK, ui.heading, -90),
+            view -> pageBy(1)));
+        pageTools.addView(headerIcon("restart_icon", text.get("restart"), SettingsIcons.icon(this, SettingsIcons.TOOLS, ui.heading),
+            view -> HostScreens.restartInto(this, page)));
+        LinearLayout.LayoutParams toolsSpace = new LinearLayout.LayoutParams(-2, -2);
+        if (ui.largeText) {
+            tabsRow.setOrientation(LinearLayout.VERTICAL);
+            tabsRow.addView(strip.view(), new LinearLayout.LayoutParams(-1, -2));
+            toolsSpace.gravity = Gravity.END;
+            toolsSpace.setMarginEnd(ui.dp(4));
+        } else {
+            tabsRow.addView(strip.view(), new LinearLayout.LayoutParams(0, -2, 1));
+            // Back's 4 dp from the edge, mirrored, so Restart's glyph sits on the bar's 16 dp line.
+            toolsSpace.setMarginEnd(ui.dp(4));
+        }
+        tabsRow.addView(pageTools, toolsSpace);
         LinearLayout.LayoutParams stripSpace = new LinearLayout.LayoutParams(-1, -2);
         stripSpace.setMarginStart(-ui.dp(16));
         stripSpace.setMarginEnd(-ui.dp(16));
-        header.addView(strip.view(), stripSpace);
-        strip.view().setVisibility(View.GONE);
+        header.addView(tabsRow, stripSpace);
+        tabsRow.setVisibility(View.GONE);
         undoButton = ui.button("");
         undoButton.setTag("undo");
         undoButton.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         undoButton.setOnClickListener(view -> undo());
         undoButton.setVisibility(View.GONE);
-        // On the cards' 18 dp line.
+        // On the cards' 16 dp line, which the header's own padding already is.
         LinearLayout.LayoutParams undoSpace = new LinearLayout.LayoutParams(-1, -2);
         undoSpace.topMargin = ui.dp(8);
-        undoSpace.setMarginStart(ui.dp(2));
-        undoSpace.setMarginEnd(ui.dp(2));
         header.addView(undoButton, undoSpace);
         // The header sits above the page, so Undo coming or going would slide every row under the finger. The page scrolls
         // by what the header grew or shrank instead, leaving the swatch or button just tapped where it was.
@@ -1305,8 +1369,8 @@ public final class SettingsActivity extends Activity {
 
     private LinearLayout pageContent(ScrollView scroll) {
         LinearLayout content = ui.column();
-        // HushGram's card line: cards, search and the restart bar all sit 18 dp in from the screen edge.
-        content.setPadding(ui.dp(18), ui.dp(12), ui.dp(18), ui.dp(24));
+        // HushGram's card line: cards, search and the restart bar all sit 16 dp in from the screen edge.
+        content.setPadding(ui.dp(SettingsUi.CARD_SIDE), ui.dp(12), ui.dp(SettingsUi.CARD_SIDE), ui.dp(24));
         // A short window moves the bar in here, and Back's touch area reaches into the padding.
         content.setClipToPadding(false);
         scroll.addView(content);
@@ -1314,10 +1378,16 @@ public final class SettingsActivity extends Activity {
     }
 
     private void buildControls(LinearLayout content) {
-        // HushGram's order under the header and the notice: Search, then a category page's own header and its card.
-        // ui.field is HushGram's field: 12 dp corners in a 2 dp outline that takes the heading color with focus.
+        // HushGram's order under the bar and the notice: Search, folded until the bar's button opens it, then a category's
+        // card. The field is filled in the cards' color with 12 dp corners and a magnifier, and takes a ring with focus.
         search = ui.field(text.get("search_settings"), 100, true);
         search.setTag("find_control");
+        search.setBackground(ui.interactive(ui.card, 0, SettingsUi.CARD_RADIUS, ui.heading, 2));
+        android.graphics.drawable.Drawable magnifier = SettingsIcons.icon(this, SettingsIcons.SEARCH, ui.hint);
+        magnifier.setBounds(0, 0, ui.dp(20), ui.dp(20));
+        search.setCompoundDrawablesRelative(magnifier, null, null, null);
+        search.setCompoundDrawablePadding(ui.dp(10));
+        search.setPaddingRelative(ui.dp(SettingsUi.CARD_TEXT - 2), ui.dp(10), ui.dp(12), ui.dp(10));
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         // The room a reveal added under the matches goes with the keyboard.
         search.setOnFocusChangeListener((view, focused) -> { if (!focused) controlsContent.setMinimumHeight(0); });
@@ -1326,7 +1396,8 @@ public final class SettingsActivity extends Activity {
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(), 0);
             return true;
         });
-        LinearLayout searchRow = ui.row();
+        searchRow = ui.row();
+        searchRow.setTag("search_row");
         searchRow.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
         clearQuery = ui.button(text.get("search_clear"));
         clearQuery.setTag("clear_query");
@@ -1348,25 +1419,14 @@ public final class SettingsActivity extends Activity {
             showPage("quick_access");
         });
         ui.add(content, drawerSearchLink, 8);
-        // A category page's own header, after HushGram's PageHero: its tile and name together in the middle.
+        // A category page has no header row of its own (HushGram's PageHero, 2026-12-28): its name is in the bar, and only
+        // a little room stays between the tabs and the first card.
         hero = ui.row();
         hero.setTag("page_hero");
-        hero.setGravity(Gravity.CENTER);
-        hero.setPadding(0, ui.dp(6), 0, ui.dp(8));
-        heroTile = new android.widget.ImageView(this);
-        heroTile.setTag("page_hero_tile");
-        heroTile.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        hero.addView(heroTile, new LinearLayout.LayoutParams(ui.dp(CategoryTiles.HERO_TILE_DP), ui.dp(CategoryTiles.HERO_TILE_DP)));
-        heroTitle = ui.text("", 22, ui.text, true);
-        heroTitle.setTag("page_hero_title");
-        heroTitle.setMaxLines(1);
-        heroTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        heroTitle.setAccessibilityHeading(true);
-        LinearLayout.LayoutParams heroTitleSpace = new LinearLayout.LayoutParams(-2, -2);
-        heroTitleSpace.setMarginStart(ui.dp(12));
-        hero.addView(heroTitle, heroTitleSpace);
+        hero.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        hero.setMinimumHeight(ui.dp(HERO_ROOM_DP));
         hero.setVisibility(View.GONE);
-        ui.add(content, hero, 8);
+        ui.add(content, hero, 0);
         // One small card: how many controls are on, and Pause. It's the Pause page, first in the App group.
         LinearLayout setup = ui.panel();
         // 12 dp in from the card, so its text starts on the rows' 30 dp icon line.
@@ -1404,9 +1464,13 @@ public final class SettingsActivity extends Activity {
                 // Inside the section's 1 dp outline, with HushGram's 4 dp more above the first row and below the last.
                 groupBody.setPadding(ui.dp(1), ui.dp(4), ui.dp(1), ui.dp(4));
                 // Lines only between shown controls: none above the first, none over the card's own border under the last.
+                // Each starts where the rows' names do (HushGram's inset hairlines) and runs to the card's end.
                 android.graphics.drawable.GradientDrawable divider = ui.shape(ui.divider, 0, 0);
                 divider.setSize(1, ui.dp(1));
-                groupBody.setDividerDrawable(divider);
+                int dividerInset = ui.dp(SettingsUi.CARD_TEXT - 1);
+                boolean mirrored = text.layoutDirection() == View.LAYOUT_DIRECTION_RTL;
+                groupBody.setDividerDrawable(new android.graphics.drawable.InsetDrawable(divider, mirrored ? 0 : dividerInset, 0,
+                    mirrored ? dividerInset : 0, 0));
                 groupBody.setShowDividers(LinearLayout.SHOW_DIVIDER_MIDDLE);
                 group = section(content, last, groupBody);
                 groups.add(group);
@@ -1544,10 +1608,9 @@ public final class SettingsActivity extends Activity {
                     if (Build.VERSION.SDK_INT >= 29) ui.add(wrapper, controlRow(MessageLog.SAVE_EXPIRING,
                         text.format(MessageLog.SAVE_EXPIRING), text.format("message_log_save_expiring_help"), false), 8);
                 }
-                // The wrapper takes the row's side padding, so the row's extras line up with its icon.
+                // The wrapper takes the row's side padding, so the row's extras line up with its name.
                 row.setPadding(0, row.getPaddingTop(), 0, row.getPaddingBottom());
-                ((android.graphics.drawable.LayerDrawable) row.getBackground()).setLayerInsetRelative(1, 0, 0, 0, 0);
-                wrapper.setPadding(ui.dp(11), 0, ui.dp(11), ui.dp(12));
+                wrapper.setPadding(ui.dp(SettingsUi.CARD_TEXT - 1), 0, ui.dp(SettingsUi.CARD_TEXT - 1), ui.dp(12));
                 row = wrapper;
             }
             row.setTag(spec[3]);
@@ -1866,31 +1929,29 @@ public final class SettingsActivity extends Activity {
         LinearLayout row = ui.row();
         LinearLayout labels = ui.column();
         labels.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-        SettingsUi.TitleLine titleLine = ui.titleLine();
+        LinearLayout titleLine = ui.row();
         titleLine.setTag("title_line_" + key);
-        LinearLayout.LayoutParams titleSpace = new LinearLayout.LayoutParams(-1, -2);
-        // A margin, since relative padding set before the row is attached stays on the right in a mirrored layout.
-        if (overlay) titleSpace.setMarginEnd(ui.dp(SettingsUi.TRACK_WIDTH_DP + 12));
+        // The name sits in the middle of the switch's height, so a row with nothing under its name has both on one line.
+        titleLine.setGravity(Gravity.CENTER_VERTICAL);
         // As tall as the switch track beside it, so the description starts under the track.
         if (overlay) titleLine.setMinimumHeight(ui.dp(SettingsUi.TRACK_HEIGHT_DP));
-        // HushGram's row type: a 16 sp medium title over a 13 sp summary, both wrapping, an unusable row's dimmed.
-        TextView titleView = ui.text(text.display(title), 16, ui.text, true);
+        // HushGram's row type since its 2026-12-28 redesign: a 17 sp regular title over a 14 sp summary, both wrapping, an
+        // unusable row's dimmed. With a "?", the name spans the line so the "?" ends it in a column beside the switch
+        // (DescriptionInfo).
+        TextView titleView = ui.text(text.display(title), SettingsUi.TITLE_SP, ui.text, false);
         titleView.setLineSpacing(0, 1);
         if (!available) titleView.setAlpha(0.38f);
         boolean fresh = dots != null && dots.fresh(key);
         if (fresh) dots.mark(titleView, key, ui.accent);
         titleLine.addView(titleView, new LinearLayout.LayoutParams(-2, -2));
-        if (EXPERIMENTAL.contains(key)) {
-            TextView badge = ui.text(text.get("experimental"), 11, ui.warning, false);
-            badge.setBackground(ui.shape(ui.warningSurface, 0, 4));
-            badge.setPadding(ui.dp(6), ui.dp(3), ui.dp(6), ui.dp(3));
-            badge.setTag("badge_" + key);
-            titleLine.badge(badge);
-        }
-        labels.addView(titleLine, titleSpace);
+        labels.addView(titleLine, new LinearLayout.LayoutParams(-1, -2));
+        // An experimental switch says so behind its "?" (HushGram puts "Experimental." in the description) rather than in an
+        // amber tag on its name.
+        if (EXPERIMENTAL.contains(key)) description = description.isEmpty() ? text.format("experimental") + "."
+            : text.format("experimental") + ". " + description;
         TextView summary = null;
         if (!description.isEmpty()) {
-            summary = ui.text(text.display(description), 13, ui.muted, false);
+            summary = ui.text(text.display(description), SettingsUi.SUMMARY_SP, ui.muted, false);
             summary.setLineSpacing(0, 1);
             if (!available) summary.setAlpha(0.75f);
             ui.add(labels, summary, 4);
@@ -1903,19 +1964,17 @@ public final class SettingsActivity extends Activity {
             this.described.put(titleView, described);
             describe(described);
         }
-        // #345: a switch that changes what Messenger tells Meta says so in the account notice's red, under its words, and
-        // reads it out after them. Its icon's place gets the red ! (below).
-        boolean metaSees = MetaSees.marked(key);
-        if (metaSees) {
-            TextView sees = ui.text(text.get("meta_sees"), 13, RiskNotice.red(ui), false);
+        // #345: a switch that changes what Messenger tells Meta says so in the account notice's red, under its words, led
+        // by the red !, and reads it out after them. Rows have no leading icon since the 2026-12-28 redesign.
+        if (MetaSees.marked(key)) {
+            TextView sees = MetaSees.line(ui, text.get("meta_sees"), available);
             sees.setTag("meta_sees_" + key);
-            sees.setLineSpacing(0, 1);
             ui.add(labels, sees, 4);
             description = description.isEmpty() ? text.format("meta_sees") : description + " " + text.format("meta_sees");
         }
         // Why the switch is off limits, on its own line at full strength: dimmed with the summary it fell under 4.5:1.
         if (!available) {
-            TextView why = ui.text(text.display(reason), 13, ui.muted, false);
+            TextView why = ui.text(text.display(reason), SettingsUi.SUMMARY_SP, ui.muted, false);
             why.setTag("unavailable_" + key);
             why.setLineSpacing(0, 1);
             ui.add(labels, why, 4);
@@ -1925,17 +1984,19 @@ public final class SettingsActivity extends Activity {
         // A failure newer than the last use means the switch isn't doing its job, so that shows instead.
         TextView activeLabel = null;
         if (divided) {
-            activeLabel = ui.text("", 12, ui.muted, false);
+            activeLabel = ui.text("", SettingsUi.SUMMARY_SP, ui.muted, false);
             activeLabel.setTag("active_" + key);
             activityLabels.put(key, activeLabel);
             ui.add(labels, activeLabel, 4);
         }
         LinearLayout.LayoutParams labelSpace = new LinearLayout.LayoutParams(overlay ? -1 : 0, -2, overlay ? 0 : 1);
-        // The row's icon sits in this 38 dp: 24 dp of icon and 14 dp before the title.
-        labelSpace.setMarginStart(ui.dp(38));
+        // Over the switch's end of the row, every line keeps the switch's width and 8 dp clear of it, so a long second line
+        // never runs under it. A margin, since relative padding set before the row is attached stays on the right in a
+        // mirrored layout.
+        if (overlay) labelSpace.setMarginEnd(ui.dp(SettingsUi.TRACK_WIDTH_DP + 8));
         row.addView(labels, labelSpace);
         Switch control = ui.toggle(key, text.display(title), text.display((fresh ? text.format("new_setting") + ". " : "")
-            + (EXPERIMENTAL.contains(key) ? text.format("experimental") + ". " : "") + description), Settings.preferences.getBoolean(key, false));
+            + description), Settings.preferences.getBoolean(key, false));
         LinearLayout.LayoutParams switchParams = new LinearLayout.LayoutParams(ui.dp(SettingsUi.TRACK_WIDTH_DP), -2);
         // Normal-size App descriptions span the panel. Large text reserves a separate switch column.
         switchParams.setMarginStart(ui.dp(overlay ? -SettingsUi.TRACK_WIDTH_DP : 12));
@@ -2005,25 +2066,14 @@ public final class SettingsActivity extends Activity {
                 return super.performAccessibilityAction(host, action, arguments);
             }
         });
-        // A group draws the lines between its controls, so a control's own buttons sit above the line, not below it.
-        // The icon is drawn by the background, 30 dp from the screen edge in a section card or an App panel.
-        row.setBackground(metaSees ? ui.rowParts(ui.interactive(0, 0, 6), MetaSees.bang(ui, available), divided ? 11 : 0, false, 0)
-            : ui.rowParts(ui.interactive(0, 0, 6), rowIcon(key), divided ? 11 : 0, false, 0));
+        // A group draws the lines between its controls, so a control's own buttons sit above the line, not below it. No
+        // leading icon (HushGram's 2026-12-28 rows): the name starts 16 dp in from a section card's edge.
+        row.setBackground(ui.interactive(0, 0, 6));
         // After the background, which would otherwise set the padding.
-        row.setPadding(ui.dp(divided ? 11 : 0), ui.dp(divided ? 10 : 0), ui.dp(divided ? 11 : 0), ui.dp(divided ? 10 : 0));
-        if (divided) row.setMinimumHeight(ui.dp(64));
+        int side = ui.dp(divided ? SettingsUi.CARD_TEXT - 1 : 0);
+        row.setPadding(side, ui.dp(divided ? 10 : 0), side, ui.dp(divided ? 10 : 0));
+        if (divided) row.setMinimumHeight(ui.dp(SettingsUi.ROW_MIN));
         return row;
-    }
-
-    /** A row's icon: one its key's words call for, else its section's. Fixed per key, since some rows are rebuilt later. */
-    static String rowIcon(String key) {
-        if (WAYS_IN.contains(key) || "hide_drawer_icon".equals(key) || MenuRows.LOG_OUT.equals(key) || IN_RECENTS.equals(key))
-            return SettingsIcons.forKey(key, sectionIcon("quick_access"));
-        if ("light".equals(key) || SettingsTheme.FOLLOW_PHONE.equals(key) || "material_you_black".equals(key)
-                || MaterialYouTheme.LIGHT_KEY.equals(key) || MaterialYouTheme.LIGHT_GRAYS_KEY.equals(key))
-            return SettingsIcons.forKey(key, sectionIcon("appearance"));
-        if ("check_updates".equals(key)) return SettingsIcons.forKey(key, sectionIcon("about"));
-        return SettingsIcons.forKey(key, sectionIcon(sectionOf(key)));
     }
 
     /** The category [key]'s switch sits in, or "" for the App group's own rows. */
@@ -2188,7 +2238,11 @@ public final class SettingsActivity extends Activity {
         section(content, "appearance", appearance);
         LinearLayout about = ui.panel();
         about.setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14));
-        infoRow(about, text.get("version"), BuildConfig.VERSION_NAME);
+        // The version line the main page's header row carried, with the Messenger build it's for.
+        TextView version = ui.text(SettingsHeader.versionLine(text, hostVersion()), 14, ui.text, false);
+        version.setTag(SettingsHeader.VERSION);
+        version.setPadding(0, ui.dp(3), 0, ui.dp(3));
+        ui.add(about, version, 0);
         int art = ScreenArt.artDpi.applyAsInt(this), screen = getResources().getDisplayMetrics().densityDpi;
         if (ScreenArt.blurry(art, screen)) {
             TextView blurry = ui.text(text.get("screen_art_blurry", text.number(art), text.number(screen)), 13, ui.warning, false);
@@ -2201,6 +2255,9 @@ public final class SettingsActivity extends Activity {
         ui.rule(about, 10);
         ui.add(about, controlRow("check_updates", text.format("check_updates"), text.format("check_updates_help"), false), 4);
         updates.addTo(about);
+        // The whole account warning the main page's card cut to one sentence, here whether or not Got it was tapped.
+        ui.rule(about, 10);
+        ui.add(about, RiskNotice.full(ui, text), 10);
         section(content, "about", about);
         updates.syncUpdateChoice(true);
         LinearLayout choices = ui.panel();
@@ -2212,18 +2269,18 @@ public final class SettingsActivity extends Activity {
         ui.add(choices, ui.text(text.get("copy_help"), 13, ui.muted, false), 8);
         backup.addTo(choices);
         section(content, "choices", choices);
-        LinearLayout usage = ui.panel();
-        usage.setPadding(ui.dp(12), ui.dp(14), ui.dp(12), ui.dp(14));
-        ui.add(usage, ui.text(text.get("save_help"), 13, ui.muted, false), 0);
-        ui.add(usage, ui.text(text.get("pause_help"), 13, ui.muted, false), 10);
-        ui.add(usage, ui.text(text.get("account_help"), 13, ui.muted, false), 10);
-        LinearLayout help = ui.column();
-        help.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
-        help.setBackground(ui.shape(ui.infoSurface, ui.infoBorder, 8));
-        ui.add(help, ui.text(text.get("missing"), 15, ui.accent, true), 0);
-        ui.add(help, ui.text(text.get("missing_help"), 13, ui.muted, false), 6);
-        ui.add(usage, help, 12);
+        // Words alone, with nothing to tap, so a grey note with no card or box (HushGram's ScreenColors.note): the lines in
+        // the summary gray on the labels' inset, and "Missing a setting?" titled like a group label.
+        LinearLayout usage = ui.column();
+        usage.setTag("usage_note");
+        usage.setPaddingRelative(ui.dp(CategoryRows.LABEL_START_DP), 0, ui.dp(CategoryRows.LABEL_START_DP), ui.dp(4));
+        ui.add(usage, ui.text(text.get("save_help"), SettingsUi.SUMMARY_SP, ui.muted, false), 4);
+        ui.add(usage, ui.text(text.get("pause_help"), SettingsUi.SUMMARY_SP, ui.muted, false), 10);
+        ui.add(usage, ui.text(text.get("account_help"), SettingsUi.SUMMARY_SP, ui.muted, false), 10);
+        ui.add(usage, ui.label(text.get("missing")), CategoryRows.LABEL_ABOVE_DP);
+        ui.add(usage, ui.text(text.get("missing_help"), SettingsUi.SUMMARY_SP, ui.muted, false), CategoryRows.LABEL_BELOW_DP);
         section(content, "usage", usage);
+        usage.setBackground(null);
     }
 
     /**
@@ -2259,7 +2316,7 @@ public final class SettingsActivity extends Activity {
             card.setTag("home_card_" + group[0]);
             Map<String, String> names = new java.util.HashMap<>(), icons = new java.util.HashMap<>();
             for (String id : ids) {
-                LinearLayout row = CategoryRows.row(ui, "category_" + id, sectionIcon(id), CategoryTiles.color(id), text.get(titleId(id)), true,
+                LinearLayout row = CategoryRows.row(ui, "category_" + id, sectionIcon(id), text.get(titleId(id)), true,
                     () -> showPage(id));
                 categoryRows.put(id, row);
                 card.addView(row, new LinearLayout.LayoutParams(-1, -2));
@@ -2267,7 +2324,7 @@ public final class SettingsActivity extends Activity {
                 icons.put(id, sectionIcon(id));
             }
             if (app) addAppActions(card);
-            TextView label = CategoryRows.label(ui, text.heading(group[0]), "home_group_" + group[0]);
+            TextView label = CategoryRows.label(ui, text.get(group[0]), "home_group_" + group[0]);
             homeGroups.addView(label, new LinearLayout.LayoutParams(-1, -2));
             // The same categories as tiles, for the grid switch. The App group's own rows stay on its card under them.
             LinearLayout grid = null;
@@ -2284,41 +2341,35 @@ public final class SettingsActivity extends Activity {
         homeBottom = ui.column();
         homeBottom.setTag("home_bottom");
         // Built when tapped, so the controls listed are the ones on right then.
-        homeCard(rightToLeft, 22).addView(findable(explained(CategoryRows.row(ui, "report_problem", SettingsIcons.BUG, CategoryTiles.color("report_problem"),
-            text.get("report"), true, () -> openPage(ProblemReport.issueUrl(reportFacts()))), "report"), "report", "bug crash issue feedback"),
+        homeCard(rightToLeft, 22).addView(findable(explained(CategoryRows.row(ui, "report_problem", SettingsIcons.BUG, text.get("report"), true, () -> openPage(ProblemReport.issueUrl(reportFacts()))), "report"), "report", "bug crash issue feedback"),
             new LinearLayout.LayoutParams(-1, -2));
         // HushGram's list switch: every page's settings on the main page under their names, or a row for each category.
         viewCard = homeCard(rightToLeft, 22);
-        viewToggle = CategoryRows.row(ui, "view_toggle", SettingsIcons.MENU, CategoryTiles.color("view_list"), text.get("show_as_list"), false,
+        viewToggle = CategoryRows.row(ui, "view_toggle", SettingsIcons.MENU, text.get("show_as_list"), false,
             this::flipSectionView);
         viewCard.addView(viewToggle, new LinearLayout.LayoutParams(-1, -2));
         // HushGram's grid switch: the categories as tiles, two to a line, or as rows.
-        gridToggle = CategoryRows.row(ui, "view_grid", SettingsIcons.LAYOUT, CategoryTiles.color("view_list"), text.get("show_as_grid"), false,
+        gridToggle = CategoryRows.row(ui, "view_grid", SettingsIcons.LAYOUT, text.get("show_as_grid"), false,
             this::flipGrid);
         viewCard.addView(gridToggle, new LinearLayout.LayoutParams(-1, -2));
         // HushGram's descriptions switch: what each switch does under its name, or behind a "?" beside it.
-        descriptionsToggle = CategoryRows.row(ui, "descriptions_toggle", SettingsIcons.ABOUT, CategoryTiles.color("view_list"),
-            text.get("show_descriptions"), false, this::flipDescriptions);
+        descriptionsToggle = CategoryRows.row(ui, "descriptions_toggle", SettingsIcons.ABOUT, text.get("show_descriptions"), false, this::flipDescriptions);
         viewCard.addView(descriptionsToggle, new LinearLayout.LayoutParams(-1, -2));
         // #373: how long the dot after a new switch stays. A card of its own, since a search hides the view switches.
         homeCard(rightToLeft, 22).addView(findable(newRowMark.row(), NewRowMarkRow.ROW, "dot dots badge new update updates"),
             new LinearLayout.LayoutParams(-1, -2));
         // Copy and Paste, and Save to a file and Restore from a file (#430), the same as Your choices' buttons.
         LinearLayout backupCard = homeCard(rightToLeft, 22);
-        backupCard.addView(findable(CategoryRows.row(ui, "home_export", SettingsIcons.EXPORT, CategoryTiles.color("backup_export"), text.get("export"),
+        backupCard.addView(findable(CategoryRows.row(ui, "home_export", SettingsIcons.EXPORT, text.get("export"),
             false, backup::exportChoices), "export", "backup copy save"), new LinearLayout.LayoutParams(-1, -2));
-        backupCard.addView(findable(CategoryRows.row(ui, "home_import", SettingsIcons.DOWNLOADS, CategoryTiles.color("backup_import"),
-            text.get("import_choices"), false, backup::importChoices), "import_choices", "backup paste restore"), new LinearLayout.LayoutParams(-1, -2));
-        backupCard.addView(findable(CategoryRows.row(ui, "home_save_file", SettingsIcons.STORAGE, CategoryTiles.color("backup_export"),
-            text.get("save_choices_file"), false, backup::saveFile), "save_choices_file", "backup file export save json zip"),
+        backupCard.addView(findable(CategoryRows.row(ui, "home_import", SettingsIcons.DOWNLOADS, text.get("import_choices"), false, backup::importChoices), "import_choices", "backup paste restore"), new LinearLayout.LayoutParams(-1, -2));
+        backupCard.addView(findable(CategoryRows.row(ui, "home_save_file", SettingsIcons.STORAGE, text.get("save_choices_file"), false, backup::saveFile), "save_choices_file", "backup file export save json zip"),
             new LinearLayout.LayoutParams(-1, -2));
-        backupCard.addView(findable(CategoryRows.row(ui, "home_read_file", SettingsIcons.STORAGE, CategoryTiles.color("backup_import"),
-            text.get("read_choices_file"), false, backup::readFile), "read_choices_file", "backup file import restore load json zip"),
+        backupCard.addView(findable(CategoryRows.row(ui, "home_read_file", SettingsIcons.STORAGE, text.get("read_choices_file"), false, backup::readFile), "read_choices_file", "backup file import restore load json zip"),
             new LinearLayout.LayoutParams(-1, -2));
         // "If your account gets suspended" opens in place, with its chevron turned down.
         LinearLayout suspendedCard = homeCard(rightToLeft, 22);
-        LinearLayout suspended = CategoryRows.row(ui, RiskNotice.SUSPENDED, SettingsIcons.BLOCK, CategoryTiles.color("suspended"),
-            text.get("suspended"), true, this::toggleSuspended);
+        LinearLayout suspended = CategoryRows.row(ui, RiskNotice.SUSPENDED, SettingsIcons.BLOCK, text.get("suspended"), true, this::toggleSuspended);
         suspendedCard.addView(findable(suspended, "suspended", "banned ban blocked disabled account"), new LinearLayout.LayoutParams(-1, -2));
         // TalkBack says expanded or collapsed from the action it's offered.
         suspended.setAccessibilityDelegate(new View.AccessibilityDelegate() {
@@ -2343,7 +2394,7 @@ public final class SettingsActivity extends Activity {
         suspendedSteps.setVisibility(View.GONE);
         suspendedCard.addView(suspendedSteps, new LinearLayout.LayoutParams(-1, -2));
         paintSuspended();
-        homeCard(rightToLeft, 22).addView(findable(CategoryRows.row(ui, "support", SettingsIcons.LIKE, CategoryTiles.color("support"), text.get("support"),
+        homeCard(rightToLeft, 22).addView(findable(CategoryRows.row(ui, "support", SettingsIcons.LIKE, text.get("support"),
             true, () -> openPage(SUPPORT_PAGE)), "support", "coffee donate donation ko-fi kofi tip"), new LinearLayout.LayoutParams(-1, -2));
         TextView credits = ui.text(text.get("credits"), 12, ui.muted, false);
         credits.setPaddingRelative(ui.dp(CategoryRows.LABEL_START_DP), 0, ui.dp(CategoryRows.LABEL_START_DP), 0);
@@ -2354,10 +2405,13 @@ public final class SettingsActivity extends Activity {
         content.addView(homeBottom, new LinearLayout.LayoutParams(-1, -2));
     }
 
-    /** Puts what [row] does, text [id]'s "_help", under its title and in what TalkBack reads, for a row that acts. */
+    /**
+     * Puts what [row] does, text [id]'s "_help", behind a "?" at the end of its name's line and in what TalkBack reads, for
+     * a row that acts (HushGram's Row.explained): the name alone shows, so the rows under the categories read as a list.
+     */
     private LinearLayout explained(LinearLayout row, String id) {
         String help = text.get(id + "_help");
-        CategoryRows.line(ui, row, help);
+        CategoryRows.help(ui, row, () -> showHelp(id, text.get(id), help));
         row.setContentDescription(text.get(id) + ". " + help);
         return row;
     }
@@ -2379,7 +2433,7 @@ public final class SettingsActivity extends Activity {
     private void addAppActions(LinearLayout card) {
         // Messenger hides its Privacy and safety row on some accounts and phones while a lock already on keeps locking,
         // so this is the way back to its switch. A build without the page says where to look.
-        LinearLayout appLock = CategoryRows.row(ui, "app_lock", SettingsIcons.LOCK, CategoryTiles.color("app_lock"), text.get("app_lock"), true,
+        LinearLayout appLock = CategoryRows.row(ui, "app_lock", SettingsIcons.LOCK, text.get("app_lock"), true,
             this::openAppLock);
         if (AppLock.available(this)) explained(appLock, "app_lock");
         else CategoryRows.unavailable(ui, appLock, text.get("app_lock_unavailable"));
@@ -2388,17 +2442,16 @@ public final class SettingsActivity extends Activity {
         settingsLock.addTo(card);
         findable(card.findViewWithTag(SettingsLockRow.ROW), SettingsLockRow.ROW, "pin password fingerprint");
         // Messenger's own Log out, no dialog in front of it. It acts on the spot, so it gets no chevron.
-        LinearLayout logOut = CategoryRows.row(ui, "log_out", SettingsIcons.PERSON, CategoryTiles.color("log_out"), text.get("log_out"), false,
+        LinearLayout logOut = CategoryRows.row(ui, "log_out", SettingsIcons.PERSON, text.get("log_out"), false,
             this::logOut);
         if (LogOut.available()) explained(logOut, "log_out");
         else CategoryRows.unavailable(ui, logOut, text.get("log_out_unavailable"));
         card.addView(findable(logOut, "log_out", "sign out account"), new LinearLayout.LayoutParams(-1, -2));
         // NOTICE itself, in the app, so Morphe's notice reaches whoever uses it with no page to load.
-        card.addView(findable(CategoryRows.row(ui, "source_licenses", SettingsIcons.LICENSE, CategoryTiles.color("about"), text.get("source"), true,
+        card.addView(findable(CategoryRows.row(ui, "source_licenses", SettingsIcons.LICENSE, text.get("source"), true,
             this::showLicenses), "source", "licenses notice open source credits"), new LinearLayout.LayoutParams(-1, -2));
-        card.addView(findable(CategoryRows.row(ui, "open_messenger", SettingsIcons.OPENING, CategoryTiles.color("open_messenger"),
-            text.get("open_messenger"), true, this::openMessenger), "open_messenger", ""), new LinearLayout.LayoutParams(-1, -2));
-        card.addView(findable(CategoryRows.row(ui, "restart_messenger", SettingsIcons.TOOLS, CategoryTiles.color("restart_messenger"), text.get("restart"),
+        card.addView(findable(CategoryRows.row(ui, "open_messenger", SettingsIcons.OPENING, text.get("open_messenger"), true, this::openMessenger), "open_messenger", ""), new LinearLayout.LayoutParams(-1, -2));
+        card.addView(findable(CategoryRows.row(ui, "restart_messenger", SettingsIcons.TOOLS, text.get("restart"),
             false, () -> HostScreens.restartInto(this, page)), "restart", "reboot reload apply"), new LinearLayout.LayoutParams(-1, -2));
     }
 
@@ -2437,9 +2490,27 @@ public final class SettingsActivity extends Activity {
     private void dismissRiskNotice() {
         RiskNotice.dismiss(Settings.preferences);
         if (riskNotice == null) return;
-        if (riskNotice.hasFocus() && search != null) search.requestFocus();
+        // Search is folded on the main page, so the bar's button takes the focus the card held.
+        if (riskNotice.hasFocus() && searchButton != null && searchButton.isShown()) searchButton.requestFocus();
         ((ViewGroup) riskNotice.getParent()).removeView(riskNotice);
         riskNotice = null;
+    }
+
+    /** Whether this build has a switch with the red !, so See them has something to list. */
+    private boolean anyMetaSees() {
+        for (String[] spec : installedControls) if (MetaSees.marked(spec[0])) return true;
+        return false;
+    }
+
+    /**
+     * The notice's See them, after HushGram's SEE_THEM: there's no page of red ! switches here, so it searches for the red
+     * line each of them carries, and the list shows exactly those.
+     */
+    private void seeMetaSees() {
+        searchOpen = true;
+        search.setText(text.get("meta_sees"));
+        search.setSelection(search.length());
+        controlsScroll.post(() -> controlsScroll.scrollTo(0, 0));
     }
 
     private void toggleSuspended() {
@@ -2601,8 +2672,8 @@ public final class SettingsActivity extends Activity {
     private android.content.SharedPreferences sectionStore() { return getSharedPreferences(SECTIONS_STORE, MODE_PRIVATE); }
 
     /**
-     * One category's settings: its name in small capitals, with a count the Controls categories fill in, over its card.
-     * The name shows in the long list and in search; a category's own page has its header instead.
+     * One category's settings: its name as a grey sentence-case label, with a count the Controls categories fill in,
+     * over its card. The name shows in the long list and in search; a category's own page has its header instead.
      */
     private LinearLayout section(LinearLayout parent, String id, View body) {
         LinearLayout group = ui.column();
@@ -2610,8 +2681,9 @@ public final class SettingsActivity extends Activity {
         LinearLayout header = ui.row();
         header.setTag("section_" + id);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPaddingRelative(ui.dp(CategoryRows.LABEL_START_DP), ui.dp(22), ui.dp(CategoryRows.LABEL_START_DP), ui.dp(8));
-        TextView title = CategoryRows.label(ui, text.heading(titleId(id)), "section_title_" + id);
+        header.setPaddingRelative(ui.dp(CategoryRows.LABEL_START_DP), ui.dp(CategoryRows.LABEL_ABOVE_DP), ui.dp(CategoryRows.LABEL_START_DP),
+            ui.dp(CategoryRows.LABEL_BELOW_DP));
+        TextView title = CategoryRows.label(ui, text.get(titleId(id)), "section_title_" + id);
         title.setPadding(0, 0, 0, 0);
         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
         TextView count = ui.text("", 12, ui.muted, false);
@@ -2754,8 +2826,7 @@ public final class SettingsActivity extends Activity {
         title.setText(label);
         viewToggle.setContentDescription(label);
         // Stacked rows for the categories, lines for the long list, after HushGram.
-        ((android.widget.ImageView) viewToggle.getChildAt(0)).setImageDrawable(CategoryTiles.tile(this, listView ? SettingsIcons.FEED : SettingsIcons.MENU,
-            CategoryTiles.color("view_list"), CategoryTiles.TILE_DP, CategoryTiles.GLYPH_INSET_DP, CategoryTiles.RADIUS_DP));
+        ((android.widget.ImageView) viewToggle.getChildAt(0)).setImageDrawable(CategoryRows.glyph(ui, listView ? SettingsIcons.FEED : SettingsIcons.MENU));
     }
 
     /** A category with a new switch in it gets a dot after its name, on the main page and over its card (#149). */
@@ -2793,6 +2864,8 @@ public final class SettingsActivity extends Activity {
             search.clearFocus();
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(), 0);
         }
+        // An open field with nothing in it folds away as the page changes.
+        if (search.length() == 0) searchOpen = false;
         if ("home".equals(page) && !"home".equals(next)) homeScroll = controlsScroll.getScrollY();
         page = next;
         placeBrand();
@@ -2804,23 +2877,18 @@ public final class SettingsActivity extends Activity {
     }
 
     /**
-     * Shows what the page and the search call for. The main page: the header, the notice, Search, the groups and the
-     * bottom rows, or every page's settings under their names in the long list. A category's page: its header and card.
-     * A search: every category's matches under their names, wherever it was typed.
+     * Shows what the page and the search call for. The main page: the notice, the groups and the bottom rows, or every
+     * page's settings under their names in the long list. A category's page: its tabs and card. A search: the field, and
+     * every category's matches under their names, wherever it was typed.
      */
     private void applyMode() {
         if (controlsContent == null || homeBottom == null) return;
         boolean home = "home".equals(page);
         boolean list = home && listView && !searching;
-        if (pageHeader != null) pageHeader.setVisibility(home && !compact ? View.VISIBLE : View.GONE);
-        if (riskNotice != null) riskNotice.setVisibility(home && !searching ? View.VISIBLE : View.GONE);
+        boolean unfolded = searchUnfolded();
+        if (riskNotice != null) riskNotice.setVisibility(home && !unfolded ? View.VISIBLE : View.GONE);
+        searchRow.setVisibility(unfolded ? View.VISIBLE : View.GONE);
         hero.setVisibility(!home && !searching ? View.VISIBLE : View.GONE);
-        if (!home) {
-            String title = text.get(titleId(page));
-            if (!title.contentEquals(heroTitle.getText())) heroTitle.setText(title);
-            heroTile.setImageDrawable(CategoryTiles.tile(this, sectionIcon(page), CategoryTiles.color(page), CategoryTiles.HERO_TILE_DP,
-                CategoryTiles.HERO_INSET_DP, CategoryTiles.HERO_RADIUS_DP));
-        }
         for (Map.Entry<String, LinearLayout[]> entry : sections.entrySet()) {
             String id = entry.getKey();
             LinearLayout[] parts = entry.getValue();
@@ -2830,7 +2898,7 @@ public final class SettingsActivity extends Activity {
             Button reset = pageResets.get(id);
             if (reset != null) reset.setVisibility(!home && !searching ? View.VISIBLE : View.GONE);
         }
-        strip.view().setVisibility(!home && !searching ? View.VISIBLE : View.GONE);
+        tabsRow.setVisibility(!home && !searching ? View.VISIBLE : View.GONE);
         if (!home) strip.select(page);
         placeViewCard(list);
         boolean bottomFound = showFoundHomeRows();
@@ -2855,6 +2923,7 @@ public final class SettingsActivity extends Activity {
         controlsPage.setAccessibilityPaneTitle(home ? text.get("settings") : text.get(titleId(page)));
         updateViewToggle();
         applyDescriptions();
+        shareReasons();
         syncBackCallback();
         updateBarTitle();
     }
@@ -2870,18 +2939,17 @@ public final class SettingsActivity extends Activity {
         parent.addView(viewCard, at, space);
     }
 
-    /** Back inside settings: a search ends first, then a category's page goes back to the main page. */
+    /**
+     * Back inside settings, after HushGram's closeCategory: an open search ends first and its field folds, typed in or not,
+     * then a category's page goes back to the main page.
+     */
     private boolean backInside() {
         // While the lock asks, Back leaves for Messenger.
         if (!built) return false;
-        if (search != null && search.length() > 0) {
-            search.setText("");
+        if (search != null && searchUnfolded()) {
             // On a phone the keyboard's own Back closes it first, so the search is done with: let go of it, or a later
             // change of the page's height would scroll back up to the empty field.
-            if (search.hasFocus()) {
-                search.clearFocus();
-                ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(search.getWindowToken(), 0);
-            }
+            foldSearch();
             return true;
         }
         if (!"home".equals(page)) {
@@ -2898,11 +2966,11 @@ public final class SettingsActivity extends Activity {
 
     /**
      * On Android 13 and newer, a host that takes predictive back never calls onBackPressed, so a callback takes Back
-     * while there's a search or a category's page to leave, and lets go on the main page.
+     * while there's an open search or a category's page to leave, and lets go on the main page.
      */
     private void syncBackCallback() {
         if (Build.VERSION.SDK_INT < 33 || search == null) return;
-        boolean inside = !"home".equals(page) || search.length() > 0;
+        boolean inside = !"home".equals(page) || searchUnfolded();
         if (inside == (backCallback != null)) return;
         if (inside) {
             backCallback = this::backInside;
@@ -3062,6 +3130,8 @@ public final class SettingsActivity extends Activity {
                 inside += " " + text.get(MessageLog.KEEP_VIDEOS) + " " + text.get("message_log_keep_videos_help");
                 if (Build.VERSION.SDK_INT >= 29) inside += " " + text.get(MessageLog.SAVE_EXPIRING) + " " + text.get("message_log_save_expiring_help");
             }
+            // A red ! switch is found by its red line too, which is how See them lists them.
+            if (MetaSees.marked(spec[0])) inside += " " + text.get("meta_sees");
             boolean match = SettingsSearch.matches(terms, spec[1], spec[2],
                 SettingsText.english(spec[3]), text.display(text.control(spec, 1)), text.display(text.control(spec, 2)), text.get(spec[3]), inside);
             controlRows.get(i).setVisibility(match ? View.VISIBLE : View.GONE);
@@ -3099,6 +3169,7 @@ public final class SettingsActivity extends Activity {
         backup.saveState(state);
         state.putString("page", page);
         state.putString("query", search.getText().toString());
+        state.putBoolean("search_open", searchOpen);
         state.putInt("selection_start", search.getSelectionStart());
         state.putInt("selection_end", search.getSelectionEnd());
         View focused = getCurrentFocus();

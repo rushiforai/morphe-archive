@@ -34,10 +34,11 @@ import dev.materialtidal.patches.shared.PATCH_SETTINGS_ITEM_ADAPTER_CLASS
 
 @Suppress("unused")
 val patchSettingsPatch = patch(
-    name = "In-app patch settings",
-    description = "Adds a 'MaterialTidal' menu inside TIDAL's main Settings screen so you can toggle and customize installed MaterialTidal patches live without re-patching, with quick controls, organized sub-pages, and per-page or full reset.",
+    name = "MaterialTidal settings",
+    description = "Adds a MaterialTidal menu to TIDAL's Settings to configure patches live without re-patching.",
     default = true,
 ) {
+    category("Settings")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)

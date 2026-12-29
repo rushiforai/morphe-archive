@@ -1,6 +1,10 @@
 {
- "source": "MorpheApp/morphe-patches@68e450279 2026-12-26",
+ "source": "MorpheApp/morphe-patches@cf863b3c11 2026-12-28",
  "youtubeVersions": [
+  {
+   "version": "21.51.370",
+   "experimental": true
+  },
   {
    "version": "21.50.524",
    "experimental": true
@@ -8,6 +12,10 @@
   {
    "version": "21.49.128",
    "experimental": true
+  },
+  {
+   "version": "21.40.166",
+   "experimental": false
   },
   {
    "version": "21.35.448",
@@ -28,9 +36,9 @@
  ],
  "generatedBy": "editor/tools/extract_catalogue.py",
  "counts": {
-  "preferences": 1061,
-  "removed": 52,
-  "settingsDeclared": 1084,
+  "preferences": 1103,
+  "removed": 55,
+  "settingsDeclared": 1118,
   "internalOnly": 164,
   "unresolvedScreen": 12
  },
@@ -2020,6 +2028,67 @@
    "when": "((V(21,44)))"
   },
   {
+   "key": "morphe_disable_post_card_community_navigation",
+   "title": "Disable tapping community shelf posts",
+   "summary": "Tapping a post in a community shelf does not open the community. Tap the title of the shelf to open it",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Open post images in fullscreen",
+   "patchDescription": "Adds options to open the images of posts in fullscreen, to show the full text of the posts of community shelves, and to disable opening the community by tapping these posts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/postimages/OpenPostImagesFullscreenPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_posts_category"
+   }
+  },
+  {
+   "key": "morphe_expand_feed_post_text",
+   "title": "Expand text of community shelf posts",
+   "summary": "Tapping a cut off text of a post in a community shelf expands or collapses it, instead of opening the community",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_show_full_feed_post_text",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Open post images in fullscreen",
+   "patchDescription": "Adds options to open the images of posts in fullscreen, to show the full text of the posts of community shelves, and to disable opening the community by tapping these posts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/postimages/OpenPostImagesFullscreenPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_posts_category"
+   }
+  },
+  {
    "key": "morphe_explore_menu_screen",
    "title": "Explore menu",
    "summary": "Choose which components appear in the explore menu",
@@ -2461,6 +2530,34 @@
   {
    "key": "morphe_hide_account_menu_watch_later",
    "title": "Hide 'Watch later'",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": "morphe_hide_account_menu_items",
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_hide_account_menu_your_videos",
+   "title": "Hide 'Your videos'",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -4035,7 +4132,7 @@
   {
    "key": "morphe_open_post_images_fullscreen",
    "title": "Open post images in fullscreen",
-   "summary": "Tapping an image of a post opens it in fullscreen, instead of the posts feed",
+   "summary": "Tapping an image of a post opens it in fullscreen, instead of the posts feed or the community",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -4051,7 +4148,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Open post images in fullscreen",
-   "patchDescription": "Adds an option to open the images of posts in fullscreen with one tap, instead of the posts feed.",
+   "patchDescription": "Adds options to open the images of posts in fullscreen, to show the full text of the posts of community shelves, and to disable opening the community by tapping these posts.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/postimages/OpenPostImagesFullscreenPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -4828,6 +4925,34 @@
    "locationConfidence": "exact"
   },
   {
+   "key": "morphe_show_full_feed_post_text",
+   "title": "Show full text of community shelf posts",
+   "summary": "The text of the posts in community shelves of the feed is not cut off",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Open post images in fullscreen",
+   "patchDescription": "Adds options to open the images of posts in fullscreen, to show the full text of the posts of community shelves, and to disable opening the community by tapping these posts.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/postimages/OpenPostImagesFullscreenPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": null,
+    "category": "morphe_feed_posts_category"
+   }
+  },
+  {
    "key": "morphe_show_full_feed_titles",
    "title": "Show full video titles in feeds",
    "summary": "Wraps long video titles in feeds, channel videos, playlists, subscriptions and watch history",
@@ -4891,6 +5016,29 @@
     "subScreen": null,
     "category": "morphe_feed_channels_category"
    }
+  },
+  {
+   "key": "morphe_uncensor_thumbnails",
+   "title": "Uncensor thumbnails",
+   "summary": "Shows the thumbnails that YouTube blurs as sensitive content without the blur",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Uncensor thumbnails",
+   "patchDescription": "Adds an option to show the thumbnails that YouTube blurs as sensitive content without the blur.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/thumbnails/UncensorThumbnailsPatch.kt",
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_unwatched_videos_screen",
@@ -7211,7 +7359,7 @@
   {
    "key": "morphe_unwatched_videos_about",
    "title": null,
-   "summary": "Videos are hidden by the watch progress bar of their thumbnail\nVideos without a progress bar are always shown. Shorts, playlists and mixes are never hidden\nThe selected screens are filtered and show the toolbar toggle\nThe toolbar toggle reloads the page. After changing the filter here, refresh or reopen a page to filter it again",
+   "summary": "Videos are hidden by the watch progress bar of their thumbnail\nVideos without a progress bar are always shown. Shorts, playlists and mixes are never hidden\nThe selected screens are filtered and show the toolbar toggle. Related videos are filtered, but have no toggle\nThe toolbar toggle reloads the page. After changing the filter here, refresh or reopen a page to filter it again",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "NonInteractivePreference",
@@ -7295,6 +7443,44 @@
   {
    "key": "morphe_unwatched_videos_home",
    "title": "Home",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_watched_videos",
+     "mode": "any"
+    },
+    {
+     "key": "morphe_unwatched_videos_button",
+     "mode": "any"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "FEED",
+   "screenTitle": "Feed",
+   "subScreen": "morphe_unwatched_videos_screen",
+   "subScreenTitle": "Unwatched videos",
+   "category": "morphe_unwatched_videos_screens",
+   "patch": "Hide layout components",
+   "patchDescription": "Adds options to hide general layout components.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/hide/general/HideLayoutComponentsPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "FEED",
+    "subScreen": "morphe_unwatched_videos_screens",
+    "category": null
+   },
+   "categoryTitle": "Show the toggle and filter on"
+  },
+  {
+   "key": "morphe_unwatched_videos_related",
+   "title": "Related videos",
    "summary": null,
    "summaryOn": null,
    "summaryOff": null,
@@ -7888,7 +8074,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Copy text",
-   "patchDescription": "Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them.",
+   "patchDescription": "Adds options to copy the video title, comments and posts, and to select text of video descriptions and posts, by tapping and holding them.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/copytext/CopyTextPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -7896,6 +8082,29 @@
     "subScreen": null,
     "category": null
    }
+  },
+  {
+   "key": "morphe_copy_post_text",
+   "title": "Copy post text",
+   "summary": "Tap and hold a post to copy its full text, instead of selecting a part of it",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Copy text",
+   "patchDescription": "Adds options to copy the video title, comments and posts, and to select text of video descriptions and posts, by tapping and holding them.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/copytext/CopyTextPatch.kt",
+   "locationConfidence": "exact"
   },
   {
    "key": "morphe_copy_select_text",
@@ -7916,7 +8125,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Copy text",
-   "patchDescription": "Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them.",
+   "patchDescription": "Adds options to copy the video title, comments and posts, and to select text of video descriptions and posts, by tapping and holding them.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/copytext/CopyTextPatch.kt",
    "locationConfidence": "exact"
   },
@@ -7939,7 +8148,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Copy text",
-   "patchDescription": "Adds options to copy the video title and comments, and to select text of video descriptions and posts, by tapping and holding them.",
+   "patchDescription": "Adds options to copy the video title, comments and posts, and to select text of video descriptions and posts, by tapping and holding them.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/copytext/CopyTextPatch.kt",
    "locationConfidence": "exact"
   },
@@ -8829,6 +9038,29 @@
    "patch": "Keyboard shortcuts",
    "patchDescription": "Adds options to control the player from a hardware keyboard, using the same keys the website does.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/keyboard/KeyboardShortcutsPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_live_stream_calendar",
+   "title": "Add live streams to calendar",
+   "summary": "Tapping 'Notify me' on an upcoming live stream offers to add it to your calendar, and turning off the reminder offers to remove it",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Live stream calendar",
+   "patchDescription": "Adds an option to add an upcoming live stream to the calendar of the device when 'Notify me' is tapped, and to remove it when the reminder is turned off.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/interaction/livecalendar/LiveStreamCalendarPatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -9756,7 +9988,7 @@
   {
    "key": "morphe_snackbar_screen",
    "title": "Snackbar",
-   "summary": "Hide snackbars or change their colors and shape",
+   "summary": "Hide snackbars, draw them as glass, or change their colors and shape",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "PreferenceScreenPreference",
@@ -9772,7 +10004,7 @@
    "subScreenTitle": null,
    "category": null,
    "patch": "Snackbar",
-   "patchDescription": "Adds options to hide the snackbar or change its colors and shape.",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -9980,7 +10212,7 @@
    "type": "boolean",
    "default": false,
    "rebootApp": true,
-   "dialog": "App version will be spoofed to an older version.\n\nThis will change the appearance and features of the app, but unknown side effects may occur.\n\nIf later turned off, it is recommended to clear the app data to prevent UI bugs",
+   "dialog": "App version will be spoofed to an older version.\n\nThis will change the appearance and features of the app, but you may experience bugs and other app glitches.\n\nInstead of using this feature, it is strongly recommended to instead use Morphe Manager expert mode and patch an older supported version of this app.\n\nIf later turned off, it is recommended to clear the app data to prevent UI bugs",
    "parents": [],
    "customAvailability": [],
    "screen": "GENERAL",
@@ -12132,13 +12364,12 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "subScreen": "morphe_liquid_glass_screen",
     "category": null
    }
   },
@@ -12157,6 +12388,10 @@
     {
      "key": "morphe_liquid_glass",
      "mode": "all"
+    },
+    {
+     "key": "morphe_feed_glass_badges",
+     "mode": "all"
     }
    ],
    "customAvailability": [],
@@ -12166,18 +12401,13 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
-   "availability": "(S(\"morphe_feed_glass_badges\"))",
-   "availabilityParents": [
-    "morphe_feed_glass_badges"
-   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
-    "category": null
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
    }
   },
   {
@@ -12197,6 +12427,10 @@
      "mode": "all"
     },
     {
+     "key": "morphe_navigation_bar_glass",
+     "mode": "all"
+    },
+    {
      "key": "morphe_liquid_glass_navigation_bar",
      "mode": "all"
     }
@@ -12208,18 +12442,54 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
-   "availability": "(S(\"morphe_navigation_bar_glass\"))",
-   "availabilityParents": [
-    "morphe_navigation_bar_glass"
-   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
-    "category": null
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_navigation_bar_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_heatmap",
+   "title": "Seekbar heatmap",
+   "summary": "Applies liquid glass to the heatmap shown while seeking",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_heatmap",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
    }
   },
   {
@@ -12239,6 +12509,10 @@
      "mode": "all"
     },
     {
+     "key": "morphe_navigation_bar_glass",
+     "mode": "all"
+    },
+    {
      "key": "morphe_liquid_glass_navigation_bar",
      "mode": "all"
     }
@@ -12250,18 +12524,13 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
-   "availability": "(S(\"morphe_navigation_bar_glass\"))",
-   "availabilityParents": [
-    "morphe_navigation_bar_glass"
-   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
-    "category": null
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_navigation_bar_category"
    }
   },
   {
@@ -12279,6 +12548,10 @@
     {
      "key": "morphe_liquid_glass",
      "mode": "all"
+    },
+    {
+     "key": "morphe_glass_menus",
+     "mode": "all"
     }
    ],
    "customAvailability": [],
@@ -12288,18 +12561,13 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
-   "availability": "(S(\"morphe_glass_menus\"))",
-   "availabilityParents": [
-    "morphe_glass_menus"
-   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
-    "category": null
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
    }
   },
   {
@@ -12317,6 +12585,14 @@
     {
      "key": "morphe_liquid_glass",
      "mode": "all"
+    },
+    {
+     "key": "morphe_navigation_bar_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_miniplayer_glass",
+     "mode": "all"
     }
    ],
    "customAvailability": [],
@@ -12326,18 +12602,54 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
-   "availability": "(S(\"morphe_miniplayer_glass\"))",
-   "availabilityParents": [
-    "morphe_miniplayer_glass"
-   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
-    "category": null
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_miniplayer_buttons",
+   "title": "Miniplayer buttons",
+   "summary": "Applies liquid glass to the miniplayer buttons",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_miniplayer_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
    }
   },
   {
@@ -12355,6 +12667,10 @@
     {
      "key": "morphe_liquid_glass",
      "mode": "all"
+    },
+    {
+     "key": "morphe_navigation_bar_glass",
+     "mode": "all"
     }
    ],
    "customAvailability": [],
@@ -12364,24 +12680,19 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
-   "availability": "(S(\"morphe_navigation_bar_glass\"))",
-   "availabilityParents": [
-    "morphe_navigation_bar_glass"
-   ],
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
-    "category": null
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
    }
   },
   {
    "key": "morphe_liquid_glass_player_buttons",
-   "title": "Player and miniplayer buttons",
-   "summary": "Applies liquid glass to the glass player controls and to the miniplayer buttons if the glass player controls are turned on",
+   "title": "Player buttons",
+   "summary": "Applies liquid glass to the player buttons and the video time",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -12393,6 +12704,14 @@
     {
      "key": "morphe_liquid_glass",
      "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_player_buttons",
+     "mode": "all"
     }
    ],
    "customAvailability": [],
@@ -12402,14 +12721,106 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
-   "availability": "(S(\"morphe_glass_player_control_buttons\"))",
-   "availabilityParents": [
-    "morphe_glass_player_control_buttons"
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_preview",
+   "title": null,
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_quick_actions",
+   "title": "Fullscreen quick actions",
+   "summary": "Applies liquid glass to the fullscreen quick actions",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_quick_actions",
+     "mode": "all"
+    }
    ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_screen",
+   "title": "Liquid glass",
+   "summary": "Draws the glass navigation bar, miniplayer, menus, thumbnail badges, snackbar, and player and miniplayer buttons as liquid glass",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
    "morpheScreen": {
     "screen": "NAVIGATION",
     "subScreen": "morphe_navigation_bar_screen",
@@ -12442,6 +12853,126 @@
     "screen": "NAVIGATION",
     "subScreen": "morphe_navigation_bar_screen",
     "category": null
+   },
+   "removedIn": "cf863b3c1 2026-12-28"
+  },
+  {
+   "key": "morphe_liquid_glass_skip_buttons",
+   "title": "SponsorBlock skip buttons",
+   "summary": "Applies liquid glass to the SponsorBlock skip buttons",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_skip_buttons",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_snackbar",
+   "title": "Snackbar",
+   "summary": "Applies liquid glass to the glass snackbar",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_snackbar_glass",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
+   }
+  },
+  {
+   "key": "morphe_liquid_glass_swipe_overlay",
+   "title": "Swipe controls overlay",
+   "summary": "Applies liquid glass to the swipe controls overlay",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_liquid_glass",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_glass_player_controls_swipe_overlay",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_navigation_bar_screen",
+   "subScreenTitle": "Navigation bar",
+   "category": null,
+   "patch": "Liquid glass",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
+   "locationConfidence": "variable",
+   "morpheScreen": {
+    "screen": "NAVIGATION",
+    "subScreen": "morphe_liquid_glass_screen",
+    "category": "morphe_liquid_glass_where_category"
    }
   },
   {
@@ -12468,10 +12999,9 @@
    "subScreenTitle": "Navigation bar",
    "category": null,
    "patch": "Liquid glass",
-   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges and the player and miniplayer buttons as liquid glass. Before Android 13 a simpler glass is drawn.",
+   "patchDescription": "Adds an option to draw the glass navigation bar, glass miniplayer, glass menus, glass thumbnail badges, glass snackbar and glass player controls as liquid glass. Before Android 13 a simpler glass is drawn.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/liquidglass/LiquidGlassPatch.kt",
    "locationConfidence": "variable",
-   "via": "morphe_liquid_glass_settings",
    "range": {
     "min": 0,
     "max": 60,
@@ -12480,7 +13010,7 @@
    },
    "morpheScreen": {
     "screen": "NAVIGATION",
-    "subScreen": "morphe_navigation_bar_screen",
+    "subScreen": "morphe_liquid_glass_screen",
     "category": null
    }
   },
@@ -12639,7 +13169,7 @@
    "patchDescription": "Adds options to hide and change the bottom navigation bar (such as the Shorts button) and the upper navigation toolbar.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/navigation/NavigationBarPatch.kt",
    "locationConfidence": "variable",
-   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (!(S(\"morphe_liquid_glass\") && S(\"morphe_liquid_glass_navigation_bar\")))",
+   "availability": "(S(\"morphe_navigation_bar_style\") != \"OPAQUE\") && (!((S(\"morphe_liquid_glass\") && S(\"morphe_liquid_glass_navigation_bar\"))))",
    "availabilityParents": [
     "morphe_liquid_glass",
     "morphe_liquid_glass_navigation_bar"
@@ -13402,6 +13932,10 @@
      "mode": "not"
     },
     {
+     "key": "morphe_snackbar_glass",
+     "mode": "not"
+    },
+    {
      "key": "morphe_custom_snackbar_theme",
      "mode": "all"
     }
@@ -13413,7 +13947,7 @@
    "subScreenTitle": "Snackbar",
    "category": null,
    "patch": "Snackbar",
-   "patchDescription": "Adds options to hide the snackbar or change its colors and shape.",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -13439,6 +13973,10 @@
      "mode": "not"
     },
     {
+     "key": "morphe_snackbar_glass",
+     "mode": "not"
+    },
+    {
      "key": "morphe_custom_snackbar_theme",
      "mode": "all"
     }
@@ -13450,7 +13988,7 @@
    "subScreenTitle": "Snackbar",
    "category": null,
    "patch": "Snackbar",
-   "patchDescription": "Adds options to hide the snackbar or change its colors and shape.",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -13477,7 +14015,11 @@
     },
     {
      "key": "morphe_custom_snackbar_theme",
-     "mode": "all"
+     "mode": "any"
+    },
+    {
+     "key": "morphe_snackbar_glass",
+     "mode": "any"
     }
    ],
    "customAvailability": [],
@@ -13487,7 +14029,7 @@
    "subScreenTitle": "Snackbar",
    "category": null,
    "patch": "Snackbar",
-   "patchDescription": "Adds options to hide the snackbar or change its colors and shape.",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -13513,6 +14055,10 @@
      "mode": "not"
     },
     {
+     "key": "morphe_snackbar_glass",
+     "mode": "not"
+    },
+    {
      "key": "morphe_custom_snackbar_theme",
      "mode": "all"
     }
@@ -13524,7 +14070,7 @@
    "subScreenTitle": "Snackbar",
    "category": null,
    "patch": "Snackbar",
-   "patchDescription": "Adds options to hide the snackbar or change its colors and shape.",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -13548,6 +14094,10 @@
     {
      "key": "morphe_hide_snackbar",
      "mode": "not"
+    },
+    {
+     "key": "morphe_snackbar_glass",
+     "mode": "not"
     }
    ],
    "customAvailability": [],
@@ -13557,7 +14107,7 @@
    "subScreenTitle": "Snackbar",
    "category": null,
    "patch": "Snackbar",
-   "patchDescription": "Adds options to hide the snackbar or change its colors and shape.",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -13585,7 +14135,40 @@
    "subScreenTitle": "Snackbar",
    "category": null,
    "patch": "Snackbar",
-   "patchDescription": "Adds options to hide the snackbar or change its colors and shape.",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "APPEARANCE",
+    "subScreen": "morphe_snackbar_screen",
+    "category": null
+   }
+  },
+  {
+   "key": "morphe_snackbar_glass",
+   "title": "Glass snackbar",
+   "summary": "Snackbars are drawn as frosted glass over the page. The custom colors are not used",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_hide_snackbar",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "GENERAL",
+   "screenTitle": "General",
+   "subScreen": "morphe_snackbar_screen",
+   "subScreenTitle": "Snackbar",
+   "category": null,
+   "patch": "Snackbar",
+   "patchDescription": "Adds options to hide the snackbar, draw it as glass, or change its colors and shape.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/snackbar/SnackbarPatch.kt",
    "locationConfidence": "exact",
    "morpheScreen": {
@@ -14514,9 +15097,8 @@
      "Hide Shorts components"
     ]
    ],
-   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/litho/rendernext/ForceRenderNextPatch.kt",
-   "locationConfidence": "exact",
-   "when": "(!(!V(21,50)))"
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/debugging/EnableDebuggingPatch.kt",
+   "locationConfidence": "file-screen"
   },
   {
    "key": "morphe_language",
@@ -17448,6 +18030,34 @@
     "screen": "PLAYER",
     "subScreen": null,
     "category": "morphe_player_autoplay_category"
+   }
+  },
+  {
+   "key": "morphe_media_notification_only_in_background",
+   "title": "Media notification only in background",
+   "summary": "Show the media notification only after leaving the app, so the media controls of a music app stay visible while a video plays",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Remove background playback restrictions",
+   "patchDescription": "Removes restrictions on background playback, including playing kids videos in the background.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/misc/backgroundplayback/BackgroundPlaybackPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": null,
+    "category": "morphe_player_background_category"
    }
   },
   {
@@ -25627,6 +26237,39 @@
     "screen": "GESTURES",
     "subScreen": "morphe_hold_gesture_screen",
     "category": "morphe_hold_gesture_launcher_category"
+   },
+   "pick": {
+    "choices": [
+     {
+      "value": "SCREEN_LOCK",
+      "label": "Lock screen"
+     },
+     {
+      "value": "LOOP",
+      "label": "Loop video"
+     },
+     {
+      "value": "SCREENSHOT",
+      "label": "Save frame"
+     },
+     {
+      "value": "WATCH_LATER",
+      "label": "Save to Watch later"
+     },
+     {
+      "value": "TIMESTAMP_URL",
+      "label": "Copy link at current time"
+     },
+     {
+      "value": "TRANSCRIPT_SEARCH",
+      "label": "Search transcript"
+     }
+    ],
+    "ordered": true,
+    "availableTitle": "Other actions",
+    "emptyMessage": "The launcher is not shown without actions",
+    "save": "morphe_hold_gesture_launcher_actions",
+    "join": ","
    }
   },
   {
@@ -27510,14 +28153,14 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\"))",
    "availabilityParents": [
     "morphe_miniplayer_type"
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27544,14 +28187,14 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\"))",
    "availabilityParents": [
     "morphe_miniplayer_type"
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27578,7 +28221,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\"))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -27586,7 +28229,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27613,7 +28256,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(S(\"morphe_miniplayer_type\") === \"DEFAULT\" || (([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\") && !S(\"morphe_miniplayer_disable_horizontal_drag\")))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -27622,7 +28265,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27649,7 +28292,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\") && !S(\"morphe_miniplayer_disable_horizontal_drag\"))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -27658,7 +28301,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -27948,7 +28591,7 @@
    "patch": "Miniplayer",
    "patchDescription": "Adds options to change the in-app minimized player. Patching 21.28.208 and lower has more miniplayer types to choose from.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/miniplayer/MiniplayerPatch.kt",
-   "locationConfidence": "file-screen",
+   "locationConfidence": "variable",
    "availability": "(([\"MODERN_1\",\"MODERN_2\",\"MODERN_3\",\"MODERN_4\",\"MODERN_5\",\"MINIMAL_BAR\",\"MINIMAL_BAR_2\"].includes((S(\"morphe_miniplayer_type\"))) && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR\" && (S(\"morphe_miniplayer_type\")) != \"MINIMAL_BAR_2\") && !S(\"morphe_miniplayer_disable_drag_and_drop\"))",
    "availabilityParents": [
     "morphe_miniplayer_disable_drag_and_drop",
@@ -27956,7 +28599,7 @@
    ],
    "morpheScreen": {
     "screen": "PLAYER",
-    "subScreen": null,
+    "subScreen": "morphe_miniplayer_screen",
     "category": "morphe_miniplayer_dragging_category"
    }
   },
@@ -29743,7 +30386,7 @@
   {
    "key": "morphe_glass_player_control_buttons",
    "title": "Glass player controls background",
-   "summary": "Draws the background of the player control buttons, the video time, the fullscreen quick actions, the SponsorBlock skip buttons and the swipe controls overlay as frosted glass. Requires Android 12 or later",
+   "summary": "Draws the background of the player controls as frosted glass. Choose below where to use it. Requires Android 12 or later",
    "summaryOn": null,
    "summaryOff": null,
    "widget": "SwitchPreference",
@@ -29766,7 +30409,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
    "availability": "(U(\"sdkInt\") >= 31)",
@@ -29807,7 +30450,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
    "availability": "(U(\"sdkInt\") >= 31)",
@@ -29848,7 +30491,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
    "entries": [
@@ -29927,7 +30570,7 @@
    "subScreenTitle": "Overlay buttons",
    "category": null,
    "patch": "Glass player control buttons",
-   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay as frosted glass.",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
    "locationConfidence": "exact",
    "range": {
@@ -29940,6 +30583,252 @@
    "availabilityParents": [
     "morphe_glass_player_control_buttons_tint"
    ],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_overlay_buttons_screen",
+    "category": "morphe_glass_player_control_buttons_category"
+   }
+  },
+  {
+   "key": "morphe_glass_player_controls_heatmap",
+   "title": "Seekbar heatmap",
+   "summary": "Draws the heatmap shown while seeking as glass",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": [],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_overlay_buttons_screen",
+    "category": "morphe_glass_player_control_buttons_category"
+   }
+  },
+  {
+   "key": "morphe_glass_player_controls_miniplayer_buttons",
+   "title": "Miniplayer buttons",
+   "summary": "Draws the buttons of the minimal miniplayer as glass, and allows liquid glass for the buttons of all miniplayers",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": [],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_overlay_buttons_screen",
+    "category": "morphe_glass_player_control_buttons_category"
+   }
+  },
+  {
+   "key": "morphe_glass_player_controls_player_buttons",
+   "title": "Player buttons",
+   "summary": "Draws the player buttons and the video time as glass",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": [],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_overlay_buttons_screen",
+    "category": "morphe_glass_player_control_buttons_category"
+   }
+  },
+  {
+   "key": "morphe_glass_player_controls_quick_actions",
+   "title": "Fullscreen quick actions",
+   "summary": "Draws the fullscreen quick actions as glass",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": [],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_overlay_buttons_screen",
+    "category": "morphe_glass_player_control_buttons_category"
+   }
+  },
+  {
+   "key": "morphe_glass_player_controls_skip_buttons",
+   "title": "SponsorBlock skip buttons",
+   "summary": "Draws the SponsorBlock skip buttons as glass",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": [],
+   "morpheScreen": {
+    "screen": "PLAYER",
+    "subScreen": "morphe_overlay_buttons_screen",
+    "category": "morphe_glass_player_control_buttons_category"
+   }
+  },
+  {
+   "key": "morphe_glass_player_controls_swipe_overlay",
+   "title": "Swipe controls overlay",
+   "summary": "Draws the swipe controls overlay as glass",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_glass_player_control_buttons",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_hide_player_control_buttons_background",
+     "mode": "not"
+    }
+   ],
+   "customAvailability": [
+    "GlassMenusAvailability"
+   ],
+   "screen": "PLAYER",
+   "screenTitle": "Player",
+   "subScreen": "morphe_overlay_buttons_screen",
+   "subScreenTitle": "Overlay buttons",
+   "category": null,
+   "patch": "Glass player control buttons",
+   "patchDescription": "Adds an option to draw the background of the player control buttons, of the video time, of the fullscreen quick actions, of the SponsorBlock skip buttons and of the swipe controls overlay, and the heatmap shown while seeking, as frosted glass.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/buttons/overlay/GlassPlayerControlButtonsPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(U(\"sdkInt\") >= 31)",
+   "availabilityParents": [],
    "morpheScreen": {
     "screen": "PLAYER",
     "subScreen": "morphe_overlay_buttons_screen",
@@ -32508,6 +33397,30 @@
    "patch": "Shorts icon style",
    "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact",
+   "removedIn": "cf863b3c1 2026-12-28"
+  },
+  {
+   "key": "morphe_shorts_like_photo_screen",
+   "title": "Shorts liked heart",
+   "summary": "Pick a PNG or photo to fill the liked heart on Shorts",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
    "locationConfidence": "exact"
   },
   {
@@ -32615,6 +33528,227 @@
    "patchDescription": null,
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/remember/RememberPlaybackSpeedPatch.kt",
    "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_shorts_speed_lock",
+   "title": "Hold the side of a Short to play faster",
+   "summary": "Holding the left or right side plays at the tap and hold speed. Slide down while holding to keep that speed, and swipe down again for normal speed",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": true,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": null,
+   "patchDescription": null,
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/speed/shorts/ShortsSpeedLockPatch.kt",
+   "locationConfidence": "variable"
+  },
+  {
+   "key": "morphe_shorts_like_photo_big_heart",
+   "title": "Fill the big heart too",
+   "summary": "Also fills the big heart shown when a Short is double tapped",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_shorts_like_photo_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_like_photo_screen",
+   "subScreenTitle": "Shorts liked heart",
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_like_photo_enabled",
+   "title": "Show on Shorts",
+   "summary": "Replaces the liked heart only on Shorts",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_like_photo_screen",
+   "subScreenTitle": "Shorts liked heart",
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_like_photo_file",
+   "title": "Pick photo or PNG",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_like_photo_screen",
+   "subScreenTitle": "Shorts liked heart",
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "onChange": {
+    "check": "ShortsLikePhotoPreference",
+    "messages": {
+     "morphe_shorts_like_photo_toast_updated": "Shorts liked heart updated",
+     "morphe_shorts_like_photo_toast_invalid": "Could not load that image"
+    }
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_like_photo_heart_shape",
+   "title": "Heart fill",
+   "summary": "Crops the photo to a heart. Turn off to show the original PNG",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_shorts_like_photo_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_like_photo_screen",
+   "subScreenTitle": "Shorts liked heart",
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_like_photo_preview",
+   "title": null,
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_like_photo_screen",
+   "subScreenTitle": "Shorts liked heart",
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_like_photo_rim",
+   "title": "Thin white rim",
+   "summary": "Adds a thin outline around heart fill photos",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": false,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_shorts_like_photo_enabled",
+     "mode": "all"
+    },
+    {
+     "key": "morphe_shorts_like_photo_heart_shape",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_like_photo_screen",
+   "subScreenTitle": "Shorts liked heart",
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_like_photo_size",
+   "title": "Photo size",
+   "summary": "A bigger photo covers the red edges completely",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 112,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_shorts_like_photo_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "SHORTS",
+   "screenTitle": "Shorts",
+   "subScreen": "morphe_shorts_like_photo_screen",
+   "subScreenTitle": "Shorts liked heart",
+   "category": null,
+   "patch": "Shorts icon style",
+   "patchDescription": "Adds options to change the style of the Shorts action button icons and to fill the liked heart with a picked photo.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsicons/ShortsIconStylePatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 80,
+    "max": 145,
+    "step": 1,
+    "unit": "%"
+   }
   },
   {
    "key": "morphe_disable_shorts_double_tap_to_like",
@@ -33774,7 +34908,112 @@
    "patch": "Shorts seekbar position",
    "patchDescription": "Adds options to move the seekbar of the Shorts player up and change its side margins.",
    "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsseekbar/ShortsSeekbarPositionPatch.kt",
+   "locationConfidence": "exact",
+   "removedIn": "cf863b3c1 2026-12-28"
+  },
+  {
+   "key": "morphe_shorts_seekbar_screen",
+   "title": "Shorts seekbar",
+   "summary": "Move the seekbar of the Shorts player and change its side margins",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "PreferenceScreenPreference",
+   "type": "screen",
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS_PLAYER",
+   "screenTitle": "Shorts player",
+   "subScreen": null,
+   "subScreenTitle": null,
+   "category": null,
+   "patch": "Shorts seekbar position",
+   "patchDescription": "Adds options to move the seekbar of the Shorts player up and change its side margins.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsseekbar/ShortsSeekbarPositionPatch.kt",
    "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_seekbar_position_percent",
+   "title": "Height",
+   "summary": "Move the seekbar from the bottom (0%) to the top (100%)",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 0,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS_PLAYER",
+   "screenTitle": "Shorts player",
+   "subScreen": "morphe_shorts_seekbar_screen",
+   "subScreenTitle": "Shorts seekbar",
+   "category": null,
+   "patch": "Shorts seekbar position",
+   "patchDescription": "Adds options to move the seekbar of the Shorts player up and change its side margins.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsseekbar/ShortsSeekbarPositionPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 0,
+    "max": 100,
+    "step": 1,
+    "unit": "%"
+   }
+  },
+  {
+   "key": "morphe_shorts_seekbar_preview",
+   "title": null,
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS_PLAYER",
+   "screenTitle": "Shorts player",
+   "subScreen": "morphe_shorts_seekbar_screen",
+   "subScreenTitle": "Shorts seekbar",
+   "category": null,
+   "patch": "Shorts seekbar position",
+   "patchDescription": "Adds options to move the seekbar of the Shorts player up and change its side margins.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsseekbar/ShortsSeekbarPositionPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_shorts_seekbar_side_margin",
+   "title": "Side space",
+   "summary": "Keeps the ends of the seekbar away from rounded screen corners. 0 keeps the default margin",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "integer",
+   "default": 0,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [],
+   "customAvailability": [],
+   "screen": "SHORTS_PLAYER",
+   "screenTitle": "Shorts player",
+   "subScreen": "morphe_shorts_seekbar_screen",
+   "subScreenTitle": "Shorts seekbar",
+   "category": null,
+   "patch": "Shorts seekbar position",
+   "patchDescription": "Adds options to move the seekbar of the Shorts player up and change its side margins.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/layout/shortsseekbar/ShortsSeekbarPositionPatch.kt",
+   "locationConfidence": "exact",
+   "range": {
+    "min": 0,
+    "max": 48,
+    "step": 1,
+    "unit": "dp"
+   }
   },
   {
    "key": "morphe_sb_about_api",
@@ -38014,6 +39253,187 @@
    }
   },
   {
+   "key": "morphe_vot_yandex_account",
+   "title": "Yandex account",
+   "summary": "Not signed in. Only the live voice of Yandex requires an account",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": null,
+   "default": null,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_vot_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": "morphe_vot_screen",
+   "subScreenTitle": "Voice over translation",
+   "category": "morphe_vot_yandex_category",
+   "categoryTitle": "Yandex",
+   "patch": "Voice over translation",
+   "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
+   "onChange": {
+    "check": "VoiceOverTranslationYandexAccountPreference",
+    "messages": {
+     "morphe_vot_yandex_account_signed_out_toast": "Signed out of Yandex"
+    }
+   },
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
+   "locationConfidence": "exact"
+  },
+  {
+   "key": "morphe_vot_yandex_custom_server",
+   "title": "Custom Yandex proxy server",
+   "summary": "Address of a server that runs vot-worker, such as vot.example.com",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "TextPreference",
+   "type": "string",
+   "default": "",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_vot_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": "morphe_vot_screen",
+   "subScreenTitle": "Voice over translation",
+   "category": "morphe_vot_yandex_category",
+   "categoryTitle": "Yandex",
+   "patch": "Voice over translation",
+   "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_vot_yandex_server\") === \"CUSTOM\")",
+   "availabilityParents": [
+    "morphe_vot_yandex_server"
+   ]
+  },
+  {
+   "key": "morphe_vot_yandex_fallback",
+   "title": "Fallback voice for Yandex",
+   "summary": "Use another voice while Yandex prepares the translation, or if it fails. Turn off to hear the original audio instead",
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "SwitchPreference",
+   "type": "boolean",
+   "default": true,
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_vot_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": "morphe_vot_screen",
+   "subScreenTitle": "Voice over translation",
+   "category": "morphe_vot_yandex_category",
+   "categoryTitle": "Yandex",
+   "patch": "Voice over translation",
+   "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
+   "locationConfidence": "exact",
+   "availability": "(S(\"morphe_vot_yandex_voice\") !== \"OFF\")",
+   "availabilityParents": [
+    "morphe_vot_yandex_voice"
+   ]
+  },
+  {
+   "key": "morphe_vot_yandex_server",
+   "title": "Yandex proxy server",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "ListPreference",
+   "type": "enum",
+   "default": "DIRECT",
+   "rebootApp": false,
+   "dialog": "A proxy server helps if Yandex is blocked in your network. The listed servers are run by volunteers, not by Yandex or Morphe, and can stop working at any time.\n\nThe owner of the server can see your IP address, the videos you translate, and the audio sent to Yandex.\n\nThe live voice only works directly or with a custom server, which also receives the access to your Yandex account",
+   "parents": [
+    {
+     "key": "morphe_vot_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": "morphe_vot_screen",
+   "subScreenTitle": "Voice over translation",
+   "category": "morphe_vot_yandex_category",
+   "categoryTitle": "Yandex",
+   "patch": "Voice over translation",
+   "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
+   "locationConfidence": "exact",
+   "entries": [
+    {
+     "label": "Direct connection",
+     "value": "DIRECT"
+    },
+    {
+     "label": "vot-worker.vtrans.eu.cc",
+     "value": "VTRANS"
+    },
+    {
+     "label": "vot-new.toil-dump.workers.dev",
+     "value": "TOIL_DUMP"
+    },
+    {
+     "label": "Custom",
+     "value": "CUSTOM"
+    }
+   ]
+  },
+  {
+   "key": "morphe_vot_yandex_voice",
+   "title": "Voice",
+   "summary": null,
+   "summaryOn": null,
+   "summaryOff": null,
+   "widget": "NonInteractivePreference",
+   "type": "enum",
+   "default": "OFF",
+   "rebootApp": false,
+   "dialog": null,
+   "parents": [
+    {
+     "key": "morphe_vot_enabled",
+     "mode": "all"
+    }
+   ],
+   "customAvailability": [],
+   "screen": "VIDEO",
+   "screenTitle": "Video",
+   "subScreen": "morphe_vot_screen",
+   "subScreenTitle": "Voice over translation",
+   "category": null,
+   "patch": "Voice over translation",
+   "patchDescription": "Adds additional voice over languages using text-to-speech synchronized to the video playback.",
+   "sourceFile": "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation/VoiceOverTranslationPatch.kt",
+   "locationConfidence": "exact",
+   "morpheScreen": {
+    "screen": "VIDEO",
+    "subScreen": "morphe_vot_screen",
+    "category": "morphe_video_audio_category"
+   }
+  },
+  {
    "key": "morphe_about",
    "title": "About",
    "summary": null,
@@ -38168,7 +39588,7 @@
      "value": "API"
     }
    ],
-   "availability": "((U(\"isPatchIncluded\") && U(\"isPatchIncluded\") && (U(\"isPackageNameOriginal\") || U(\"getContext\").U(\"getPackageName\").U(\"startsWith\"))))",
+   "availability": "((U(\"isPatchIncluded\") && U(\"isPatchIncluded\") && U(\"isPackageNameSupported\")))",
    "availabilityParents": []
   },
   {
@@ -38410,6 +39830,8 @@
   "morphe_keyword_hide_count_search",
   "morphe_keyword_hide_count_subscriptions",
   "morphe_keyword_hides_24h",
+  "morphe_live_stream_calendar_access_denied",
+  "morphe_live_stream_calendar_id",
   "morphe_local_queue_items",
   "morphe_local_queue_played_items",
   "morphe_loop_count_playlist_counts",
@@ -38429,6 +39851,7 @@
   "morphe_rive_splash_screen_state",
   "morphe_ryd_user_id",
   "morphe_save_to_watch_later_redirect_playlist_title",
+  "morphe_sb_downvoted_segments",
   "morphe_sb_filler",
   "morphe_sb_filler_color",
   "morphe_sb_hide_export_warning",
@@ -38466,13 +39889,6 @@
   "morphe_settings_menu_filter_strings",
   "morphe_settings_search_entries",
   "morphe_shorts_auto_captions_style",
-  "morphe_shorts_like_photo_big_heart",
-  "morphe_shorts_like_photo_enabled",
-  "morphe_shorts_like_photo_heart_shape",
-  "morphe_shorts_like_photo_rim",
-  "morphe_shorts_like_photo_size",
-  "morphe_shorts_seekbar_position_percent",
-  "morphe_shorts_seekbar_side_margin",
   "morphe_spoof_video_streams_clent_id",
   "morphe_spoof_video_streams_client_failing_dialog",
   "morphe_spoof_video_streams_client_failing_dialog_last_shown",
@@ -38492,12 +39908,16 @@
   "morphe_theme_last_used_dark_mode",
   "morphe_toolbar_buttons_discovered",
   "morphe_use_android_caption_style",
+  "morphe_video_copy_crash_system",
   "morphe_vot_original_audio_volume",
   "morphe_vot_session_enabled",
   "morphe_vot_show_http_error_dialog",
   "morphe_vot_translation_volume",
   "morphe_vot_tts_voice_type",
   "morphe_vot_use_native_tts",
+  "morphe_vot_yandex_account_name",
+  "morphe_vot_yandex_token",
+  "morphe_vot_yandex_token_expiry",
   "morphe_window_above_navigation_bar",
   "morphe_window_below_status_bar",
   "sb_fullscreen_padding"
@@ -38714,87 +40134,25 @@
   "source": "MorpheApp/morphe-patches@5053fb434 2026-12-03",
   "keys": [
    "morphe_about",
-   "morphe_auto_export",
-   "morphe_caption_appearance_editor",
-   "morphe_caption_known_audio_languages",
-   "morphe_caption_language_order",
-   "morphe_caption_reset_cc",
-   "morphe_caption_translation_menu",
    "morphe_captions_about_$section",
-   "morphe_captions_in_miniplayer",
-   "morphe_comment_translate",
-   "morphe_comment_translate_style",
-   "morphe_dearrow_anonymize",
-   "morphe_dearrow_icon",
    "morphe_dearrow_unblur_thumbnails",
-   "morphe_debug_render_next",
-   "morphe_disable_ambient_mode_where",
-   "morphe_disable_double_tap_seek_pill",
-   "morphe_disable_litho_thread_limit",
-   "morphe_disable_tv_autoconnect",
-   "morphe_discord_rpc_animated_artwork",
-   "morphe_discord_rpc_custom_activity_name",
-   "morphe_feed_glass_badges",
-   "morphe_feed_thumbnail_scrub_open_on_release",
+   "morphe_expand_feed_post_text",
    "morphe_feed_thumbnail_scrub_screen",
-   "morphe_force_rendernext",
    "morphe_glass_player_control_buttons",
    "morphe_glass_player_control_buttons_edge",
    "morphe_glass_player_control_buttons_tint",
-   "morphe_glass_player_control_buttons_tint_intensity",
    "morphe_gms_core_screen",
-   "morphe_hdr_video",
-   "morphe_hide_captions_on_fullscreen_drag",
-   "morphe_hide_course_cards",
-   "morphe_hide_like_count",
-   "morphe_hide_music_playlists",
-   "morphe_hide_playlist_cards",
-   "morphe_hide_podcast_cards",
-   "morphe_hide_shorts_chat_button",
-   "morphe_hide_shorts_gemini_button",
-   "morphe_hide_shorts_header",
    "morphe_hold_gesture_launcher_actions",
-   "morphe_keep_playlist_panel_position",
-   "morphe_live_chat_translate_text_color",
-   "morphe_microg_remote_auth",
+   "morphe_liquid_glass_preview",
+   "morphe_liquid_glass_screen",
+   "morphe_media_notification_only_in_background",
    "morphe_microg_screen",
-   "morphe_microg_stream_spoofing",
-   "morphe_move_you_button_to_toolbar",
-   "morphe_music_playlist_words",
-   "morphe_music_playlists_select",
-   "morphe_navigation_bar_glass_button_spacing",
-   "morphe_navigation_bar_glass_edge_match_player",
-   "morphe_navigation_bar_glass_width",
-   "morphe_niconico_comments_font_color",
    "morphe_niconico_comments_translate_deepl_api_key",
    "morphe_niconico_comments_translate_provider",
-   "morphe_niconico_comments_translate_text_color",
-   "morphe_notification_media_prev_next",
-   "morphe_player_buttons_layout",
-   "morphe_player_top_buttons_background",
-   "morphe_post_like_dislike_buttons",
-   "morphe_restore_home_feed",
-   "morphe_restore_home_feed_redo",
-   "morphe_ryd_feed_likes",
-   "morphe_save_to_playlist_search",
-   "morphe_sb_player_button",
-   "morphe_settings_ai_search_type",
    "morphe_settings_search_bar",
-   "morphe_shorts_copy_link_flyout_button",
-   "morphe_shorts_like_photo",
    "morphe_shorts_seekbar_position",
-   "morphe_shorts_view_count",
-   "morphe_show_full_feed_titles",
-   "morphe_sleep_timer_button",
-   "morphe_subscribed_channels_bar",
-   "morphe_theme_colors",
    "morphe_tint_player_icons",
-   "morphe_transcript_search",
-   "morphe_transcript_search_flyout",
-   "morphe_unwatched_videos_about",
-   "morphe_unwatched_videos_screen",
-   "morphe_video_bookmarks_library",
-   "morphe_watch_page_ambient_colors"
+   "morphe_video_bookmarks_library"
   ],
   "values": {
    "morphe_auto_captions_style": [
@@ -38827,6 +40185,13 @@
   },
   "reviewed": [
    "morphe_animate_search_cursor",
+   "morphe_auto_export",
+   "morphe_caption_appearance_editor",
+   "morphe_caption_known_audio_languages",
+   "morphe_caption_language_order",
+   "morphe_caption_reset_cc",
+   "morphe_caption_translation_menu",
+   "morphe_captions_in_miniplayer",
    "morphe_cast_ad_free_cast_menu",
    "morphe_cast_ad_free_codecs",
    "morphe_cast_ad_free_quality",
@@ -38844,15 +40209,19 @@
    "morphe_daily_video_limit_enabled",
    "morphe_daily_video_limit_max",
    "morphe_daily_video_limit_screen",
+   "morphe_dearrow_anonymize",
    "morphe_dearrow_clean_up_titles",
+   "morphe_dearrow_icon",
    "morphe_dearrow_thumbnail_home",
    "morphe_dearrow_thumbnail_library",
    "morphe_dearrow_thumbnail_player",
    "morphe_dearrow_thumbnail_search",
    "morphe_dearrow_thumbnail_subscription",
+   "morphe_debug_render_next",
    "morphe_disable_comment_replies_collapse",
    "morphe_disable_drc_audio_stream",
    "morphe_disable_home_button_feed_refresh",
+   "morphe_disable_litho_thread_limit",
    "morphe_disable_loudness_normalization",
    "morphe_disable_post_history",
    "morphe_disable_shorts_horizontal_swiping",
@@ -38860,7 +40229,9 @@
    "morphe_discord_rpc_about",
    "morphe_discord_rpc_account",
    "morphe_discord_rpc_activity_name",
+   "morphe_discord_rpc_animated_artwork",
    "morphe_discord_rpc_button_label",
+   "morphe_discord_rpc_custom_activity_name",
    "morphe_discord_rpc_details_template",
    "morphe_discord_rpc_enabled",
    "morphe_discord_rpc_hide_when_paused",
@@ -38872,7 +40243,10 @@
    "morphe_enable_shorts_incognito_scrolling",
    "morphe_enhanced_ambient_mode_battery_saving",
    "morphe_enhanced_ambient_mode_placement",
+   "morphe_feed_glass_badges",
    "morphe_feed_thumbnail_scrub",
+   "morphe_feed_thumbnail_scrub_open_on_release",
+   "morphe_force_rendernext",
    "morphe_fullscreen_video_alignment",
    "morphe_fullscreen_video_alignment_button",
    "morphe_ghost_play_anonymize_requests",
@@ -38896,11 +40270,15 @@
    "morphe_glass_menus_dim",
    "morphe_glass_menus_opacity",
    "morphe_glass_menus_screen",
+   "morphe_hdr_video",
    "morphe_hide_account_menu_badges",
    "morphe_hide_account_menu_liked_videos",
    "morphe_hide_account_menu_privacy_tos_footer",
    "morphe_hide_account_menu_watch_later",
+   "morphe_hide_account_picture",
+   "morphe_hide_account_picture_as_library",
    "morphe_hide_auto_generated_chapters",
+   "morphe_hide_captions_on_fullscreen_drag",
    "morphe_hide_chapters_button",
    "morphe_hide_comments_topics",
    "morphe_hide_comments_visit_the_community_section",
@@ -38908,20 +40286,28 @@
    "morphe_hide_community_posts_home",
    "morphe_hide_community_posts_screen",
    "morphe_hide_community_posts_subscriptions",
+   "morphe_hide_course_cards",
    "morphe_hide_disabled_comments_button",
    "morphe_hide_in_this_video_button",
    "morphe_hide_keyword_content_posts",
    "morphe_hide_live_chat_emoji_button",
    "morphe_hide_live_chat_shop_button",
    "morphe_hide_live_chat_thanks_button",
+   "morphe_hide_music_playlists",
+   "morphe_hide_playlist_cards",
+   "morphe_hide_podcast_cards",
    "morphe_hide_posts_menu",
    "morphe_hide_shorts_action_button_labels",
+   "morphe_hide_shorts_chat_button",
+   "morphe_hide_shorts_gemini_button",
+   "morphe_hide_shorts_header",
    "morphe_hide_shorts_posts",
    "morphe_hide_status_bar_avoid_cutout",
    "morphe_hide_status_bar_mode",
    "morphe_hide_status_bar_tabletop",
    "morphe_hide_toolbar_cast_button",
    "morphe_hide_toolbar_companion_button",
+   "morphe_hide_toolbar_settings_button",
    "morphe_hide_videos_by_duration_about",
    "morphe_hide_videos_by_duration_home",
    "morphe_hide_videos_by_duration_maximum",
@@ -38960,64 +40346,6 @@
    "morphe_hold_gesture_speed_swipe",
    "morphe_hold_gesture_unlock_on_video_change",
    "morphe_interface_ambient_colors",
-   "morphe_keyboard_shortcuts",
-   "morphe_keyboard_shortcuts_screen",
-   "morphe_live_chat_screen",
-   "morphe_mark_as_watched_flyout_button",
-   "morphe_miniplayer_disable_auto_move_on_scroll",
-   "morphe_miniplayer_restore_session",
-   "morphe_miniplayer_snap_to_sides",
-   "morphe_navigation_bar_glass_bottom_margin",
-   "morphe_navigation_bar_glass_edge",
-   "morphe_niconico_comments_filter",
-   "morphe_niconico_comments_translate",
-   "morphe_niconico_comments_translate_exclude",
-   "morphe_niconico_comments_translate_language",
-   "morphe_niconico_comments_translate_style",
-   "morphe_open_post_images_fullscreen",
-   "morphe_pip_action_center",
-   "morphe_pip_action_left",
-   "morphe_pip_action_right",
-   "morphe_play_all_button_reverse",
-   "morphe_playback_in_feeds_seek_buttons",
-   "morphe_playlist_cleanup",
-   "morphe_playlist_cleanup_open",
-   "morphe_playlist_search",
-   "morphe_replay_video_button",
-   "morphe_replay_video_seconds",
-   "morphe_replay_video_slow_seconds",
-   "morphe_replay_video_speed",
-   "morphe_replay_video_swipe",
-   "morphe_restore_old_cast_behavior",
-   "morphe_restore_old_playlist_button",
-   "morphe_restore_old_youtube_font",
-   "morphe_return_youtube_username",
-   "morphe_return_youtube_username_display_format",
-   "morphe_return_youtube_username_screen",
-   "morphe_reverse_playlist_autoplay",
-   "morphe_sb_chapters",
-   "morphe_shorts_ambient_mode",
-   "morphe_shorts_autoplay_flyout_button",
-   "morphe_shorts_clear_screen_button",
-   "morphe_shorts_download_action_button",
-   "morphe_show_full_video_title",
-   "morphe_show_live_chat_all_messages",
-   "morphe_spoof_video_streams_player_js_quack",
-   "morphe_spoof_video_streams_player_js_scriptlets",
-   "morphe_spoof_video_streams_website_scriptlets",
-   "morphe_ungroup_notifications",
-   "morphe_unwatched_videos_button",
-   "morphe_unwatched_videos_channels",
-   "morphe_unwatched_videos_home",
-   "morphe_unwatched_videos_search",
-   "morphe_unwatched_videos_subscriptions",
-   "morphe_video_bookmarks_button",
-   "morphe_video_bookmarks_library_button",
-   "morphe_video_effect",
-   "morphe_video_effect_button_flyout",
-   "morphe_video_effects_custom",
-   "morphe_watched_video_percentage",
-   "morphe_you_button_account_switcher",
    "morphe_keyboard_shortcut_fullscreen",
    "morphe_keyboard_shortcut_hold_speed",
    "morphe_keyboard_shortcut_miniplayer",
@@ -39033,7 +40361,9 @@
    "morphe_keyboard_shortcut_start_end",
    "morphe_keyboard_shortcut_step",
    "morphe_keyboard_shortcut_volume",
+   "morphe_keyboard_shortcuts",
    "morphe_keyboard_shortcuts_hide_controls",
+   "morphe_keyboard_shortcuts_screen",
    "morphe_keyboard_shortcuts_show_list",
    "morphe_liquid_glass",
    "morphe_liquid_glass_badges",
@@ -39045,17 +40375,148 @@
    "morphe_liquid_glass_player_buttons",
    "morphe_liquid_glass_settings",
    "morphe_liquid_glass_tint_opacity",
-   "morphe_hide_account_picture",
-   "morphe_hide_account_picture_as_library",
-   "morphe_you_tab_icon",
+   "morphe_live_chat_screen",
+   "morphe_mark_as_watched_flyout_button",
+   "morphe_microg_remote_auth",
+   "morphe_microg_stream_spoofing",
+   "morphe_miniplayer_disable_auto_move_on_scroll",
+   "morphe_miniplayer_restore_session",
+   "morphe_miniplayer_snap_to_sides",
+   "morphe_move_you_button_to_toolbar",
+   "morphe_music_playlist_words",
+   "morphe_music_playlists_select",
+   "morphe_navigation_bar_glass_bottom_margin",
+   "morphe_navigation_bar_glass_button_spacing",
+   "morphe_navigation_bar_glass_edge",
+   "morphe_navigation_bar_glass_edge_match_player",
+   "morphe_navigation_bar_glass_width",
+   "morphe_niconico_comments_filter",
+   "morphe_niconico_comments_translate",
+   "morphe_niconico_comments_translate_exclude",
+   "morphe_niconico_comments_translate_language",
+   "morphe_niconico_comments_translate_style",
+   "morphe_open_post_images_fullscreen",
+   "morphe_pip_action_center",
+   "morphe_pip_action_left",
+   "morphe_pip_action_right",
+   "morphe_play_all_button_reverse",
+   "morphe_playback_in_feeds_seek_buttons",
+   "morphe_playlist_cleanup",
+   "morphe_playlist_cleanup_open",
+   "morphe_playlist_search",
+   "morphe_post_like_dislike_buttons",
+   "morphe_replay_video_button",
+   "morphe_replay_video_seconds",
+   "morphe_replay_video_slow_seconds",
+   "morphe_replay_video_speed",
+   "morphe_replay_video_swipe",
+   "morphe_restore_home_feed",
+   "morphe_restore_home_feed_redo",
+   "morphe_restore_old_cast_behavior",
+   "morphe_restore_old_playlist_button",
+   "morphe_restore_old_youtube_font",
+   "morphe_return_youtube_username",
+   "morphe_return_youtube_username_display_format",
+   "morphe_return_youtube_username_screen",
+   "morphe_reverse_playlist_autoplay",
+   "morphe_save_to_playlist_search",
+   "morphe_sb_chapters",
+   "morphe_sb_player_button",
+   "morphe_settings_ai_search_type",
    "morphe_settings_button",
-   "morphe_toolbar_settings_button",
+   "morphe_shorts_ambient_mode",
+   "morphe_shorts_autoplay_flyout_button",
+   "morphe_shorts_clear_screen_button",
+   "morphe_shorts_copy_link_flyout_button",
+   "morphe_shorts_download_action_button",
+   "morphe_shorts_like_photo",
    "morphe_show_downloads_button",
+   "morphe_show_full_feed_titles",
+   "morphe_show_full_video_title",
    "morphe_show_history_button",
-   "morphe_hide_toolbar_settings_button"
+   "morphe_show_live_chat_all_messages",
+   "morphe_spoof_video_streams_player_js_quack",
+   "morphe_spoof_video_streams_player_js_scriptlets",
+   "morphe_spoof_video_streams_website_scriptlets",
+   "morphe_subscribed_channels_bar",
+   "morphe_theme_colors",
+   "morphe_toolbar_settings_button",
+   "morphe_transcript_search",
+   "morphe_ungroup_notifications",
+   "morphe_unwatched_videos_button",
+   "morphe_unwatched_videos_channels",
+   "morphe_unwatched_videos_home",
+   "morphe_unwatched_videos_search",
+   "morphe_unwatched_videos_subscriptions",
+   "morphe_video_bookmarks_button",
+   "morphe_video_bookmarks_library_button",
+   "morphe_video_effect",
+   "morphe_video_effect_button_flyout",
+   "morphe_video_effects_custom",
+   "morphe_watched_video_percentage",
+   "morphe_you_button_account_switcher",
+   "morphe_you_tab_icon",
+   "morphe_comment_translate",
+   "morphe_comment_translate_style",
+   "morphe_copy_post_text",
+   "morphe_disable_ambient_mode_where",
+   "morphe_disable_double_tap_seek_pill",
+   "morphe_disable_post_card_community_navigation",
+   "morphe_disable_tv_autoconnect",
+   "morphe_glass_player_control_buttons_tint_intensity",
+   "morphe_glass_player_controls_heatmap",
+   "morphe_glass_player_controls_miniplayer_buttons",
+   "morphe_glass_player_controls_player_buttons",
+   "morphe_glass_player_controls_quick_actions",
+   "morphe_glass_player_controls_skip_buttons",
+   "morphe_glass_player_controls_swipe_overlay",
+   "morphe_hide_account_menu_your_videos",
+   "morphe_hide_like_count",
+   "morphe_keep_playlist_panel_position",
+   "morphe_liquid_glass_heatmap",
+   "morphe_liquid_glass_miniplayer_buttons",
+   "morphe_liquid_glass_quick_actions",
+   "morphe_liquid_glass_skip_buttons",
+   "morphe_liquid_glass_snackbar",
+   "morphe_liquid_glass_swipe_overlay",
+   "morphe_live_chat_translate_text_color",
+   "morphe_live_stream_calendar",
+   "morphe_niconico_comments_font_color",
+   "morphe_niconico_comments_translate_text_color",
+   "morphe_notification_media_prev_next",
+   "morphe_player_buttons_layout",
+   "morphe_player_top_buttons_background",
+   "morphe_ryd_feed_likes",
+   "morphe_shorts_like_photo_big_heart",
+   "morphe_shorts_like_photo_enabled",
+   "morphe_shorts_like_photo_file",
+   "morphe_shorts_like_photo_heart_shape",
+   "morphe_shorts_like_photo_preview",
+   "morphe_shorts_like_photo_rim",
+   "morphe_shorts_like_photo_screen",
+   "morphe_shorts_like_photo_size",
+   "morphe_shorts_seekbar_position_percent",
+   "morphe_shorts_seekbar_preview",
+   "morphe_shorts_seekbar_screen",
+   "morphe_shorts_seekbar_side_margin",
+   "morphe_shorts_speed_lock",
+   "morphe_shorts_view_count",
+   "morphe_show_full_feed_post_text",
+   "morphe_sleep_timer_button",
+   "morphe_snackbar_glass",
+   "morphe_transcript_search_flyout",
+   "morphe_uncensor_thumbnails",
+   "morphe_unwatched_videos_about",
+   "morphe_unwatched_videos_related",
+   "morphe_unwatched_videos_screen",
+   "morphe_vot_yandex_account",
+   "morphe_vot_yandex_custom_server",
+   "morphe_vot_yandex_fallback",
+   "morphe_vot_yandex_server",
+   "morphe_vot_yandex_voice",
+   "morphe_watch_page_ambient_colors"
   ],
   "added": {
-   "morphe_about": "2026-12-03",
    "morphe_animate_search_cursor": "2026-12-25",
    "morphe_auto_export": "2026-12-18",
    "morphe_caption_appearance_editor": "2026-12-04",
@@ -39063,36 +40524,22 @@
    "morphe_caption_language_order": "2026-12-04",
    "morphe_caption_reset_cc": "2026-12-04",
    "morphe_caption_translation_menu": "2026-12-04",
-   "morphe_captions_about_$section": "2026-12-04",
    "morphe_captions_in_miniplayer": "2026-12-18",
    "morphe_clear_search_on_open": "2026-12-19",
-   "morphe_comment_translate": "2026-12-25",
-   "morphe_comment_translate_style": "2026-12-25",
    "morphe_dearrow_anonymize": "2026-12-18",
    "morphe_dearrow_icon": "2026-12-21",
-   "morphe_dearrow_unblur_thumbnails": "2026-12-11",
    "morphe_debug_render_next": "2026-12-18",
-   "morphe_disable_ambient_mode_where": "2026-12-26",
-   "morphe_disable_double_tap_seek_pill": "2026-12-25",
    "morphe_disable_litho_thread_limit": "2026-12-26",
-   "morphe_disable_tv_autoconnect": "2026-12-18",
    "morphe_discord_rpc_animated_artwork": "2026-12-25",
    "morphe_discord_rpc_custom_activity_name": "2026-12-19",
    "morphe_feed_glass_badges": "2026-12-11",
    "morphe_feed_thumbnail_scrub_open_on_release": "2026-12-18",
-   "morphe_feed_thumbnail_scrub_screen": "2026-12-18",
    "morphe_force_rendernext": "2026-12-19",
-   "morphe_glass_player_control_buttons": "2026-12-18",
-   "morphe_glass_player_control_buttons_edge": "2026-12-25",
-   "morphe_glass_player_control_buttons_tint": "2026-12-18",
-   "morphe_glass_player_control_buttons_tint_intensity": "2026-12-18",
-   "morphe_gms_core_screen": "2026-12-18",
    "morphe_hdr_video": "2026-12-26",
    "morphe_hide_account_picture": "2026-12-18",
    "morphe_hide_account_picture_as_library": "2026-12-18",
    "morphe_hide_captions_on_fullscreen_drag": "2026-12-25",
    "morphe_hide_course_cards": "2026-12-18",
-   "morphe_hide_like_count": "2026-12-25",
    "morphe_hide_music_playlists": "2026-12-18",
    "morphe_hide_playlist_cards": "2026-12-18",
    "morphe_hide_podcast_cards": "2026-12-18",
@@ -39101,8 +40548,6 @@
    "morphe_hide_shorts_header": "2026-12-19",
    "morphe_hide_status_bar_mode": "2026-12-26",
    "morphe_hide_toolbar_settings_button": "2026-12-19",
-   "morphe_hold_gesture_launcher_actions": "2026-12-18",
-   "morphe_keep_playlist_panel_position": "2026-12-25",
    "morphe_keyboard_shortcut_fullscreen": "2026-12-18",
    "morphe_keyboard_shortcut_hold_speed": "2026-12-18",
    "morphe_keyboard_shortcut_miniplayer": "2026-12-18",
@@ -39132,9 +40577,7 @@
    "morphe_liquid_glass_player_buttons": "2026-12-25",
    "morphe_liquid_glass_settings": "2026-12-25",
    "morphe_liquid_glass_tint_opacity": "2026-12-25",
-   "morphe_live_chat_translate_text_color": "2026-12-18",
    "morphe_microg_remote_auth": "2026-12-25",
-   "morphe_microg_screen": "2026-12-25",
    "morphe_microg_stream_spoofing": "2026-12-25",
    "morphe_move_you_button_to_toolbar": "2026-12-25",
    "morphe_music_playlist_words": "2026-12-18",
@@ -39142,6 +40585,63 @@
    "morphe_navigation_bar_glass_button_spacing": "2026-12-25",
    "morphe_navigation_bar_glass_edge_match_player": "2026-12-25",
    "morphe_navigation_bar_glass_width": "2026-12-25",
+   "morphe_post_like_dislike_buttons": "2026-12-26",
+   "morphe_restore_home_feed": "2026-12-18",
+   "morphe_restore_home_feed_redo": "2026-12-18",
+   "morphe_restore_old_youtube_font": "2026-12-25",
+   "morphe_save_to_playlist_search": "2026-12-18",
+   "morphe_sb_player_button": "2026-12-18",
+   "morphe_settings_ai_search_type": "2026-12-07",
+   "morphe_settings_button": "2026-12-26",
+   "morphe_shorts_copy_link_flyout_button": "2026-12-18",
+   "morphe_shorts_like_photo": "2026-12-25",
+   "morphe_show_downloads_button": "2026-12-21",
+   "morphe_show_full_feed_titles": "2026-12-25",
+   "morphe_show_history_button": "2026-12-21",
+   "morphe_subscribed_channels_bar": "2026-12-26",
+   "morphe_theme_colors": "2026-12-21",
+   "morphe_toolbar_settings_button": "2026-12-26",
+   "morphe_transcript_search": "2026-12-18",
+   "morphe_you_tab_icon": "2026-12-26",
+   "morphe_about": "2026-12-03",
+   "morphe_captions_about_$section": "2026-12-04",
+   "morphe_comment_translate": "2026-12-25",
+   "morphe_comment_translate_style": "2026-12-25",
+   "morphe_copy_post_text": "2026-12-27",
+   "morphe_dearrow_unblur_thumbnails": "2026-12-11",
+   "morphe_disable_ambient_mode_where": "2026-12-26",
+   "morphe_disable_double_tap_seek_pill": "2026-12-25",
+   "morphe_disable_post_card_community_navigation": "2026-12-27",
+   "morphe_disable_tv_autoconnect": "2026-12-18",
+   "morphe_expand_feed_post_text": "2026-12-27",
+   "morphe_feed_thumbnail_scrub_screen": "2026-12-18",
+   "morphe_glass_player_control_buttons": "2026-12-18",
+   "morphe_glass_player_control_buttons_edge": "2026-12-25",
+   "morphe_glass_player_control_buttons_tint": "2026-12-18",
+   "morphe_glass_player_control_buttons_tint_intensity": "2026-12-18",
+   "morphe_glass_player_controls_heatmap": "2026-12-28",
+   "morphe_glass_player_controls_miniplayer_buttons": "2026-12-28",
+   "morphe_glass_player_controls_player_buttons": "2026-12-28",
+   "morphe_glass_player_controls_quick_actions": "2026-12-28",
+   "morphe_glass_player_controls_skip_buttons": "2026-12-28",
+   "morphe_glass_player_controls_swipe_overlay": "2026-12-28",
+   "morphe_gms_core_screen": "2026-12-18",
+   "morphe_hide_account_menu_your_videos": "2026-12-27",
+   "morphe_hide_like_count": "2026-12-25",
+   "morphe_hold_gesture_launcher_actions": "2026-12-18",
+   "morphe_keep_playlist_panel_position": "2026-12-25",
+   "morphe_liquid_glass_heatmap": "2026-12-28",
+   "morphe_liquid_glass_miniplayer_buttons": "2026-12-28",
+   "morphe_liquid_glass_preview": "2026-12-27",
+   "morphe_liquid_glass_quick_actions": "2026-12-28",
+   "morphe_liquid_glass_screen": "2026-12-27",
+   "morphe_liquid_glass_skip_buttons": "2026-12-28",
+   "morphe_liquid_glass_snackbar": "2026-12-27",
+   "morphe_liquid_glass_swipe_overlay": "2026-12-28",
+   "morphe_live_chat_translate_text_color": "2026-12-18",
+   "morphe_live_stream_calendar": "2026-12-27",
+   "morphe_media_notification_only_in_background": "2026-12-27",
+   "morphe_microg_screen": "2026-12-25",
    "morphe_niconico_comments_font_color": "2026-12-09",
    "morphe_niconico_comments_translate_deepl_api_key": "2026-12-09",
    "morphe_niconico_comments_translate_provider": "2026-12-09",
@@ -39149,35 +40649,39 @@
    "morphe_notification_media_prev_next": "2026-12-26",
    "morphe_player_buttons_layout": "2026-12-18",
    "morphe_player_top_buttons_background": "2026-12-18",
-   "morphe_post_like_dislike_buttons": "2026-12-26",
-   "morphe_restore_home_feed": "2026-12-18",
-   "morphe_restore_home_feed_redo": "2026-12-18",
-   "morphe_restore_old_youtube_font": "2026-12-25",
    "morphe_ryd_feed_likes": "2026-12-26",
-   "morphe_save_to_playlist_search": "2026-12-18",
-   "morphe_sb_player_button": "2026-12-18",
-   "morphe_settings_ai_search_type": "2026-12-07",
-   "morphe_settings_button": "2026-12-26",
    "morphe_settings_search_bar": "2026-12-03",
-   "morphe_shorts_copy_link_flyout_button": "2026-12-18",
-   "morphe_shorts_like_photo": "2026-12-25",
+   "morphe_shorts_like_photo_big_heart": "2026-12-27",
+   "morphe_shorts_like_photo_enabled": "2026-12-27",
+   "morphe_shorts_like_photo_file": "2026-12-27",
+   "morphe_shorts_like_photo_heart_shape": "2026-12-27",
+   "morphe_shorts_like_photo_preview": "2026-12-27",
+   "morphe_shorts_like_photo_rim": "2026-12-27",
+   "morphe_shorts_like_photo_screen": "2026-12-27",
+   "morphe_shorts_like_photo_size": "2026-12-27",
    "morphe_shorts_seekbar_position": "2026-12-25",
+   "morphe_shorts_seekbar_position_percent": "2026-12-27",
+   "morphe_shorts_seekbar_preview": "2026-12-27",
+   "morphe_shorts_seekbar_screen": "2026-12-27",
+   "morphe_shorts_seekbar_side_margin": "2026-12-27",
+   "morphe_shorts_speed_lock": "2026-12-27",
    "morphe_shorts_view_count": "2026-12-18",
-   "morphe_show_downloads_button": "2026-12-21",
-   "morphe_show_full_feed_titles": "2026-12-25",
-   "morphe_show_history_button": "2026-12-21",
+   "morphe_show_full_feed_post_text": "2026-12-27",
    "morphe_sleep_timer_button": "2026-12-18",
-   "morphe_subscribed_channels_bar": "2026-12-26",
-   "morphe_theme_colors": "2026-12-21",
+   "morphe_snackbar_glass": "2026-12-27",
    "morphe_tint_player_icons": "2026-12-25",
-   "morphe_toolbar_settings_button": "2026-12-26",
-   "morphe_transcript_search": "2026-12-18",
    "morphe_transcript_search_flyout": "2026-12-18",
+   "morphe_uncensor_thumbnails": "2026-12-27",
    "morphe_unwatched_videos_about": "2026-12-05",
+   "morphe_unwatched_videos_related": "2026-12-27",
    "morphe_unwatched_videos_screen": "2026-12-05",
    "morphe_video_bookmarks_library": "2026-12-07",
-   "morphe_watch_page_ambient_colors": "2026-12-25",
-   "morphe_you_tab_icon": "2026-12-26"
+   "morphe_vot_yandex_account": "2026-12-27",
+   "morphe_vot_yandex_custom_server": "2026-12-27",
+   "morphe_vot_yandex_fallback": "2026-12-27",
+   "morphe_vot_yandex_server": "2026-12-27",
+   "morphe_vot_yandex_voice": "2026-12-27",
+   "morphe_watch_page_ambient_colors": "2026-12-25"
   },
   "addedValues": {
    "morphe_auto_captions_style": {

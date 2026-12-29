@@ -4,6 +4,58 @@ Every Hushfeed release, newest first.
 
 ## Unreleased
 
+### Features
+
+* Feature Gate Lab has a `Keep your LIVE going in a small window` preset. It turns on TikTok's own small window for a LIVE you host, so leaving TikTok for another app doesn't pause your camera. Turn the small window on in TikTok's LIVE settings before you go LIVE, and let TikTok show over other apps. It doesn't cover LIVEs with guests, a co-host or Shop (#778).
+* `Keep unsent messages` can mark a kept message with a small bin instead of the word (unsent), which takes less room in a short message. Turn on `Mark with a bin instead` under it in Hushfeed settings > Inbox (#833).
+* You can pick a picture that only your phone shows as your own profile photo. It's kept in TikTok's private files and never uploaded, so everyone else still sees your real one. It shows on your profile, the full-size view and in your chats. Pick it under `My profile photo on this phone` in Hushfeed settings > App, and `Remove my photo on this phone` brings your real one back (#814).
+* `Keep a notification log` keeps the time, title and text of every notification TikTok shows, on your phone only. A like or follow request that's taken back stays listed after TikTok removes its notification. Uploads, LIVEs and other ongoing notifications are left out. Turn it on in Hushfeed settings > Inbox, and `Show the notification log` lists them newest first (#814).
+* `Comment font` writes the comments you type in a Unicode style that everyone sees, with six to pick from, like bold, italic, typewriter or outlined letters. Letters change as the keyboard finishes each word, and @mentions, #hashtags and links stay as typed. Pick a style in Hushfeed settings > Comments (#832).
+* The Region check card at the top of Hushfeed settings > Region has a `Force this country` button. One tap turns on every region switch for your SIM country and adds that country to `Only from these countries`, so videos from anywhere else are hidden. `Turn overrides off` takes the country back out of that list. Restart TikTok after either one (#807).
+* New `Unfollow everyone except the ones you keep` under Privacy > Clean up your account. It lists everyone you follow, you tick the accounts to keep, and `Unfollow the rest` unfollows all the others one at a time with the same pauses as the follow back cleanup. Nothing is unfollowed until you've kept at least one account and tapped it, and the run stops at TikTok's first refusal (#839).
+* New `Reply only from the Reply button` switch on the Comments page. A tap on a comment's text, or one that misses the heart, doesn't open the reply box and keyboard anymore. Reply under the comment still does, a held comment still opens its menu, and a video reply still opens its video. Rows work as before while a screen reader is on. Starts off (#827).
+* `Auto-advance slide speed` is a new choice on the Playback page. It sets how quickly the next video slides in when Auto-advance or TikTok's Auto scroll moves on by itself, Fast, Normal or Slow. Your own swipes keep their speed (#732).
+* New `Hide your own videos in For You` switch in Hushfeed settings > Feed filter. TikTok sometimes slips your own posts into For You, and this keeps them out. They still show on your profile and in Following, and a post you open from a link or a notification still plays. Starts off (#784).
+* `Feed button size` on the Feed screen page goes below normal now, with `Smaller (0.75x)` and `Small (0.85x)` (#818).
+
+### Bug Fixes
+
+* A sound whose title has `: * ? " < > |` in it saves now. `Original sound` and `Save sound` name the file after the sound, kept those characters, and the save failed with "That file name can't be saved" for a title like "What Was I Made For?". They become `_` in the file name, and the same goes for a creator folder or profile save named after a display name.
+* A LIVE you open from search results isn't blank anymore with `Watch LIVEs unseen` on. It plays in the same page as videos you open from search, and there it had no eye, no host and no close button, so there was no way to join it. It gets all three now, and the first LIVE you watch unseen after TikTok starts says to tap the eye to join, chat and share (#834).
+* Turning `Auto translate comments` off keeps comments the way they were written. TikTok's own translate setting stayed on underneath, so comments kept coming in translated, and after a new login TikTok turned it back on from your account. It now stays off until you tap the translate button in the comments or TikTok's own toggle (#815).
+* `Don't auto translate these languages` catches a country code now. "ph" for the Philippines was taken as a language and matched nothing, so Tagalog kept being translated. Use tl for Tagalog. It covers TikTok's fil spelling too (#815).
+* Holding the gesture handle at the bottom of the screen, for Circle to Search, no longer opens the video's menu or plays it at the hold speed first. It happened where the video reaches under the handle, with See-through bottom bar, a hidden bar or Clear display (#819).
+* With `Glass sheets and menus` on, a menu, help sheet or dialog over the blurred screen dims it only a little now. The blur plus Android's full dim turned the whole screen dark on some phones (#809).
+* With `Floating bottom bar` on, the pill's rounded top isn't cut flat anymore on phones where TikTok nests the bar deeper, like some OnePlus and Xiaomi ones (#826, #646).
+* In Clear display, the black band behind a kept caption is only as wide as its words now, on one row or two. It ran the width of the screen (#428).
+* `Keep the For You list after a restart` writes your place before it saves the videos around it again. TikTok swiped out of Recents right after a swipe could open a few videos back (#761).
+* With `Show the handle instead of the name` on, the next video's creator line shows the handle before it scrolls in. The display name flashed first (#777).
+* TikTok Rewards and the LIVE wallet send your real region and SIM now, even with `Override SIM details` and the region switches under it on. A reward withdrawal sent with another country's region got "something went wrong, try again later" (#837).
+* On profile grid tiles with the date shown `After the view count`, the play icon sits level with the numbers. It used to sit low next to them. The date keeps a small gap from the tile's edge too, and one that can't fit even at its smallest goes on its own line under the count instead of breaking in the middle (#829).
+* With `Hide the creator's name` on, `Show the country and date under the caption` shows its line again, and a tap on the dot of `Fold the country into a dot` opens the country. Hiding the name made Hushfeed lose track of which row was the creator's, so the line never came (#732).
+* `Keep a streak going` waits for a working connection now. When the alarm came while the phone was offline, TikTok put the message in the chat and sent it whenever the phone got back online, sometimes hours later. It now waits, sends the moment the phone is back online that day and doesn't use up any of the day's tries. `Send it now` while offline says so and sends once you're back online (#626).
+
+### Changes
+
+* Hushfeed now patches TikTok 48.4.2, and only that build. 48.3.3 isn't supported anymore. Get the 48.4.2 bundle or APK from APKMirror and patch it with your usual signing key so your login and settings come along.
+* Bundles from here on need Morphe Manager 2.13.0 or newer, or morphe-desktop 2.9.0 on a computer. Hushfeed is now built against Morphe patcher 2.9.2, the one those two ship, and older Managers won't load it.
+* When Hushfeed pauses itself after TikTok closed three times right after starting, or because the `hushfeed-safe-mode` file is there, a toast on TikTok's first screen says so and that Hushfeed settings turns it back on. Before, only Hushfeed settings and the diagnostic report said it was paused, so Ghost mode, hidden read receipts and the proxy were quietly off. Pausing it yourself with the Pause switch shows nothing new.
+* With `Send TikTok through a proxy` on but no host or port filled in, TikTok connects directly, and now you're told. The switch's row says the proxy isn't in use and which field is the problem, a toast says it once when TikTok opens, and the diagnostic report's proxy line gives the reason. Empty fields still save.
+* The diagnostic report has a new `Floating bottom bar` section. It lists the levels the pill rose through and names anything drawn over its rounded top (#826).
+* The diagnostic report has a new `Hold menu` section. It lists the last few menus a hold opened and every dialog that was up a moment later, to track down the double menu some phones still get (#782).
+* Three settings call TikTok's bookmark button the Favorites button now, the way TikTok and the rest of Hushfeed do: `Hide the Favorites button on the feed`, `Hold TikTok's Favorites button to download` and the Favorites box in `Hide buttons in the right column` (#812).
+* Searching Hushfeed settings for "battery" finds `Block motion sensors` and `Stop TikTok's speed tests`, the two switches the Resource and battery governor patch adds (#828).
+* Searching for "launcher" or "home screen shortcut" finds `Saved collections on the app icon`. In Morphe Manager the Hide the launcher shortcuts patch now says it's also the one that swaps Start recording for Saved collections, so it's easy to tell you need it ticked for that (#717).
+
+### Bug Fixes
+
+* `Open the comments at full height` no longer fails on a strict patch run (morphe-desktop's `--validate`). TikTok's comment panel has more than one method of the shape it looks for, and a strict run refuses to pick one. Thanks to @toidicakhia (#811).
+
+### Build
+
+* The Morphe patcher pin moves to 2.9.2, with its checksums in the dependency verification file. It brings the same smali, ARSCLib and Kotlin as 2.9.1. Every other pin was already the newest stable release.
+* **Docs:** Coming from Kveld in the README gives Kveld's current TikTok target (48.3.3 on v2.14.1) and its ten patches that share a name with Hushfeed's, Ghost Mode now among them, and says where Kveld's Watch LIVEs Unseen lives in Hushfeed.
+
 ## 0.90.0 (2026-12-23)
 
 ### Features

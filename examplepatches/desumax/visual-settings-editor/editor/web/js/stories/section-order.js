@@ -49,16 +49,16 @@ const FOOT_OFF = new Set([
 ]);
 let askOnly = false; // drawing only the default side while the other waits for a choice
 const SCN_NO_FLASH = new Set(["morphe_disable_drc_audio_stream", "morphe_post_buttons_layout", "morphe_enhanced_ambient_mode_smoothing", "morphe_enhanced_ambient_mode_dim_duration"]); // its differences are the whole text card: no blue flash
-const SCN_SELF_DUO = new Set(["morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_channel_tab_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words", "morphe_series_tracker_completion", "morphe_ghost_play_view_history", "morphe_ghost_play_manage_channels", "morphe_video_effects_custom"]); // one phone that tells all values itself (a text: what it holds now)
+const SCN_SELF_DUO = new Set(["morphe_video_bookmarks_library", "morphe_shorts_like_photo_file", "morphe_disable_player_popup_panels", "morphe_playback_buffer_size", "morphe_skip_silence_minimum_pause", "morphe_hide_account_menu_filter_strings", "morphe_hide_feed_flyout_menu_filter_strings", "morphe_hide_comments_carousel_filter_strings", "morphe_hide_channel_tab_filter_strings", "morphe_hide_keyword_content_phrases", "morphe_hide_keyword_content_about_whole_words", "morphe_series_tracker_completion", "morphe_ghost_play_view_history", "morphe_ghost_play_manage_channels", "morphe_video_effects_custom"]); // one phone that tells all values itself (a text: what it holds now)
 // a picture drawn for both sides at once that still plays its story more than once a round (Match whole
 // words played once and then stood still; it loops 3 times)
 const SCN_RUNS = { morphe_hide_keyword_content_about_whole_words: 3 };
-const DUO_OTHER = { morphe_hold_gesture_launcher_actions: "SCREENSHOT,TIMESTAMP_URL", morphe_shorts_like_photo: "PHOTO", morphe_shorts_seekbar_position: "MOVED", morphe_watched_video_percentage: 50, morphe_daily_video_limit_max: 3, morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
+const DUO_OTHER = { morphe_hold_gesture_launcher_actions: "SCREENSHOT,TIMESTAMP_URL", morphe_shorts_like_photo: "PHOTO", morphe_shorts_seekbar_position: "MOVED", morphe_shorts_seekbar_position_percent: 50, morphe_shorts_seekbar_side_margin: 48, morphe_shorts_like_photo_size: 145, morphe_watched_video_percentage: 50, morphe_daily_video_limit_max: 3, morphe_video_effect: "Black and white", morphe_glass_menus_opacity: 80, morphe_glass_menus_blur: 60, morphe_glass_menus_dim: 60, morphe_live_chat_translate_color: "#FACC15", morphe_speed_tap_and_hold: 4, morphe_quick_actions_top_margin: 24, morphe_niconico_comments_max_length: 30, morphe_enhanced_ambient_mode_smoothing: 15, morphe_enhanced_ambient_mode_dim_duration: 0,
   // far apart until the slider is moved (seekbar stories need "more difference on the comparison")
   morphe_replay_video_seconds: 15, morphe_replay_video_slow_seconds: 6, morphe_replay_video_speed: .25,
   // free text: the default label against another one (both phones drew "Watch on YouTube")
   morphe_discord_rpc_button_label: "Watch with me", morphe_discord_rpc_custom_activity_name: "{video.name} by {channel.name}", morphe_music_playlist_words: "music" };
-const DUO_UNIT = { morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
+const DUO_UNIT = { morphe_seek_notification_media_rewind_length: " s", morphe_seek_notification_media_fast_forward_length: " s", morphe_shorts_seekbar_position_percent: " %", morphe_shorts_seekbar_side_margin: " dp", morphe_shorts_like_photo_size: " %", morphe_glass_menus_opacity: " %", morphe_glass_menus_blur: " dp", morphe_glass_menus_dim: " %", morphe_quick_actions_top_margin: " dp", morphe_niconico_comments_max_length: " characters", morphe_enhanced_ambient_mode_smoothing: " s", morphe_enhanced_ambient_mode_dim_duration: " s", morphe_replay_video_seconds: " s", morphe_replay_video_slow_seconds: " s" }; // the slider's unit on its Off / On labels
 // a slider Morphe shows divided (Light smoothing: 0 to 30 stored, 0.0 to 3.0 s shown, its SeekBarConfig divisor)
 const duoShown = (k, v) => { if (k === "morphe_hold_gesture_launcher_actions") { const n = String(v || "").split(",").filter(Boolean).length; return n === 1 ? "1 action" : `${n || "No"} actions`; } const dv = DUO_UNIT[k] && PREF[k].range && PREF[k].range.divisor; return dv > 1 && isFinite(Number(v)) ? String(Number(v) / dv) : String(v); };
 // Short words beside the phones where Morphe's option names don't read as a contrast on their own
@@ -110,6 +110,7 @@ function duoValues(k, prev) {
   }
   const ents = entriesFor(k), lab = v => duoLabel(k, v, ents);
   const d = defaults[k], cur = V(k);
+  if (scLive && typeof d === "number" && sameVal(cur, d)) return [[d, lab(d)], [d, lab(d)]]; // (a wheel in hand: its own value, never an example)
   // a clearer contrast than the next step up for a few settings (2x vs 4x speed)
   if (DUO_OTHER[k] !== undefined && sameVal(cur, d) && (prev === undefined || sameVal(prev, d))) return [[d, lab(d)], [DUO_OTHER[k], lab(DUO_OTHER[k])]];
   // (a whole-number setting gets a whole number: Auto-hide delay, 5 s, was compared with 7.5 s, Dec 2)
@@ -134,6 +135,8 @@ function liveGlide(k, v) {
   liveGlides[id] = { from: scLive ? at : v, to: v, t0: now };
   return scLive && g ? [at, v] : undefined;
 }
+const glideFresh = k => { for (const i of [0, 1]) delete liveGlides[k + "|" + i]; }; // (a story just opened has not moved yet: nothing to glide back from)
+const glides = k => k + "|0" in liveGlides || k + "|1" in liveGlides; // (its picture follows the finger from where it stands)
 function liveScenario(k, before) {
   cancelAnimationFrame(liveRaf);
   liveRaf = requestAnimationFrame(() => { liveRaf = 0; if (selected !== k || !SCN[k]) return; scLive = true; setLiveRedraw(true); try { playScenario(k, before === undefined || sameVal(before, V(k)) ? undefined : before); } finally { scLive = false; setLiveRedraw(false); } });
@@ -151,6 +154,15 @@ function drawOver(box, draw) {
   const was = box.firstChild ? box.getAnimations({ subtree: true }) : [];
   try { return draw(); } finally { was.forEach(a => { if (!a.effect.target.isConnected) a.cancel(); }); }
 }
+// An icon in the middle of a round button is drawn as large as the button, with room around it: both then start on the same
+// pixel. As a smaller box it was rounded to a pixel of its own, half a step off the middle (Max, Dec 28: "center the play
+// button better and in other similar instances").
+const MIDDLE = /place-items:\s*center|align-items:\s*center;.*justify-content:\s*center|justify-content:\s*center;.*align-items:\s*center/;
+const middleIcons = box => box.querySelectorAll('svg.ico[viewBox="0 0 24 24"]').forEach(i => {
+  const p = i.parentElement, s = p.style, w = parseFloat(s.width), h = parseFloat(s.height), n = parseFloat(i.style.width);
+  if (!(w > n && h > n && n === parseFloat(i.style.height)) || !/^[\d.]+px$/.test(s.width) || !/^[\d.]+px$/.test(s.height) || s.padding || s.border || !MIDDLE.test(s.cssText) || p.textContent.trim() || [...p.children].some(e => e !== i && !e.classList.contains("gb7"))) return;
+  const u = 24 / n; i.setAttribute("viewBox", `${12 - w * u / 2} ${12 - h * u / 2} ${w * u} ${h * u}`); i.style.width = w + "px"; i.style.height = h + "px";
+});
 function playScenario(k, prevValue) {
   const fn = SCN[k]; if (!fn) return;
   if (!hintOk(k, V(k), prevValue === undefined ? V(k) : prevValue, ...duoValues(k, prevValue).map(s => s[0]))) return; // a value without a story: shown plainly (core.js)
@@ -192,7 +204,7 @@ function playScenario(k, prevValue) {
     clock.start("steps"); setScKey(k); setScPlaying(k + "=" + JSON.stringify(vals) + (askOnly ? "?" : "")); setScStretch(stretch); setScTold(toldInside(fn) || FOOT_OFF.has(k)); setScTurns(turnsPhone(fn) || SCN_TURNS.has(k)); canvas.classList.toggle("turns7", scTurns); setScCollect([]);
     setScDrawing(true);
     let failed = null;
-    try { drawOver(box, drawSides); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
+    try { drawOver(box, () => { drawSides(); middleIcons(box); }); } catch (err) { failed = err; } finally { setScDrawing(false); setScKey(null); const list = scCollect; setScCollect(null); if (!failed) startCollected(list); }
     if (failed) { hintFailed(k, failed); stopScenario(); return false; } // the story broke on this build's data: the comparison closes, the editor goes on (false: and no round after it is booked)
     if (!scTurns) autoCrop(box);
     fitDev();
@@ -257,15 +269,16 @@ function stopScenario() {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { DUO_OTHER, DUO_UNIT, duoValues, scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide, liveScenario, playScenario,
-  stopScenario };
+export { DUO_OTHER, DUO_UNIT, duoValues, scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide, glideFresh, glides,
+  liveScenario, playScenario, stopScenario };
 expose({ SC_TOTAL: () => SC_TOTAL, FOOT_OFF: () => FOOT_OFF, askOnly: () => askOnly, SCN_NO_FLASH: () => SCN_NO_FLASH,
   SCN_SELF_DUO: () => SCN_SELF_DUO, SCN_RUNS: () => SCN_RUNS, DUO_OTHER: () => DUO_OTHER, DUO_UNIT: () => DUO_UNIT,
   duoShown: () => duoShown, DUO_LABEL: () => DUO_LABEL, duoLabel: () => duoLabel, DUO_SIZER_MAX: () => DUO_SIZER_MAX,
   duoSizer: () => duoSizer, duoValues: () => duoValues, scLive: () => scLive, liveRaf: () => liveRaf,
   liveGlides: () => liveGlides, LIVE_GLIDE_MS: () => LIVE_GLIDE_MS, liveEase: () => liveEase,
-  LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, liveScenario: () => liveScenario,
-  loopRuns: () => loopRuns, drawOver: () => drawOver, playScenario: () => playScenario, scClose: () => scClose,
+  LIVE_GLIDE_EASE: () => LIVE_GLIDE_EASE, liveGlide: () => liveGlide, glideFresh: () => glideFresh,
+  glides: () => glides, liveScenario: () => liveScenario, loopRuns: () => loopRuns, drawOver: () => drawOver,
+  MIDDLE: () => MIDDLE, middleIcons: () => middleIcons, playScenario: () => playScenario, scClose: () => scClose,
   stopScenario: () => stopScenario },
   { askOnly: v => (askOnly = v), duoSizer: v => (duoSizer = v), duoValues: v => (duoValues = v),
   scLive: v => (scLive = v), liveRaf: v => (liveRaf = v), liveGlide: v => (liveGlide = v),

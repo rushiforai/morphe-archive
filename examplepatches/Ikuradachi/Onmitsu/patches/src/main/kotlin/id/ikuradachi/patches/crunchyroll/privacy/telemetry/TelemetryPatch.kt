@@ -41,7 +41,7 @@ private fun MutableMethod.returnNullTaskAtZero() = addInstructions(
 @Suppress("unused")
 val disableTelemetryPatch = bytecodePatch(
     name = "Disable telemetry",
-    description = "Blocks Segment initialization, Singular attribution, Mux events, advertising ID lookup, Firebase Analytics pre-init, Firebase SDK heartbeats, Crashlytics Java/NDK init, Braze session and push flush alarms, and Datadog uploads; disables Firebase Analytics after consent updates, denies automatic Crashlytics uploads, and selects disabled Datadog setup.",
+    description = "Blocks Segment, Singular, Mux, Ad ID lookup, Firebase Analytics/heartbeats, Crashlytics init/runtime queue/breadcrumbs, Braze alarms/DUST stream, and Datadog uploads; disables Firebase Analytics consent updates, automatic Crashlytics uploads, and Datadog setup.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
@@ -200,5 +200,27 @@ val disableTelemetryPatch = bytecodePatch(
             ) { "Unexpected MuxStats 100ms Timer block: $startIdx..$endIdx" }
             match.method.removeInstructions(startIdx, endIdx - startIdx + 1)
         }
+
+        // ActionTracker Activity/Fragment & global tap Crashlytics breadcrumb hooks (keep singleton + b non-null)
+        run {
+            val actionTrackerMatch = ActionTrackerInitFingerprint.matchAll(1..1).single()
+            val firstRegisterIdx = actionTrackerMatch.instructionMatches[1].index
+            val secondRegisterIdx = actionTrackerMatch.instructionMatches[2].index
+            check(secondRegisterIdx > firstRegisterIdx) {
+                "Unexpected ActionTracker registerActivityLifecycleCallbacks order: $firstRegisterIdx, $secondRegisterIdx"
+            }
+            actionTrackerMatch.method.replaceInstruction(secondRegisterIdx, "nop")
+            actionTrackerMatch.method.replaceInstruction(firstRegisterIdx, "nop")
+        }
+
+        // CrashlyticsCore runtime logging & metadata queue submissions
+        CrashlyticsLogFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+        CrashlyticsLogExceptionFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+        CrashlyticsSetCustomKeyFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+        CrashlyticsSetCustomKeysFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+        CrashlyticsSetUserIdFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
+
+        // Braze DUST persistent SSE stream
+        BrazeDustManagerStartFingerprint.matchAll(1..1).single().method.addInstruction(0, "return-void")
     }
 }

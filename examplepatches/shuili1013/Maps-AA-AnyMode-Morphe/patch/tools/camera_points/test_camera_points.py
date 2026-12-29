@@ -17,12 +17,15 @@ import unittest.mock
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent)]
 import build  # noqa: E402
+import community  # noqa: E402
 import junctions  # noqa: E402
 import kilometres  # noqa: E402
 import page  # noqa: E402
+import phone  # noqa: E402
 import roads  # noqa: E402
 import tech_enforcement  # noqa: E402
 
+JOINED = {c["joins"]["id"]: c["id"] for c in json.loads((HERE / "corrections.json").read_text("utf-8"))["changes"] if "joins" in c}
 DAY, LATER = "2026-01-01", "2026-02-01"
 APP = HERE.parents[1] / "extensions/maps/src/main/java/tw/maps"
 SOURCES = build.read_sources(build.RESOURCES)
@@ -284,7 +287,7 @@ class Announced(unittest.TestCase):
 
     def test_what_stood_before_stays(self):
         self.assertEqual(0, self.changes["gone"])
-        self.assertLessEqual(set(self.before["ids"]), {e["id"] for e in self.data["points"]})
+        self.assertLessEqual(set(self.before["ids"]) - set(JOINED), {e["id"] for e in self.data["points"]})
         self.assertEqual(len(self.file["rows"]), len(self.mine))
 
     def test_a_derived_position_is_said_to_be_one(self):
@@ -375,25 +378,50 @@ class Corrected(unittest.TestCase):
     def test_no_id_is_lost_or_goes_to_another(self):
         self.assertEqual((0, 0), (self.changes["new"], self.changes["gone"]))
         for id, e in self.before.items():
-            self.assertEqual(e["records"], self.after[id]["records"][:len(e["records"])], id)
+            if id in JOINED:
+                self.assertNotIn(id, self.after)
+                self.assertTrue(all(r in self.after[JOINED[id]]["records"] for r in e["records"]))
+                self.assertEqual((LATER, JOINED[id]), (self.registry["ids"][id]["gone"], self.registry["ids"][id]["into"]))
+            else:
+                self.assertEqual(e["records"], self.after[id]["records"][:len(e["records"])], id)
+
+    def test_what_was_joined_stays_so(self):
+        registry = copy.deepcopy(self.registry)
+        data, _, changes = build.build(sorted(lists(), key=build.Source.sort_key), SOURCES, registry, "2026-03-01", build.read_extras())
+        self.assertEqual(self.registry, registry)
+        self.assertEqual((0, 0), (changes["new"], changes["gone"]))
+        self.assertEqual(set(self.after), {e["id"] for e in data["points"]})
 
     def test_only_what_is_named_has_changed(self):
         for id, e in self.before.items():
+            if id in JOINED:
+                continue
             new = self.after[id]
-            changed = {"position" if k in ("lat", "lng") else k for k in ("lat", "lng", "limit", "items", "zone") if e.get(k) != new.get(k)}
+            changed = {"position" if k in ("lat", "lng") else k for k in ("lat", "lng", "limit", "items", "zone", "dir") if e.get(k) != new.get(k)}
             self.assertEqual(changed, set(new.get("corrected", [])), id)
-            self.assertEqual((e["dir"], e["address"], e["road"]), (new["dir"], new["address"], new["road"]), id)
+            self.assertEqual((e["address"], e["road"]), (new["address"], new["road"]), id)
 
     def test_every_correction_finds_its_point(self):
         entries = [copy.deepcopy(e) for e in self.before.values()]
         for e in entries:
             e.pop("corrected", None)
+        entries = [e for e in entries if e["id"] not in JOINED]
         self.assertEqual([], build.correct(entries, self.news))
 
     def test_pending_is_never_made_to_warn(self):
         for id, e in self.before.items():
             if e["status"] == "pending":
                 self.assertEqual("pending", self.after[id]["status"], id)
+
+    def test_what_users_say_of_a_point_names_them_as_a_source(self):
+        said = [e for e in self.after.values() if any(r["list"] == "community" for r in e["records"])]
+        self.assertEqual({e["id"] for e in said}, {e["id"] for e in self.after.values() if community.SOURCE in e["sources"]})
+        for e in said:
+            if "layer" not in e:
+                self.assertTrue({r["list"] for r in e["records"]} - {"community"}, e["id"])
+                self.assertTrue(phone.for_phone(e)["reported"])
+        one = phone.for_phone(self.after["tw-0dgvrbax"])
+        self.assertEqual(([270], {"npa": {"items": ["speed"]}}), (one["dir"]["to"], one["lists"]))
 
     def test_what_is_not_active_says_so(self):
         for e in self.after.values():
@@ -404,7 +432,73 @@ class Corrected(unittest.TestCase):
     def test_every_change_has_a_note(self):
         for c in self.news["changes"]:
             self.assertTrue(c["notes"] or "items" in c, c["id"])
-            self.assertLessEqual(set(c.get("sources", [])), {*self.news["sources"], *SOURCES})
+            self.assertLessEqual(set(c.get("sources", [])), {*self.news["sources"], *SOURCES, community.SOURCE})
+
+
+class Lanes(unittest.TestCase):
+    """The limit of the slow lane where it has its own."""
+
+    def test_read(self):
+        read = roads.lane_limits
+        self.assertEqual((60, 40), read("60/40", "甲路", True))
+        self.assertEqual((60, 40), read("快車道60機慢車道40", "甲路"))
+        self.assertEqual((80, 40), read("80（40）", "台61線91公里快（側）車道與博愛街口處"))
+        self.assertEqual((60, 40), read("60/40", "中科路1109之3號前(快、慢車道)"))
+        self.assertEqual((70, 40), read("70", "彰化市台74甲線2.2公里(慢車道速限40公里/小時)"))
+        # Of cars and lorries, or of the two directions.
+        for limit in ("90/80", "大車80/小車90", "大車40、小車50", "砂石車50其他車種60", "50(往北)60(往南)", "南下50、北上60",
+                      "40(20噸以上大貨車)50(其他車種)", "80公里（20噸以上大貨車限速70公里）", "60", ""):
+            self.assertIsNone(read(limit, "台61線29.3K"), limit)
+        self.assertIsNone(read("90", "線西鄉台61線170.11公里(快速道路)(20公噸以上大貨車速限80公里/小時)"))
+        self.assertIsNone(read("40/60", "甲路", True))
+
+    def test_in_the_data(self):
+        data = build.build(sorted(lists(), key=build.Source.sort_key), SOURCES, {}, DAY, build.read_extras())[0]
+        slow = [e for e in data["points"] if "limit_slow" in e]
+        self.assertEqual(22, len(slow))
+        self.assertEqual({40}, {e["limit_slow"] for e in slow})
+        self.assertEqual({(50, 9), (60, 9), (70, 3), (80, 1)}, set(collections.Counter(e["limit"] for e in slow).items()))
+        self.assertTrue(all(phone.for_phone(e)["limit_slow"] == 40 for e in slow))
+        only = next(e for e in data["points"] if e["id"] == "tw-65jm7gp5")
+        self.assertEqual((40, "slow", None), (only["limit"], only["lane"], only.get("limit_slow")))
+
+
+class Community(unittest.TestCase):
+    """community.json: what users reported and no list has."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.extras = build.read_extras()
+        cls.reports = json.loads(community.FILE.read_text("utf-8"))["reports"]
+        cls.rows = sorted(lists(), key=build.Source.sort_key)
+        make = lambda extras: build.build(cls.rows if extras is cls.extras else lists(), SOURCES, {}, DAY, extras)[0]
+        cls.data, cls.without = make(cls.extras), make({**cls.extras, "community": ([], cls.extras["community"][1])})
+        cls.mine = [e for e in cls.data["points"] if e.get("layer") == "community"]
+
+    def test_the_rules(self):
+        self.assertEqual([], community.faults(self.reports, build.ITEMS))
+        good = self.reports[0]
+        for bad in ({"id": "tw-5ay2jesv"}, {"id": "c-5ay2jesl"}, {"items": []}, {"items": ["average"]}, {"limit": 41}, {"to": [360]},
+                    {"position": "published"}, {"accuracy": None}, {"reported": "today"}, {"name": "x"}, {"place": " "}, {"gone": "x"}):
+            self.assertTrue(community.faults([{**good, **bad}], build.ITEMS), bad)
+        self.assertTrue(community.faults([good, good], build.ITEMS))
+
+    def test_they_are_points_with_the_ids_written_and_change_no_other(self):
+        self.assertEqual({r["id"] for r in self.reports if "gone" not in r}, {e["id"] for e in self.mine})
+        self.assertEqual([], build.check(self.data, self.rows))
+        others = [e for e in self.data["points"] if e not in self.mine]
+        self.assertEqual(self.without["points"], others)
+        for e in self.mine:
+            self.assertEqual(["community"], e["sources"])
+            self.assertTrue(e["records"][0]["remark"])
+
+    def test_the_phone_gets_two_files(self):
+        official, mine = (phone.export(self.data, name) for name in phone.LAYERS)
+        self.assertEqual({e["id"] for e in self.mine}, {p["id"] for p in mine["points"]})
+        self.assertFalse({e["id"] for e in self.mine} & {p["id"] for p in official["points"]})
+        self.assertEqual({"community"}, set(mine["sources"]))
+        for file in (official, mine):
+            self.assertEqual([], phone.check({**file, "made": ""}, self.data))
 
 
 if __name__ == "__main__":

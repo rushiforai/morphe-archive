@@ -3,9 +3,11 @@
     python -I -X utf8 patch/tools/camera_points/phone.py <folder with points.json>
 
 Run it again whenever points.json has changed. It writes
-    patch/patches/src/main/resources/tw_points/official.points   what is patched into Maps, and packed into Pamogug
-    <folder>/phone/official.points and latest.json               the two files to publish, once there is an address
-and changes neither when the points are the same. See the end of FORMAT.md for what is in it.
+    patch/patches/src/main/resources/tw_points/<layer>.points   what is patched into Maps, and packed into Pamogug
+    <folder>/phone/<layer>.points                               the same, to publish once there is an address
+    <folder>/phone/latest.json                                  the index of the official one
+and changes none when the points are the same. The layers are "official" and "community", what users reported. See the
+end of FORMAT.md for what is in them.
 """
 import datetime
 import gzip
@@ -18,9 +20,11 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python -I leaves it out
 
 import build  # noqa: E402
+import community  # noqa: E402
 import roads  # noqa: E402
 
-BUNDLED = HERE.parents[1] / "patches/src/main/resources/tw_points/official.points"
+BUNDLED = HERE.parents[1] / "patches/src/main/resources/tw_points"
+OFFICIAL, LAYERS = "official", ("official", community.LAYER)
 FORMAT, VERSION, NPA = "tw-enforcement-points", 1, "7320"
 
 
@@ -62,7 +66,7 @@ def lists(p):
             # A row that is two cameras is two points, each with a direction of its own.
             said = next((x for x in all if x["to"] == own), all[0])
             out[r["list"]] = {"items": said["items"]}
-            if (said["to"], said["width"]) != (own, p["dir"]["width"] if own else None):
+            if "dir" not in p.get("corrected", ()) and (said["to"], said["width"]) != (own, p["dir"]["width"] if own else None):
                 out[r["list"]].update(to=said["to"], width=said["width"])
     if out and "items" in p.get("corrected", ()):
         # A newer announcement of the county overrules the rows. The national list is of speed alone, so the rest goes
@@ -109,7 +113,10 @@ def for_phone(p):
     out["dir"] = {k: p["dir"][k] for k in ("way", "to", "width")}
     out["road"] = p["road"] and {"name": p["road"]["name"]}
     out.update({k: p[k] for k in ("corrected", "active") if k in p})
+    out.update({k: p[k] for k in ("limit_slow", "lane") if k in p})
     out["lists"] = lists(p)
+    if community.SOURCE in p["sources"]:
+        out["reported"] = True
     if any(r["list"] == "county" for r in p["records"]):
         out["county"] = True
     rows = [row_keys(r) for r in p["records"] if r["list"] == "npa"]
@@ -123,13 +130,18 @@ def for_phone(p):
     return {k: v for k, v in out.items() if v is not None}
 
 
-def export(data):
-    """Without the time it was made. A point without a position is of no use on the road; but its rows are named, or
+def layer(p):
+    return p.get("layer", OFFICIAL)
+
+
+def export(data, name=OFFICIAL):
+    """One layer, without the time it was made. A point without a position is of no use on the road; but its rows are named, or
     Maps would take them for new ones when it reads a national list, and put them where they are not."""
-    unplaced = [row_keys(r) for p in data["points"] if p["lat"] is None for r in p["records"] if r["list"] == "npa"]
-    points = [for_phone(p) for p in data["points"] if p["lat"] is not None]
-    return {"format": FORMAT, "version": VERSION, "minor": data["minor"], "layer": "official", "made": None, "generated": data["generated"],
-            "sources": data["sources"], "unplaced": unplaced, "points": points}
+    unplaced = [row_keys(r) for p in data["points"] if layer(p) == name and p["lat"] is None for r in p["records"] if r["list"] == "npa"]
+    points = [for_phone(p) for p in data["points"] if layer(p) == name and p["lat"] is not None]
+    used = {d for p in data["points"] if layer(p) == name for d in p["sources"]}
+    return {"format": FORMAT, "version": VERSION, "minor": data["minor"], "layer": name, "made": None, "generated": data["generated"],
+            "sources": {k: v for k, v in data["sources"].items() if k in used}, "unplaced": unplaced, "points": points}
 
 
 def pack(file):
@@ -140,11 +152,11 @@ def check(file, data):
     faults, ids = [], [p["id"] for p in file["points"]]
     if data["format"] != FORMAT or data["version"] != VERSION:
         faults.append("points.json is of another format")
-    if len(ids) < 1000 or len(set(ids)) != len(ids):
+    if file["layer"] == OFFICIAL and len(ids) < 1000 or len(set(ids)) != len(ids):
         faults.append(f"{len(ids)} points, {len(set(ids))} ids")
-    if set(ids) != {p["id"] for p in data["points"] if p["lat"] is not None}:
+    if set(ids) != {p["id"] for p in data["points"] if layer(p) == file["layer"] and p["lat"] is not None}:
         faults.append("points lost")
-    if not data["sources"].get(NPA, {}).get("fetched"):
+    if file["layer"] == OFFICIAL and not data["sources"].get(NPA, {}).get("fetched"):
         faults.append("no date of the national list")
     for p in file["points"]:
         if not roads.in_taiwan(p["lat"], p["lng"]):
@@ -161,23 +173,31 @@ def write(to, content):
 
 def main(folder):
     data = json.loads((folder / "points.json").read_text("utf-8"))
-    file = export(data)
-    faults = check(file, data)
+    files = [export(data, name) for name in LAYERS]
+    faults = [f"{file['layer']}: {fault}" for file in files for fault in check(file, data)]
+    if {layer(p) for p in data["points"]} - set(LAYERS):
+        faults.append("a layer nobody reads")
     if faults:
         sys.exit("nothing written:\n" + "\n".join(faults[:20]))
-    # The newer of two files is told by this, also of two made on one day.
-    file["made"] = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    if BUNDLED.exists():
-        old = json.loads(gzip.decompress(BUNDLED.read_bytes()))
-        if {**old, "made": None} == {**file, "made": None}:
-            file["made"] = old["made"]
-    packed = pack(file)
-    write(BUNDLED, packed)
-    write(folder / "phone/official.points", packed)
-    latest = {"format": FORMAT, "version": VERSION, "made": file["made"], "bytes": len(packed),
-              "sha256": hashlib.sha256(packed).hexdigest(), "file": "official.points"}
-    write(folder / "phone/latest.json", json.dumps(latest, indent=1).encode())
-    print(len(file["points"]), "points,", len(packed), "bytes, made", file["made"])
+    now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    for file in files:
+        bundled = BUNDLED / f"{file['layer']}.points"
+        # The newer of two files is told by this, also of two made on one day.
+        file["made"] = now
+        if bundled.exists():
+            old = json.loads(gzip.decompress(bundled.read_bytes()))
+            # The same points, looked up on another day or by another edition of the format, are nothing new.
+            aside = {"made": None, "generated": None, "minor": None}
+            if {**old, **aside} == {**file, **aside}:
+                file = old
+        packed = pack(file)
+        write(bundled, packed)
+        write(folder / f"phone/{bundled.name}", packed)
+        if file["layer"] == OFFICIAL:
+            latest = {"format": FORMAT, "version": VERSION, "made": file["made"], "bytes": len(packed),
+                      "sha256": hashlib.sha256(packed).hexdigest(), "file": bundled.name}
+            write(folder / "phone/latest.json", json.dumps(latest, indent=1).encode())
+        print(file["layer"], len(file["points"]), "points,", len(packed), "bytes, made", file["made"])
 
 
 if __name__ == "__main__":

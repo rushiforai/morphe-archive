@@ -33,7 +33,7 @@ if "/" not in repo_full:
 owner, repo = repo_full.split("/", 1)
 
 
-with open(json_path) as f:
+with open(json_path, encoding="utf-8") as f:
     data = json.load(f)
 
 
@@ -41,14 +41,19 @@ def pkg_emoji(pkg):
     """Return a standard package emoji regardless of the package name."""
     return "📦"
 
-# Group patches by package; patches with no compatiblePackages are universal.
-# JSON structure: compatiblePackages is a list of objects with
-# { packageName, name, targets: [{ version, isExperimental, description }] }
+# Modern Morphe keeps experimental targets in compatibility, while the
+# compatiblePackages fallback can also be a map of stable versions.
 by_pkg = {}   # packageName -> { name, emoji, patches, targets }
 universal = {}
 
 for patch in data["patches"]:
-    cp = patch.get("compatiblePackages")
+    cp = patch.get("compatibility") or patch.get("compatiblePackages")
+    if isinstance(cp, dict):
+        cp = [
+            {"packageName": package, "name": data.get("appNames", {}).get(package),
+             "targets": [{"version": v} for v in versions or []]}
+            for package, versions in cp.items()
+        ]
     if not cp:
         # Deduplicate universal patches by name
         if patch["name"] not in universal:
@@ -69,11 +74,6 @@ for patch in data["patches"]:
             by_pkg[pkg]["patches"][patch["name"]] = patch
 
 
-def anchor(name):
-    """Convert a patch name to a GitHub-compatible anchor slug."""
-    return re.sub(r"-+", "-", re.sub(r"[^a-z0-9]+", "-", name.lower())).strip("-")
-
-
 def patches_table(patches):
     """Render a sorted markdown table of patches with name, description, and options."""
     rows = [
@@ -81,7 +81,6 @@ def patches_table(patches):
         "|----------|----------------|-----------|",
     ]
     for p in sorted(patches, key=lambda x: x["name"]):
-        a = anchor(p["name"])
         options = p.get("options") or []
         if options:
             # Show only option titles as a bullet list
@@ -90,7 +89,7 @@ def patches_table(patches):
         else:
             opts_cell = ""
         desc = (p.get("description") or "").replace("\n", "<br>")
-        rows.append(f"| [{p['name']}](#{a}) | {desc} | {opts_cell} |")
+        rows.append(f"| {p['name']} | {desc} | {opts_cell} |")
     return "\n".join(rows)
 
 
@@ -107,7 +106,7 @@ def versions_table(targets):
         ver   = t["version"]
         if ver is None:
             continue
-        label = f"🧪&nbsp;{ver}" if t.get("isExperimental") else ver
+        label = f"🧪&nbsp;{ver}" if t.get("experimental", t.get("isExperimental", False)) else ver
         cells.append(label)
 
     if not cells:
@@ -214,7 +213,7 @@ expanded = (
 generated  = build_content(expanded=expanded)
 new_readme = re.sub(
     rf"{START_PATTERN}.*?{re.escape(END_MARKER)}",
-    f"{actual_start}\n{generated}\n{END_MARKER}",
+    lambda match: f"{actual_start}\n{generated}\n{END_MARKER}",
     readme,
     flags=re.DOTALL,
 )

@@ -22,7 +22,7 @@
 import type { AbortSignalLike } from '@azure/abort-controller';
 import type { BatchItem } from 'drizzle-orm/batch';
 import { and, eq, inArray, like, sql } from 'drizzle-orm/sql';
-import { storeSettings } from '../room/consent.ts';
+import { readSettings, storeSettings } from '../room/consent.ts';
 import { revision, setting, sharedVector, vectorRef } from '../schema.ts';
 import type { Entry } from '../store/view.ts';
 import { isRateLimited } from './cloud.ts';
@@ -32,8 +32,8 @@ import { createRoomNotice } from './notice.ts';
 import { createPace } from './pace.ts';
 import type { Pace } from './pace.ts';
 import { createRuntime } from './runtime.ts';
-import { PACKS, passage, spaceOf } from './packs.ts';
-import type { Pack } from './packs.ts';
+import { PACKS, passage, spaceOf, STRICTNESSES } from './packs.ts';
+import type { Pack, Strictness } from './packs.ts';
 import { digest, dot, pack as packVector, unit, unpack } from './vector.ts';
 import type { Orm } from '../../../lib/database.ts';
 import type { ChatNotice } from '../platform/crack.ts';
@@ -92,6 +92,8 @@ export interface SemanticState {
   packs: ReadonlyArray<PackState>;
   /** The ID of the pack every room finds memories by semantic search with, or '' when they find them by their words only. */
   chosen: string;
+  /** How close a memory must be to be recalled, in every room and with whichever pack is chosen. */
+  strictness: Strictness;
   /** The rooms whose entries are being given vectors now, by chat ID. */
   indexing: ReadonlyMap<string, IndexProgress>;
   /** How many of each room's entries had a vector of the chosen pack when encoding last left the room, by chat ID. */
@@ -160,6 +162,8 @@ export interface Semantic {
   remove(packId: string): Promise<void>;
   /** Stores the pack as every room's, in place of any other, or with null turns semantic search off. Rejects when it cannot be stored. */
   choose(packId: string | null): Promise<void>;
+  /** Stores how close a memory must be to be recalled, for every room and pack. Rejects when it cannot be stored. */
+  setStrictness(strictness: Strictness): Promise<void>;
   /** The room's entries, as its view now holds them: those without a vector of the room's pack get one in the background. */
   index(chatId: string, entries: ReadonlyArray<Entry>): void;
   /**
@@ -175,9 +179,9 @@ export interface Semantic {
   focus(chatId: string): void;
   /** Stores the AI connection a cloud pack is sent on, by its ID, for every room. Rejects when it cannot be stored. */
   connect(packId: string, credential: string): Promise<void>;
-  /** Clears the pack's error and gives vectors again to the rooms that chose it. */
+  /** Tries again what the pack failed at: downloads it when it is not here, or gives vectors to the rooms that chose it. */
   retry(packId: string): void;
-  /** Forgets the room's entries. Its choice stays. */
+  /** The room stopped using the plugin: forgets its entries, and encodes no more of them. */
   close(chatId: string): void;
   /**
    * Whether rooms find memories by semantic search, and never by their words: a pack is chosen, or
@@ -215,8 +219,11 @@ export interface Semantic {
   ): Promise<Array<SemanticMatch> | null>;
   /** Sends the draft a cloud pack holds while it rests now. */
   hurry(): void;
-  /** Calls back with the room whose entries got vectors, or whose pack changed. */
-  onIndexed(listener: (chatId: string) => void): () => void;
+  /**
+   * Calls back with the room whose entries got vectors, or whose pack changed, and with null when
+   * how close a memory must be changed for every room.
+   */
+  onIndexed(listener: (chatId: string | null) => void): () => void;
 }
 
 export interface SemanticDeps {
@@ -255,17 +262,19 @@ const READ_BATCH = 500;
 /** The `setting` that holds the AI connection a cloud pack is sent on, after the pack's ID. */
 const CONNECTION = 'embed.credential.';
 const ENCODER = 'encoder';
+const STRICTNESS = 'encoder.strictness';
 
 export function createSemantic(deps: SemanticDeps): Semantic {
   const { orm, host } = deps;
   const listeners = new Set<() => void>();
-  const indexed = new Set<(chatId: string) => void>();
+  const indexed = new Set<(chatId: string | null) => void>();
   const offered = PACKS.filter((pack) => !pack.cloud || deps.cloud);
   let state: SemanticState = {
     available: null,
     source: !!deps.packsUrl,
     packs: offered.map((pack) => ({ pack, installed: false, downloading: null })),
     chosen: '',
+    strictness: 'standard',
     indexing: new Map(),
     indexed: new Map(),
   };
@@ -395,7 +404,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
         available && !pack.cloud ? installed(pack).catch(() => false) : Promise.resolve(false),
       ),
     );
-    const encoder = await orm.select().from(setting).where(eq(setting.name, ENCODER));
+    const settings = await readSettings(orm, [ENCODER, STRICTNESS]);
     publish({
       available,
       packs: state.packs.map((each, at) => ({
@@ -403,7 +412,8 @@ export function createSemantic(deps: SemanticDeps): Semantic {
         installed: present[at],
         ...reach(each.pack),
       })),
-      chosen: encoder.length ? encoder[0].value : '',
+      chosen: settings.get(ENCODER) ?? '',
+      strictness: STRICTNESSES.find((each) => each === settings.get(STRICTNESS)) ?? 'standard',
     });
   })()
     .catch((error: unknown) => {
@@ -495,11 +505,11 @@ export function createSemantic(deps: SemanticDeps): Semantic {
           let done = total - left.length;
           /**
            * Whether the room still finds by this pack on the same connection and has not shown other
-           * entries since, closed or not, and the player did not open a room that waits for vectors:
-           * otherwise the rest is worked out for nothing, or after that room.
+           * entries since or stopped using the plugin, and the player did not open a room that waits
+           * for vectors: otherwise the rest is worked out for nothing, or after that room.
            */
           const current = () =>
-            (rooms.get(chatId) ?? entries) === entries &&
+            rooms.get(chatId) === entries &&
             packOf() === pack &&
             connections.get(pack.id) === credential &&
             !yields();
@@ -635,13 +645,14 @@ export function createSemantic(deps: SemanticDeps): Semantic {
             indexed.forEach((listener) => listener(chatId));
           }
         } catch (error) {
+          deps.warn(`Cannot encode memories with ${pack.id}: ${errorMessage(error)}`);
+          // A failure on a connection the player replaced meanwhile says nothing of the new one.
+          if (connections.get(pack.id) !== credential || asked.has(chatId)) {
+            continue;
+          }
           // The room the player opened meanwhile gets a try of its own, as when it is opened after the failure.
           if (!yields() && !asked.size) {
             failed.add(pack.id);
-          }
-          deps.warn(`Cannot encode memories with ${pack.id}: ${errorMessage(error)}`);
-          if (asked.has(chatId)) {
-            continue;
           }
           patch(pack.id, { error: errorMessage(error).split('\n')[0] });
           deps.alert(`${pack.title} — ${errorMessage(error).split('\n')[0]}`);
@@ -682,7 +693,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
           ? [{ revision: entry.revision, score: dot(asked, vector) }]
           : [];
       })
-      .filter((match) => match.score > pack.cutoff)
+      .filter((match) => match.score > pack.cutoffs[state.strictness])
       .sort((a, b) => b.score - a.score)
       .slice(0, NEAREST);
   }
@@ -738,7 +749,7 @@ export function createSemantic(deps: SemanticDeps): Semantic {
     void work();
   }
 
-  return {
+  const semantic: Semantic = {
     state() {
       if (state.available === null) {
         return state;
@@ -793,6 +804,10 @@ export function createSemantic(deps: SemanticDeps): Semantic {
         const have = await host.files(packId);
         for (file of pack.files) {
           if (have[file.name] !== file.bytes) {
+            // The host stops only a file on its way.
+            if (download.stopped) {
+              throw new Error('The download was stopped');
+            }
             await host.download(
               `${deps.packsUrl}/${packId}/${file.name}`,
               packId,
@@ -854,6 +869,16 @@ export function createSemantic(deps: SemanticDeps): Semantic {
       await chose(pack?.id || '');
     },
 
+    async setStrictness(strictness) {
+      await started;
+      if (strictness === state.strictness) {
+        return;
+      }
+      await storeSettings(orm, { [STRICTNESS]: strictness });
+      publish({ strictness });
+      indexed.forEach((listener) => listener(null));
+    },
+
     index(chatId, entries) {
       rooms.set(chatId, entries);
       void started.then(() => work(chatId));
@@ -904,6 +929,12 @@ export function createSemantic(deps: SemanticDeps): Semantic {
     },
 
     retry(packId) {
+      if (
+        state.packs.some(({ pack, installed }) => pack.id === packId && !pack.cloud && !installed)
+      ) {
+        void semantic.download(packId);
+        return;
+      }
       failed.delete(packId);
       patch(packId, { error: undefined });
       void started.then(() => work());
@@ -940,12 +971,17 @@ export function createSemantic(deps: SemanticDeps): Semantic {
         return null;
       }
       try {
-        const encoded = await encode(
-          pack,
-          texts.map((text) => pack.queryPrefix + text),
-        );
-        if (packOf() !== pack) {
-          return null;
+        const encoded: Array<Array<number>> = [];
+        for (let at = 0; at < texts.length; at += CLOUD_BATCH) {
+          encoded.push(
+            ...(await encode(
+              pack,
+              texts.slice(at, at + CLOUD_BATCH).map((text) => pack.queryPrefix + text),
+            )),
+          );
+          if (packOf() !== pack) {
+            return null;
+          }
         }
         return encoded.map((vector) => {
           const asked = unit(vector);
@@ -1009,4 +1045,5 @@ export function createSemantic(deps: SemanticDeps): Semantic {
       return () => indexed.delete(listener);
     },
   };
+  return semantic;
 }

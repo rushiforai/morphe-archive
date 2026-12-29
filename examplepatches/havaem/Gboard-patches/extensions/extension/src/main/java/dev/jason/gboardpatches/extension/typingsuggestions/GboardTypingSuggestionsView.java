@@ -43,6 +43,8 @@ final class GboardTypingSuggestionsView {
 
         void sticker(GboardCustomStickersSuggestions.Match match);
 
+        void stickerSettings();
+
         void dismiss();
     }
 
@@ -91,6 +93,17 @@ final class GboardTypingSuggestionsView {
                     ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         int size = thumbnailSize(context);
+        if (!stickers.isEmpty()) {
+            TextView settings = new TextView(context);
+            settings.setText("+");
+            settings.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f);
+            settings.setTextColor(textColor);
+            settings.setGravity(Gravity.CENTER);
+            settings.setContentDescription(GboardSettingsText.get(context,
+                    R.string.gboard_patches_custom_stickers_open_settings));
+            settings.setOnClickListener(clicked -> actions.stickerSettings());
+            row.addView(styled(settings, surface), chipParams(context, size));
+        }
         for (GboardTypingSuggestionsRuntime.StickerChip sticker : stickers) {
             ImageView chip = new ImageView(context);
             chip.setImageBitmap(sticker.thumbnail);

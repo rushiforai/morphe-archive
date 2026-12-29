@@ -125,7 +125,8 @@
       "auto_advance_hide_indicator",
       "auto_scroll_in_menu",
       "auto_advance_search",
-      "slower_feed_swipes"
+      "slower_feed_swipes",
+      "auto_advance_slide_speed"
     ],
     "Block author button": [
       "no_resume_on_foreground",
@@ -200,6 +201,7 @@
       "comment_export",
       "comment_search_folded",
       "comment_bracket_emoji",
+      "comment_font",
       "comment_links",
       "fold_long_comments",
       "fold_long_comments_lines",
@@ -231,7 +233,8 @@
       "share_any_comment",
       "comment_share_panel",
       "repost_from_comment_menu",
-      "larger_comment_like_target"
+      "larger_comment_like_target",
+      "reply_only_from_reply_button"
     ],
     "Confirm feed interactions": [
       "confirm_follow",
@@ -378,6 +381,7 @@
       "hide_promotional_music",
       "hide_live_replays",
       "hide_unpersonalized_for_you",
+      "hide_own_for_you",
       "friends_mutuals_only",
       "following_latest_first",
       "remove_ads",
@@ -822,7 +826,8 @@
     ],
     "Keep unsent messages": [
       "keep_unsent_messages",
-      "mark_kept_unsent_messages"
+      "mark_kept_unsent_messages",
+      "mark_kept_unsent_with_bin"
     ],
     "Keep your LIVE's quality up": [
       "keep_live_quality_up"
@@ -937,7 +942,8 @@
       "hide_message_streaks",
       "hide_streak_pet",
       "hide_streak_popups",
-      "swipe_in_app_alerts_away"
+      "swipe_in_app_alerts_away",
+      "notification_log"
     ],
     "Open external links directly": [
       "open_external_links"
@@ -1502,6 +1508,12 @@
       "type": "boolean",
       "default": false
     },
+    "auto_advance_slide_speed": {
+      "field": "AUTO_ADVANCE_SLIDE_SPEED",
+      "key": "auto_advance_slide_speed",
+      "type": "string",
+      "default": "normal"
+    },
     "auto_captions_low_volume": {
       "field": "AUTO_CAPTIONS_LOW_VOLUME",
       "key": "auto_captions_low_volume",
@@ -2059,6 +2071,12 @@
       "key": "comment_export",
       "type": "boolean",
       "default": false
+    },
+    "comment_font": {
+      "field": "COMMENT_FONT",
+      "key": "comment_font",
+      "type": "string",
+      "default": "off"
     },
     "comment_keyword_filter": {
       "field": "COMMENT_KEYWORD_FILTER",
@@ -4106,6 +4124,12 @@
       "type": "boolean",
       "default": false
     },
+    "hide_own_for_you": {
+      "field": "HIDE_OWN_FOR_YOU",
+      "key": "hide_own_for_you",
+      "type": "boolean",
+      "default": false
+    },
     "hide_own_profile_restriction_notice": {
       "field": "HIDE_OWN_PROFILE_RESTRICTION_NOTICE",
       "key": "hide_own_profile_restriction_notice",
@@ -5348,6 +5372,12 @@
       "type": "boolean",
       "default": true
     },
+    "mark_kept_unsent_with_bin": {
+      "field": "MARK_KEPT_UNSENT_WITH_BIN",
+      "key": "mark_kept_unsent_with_bin",
+      "type": "boolean",
+      "default": false
+    },
     "mark_saved_videos": {
       "field": "MARK_SAVED_VIDEOS",
       "key": "mark_saved_videos",
@@ -5639,6 +5669,12 @@
     "notices_at_top": {
       "field": "NOTICES_AT_TOP",
       "key": "notices_at_top",
+      "type": "boolean",
+      "default": false
+    },
+    "notification_log": {
+      "field": "NOTIFICATION_LOG",
+      "key": "notification_log",
       "type": "boolean",
       "default": false
     },
@@ -6105,6 +6141,12 @@
       "key": "remove_ads",
       "type": "boolean",
       "default": true
+    },
+    "reply_only_from_reply_button": {
+      "field": "REPLY_ONLY_FROM_REPLY_BUTTON",
+      "key": "reply_only_from_reply_button",
+      "type": "boolean",
+      "default": false
     },
     "report_newer_phone_to_effects": {
       "field": "REPORT_NEWER_PHONE_TO_EFFECTS",

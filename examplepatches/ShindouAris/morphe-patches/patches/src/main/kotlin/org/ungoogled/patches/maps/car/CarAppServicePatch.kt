@@ -145,7 +145,7 @@ private val carAppManifestPatch = resourcePatch(
             }
             // Waze Mod itself, so Maps can tell "not installed" from "installed without the Data API".
             for (name in listOf("com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh",
-                "vn.vietmap.live", "com.wynauto.wyn")) {
+                "com.chisadin.rewzmap", "vn.vietmap.live", "com.wynauto.wyn")) {
                 val wazePackage = manifest.createElement("package")
                 wazePackage.setAttribute("android:name", name)
                 queries.appendChild(wazePackage)

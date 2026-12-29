@@ -48,10 +48,12 @@ val allowChatBlurPatch = bytecodePatch(
         val rating = resolveAllowChatBlur()
         val slower = resolveSlowerPhone()
         val refresh = resolveRefreshRate()
+        val tablet = resolvePhoneLayout()
         // Assembled on a copy first, so a refusal leaves the app untouched.
         insertBlurAnswer(MutableMethod(ImmutableMethod.of(rating)))
         if (slower.missing == null) slower.rehearse()
         if (refresh.missing == null) refresh.rehearse()
+        if (tablet.missing == null) tablet.rehearse()
         insertBlurAnswer(rating)
         enableStatus("allowChatBlur")
         if (slower.missing == null) {
@@ -65,6 +67,12 @@ val allowChatBlurPatch = bytecodePatch(
             enableCapability("limit60Hz")
         } else {
             patchLog.warning("Allow chat blur on slower phones: ${refresh.missing}. The patch goes on without Limit the screen to 60 Hz.")
+        }
+        if (tablet.missing == null) {
+            tablet.apply()
+            enableCapability("phoneLayout")
+        } else {
+            patchLog.warning("Allow chat blur on slower phones: ${tablet.missing}. The patch goes on without Use the phone layout on a tablet.")
         }
     }
 }

@@ -29,7 +29,7 @@ public final class MicroG {
     /** MicroG-RE 7 and older. */
     static final String OLD_PACKAGE = "app.revanced.android.gms";
     /** The version this build is made for, and its page. */
-    public static final String VERSION = "8.0.0";
+    public static final String VERSION = "8.0.1";
     static final String PAGE = "https://github.com/MorpheApp/MicroG-RE/releases/tag/" + VERSION;
     /** The file on that page for a head unit: ARM64, with a launcher icon (the README names it too). */
     private static final String FILE = "microg-" + VERSION + "-icon-arm64-v8a.apk";

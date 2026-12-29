@@ -1,0 +1,7 @@
+{
+  "created_at": "2026-12-28T19:23:14",
+  "description": "Takes more photos in long quick series, by starting on the next photo while the previous one is being finished. Saving can take around 25 seconds after a long series. For AGC 9.6.19 V5.0 and Google Photos 8.2.1. Developed and tested on a Pixel 9 only, use it at your own risk.",
+  "download_url": "https://github.com/tyanochkuby/agc-clean/releases/download/v0.6.0/patches-0.6.0.mpp",
+  "signature_download_url": "",
+  "version": "0.6.0"
+}

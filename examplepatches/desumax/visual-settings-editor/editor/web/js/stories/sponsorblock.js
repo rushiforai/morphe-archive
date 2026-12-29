@@ -37,7 +37,7 @@ SCENES.sponsorblock = () => {
   const sq = !!V("morphe_sb_square_layout");
   const compact = !!V("morphe_sb_compact_skip_button");
   const r = sq ? 2 : 18;
-  const glass = playerGlass("rgba(0,0,0,.45)"); // (Glass player controls also draws the skip button's background)
+  const glass = playerGlass("rgba(0,0,0,.45)", { part: "skip_buttons" }); // (Glass player controls also draws the skip button's background)
   const noseg = !!V("morphe_sb_video_length_without_segments");
   const segs = on ? SB_CATS.filter(([k]) => SB_SEGS[k] && V("morphe_sb_" + k) !== "ignore").map(([k, , , col]) => `<i data-seg="${k}" style="position:absolute;left:${SB_SEGS[k][0]}%;width:${SB_SEGS[k][1]}%;top:0;bottom:0;background:${String(V("morphe_sb_" + k + "_color") || col).replace(/^#..(......)$/, "#$1")}"></i>`).join("") : "";
   const sbBtn = (k, icon, o) => C(k, `<div class="pbtn" style="width:32px;height:32px;border-radius:${sq ? 4 : 16}px">${I(icon)}</div>`, o);

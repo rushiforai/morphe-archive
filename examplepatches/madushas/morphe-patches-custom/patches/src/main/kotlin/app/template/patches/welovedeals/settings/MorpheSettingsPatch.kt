@@ -14,7 +14,7 @@ import app.template.patches.shared.installMorpheMenuManifest
 val weLoveDealsMorpheSettingsPatch = patch(
     name = "Morphe settings",
     description = "Adds a native-themed Morphe settings menu opened from the launcher " +
-        "icon long-press shortcut and a bottom-right Morphe 'M' FAB on the app's settings screen.",
+        "icon long-press shortcut, plus a bottom-right Morphe 'M' FAB on native settings screens.",
     default = true,
 ) {
     category("Settings")

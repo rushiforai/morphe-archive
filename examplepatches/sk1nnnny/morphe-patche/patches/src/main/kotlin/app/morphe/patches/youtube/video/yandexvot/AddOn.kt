@@ -34,6 +34,9 @@ private const val ADD_ON_MANAGER_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/youtube/addon/AddOnManager;"
 
 private const val ADD_ON_MANAGER_REGISTER_METHOD_NAME = "registerAddOns"
+private const val ADD_ON_MANAGER_ENSURE_LOADED_METHOD_NAME = "ensureLoaded"
+private const val YOUTUBE_PREFERENCE_FRAGMENT_CLASS_DESCRIPTOR =
+    "Lapp/morphe/extension/youtube/settings/preference/YouTubePreferenceFragment;"
 
 /**
  * File the Morphe settings patch reads add-on preference declarations from.
@@ -52,6 +55,9 @@ private val bundledResourceLocales = mapOf(
 
 private val bundledResourcesMergedContexts =
     Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<ResourcePatchContext, Boolean>()))
+
+private val preferenceFragmentHookedContexts =
+    Collections.synchronizedSet(Collections.newSetFromMap(IdentityHashMap<BytecodePatchContext, Boolean>()))
 
 /**
  * Adds a call to the registration method of this add-on to the add-on manager of Morphe Patches.
@@ -89,6 +95,23 @@ internal fun registerAddOn(registrationMethodDescriptor: String) {
     )
 
     registerMethod.addInstruction(0, "invoke-static { }, $registrationMethodDescriptor")
+
+    // Ensure add-ons (and their Setting fields / SeekBar configs) are registered before
+    // YouTubePreferenceFragment inflates morphe_prefs.xml, even if the user opens Morphe
+    // settings straight from the home feed before playing any video.
+    if (preferenceFragmentHookedContexts.add(context)) {
+        context.mutableClassDefByOrNull(YOUTUBE_PREFERENCE_FRAGMENT_CLASS_DESCRIPTOR)
+            ?.methods
+            ?.firstOrNull {
+                it.name == "initialize" &&
+                        it.returnType == "V" &&
+                        it.parameters.isEmpty()
+            }
+            ?.addInstruction(
+                0,
+                "invoke-static { }, $ADD_ON_MANAGER_CLASS_DESCRIPTOR->$ADD_ON_MANAGER_ENSURE_LOADED_METHOD_NAME()V"
+            )
+    }
 }
 
 /**
@@ -251,7 +274,7 @@ internal fun switchPreference(
     titleKey: String = "${key}_title",
     summary: Boolean = false,
 ) = Preference(
-    tag = "SwitchPreference",
+    tag = "app.morphe.extension.shared.settings.preference.BooleanSettingPreference",
     key = key,
     titleKey = titleKey,
     summaryKey = if (summary) "${key}_summary" else null,

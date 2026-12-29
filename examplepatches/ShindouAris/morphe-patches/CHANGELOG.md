@@ -1,3 +1,66 @@
+## [1.22.0](https://github.com/ShindouAris/morphe-patches/compare/v1.21.0...v1.22.0) (2026-12-28)
+
+### ✨ New Features
+
+* **locket:** add standalone camera and Dio caption patches ([ad4cd4d](https://github.com/ShindouAris/morphe-patches/commit/ad4cd4d08c12717f3ea1b572690788d51303fd18))
+
+### 🐛 Bug Fixes
+
+* **locket:** isolate Dio caption studio from upstream classes ([50ee116](https://github.com/ShindouAris/morphe-patches/commit/50ee1164ebd0c2b8533c003101bb7a8d8a546f90))
+* **release:** publish Locket patches in the main bundle ([26dba33](https://github.com/ShindouAris/morphe-patches/commit/26dba33e6af0176493751ddb0c689f30860e6f20))
+* **waze:** restore patched YouTube Music discovery on 5.30.5.0 ([#17](https://github.com/ShindouAris/morphe-patches/issues/17)) ([8c997ff](https://github.com/ShindouAris/morphe-patches/commit/8c997ff0b43fa9331c977d3b4c3d144a56d555d0))
+
+## [1.22.0-dev.4](https://github.com/ShindouAris/morphe-patches/compare/v1.22.0-dev.3...v1.22.0-dev.4) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **waze:** restore patched YouTube Music discovery on 5.30.5.0 ([#17](https://github.com/ShindouAris/morphe-patches/issues/17)) ([8c997ff](https://github.com/ShindouAris/morphe-patches/commit/8c997ff0b43fa9331c977d3b4c3d144a56d555d0))
+
+## [1.21.0](https://github.com/ShindouAris/morphe-patches/compare/v1.20.0...v1.21.0) (2026-12-28)
+
+### ✨ New Features
+
+* **maps:** connect to the Waze Mod Store package on Android Auto ([9c04022](https://github.com/ShindouAris/morphe-patches/commit/9c04022b05280d725440b31d66b6d2c3a9f02a0f))
+* **waze:** port Waze Mod and optional patches to 5.30.5.0 ARM64 ([0b0588d](https://github.com/ShindouAris/morphe-patches/commit/0b0588d97a5058f5d896f5aeff589a57bd5df715))
+* **waze:** use Android picture-in-picture with a 2D map during navigation ([3609935](https://github.com/ShindouAris/morphe-patches/commit/3609935b45eb1dfa1bc4af4b70a0c3b157359ca7))
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** improve Turn Preview V2 roundabout center estimation and badge placement ([431f76e](https://github.com/ShindouAris/morphe-patches/commit/431f76ed2903cd8c852a1be4a34847f44c62b856))
+* **maps:** merge PR [#15](https://github.com/ShindouAris/morphe-patches/issues/15) and preserve three-point roundabouts in Turn Preview V2 ([5aac923](https://github.com/ShindouAris/morphe-patches/commit/5aac923088fe6b9e77e048324032590fbd936b2f))
+* **waze:** restore Android Auto overlays when using the stock map ([c358a45](https://github.com/ShindouAris/morphe-patches/commit/c358a45db4f02c8f050269f1fba8d13ee72260ad))
+* **waze:** route microG-RE 8 Google ID requests and read Bundle results on Android 14+ ([0925726](https://github.com/ShindouAris/morphe-patches/commit/092572658ff82ea9e18d25aadd2fdde03bb35d90))
+
+## [1.21.0-dev.4](https://github.com/ShindouAris/morphe-patches/compare/v1.21.0-dev.3...v1.21.0-dev.4) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* **Google Maps:** improve Turn Preview V2 roundabout center estimation and badge placement ([431f76e](https://github.com/ShindouAris/morphe-patches/commit/431f76ed2903cd8c852a1be4a34847f44c62b856))
+* **maps:** merge PR [#15](https://github.com/ShindouAris/morphe-patches/issues/15) and preserve three-point roundabouts in Turn Preview V2 ([5aac923](https://github.com/ShindouAris/morphe-patches/commit/5aac923088fe6b9e77e048324032590fbd936b2f))
+* **waze:** restore Android Auto overlays when using the stock map ([c358a45](https://github.com/ShindouAris/morphe-patches/commit/c358a45db4f02c8f050269f1fba8d13ee72260ad))
+
+## [1.21.0-dev.3](https://github.com/ShindouAris/morphe-patches/compare/v1.21.0-dev.2...v1.21.0-dev.3) (2026-12-27)
+
+### ✨ New Features
+
+* **maps:** connect to the Waze Mod Store package on Android Auto ([9c04022](https://github.com/ShindouAris/morphe-patches/commit/9c04022b05280d725440b31d66b6d2c3a9f02a0f))
+
+## [1.21.0-dev.2](https://github.com/ShindouAris/morphe-patches/compare/v1.21.0-dev.1...v1.21.0-dev.2) (2026-12-27)
+
+### ✨ New Features
+
+* **waze:** use Android picture-in-picture with a 2D map during navigation ([3609935](https://github.com/ShindouAris/morphe-patches/commit/3609935b45eb1dfa1bc4af4b70a0c3b157359ca7))
+
+### 🐛 Bug Fixes
+
+* **waze:** route microG-RE 8 Google ID requests and read Bundle results on Android 14+ ([0925726](https://github.com/ShindouAris/morphe-patches/commit/092572658ff82ea9e18d25aadd2fdde03bb35d90))
+
+## [1.21.0-dev.1](https://github.com/ShindouAris/morphe-patches/compare/v1.20.0...v1.21.0-dev.1) (2026-12-27)
+
+### ✨ New Features
+
+* **waze:** port Waze Mod and optional patches to 5.30.5.0 ARM64 ([0b0588d](https://github.com/ShindouAris/morphe-patches/commit/0b0588d97a5058f5d896f5aeff589a57bd5df715))
+
 ## [1.20.0](https://github.com/ShindouAris/morphe-patches/compare/v1.19.0...v1.20.0) (2026-12-27)
 
 ### ✨ New Features

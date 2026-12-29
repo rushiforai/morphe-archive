@@ -25,6 +25,7 @@ import java.io.File
 import java.util.zip.ZipInputStream
 
 private const val RUNTIME_CLASS = "Lapp/morphe/extension/swiftkey/CustomLayoutsRuntime;"
+private const val ACTIONS_CLASS = "Lapp/morphe/extension/swiftkey/mods/layout/CustomKeyActions;"
 
 private val CUSTOM_LAYOUT_TITLES = linkedMapOf(
     "custom_layout_ru_jazzuri" to "Jazzuri",
@@ -39,6 +40,7 @@ private val CUSTOM_LAYOUT_TITLES = linkedMapOf(
     "custom_layout_ru_lim_arr" to "Russian compact (arrows)",
     "custom_layout_ru_kirhe_ruen_arr" to "Kirhe RU+EN (arrows)",
     "custom_layout_ru_kirhe_arr" to "Kirhe RU (arrows)",
+    "custom_layout_ru_kirhe_tufi_arr" to "Kirhe Custom Tufi RU (arrows)",
     "custom_layout_ru_jazzuri_arr" to "Jazzuri (arrows)",
     "custom_layout_ru_chyk_arr" to "Kureichyk 9 keys (arrows)",
     "custom_layout_ru_llerik_arr" to "Llerik 8 keys (arrows)",
@@ -47,12 +49,12 @@ private val CUSTOM_LAYOUT_TITLES = linkedMapOf(
     "custom_layout_en_chyk" to "Kureichyk (EN)",
     "custom_layout_en_llerik" to "Llerik (EN)",
     "custom_layout_en_kirhe_enru" to "Kirhe (EN+RU)",
-    "custom_layout_en_kirhe" to "Kirhe (EN)",
     "custom_layout_en_srow" to "Symbols Row (EN)",
     "custom_layout_en_fullpc" to "Full PC (EN)",
     "custom_layout_en_qwerty_arr" to "QWERTY (arrows)",
     "custom_layout_en_kirhe_enru_arr" to "Kirhe EN+RU (arrows)",
     "custom_layout_en_kirhe_arr" to "Kirhe EN (arrows)",
+    "custom_layout_en_kirhe_tufi_arr" to "Kirhe Custom Tufi EN (arrows)",
     "custom_layout_en_chyk_arr" to "Kureichyk EN (arrows)",
     "custom_layout_en_llerik_arr" to "Llerik EN (arrows)",
     "custom_layout_en_srow_arr" to "Symbols Row EN (arrows)",
@@ -119,6 +121,7 @@ private val customLayoutsResourcesPatch = resourcePatch(
                 "custom_layout_ru_lim_arr" to "Русская компакт (стрелки)",
                 "custom_layout_ru_kirhe_ruen_arr" to "Kirhe RU+EN (стрелки)",
                 "custom_layout_ru_kirhe_arr" to "Kirhe RU (стрелки)",
+                "custom_layout_ru_kirhe_tufi_arr" to "Кирхе кастом Tufi RU (стрелки)",
                 "custom_layout_ru_jazzuri_arr" to "Jazzuri (стрелки)",
                 "custom_layout_ru_chyk_arr" to "Курейчик 9 кл. (стрелки)",
                 "custom_layout_ru_llerik_arr" to "Llerik 8 кл. (стрелки)",
@@ -133,6 +136,7 @@ private val customLayoutsResourcesPatch = resourcePatch(
                 "custom_layout_en_qwerty_arr" to "QWERTY (стрелки)",
                 "custom_layout_en_kirhe_enru_arr" to "Kirhe EN+RU (стрелки)",
                 "custom_layout_en_kirhe_arr" to "Kirhe EN (стрелки)",
+                "custom_layout_en_kirhe_tufi_arr" to "Кирхе кастом Tufi EN (стрелки)",
                 "custom_layout_en_chyk_arr" to "Курейчик EN (стрелки)",
                 "custom_layout_en_llerik_arr" to "Llerik EN (стрелки)",
                 "custom_layout_en_srow_arr" to "Символьный ряд EN (стрелки)",
@@ -303,6 +307,53 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookLayoutResourceLoad
 
     val clsType = targetClassType
         ?: throw PatchException("Could not locate SwiftKey layout resource loader class")
+    // The image producer parses a layoutResId URI and draws into a bitmap.
+    // Match the producer by its behavior, not the obfuscated class name.
+    val producers = mutableListOf<Triple<String, String, Int>>()
+    classDefForEach { cls ->
+        for (method in cls.methods) {
+            val code = method.implementation?.instructions?.toList() ?: continue
+            if (code.none { ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "layoutResId" }) continue
+            if (code.none { (it as? ReferenceInstruction)?.reference?.toString()?.startsWith("Landroid/graphics/Bitmap;->createBitmap(") == true }) continue
+            val idx = code.indices.singleOrNull { i ->
+                code[i].opcode == Opcode.INVOKE_VIRTUAL &&
+                    (code[i] as ReferenceInstruction).reference.toString().endsWith("(I)$clsType") &&
+                    code.getOrNull(i + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+            } ?: continue
+            producers.add(Triple(cls.type, method.toString(), idx))
+        }
+    }
+    val (producerType, signature, call) = producers.singleOrNull()
+        ?: throw PatchException("Expected one keyboard layout thumbnail producer, found ${producers.size}")
+    val producer = mutableClassDefBy(producerType).methods.single { it.toString() == signature }
+    val cardId = (producer.instructions[call] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction).registerD
+    producer.addInstructions(call + 2, "invoke-static {}, $RUNTIME_CLASS->endLayoutCard()V")
+    producer.addInstructions(call, "invoke-static {v$cardId}, $RUNTIME_CLASS->beginLayoutCard(I)V")
+
+    // Bind the ID before SwiftKey reuses its register for the URI. Wrap only
+    // the layout tile's listener, not other controls sharing the click class.
+    val binders = mutableListOf<Pair<String, String>>()
+    classDefForEach { cls ->
+        for (method in cls.methods) {
+            val refs = method.implementation?.instructions?.mapNotNull { (it as? ReferenceInstruction)?.reference?.toString() } ?: continue
+            if (refs.any { it.endsWith("->setImageURI(Landroid/net/Uri;)V") } &&
+                refs.any { it.endsWith("->setOnClickListener(Landroid/view/View\$OnClickListener;)V") } &&
+                refs.any { it.contains("(IL") && it.endsWith(")Landroid/net/Uri;") }) binders.add(cls.type to method.toString())
+        }
+    }
+    val (holder, bindSig) = binders.singleOrNull() ?: throw PatchException("Layout tile binders: ${binders.size}")
+    val bind = mutableClassDefBy(holder).methods.single { it.toString() == bindSig }
+    val ops = bind.instructions.toList()
+    val click = ops.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString()?.endsWith("->setOnClickListener(Landroid/view/View\$OnClickListener;)V") == true }
+    val uri = ops.indexOfFirst { (it as? ReferenceInstruction)?.reference?.toString()?.endsWith(")Landroid/net/Uri;") == true }
+    if (uri < 0 || uri >= click) throw PatchException("Unexpected layout tile binding order")
+    val listener = ops[click] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+    val request = ops[uri] as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+    bind.replaceInstruction(click, "invoke-static {v${listener.registerC}, v${listener.registerD}}, $RUNTIME_CLASS->bindLayoutClick(Landroid/view/View;Landroid/view/View\$OnClickListener;)V")
+    val uriReg = (ops[uri + 1] as OneRegisterInstruction).registerA
+    bind.addInstructions(uri + 2, "invoke-static {v$uriReg}, $RUNTIME_CLASS->versionCard(Landroid/net/Uri;)Landroid/net/Uri;\nmove-result-object v$uriReg")
+    bind.addInstructions(uri, "invoke-static {v${listener.registerC}, v${request.registerC}}, $RUNTIME_CLASS->rememberCard(Landroid/view/View;I)V")
+
     val ctor = mutableClassDefBy(clsType).methods.single { it.toString() == targetCtorSig }
     val insns = ctor.instructions.toList()
 
@@ -474,7 +525,6 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAnd
             val impl = m.implementation ?: continue
             val insns = impl.instructions.toList()
             if (insns.size < 500) continue
-            var hasIcon = false
             var hasUnreachable = false
             var switchIdx = -1
             for (i in insns.indices) {
@@ -483,11 +533,10 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAnd
                     switchIdx = i
                 } else if (insn is ReferenceInstruction && insn.reference is StringReference) {
                     val s = (insn.reference as StringReference).string
-                    if (s == "icon") hasIcon = true
-                    else if (s == "unreachable") hasUnreachable = true
+                    if (s == "unreachable") hasUnreachable = true
                 }
             }
-            if (!hasIcon || !hasUnreachable || switchIdx < 0) continue
+            if (!hasUnreachable || switchIdx < 0) continue
 
             val offs = IntArray(insns.size)
             var pos = 0
@@ -614,7 +663,8 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAnd
     val buildKeyMethod = c12Insns.firstOrNull {
         (it.opcode == Opcode.INVOKE_VIRTUAL || it.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
             ((it as? ReferenceInstruction)?.reference as? MethodReference)?.let { mr ->
-                mr.definingClass == factoryClass.type && mr.returnType == v1Type && mr.parameterTypes.size == 6
+                mr.definingClass == factoryClass.type && mr.returnType == v1Type &&
+                    (mr.parameterTypes.size == 6 || (mr.parameterTypes.size == 7 && mr.parameterTypes[6].toString() == "Z"))
             } == true
     }?.let { (it as ReferenceInstruction).reference as MethodReference }
         ?: throw PatchException("Could not find buildKey method in $c12")
@@ -623,18 +673,63 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAnd
         throw PatchException("Unexpected register count in $c9: ${case9Method.implementation!!.registerCount}")
     }
 
+    // Resolve cycleCharsField on e1Type (Lxc0/d1;) structurally via "getCycleCharacters(...)".
+    var builderCycleField: FieldReference? = null
+    classDefForEach { cls ->
+        if (builderCycleField != null) return@classDefForEach
+        for (m in cls.methods) {
+            val insns = m.implementation?.instructions?.toList() ?: continue
+            val strIdx = insns.indexOfFirst {
+                ((it as? ReferenceInstruction)?.reference as? StringReference)?.string == "getCycleCharacters(...)"
+            }
+            if (strIdx < 0) continue
+            for (k in strIdx + 1 until minOf(insns.size, strIdx + 10)) {
+                if (insns[k].opcode == Opcode.IPUT_OBJECT) {
+                    val fr = (insns[k] as? ReferenceInstruction)?.reference as? FieldReference
+                    if (fr != null && fr.type == "Ljava/util/ArrayList;") {
+                        builderCycleField = fr
+                        break
+                    }
+                }
+            }
+            if (builderCycleField != null) break
+        }
+    }
+    val bCycle = builderCycleField
+        ?: throw PatchException("Could not find builder cycleCharacters field via getCycleCharacters(...)")
+    val e1Class = classDefBy(e1Type)
+    val e1InitInsns = e1Class.methods.singleOrNull {
+        it.name == "<init>" && it.parameterTypes.map(CharSequence::toString) == listOf(bCycle.definingClass)
+    }?.implementation?.instructions?.toList()
+        ?: throw PatchException("Could not find $e1Type.<init>(${bCycle.definingClass})")
+    val cycleCharsField = e1InitInsns.indices.firstNotNullOfOrNull { idx ->
+        val insn = e1InitInsns[idx]
+        if (insn.opcode == Opcode.IGET_OBJECT &&
+            ((insn as? ReferenceInstruction)?.reference as? FieldReference)?.toString() == bCycle.toString()
+        ) {
+            (idx + 1 until minOf(e1InitInsns.size, idx + 4)).firstNotNullOfOrNull { k ->
+                val next = e1InitInsns[k]
+                if (next.opcode == Opcode.IPUT_OBJECT) {
+                    val fr = (next as? ReferenceInstruction)?.reference as? FieldReference
+                    if (fr != null && fr.definingClass == e1Type && fr.type == "Ljava/util/ArrayList;") fr else null
+                } else null
+            }
+        } else null
+    } ?: throw PatchException("Could not find cycleChars field on $e1Type")
+
     val firstCase9Insn = c9Insns.first()
     case9Method.addInstructionsWithLabels(
         0,
         """
             invoke-virtual {p2}, $bottomLabelMethod
             move-result-object v0
-            invoke-static {v0}, $RUNTIME_CLASS->isKirheLangSwitchLabel(Ljava/lang/String;)Z
+            iget-object v1, p2, $cycleCharsField
+            invoke-static {v0, v1}, $ACTIONS_CLASS->resolveActionCode(Ljava/lang/String;Ljava/util/List;)I
             move-result v1
             if-eqz v1, :stock_lang_switch_key
             new-instance v2, $p1Type
-            iget-object v1, p0, $fieldD
-            invoke-direct {v2, v1}, $p1Ctor
+            iget-object v3, p0, $fieldD
+            invoke-direct {v2, v3}, $p1Ctor
             iget-object v3, p2, $styleField
             if-nez v3, :kirhe_has_style
             sget-object v3, $styleDefault
@@ -648,19 +743,107 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAnd
             invoke-static/range {v5 .. v10}, $labelMethod
             move-result-object v4
             iget-object v5, p0, $fieldK
-            const/4 v6, -0x3
             const/4 v7, 0x1
-            invoke-virtual {v5, v2, p1, v6, v7}, $actionBuilderMethod
+            invoke-virtual {v5, v2, p1, v1, v7}, $actionBuilderMethod
             move-result-object v5
             new-instance v6, $a11yType
             invoke-direct {v6, v0}, $a11yCtor
             move-object v0, p0
             move-object v1, p1
-            invoke-virtual/range {v0 .. v6}, $buildKeyMethod
+            ${if (buildKeyMethod.parameterTypes.size == 7) "const/4 v7, 0x0\n            invoke-virtual/range {v0 .. v7}, $buildKeyMethod" else "invoke-virtual/range {v0 .. v6}, $buildKeyMethod"}
             move-result-object v0
             return-object v0
         """.trimIndent(),
         ExternalLabel("stock_lang_switch_key", firstCase9Insn),
+    )
+
+    // Hook codeLookupMethod (Lj2/f;->a(I)I) and actionRunnerMethod (Lxc0/z;->a(Lei0/b;)V)
+    // so custom mod action codes (-9001..-9099) bypass SwiftKey's fixed enum lookup and execute directly.
+    val actionBuilderDef = classDefBy(actionBuilderMethod.definingClass).methods.single {
+        it.toString() == actionBuilderMethod.toString()
+    }
+    val abInsns = actionBuilderDef.implementation!!.instructions.toList()
+    val vLambdaType = abInsns.firstNotNullOfOrNull { insn ->
+        if (insn.opcode == Opcode.INVOKE_DIRECT || insn.opcode == Opcode.INVOKE_DIRECT_RANGE) {
+            val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            if (mr != null && mr.name == "<init>" && mr.parameterTypes.size >= 4 &&
+                mr.parameterTypes[0].toString() == actionBuilderMethod.definingClass &&
+                mr.parameterTypes[1].toString() == "I"
+            ) mr.definingClass else null
+        } else null
+    } ?: throw PatchException("Could not find action lambda type in $actionBuilderMethod")
+
+    val vInvokeInsns = classDefBy(vLambdaType).methods.single { it.name == "invoke" }
+        .implementation!!.instructions.toList()
+    val codeLookupRef = vInvokeInsns.indices.firstNotNullOfOrNull { idx ->
+        val insn = vInvokeInsns[idx]
+        if (insn.opcode == Opcode.INVOKE_STATIC) {
+            val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            if (mr != null && mr.returnType == "I" && mr.parameterTypes.map(CharSequence::toString) == listOf("I")) {
+                val hasCheck = (idx + 1 until minOf(vInvokeInsns.size, idx + 5)).any { k ->
+                    val next = vInvokeInsns[k]
+                    next.opcode == Opcode.INVOKE_STATIC &&
+                        ((next as? ReferenceInstruction)?.reference as? MethodReference)?.let { n ->
+                            n.returnType == "V" && n.parameterTypes.map(CharSequence::toString) == listOf("I")
+                        } == true
+                }
+                if (hasCheck) mr else null
+            } else null
+        } else null
+    } ?: throw PatchException("Could not find action code lookup method in $vLambdaType.invoke")
+
+    val zRunnerType = vInvokeInsns.firstNotNullOfOrNull { insn ->
+        if (insn.opcode == Opcode.INVOKE_DIRECT) {
+            val mr = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            if (mr != null && mr.name == "<init>" &&
+                mr.parameterTypes.map(CharSequence::toString) == listOf(actionBuilderMethod.definingClass, "I")
+            ) mr.definingClass else null
+        } else null
+    } ?: throw PatchException("Could not find action runner type in $vLambdaType.invoke")
+
+    val codeLookupMethod = mutableClassDefBy(codeLookupRef.definingClass).methods.single {
+        it.toString() == codeLookupRef.toString()
+    }
+    if (codeLookupMethod.implementation!!.registerCount < 2) {
+        throw PatchException("Unexpected register count in $codeLookupRef")
+    }
+    val firstCodeLookupInsn = codeLookupMethod.instructions.first()
+    codeLookupMethod.addInstructionsWithLabels(
+        0,
+        """
+            invoke-static {p0}, $ACTIONS_CLASS->isCustomActionCode(I)Z
+            move-result v0
+            if-eqz v0, :stock_code_lookup
+            return p0
+        """.trimIndent(),
+        ExternalLabel("stock_code_lookup", firstCodeLookupInsn),
+    )
+
+    val zRunnerClass = mutableClassDefBy(zRunnerType)
+    val zCodeField = zRunnerClass.fields.singleOrNull { it.type == "I" }
+        ?: throw PatchException("Could not find unique int code field on $zRunnerType")
+    val zRunMethod = zRunnerClass.methods.singleOrNull { m ->
+        m.name != "<init>" && m.returnType == "V" &&
+            m.implementation?.instructions?.any {
+                it.opcode == Opcode.IGET &&
+                    ((it as? ReferenceInstruction)?.reference as? FieldReference)?.toString() ==
+                    "${zRunnerType}->${zCodeField.name}:I"
+            } == true
+    } ?: throw PatchException("Could not find unique action execution method on $zRunnerType")
+    if (zRunMethod.implementation!!.registerCount < 3) {
+        throw PatchException("Unexpected register count in $zRunMethod")
+    }
+    val firstZRunInsn = zRunMethod.instructions.first()
+    zRunMethod.addInstructionsWithLabels(
+        0,
+        """
+            iget v0, p0, ${zRunnerType}->${zCodeField.name}:I
+            invoke-static {v0}, $ACTIONS_CLASS->execute(I)Z
+            move-result v0
+            if-eqz v0, :stock_key_exec
+            return-void
+        """.trimIndent(),
+        ExternalLabel("stock_key_exec", firstZRunInsn),
     )
 
     // Hook labelMethod (Loc0/b1;->l) AFTER Ls70/x;->t(...) creates the grouped main label
@@ -671,12 +854,11 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAnd
     val lInsns = lMethod.implementation!!.instructions.toList()
     val tCallIndices = lInsns.indices.filter { idx ->
         val ref = (lInsns[idx] as? ReferenceInstruction)?.reference as? MethodReference ?: return@filter false
-        ref.parameterTypes.size == 6 &&
-            ref.parameterTypes[0].toString() == "F" &&
-            ref.parameterTypes[1].toString() == "Ljava/lang/String;" &&
-            ref.parameterTypes[2].toString() == "Ljava/lang/String;" &&
-            ref.parameterTypes[3].toString() == "Ljava/util/Locale;" &&
-            ref.parameterTypes[5].toString() == "Z"
+        val pts = ref.parameterTypes.map(CharSequence::toString)
+        pts.size == 6 && pts[0] == "F" && pts[5] == "Z" && (
+            (pts[1] == "Ljava/lang/String;" && pts[2] == "Ljava/lang/String;" && pts[3] == "Ljava/util/Locale;") ||
+                (pts[2] == "Ljava/lang/String;" && pts[3] == "Ljava/lang/String;" && pts[4] == "Ljava/util/Locale;")
+            )
     }
     if (tCallIndices.isEmpty()) {
         throw PatchException("Could not find grouped label builder calls in $labelMethod")
@@ -716,25 +898,60 @@ private fun app.morphe.patcher.patch.BytecodePatchContext.hookKirheLangSwitchAnd
         Triple(tIdx, insertIdx, targetReg)
     }.sortedByDescending { it.second }
 
+    val topHintField = lInsns.firstOrNull {
+        it.opcode == Opcode.IGET_OBJECT &&
+            ((it as? ReferenceInstruction)?.reference as? FieldReference)?.let { fr ->
+                fr.definingClass == e1Type && fr.type == "Ljava/lang/String;"
+            } == true
+    }?.let { (it as ReferenceInstruction).reference as FieldReference }
+        ?: throw PatchException("Could not find top hint string field on $e1Type in $labelMethod")
+
     for ((tIdx, insertIdx, targetReg) in hooks) {
         val anchor = lMethod.implementation!!.instructions[insertIdx]
         val skipLabel = "skip_digit_scale_$tIdx"
-        val targetRef = if (targetReg < 16) "v$targetReg" else "v$targetReg"
+        val targetRef = "v$targetReg"
+        // Reuse two consumed non-float argument registers from the grouped-label call itself
+        // (never hardcoded v7/v8, since v8 holds a live Float across branches in 9.13.22.5).
+        val callInsn = lInsns[tIdx]
+        val candidateRegs = if (callInsn is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction) {
+            (callInsn.startRegister + 1 until callInsn.startRegister + callInsn.registerCount)
+                .filter { it < 16 && it != targetReg }
+        } else {
+            val f = callInsn as com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+            listOf(f.registerD, f.registerE, f.registerF, f.registerG)
+                .filter { it < 16 && it != targetReg }
+                .distinct()
+        }
+        val ref = (callInsn as ReferenceInstruction).reference as MethodReference
+        val pts = ref.parameterTypes.map(CharSequence::toString)
+        val stringRegs = if (callInsn is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction) {
+            pts.indices.filter { pts[it] == "Ljava/lang/String;" }
+                .map { callInsn.startRegister + it }
+                .filter { it < 16 && it != targetReg }
+        } else emptyList()
+        val chosen = (stringRegs + candidateRegs).distinct()
+        if (chosen.size < 2) {
+            throw PatchException("Could not find two scratch registers at $labelMethod[$tIdx]")
+        }
+        val s1 = "v${chosen[0]}"
+        val s2 = "v${chosen[1]}"
         lMethod.addInstructionsWithLabels(
             insertIdx,
             """
-                move-object/from16 v7, p1
-                invoke-virtual {v7}, $bottomLabelMethod
-                move-result-object v7
-                invoke-static {v7}, $RUNTIME_CLASS->digitScaleFactor(Ljava/lang/String;)F
-                move-result v7
-                const/high16 v8, 0x3f800000
-                cmpl-float v8, v7, v8
-                if-eqz v8, :$skipLabel
-                move-object/from16 v8, $targetRef
-                invoke-static {v7, v8}, $scaleWrapMethod
-                move-result-object v8
-                move-object/from16 $targetRef, v8
+                move-object/from16 $s1, p1
+                invoke-virtual {$s1}, $bottomLabelMethod
+                move-result-object $s1
+                move-object/from16 $s2, p1
+                iget-object $s2, $s2, $topHintField
+                invoke-static {$s1, $s2}, $RUNTIME_CLASS->digitScaleFactor(Ljava/lang/String;Ljava/lang/String;)F
+                move-result $s1
+                const/high16 $s2, 0x3f800000
+                cmpl-float $s2, $s1, $s2
+                if-eqz $s2, :$skipLabel
+                move-object/from16 $s2, $targetRef
+                invoke-static {$s1, $s2}, $scaleWrapMethod
+                move-result-object $s2
+                move-object/from16 $targetRef, $s2
             """.trimIndent(),
             ExternalLabel(skipLabel, anchor),
         )

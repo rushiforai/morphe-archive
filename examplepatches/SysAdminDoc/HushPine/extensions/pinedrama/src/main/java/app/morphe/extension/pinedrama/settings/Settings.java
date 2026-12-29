@@ -132,6 +132,9 @@ public class Settings extends BaseSettings {
     // Use system font's hook draws TikTok's text in the imported font file while this is on and
     // the file loads; it wins over SYSTEM_FONT. The file itself lives in PineDrama's files, not here.
     public static final BooleanSetting IMPORTED_FONT = new BooleanSetting("imported_font", FALSE, true);
+    // UI scale: the percent PineDrama's density factor is scaled by. 100 changes nothing.
+    public static final IntegerSetting UI_SCALE_PERCENT =
+            new IntegerSetting("ui_scale_percent", 100, true).withRange(50, 100);
     // Off by default, so AMOLED dark theme can be one of Morphe's default picks without turning
     // every dark mode black. Off keeps PineDrama's own dark grays. Read once per process.
     public static final BooleanSetting AMOLED_DARK_MODE = new BooleanSetting("amoled_dark_mode", FALSE, true);
@@ -1164,6 +1167,11 @@ public class Settings extends BaseSettings {
                 DOWNLOAD_COMMENT_MEDIA_FILENAME_TEMPLATE);
         // Pausing HushPine is no way past App lock, so the lock keeps the reader's choice.
         Setting.keepWhenPaused(APP_LOCK, APP_LOCK_TIMEOUT);
+        // Pause is there to compare with stock PineDrama, and stock carries the store's certificate
+        // and installer, so answering them while paused is the stock-like state. Paused, a #16
+        // search went out with the patcher's certificate and was read as the store identity not
+        // helping. The README says to turn its row off to test it instead.
+        Setting.keepWhenPaused(STORE_IDENTITY, STORE_IDENTITY_INSTALLER);
 
         if (!DOWNLOAD_PATHS_MIGRATED.savedValue()) {
             String legacyPath = DOWNLOAD_PATH.savedValue();

@@ -531,7 +531,8 @@ function Canvas(props: CanvasProps & { screen: Size }) {
         (at.current.scale * event.scale) / (pinched.current || event.scale),
       );
       pinched.current = event.scale;
-    });
+    })
+    .onEnd(() => look(0));
 
   return (
     <Fragment>

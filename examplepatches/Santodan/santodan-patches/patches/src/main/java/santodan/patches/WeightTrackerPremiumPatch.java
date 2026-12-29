@@ -42,6 +42,7 @@ public final class WeightTrackerPremiumPatch {
     static final String PACKAGE = "com.gmail.makasewicz.maciej";
     static final String APP = "Simple Weight Tracker";
     static final String VERSION = "4.0.0";
+    static final String LATEST = "4.3.1";
     static final int MIN_SDK = 29;
 
     static final String CACHE_STRING = "premium_cache";
@@ -49,31 +50,43 @@ public final class WeightTrackerPremiumPatch {
     static final String CONTAINS = "Ljava/util/HashSet;->contains(Ljava/lang/Object;)Z";
     static final String SUBSCRIPTION = "SUBSCRIPTION";
     static final String PLUS = "PLUS";
-    // Reviewed bytecode targets for 4.0.0; pinned so a renamed/relaid-out release is rejected, not mispatched.
+    // Both reviewed releases have the same gate descriptors.
     static final String REVIEWED_PREMIUM_GATE = "LZ0/f;->e()Z";
     static final String REVIEWED_SUBSCRIBER_GATE = "LZ0/f;->f()Z";
 
     private WeightTrackerPremiumPatch() {}
 
     public static BytecodePatch getWeightTrackerPremiumPatch() {
-        return PatchKt.bytecodePatch(NAME,
+        return create(false);
+    }
+
+    public static BytecodePatch getWeightTrackerPremiumExperimentalPatch() {
+        return create(true);
+    }
+
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? NAME + " (Experimental, any version)" : NAME,
             "Unlock Simple Weight Tracker premium features locally and remove the purchase prompts by forcing the "
-                + "native entitlement gates to report an active subscription. Verified bytecode target: " + APP + " "
-                + VERSION + ". Native billing and cache paths are left intact.",
+                + "native entitlement gates to report an active subscription. Native billing and cache paths are left intact. "
+                + (experimental ? "No version restriction; requires a unique match for both gates." :
+                    "Verified on " + LATEST + " and " + VERSION + "."),
             false, builder -> {
                 builder.compatibleWith(new Compatibility(PACKAGE, APP, null, ApkFileType.XAPK,
-                    null, null, List.of(new AppTarget(VERSION, null, false, MIN_SDK, null)), FormFactor.MOBILE, false));
+                    null, null, experimental ? List.of(new AppTarget(null, null, true, MIN_SDK, null)) :
+                        List.of(new AppTarget(LATEST, null, false, MIN_SDK, null),
+                            new AppTarget(VERSION, null, false, MIN_SDK, null)), FormFactor.MOBILE, false));
                 builder.execute(context -> {
+                    String version = context.getPackageMetadata().getVersionName();
                     if (!PACKAGE.equals(context.getPackageMetadata().getPackageName())
-                        || !VERSION.equals(context.getPackageMetadata().getVersionName()))
-                        throw unsupported("Expected original " + PACKAGE + " " + VERSION);
+                        || (!experimental && !VERSION.equals(version) && !LATEST.equals(version)))
+                        throw unsupported("Unexpected package/version");
                     List<ClassDef> classes = new ArrayList<>();
                     context.classDefForEach(c -> { classes.add(c); return Unit.INSTANCE; });
                     Gates gates = findUnique(classes);
-                    if (!REVIEWED_PREMIUM_GATE.equals(gates.premium.toString()))
-                        throw unsupported(VERSION + " premium gate " + gates.premium + " differs from the reviewed contract");
-                    if (!REVIEWED_SUBSCRIBER_GATE.equals(gates.subscriber.toString()))
-                        throw unsupported(VERSION + " subscriber gate " + gates.subscriber + " differs from the reviewed contract");
+                    if (!experimental && !REVIEWED_PREMIUM_GATE.equals(gates.premium.toString()))
+                        throw unsupported(version + " premium gate " + gates.premium + " differs from the reviewed contract");
+                    if (!experimental && !REVIEWED_SUBSCRIBER_GATE.equals(gates.subscriber.toString()))
+                        throw unsupported(version + " subscriber gate " + gates.subscriber + " differs from the reviewed contract");
                     MutableMethod premium = mutable(context, gates.premium);
                     MutableMethod subscriber = mutable(context, gates.subscriber);
                     // Validate both forcible before mutating either: a partial edit must never reach the output.

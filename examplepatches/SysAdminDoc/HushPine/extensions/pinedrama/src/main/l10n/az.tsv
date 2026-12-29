@@ -1737,7 +1737,7 @@ The Translate comments button in a LIVE room also needs a Japanese SIM. Turn on 
 Comments only scroll on videos PineDrama has turned them on for, so most videos stay the same.	Şərhlər yalnız PineDrama-nın bunu açdığı videoların üzərində sürüşür, buna görə videoların çoxu dəyişmir.
 
 Pick videos to save from profile grids	Profil şəbəkələrindən saxlamaq üçün videolar seçin
-Puts a circle on each video in a profile, Liked or Favorites grid. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.	Profil, Bəyənilənlər və ya Sevimlilər şəbəkəsindəki hər videonun üzərinə dairə qoyur. %1$s videoya qədər seçin, sonra Saxla düyməsinə toxunun: onlar sayğac və Ləğv edin ilə bir-bir saxlanılır.
+Puts a circle on each video in a profile, Liked or Favorites grid, and on each episode you can already watch in a drama's episode list. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.	Profil, Bəyənilənlər və ya Sevimlilər şəbəkəsindəki hər videonun və dramın bölüm siyahısında artıq izləyə bildiyiniz hər bölümün üzərinə dairə qoyur. %1$s videoya qədər seçin, sonra Saxla düyməsinə toxunun: onlar sayğac və Ləğv edin ilə bir-bir saxlanılır.
 Pick for saving	Saxlamaq üçün seçin
 You can pick up to %1$s at a time	Bir dəfəyə ən çox %1$s seçə bilərsiniz
 One picked	Biri seçildi
@@ -2087,3 +2087,10 @@ Show categories as rows	Kateqoriyaları sətirlər kimi göstər
 That file turned off the %1$s switch	Həmin fayl «%1$s» açarını söndürdü
 That file changed the website in shared links to %1$s	Həmin fayl paylaşılan linklərdəki saytı %1$s ilə əvəz etdi
 That file made the save button send links to %1$s	Həmin fayldan sonra Saxla düyməsi linkləri %1$s tətbiqinə göndərir
+
+UI size	İnterfeys ölçüsü
+Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change.	PineDrama-nın bütün interfeysini, mətni də, düymələri də kiçildir ki, ekrana daha çox şey sığsın. 100 onu olduğu kimi saxlayır. Dəyişikliyi görmək üçün PineDrama-nı yenidən başladın.
+# context: the one sentence on the card at the top of HushPine's main settings page, under About your PineDrama account; a red ! marks the switches TikTok can see
+TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.	TikTok qırmızı ! olan açarları görə bilər, ona görə də ehtiyatlı olmaq istəyirsinizsə, onları söndürülmüş saxlayın.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Göstər

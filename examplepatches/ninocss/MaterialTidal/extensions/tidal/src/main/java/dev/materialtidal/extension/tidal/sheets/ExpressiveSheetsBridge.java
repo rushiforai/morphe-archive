@@ -102,6 +102,14 @@ public final class ExpressiveSheetsBridge {
         return ((argb >>> 24) & 0xFF) >= 0xE0;
     }
 
+    public static int resolveSheetBackgroundColor(boolean lightMode) {
+        return ExpressiveBottomSheetStyler.resolveSheetBackgroundColor(lightMode);
+    }
+
+    public static int resolveOptionCardColor(boolean lightMode) {
+        return ExpressiveBottomSheetStyler.resolveOptionCardColor(lightMode);
+    }
+
     public static long resolveSheetContainerColorCompose(long original) {
         if (!MaterialYouConfig.isExpressiveSheetsEnabled() || !isOpaqueOrNearlyOpaque(original)) {
             return original;

@@ -113,6 +113,10 @@ public final class SettingsStatus {
         return false;
     }
 
+    public static boolean postPriority() {
+        return false;
+    }
+
     public static boolean storySound() {
         return false;
     }
@@ -179,6 +183,11 @@ public final class SettingsStatus {
 
     /** Rewritten by the Search blocked accounts patch. */
     public static boolean blockedSearch() {
+        return false;
+    }
+
+    /** Rewritten by the Hide accounts from the switcher patch (#1277). */
+    public static boolean switcherAccounts() {
         return false;
     }
 
@@ -458,6 +467,10 @@ public final class SettingsStatus {
     }
 
     public static boolean messageBox() {
+        return false;
+    }
+
+    public static boolean keyboardMedia() {
         return false;
     }
 

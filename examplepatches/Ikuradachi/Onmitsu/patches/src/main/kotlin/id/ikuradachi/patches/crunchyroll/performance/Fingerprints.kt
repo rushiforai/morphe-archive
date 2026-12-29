@@ -184,6 +184,30 @@ object RazorpayWebViewInitializerFingerprint : Fingerprint(
     returnType = "V",
 )
 
+/**
+ * Matches ConfigRealtimeHttpClient.startHttpConnection().
+ * Opens Firebase Remote Config's persistent real-time SSE background stream.
+ */
+object ConfigRealtimeStartHttpConnectionFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/remoteconfig/internal/ConfigRealtimeHttpClient;",
+    name = "startHttpConnection",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = emptyList(),
+    returnType = "V",
+)
+
+/**
+ * Matches ConfigRealtimeHttpClient.beginRealtimeHttpStream().
+ * Defense-in-depth entry point that creates and starts the real-time SSE connection.
+ */
+object ConfigRealtimeBeginStreamFingerprint : Fingerprint(
+    definingClass = "Lcom/google/firebase/remoteconfig/internal/ConfigRealtimeHttpClient;",
+    name = "beginRealtimeHttpStream",
+    accessFlags = listOf(AccessFlags.PUBLIC),
+    parameters = emptyList(),
+    returnType = "V",
+)
+
 // ============================================================================
 // Category 2: Scheduled WorkManager Tasks & Background Bloat Workers
 // ============================================================================

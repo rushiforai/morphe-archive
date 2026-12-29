@@ -64,7 +64,7 @@ public final class SendToCarLinks {
     static final long EXPANDING_MS = 120_000;
     private static final Pattern GOOGLE_SUFFIX = Pattern.compile("[a-z]{2,3}(\\.[a-z]{2,3})?");
     /** Maps' extra for a sent trip and its values in 300005.E (its enum of how the trip is shown). */
-    private static final String SEND_TO_CAR_EXTRA = "SEND_TO_CAR_INTENT";
+    static final String SEND_TO_CAR_EXTRA = "SEND_TO_CAR_INTENT";
     private static final Set<String> SEND_TO_CAR_TYPES = new HashSet<>(Arrays.asList("NONE", "NOTIFICATION_TAP",
             "FIRST_SHOW_ON_ACTIVITY_RESUME", "FIRST_SHOW_ACTIVITY_IN_FOREGROUND", "FIRST_SHOW_ACTIVITY_IN_BACKGROUND",
             "FIRST_SHOW_AFTER_RESTART", "RESHOW"));
@@ -82,6 +82,9 @@ public final class SendToCarLinks {
 
         /** Maps' clear call for the saved sent trip (the one its route-preview observer makes). */
         void morpheClearSentTrip();
+
+        /** Whether Maps is navigating now (its navigation manager's own answer). Main thread only. */
+        boolean morpheNavigating();
     }
 
     private SendToCarLinks() {

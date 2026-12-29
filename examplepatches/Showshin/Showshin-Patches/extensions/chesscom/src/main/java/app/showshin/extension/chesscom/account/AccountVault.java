@@ -54,6 +54,7 @@ public final class AccountVault {
     };
 
     private static final String VAULT_FILE = "morphe_accounts.enc";
+    private static final String THEME_SETTINGS_FILE = "current_theme_settings.preferences_pb";
     private static final String KEY_ALIAS = "morphe_chesscom_accounts_v1";
     private static final String KEYSTORE_PROVIDER = "AndroidKeyStore";
     private static final String CIPHER_MODE = "AES/GCM/NoPadding";
@@ -442,6 +443,7 @@ public final class AccountVault {
                 if (files != null) {
                     for (File f : files) {
                         String n = f.getName();
+                        if (THEME_SETTINGS_FILE.equals(n)) continue;
                         if (f.isFile() && (n.endsWith(".pb") || n.endsWith(".preferences_pb"))) {
                             //noinspection ResultOfMethodCallIgnored
                             f.delete();

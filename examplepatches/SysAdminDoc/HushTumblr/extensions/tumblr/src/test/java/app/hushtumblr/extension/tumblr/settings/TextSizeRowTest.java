@@ -85,7 +85,7 @@ public class TextSizeRowTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
-            assertEquals("115% of your phone's text size. Tap to change.", String.valueOf(row.getSummary()));
+            assertEquals("115%", String.valueOf(row.getSummary()));
             SettingsL10nTest.openPageOf(page, ROW);
 
             AlertDialog list = open(row);
@@ -102,7 +102,7 @@ public class TextSizeRowTest {
             settle();
             assertFalse("a pick closes the list", list.isShowing());
             assertEquals("130", TextSettings.TEXT_SIZE_PERCENT.persistedValue());
-            assertEquals("130% of your phone's text size. Tap to change.", String.valueOf(page.findPreference(ROW).getSummary()));
+            assertEquals("130%", String.valueOf(page.findPreference(ROW).getSummary()));
             assertNull("with the switch off nothing waits for a restart", SettingsFeedbackTest.message(row));
             assertFalse(AbstractPreferenceFragment.restartPending.contains(TextSettings.TEXT_SIZE_PERCENT.key));
 
@@ -146,7 +146,7 @@ public class TextSizeRowTest {
         try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
             HushTumblrPreferenceFragment page = SettingsL10nTest.pageOf(SettingsL10nTest.show(controller.get()));
             Preference row = page.findPreference(ROW);
-            assertEquals("115% of your phone's text size. Tap to change.", String.valueOf(row.getSummary()));
+            assertEquals("115%", String.valueOf(row.getSummary()));
             AlertDialog list = open(row);
             assertEquals("the default is the marked one", 3, list.getListView().getCheckedItemPosition());
             list.dismiss();

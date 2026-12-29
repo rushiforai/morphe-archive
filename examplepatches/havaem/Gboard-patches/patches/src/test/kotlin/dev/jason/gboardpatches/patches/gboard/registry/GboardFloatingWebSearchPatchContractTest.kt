@@ -22,8 +22,8 @@ class GboardFloatingWebSearchPatchContractTest {
         assertSame(gboardFloatingWebSearchPatch, patch)
         assertTrue(patch.default)
         assertEquals(
-            "直接從 Gboard 開啟懸浮網頁，快速搜尋需要的資訊。\n" +
-                "Open a floating web page directly from Gboard to quickly search for the information you need.",
+            "Open a floating web page directly from Gboard to quickly search for the information you need.\n" +
+                "Mở trang web nổi ngay từ Gboard để tìm nhanh thông tin bạn cần.",
             patch.description,
         )
         assertTrue(patch.dependencies.any { it === gboardPatchesSettingsPatch })

@@ -10,13 +10,15 @@ import android.media.audiofx.PresetReverb;
 import android.os.Build;
 import android.util.Log;
 
+import app.ayham.extension.music.automix.AddonDirect;
+
 import java.util.HashMap;
 import java.util.Map;
 
 /**
  * The equalizer (the YT extension's presets). YT Music announces each player's audio session
  * with the standard OPEN_AUDIO_EFFECT_CONTROL_SESSION broadcast (one per crossfade player); an
- * Equalizer (and a room reverb) is attached to every announced session, released on CLOSE.
+ * Equalizer (for "room" a reverb instead) is attached to every announced session, released on CLOSE.
  * Property eq = flat | bass | vocals | night | room.
  *
  * <p>Our own audio (automix's decks, the stream decks, the addon player) is announced the same way
@@ -84,8 +86,21 @@ public final class EqPresets {
     private static final android.content.SharedPreferences.OnSharedPreferenceChangeListener prefsListener = (sp, key) -> {
         if (key != null && key.startsWith("ayham_")) Features.invalidate();
         if (!"ayham_eq".equals(key) && !"ayham_eq_preset".equals(key)) return;
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(EqPresets::reapply, 100);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(EqPresets::changed, 100);
     };
+
+    /**
+     * The settings changed (main thread). The addon player's boost goes before an equalizer comes that must
+     * be alone, and comes back only after it is gone: never both on one session (equalizerAlone).
+     */
+    private static void changed() {
+        Features.invalidate();
+        boolean alone = equalizerAlone();
+        if (alone) AddonDirect.dropBoosts();
+        reapply();
+        // (from Android 15 the equalizer never takes a boost away, so there is none to bring back)
+        if (!alone && Build.VERSION.SDK_INT < 35) AddonDirect.restoreBoosts();
+    }
 
     /** The settings changed: every open session (YT's players and automix's decks) takes the new preset. */
     private static synchronized void reapply() {
@@ -169,6 +184,15 @@ public final class EqPresets {
         Equalizer eq = null;
         AudioEffect reverb = null;
         try {
+            if (reverbOnly(preset)) {
+                PresetReverb r = new PresetReverb(0, session);
+                reverb = r;
+                r.setPreset(PresetReverb.PRESET_MEDIUMROOM);
+                r.setEnabled(true);
+                effects.put(session, new AudioEffect[]{reverb});
+                Log.i(TAG, "session " + session + ": '" + preset + "' on (room reverb, enabled=" + r.getEnabled() + ")");
+                return;
+            }
             eq = new Equalizer(0, session);
             short bands = eq.getNumberOfBands();
             short[] range = eq.getBandLevelRange();
@@ -182,18 +206,13 @@ public final class EqPresets {
                 levels.append(hz).append("Hz=").append(mB / 100).append("dB ");
             }
             eq.setEnabled(true);
-            if (preset.equals("room")) {
-                PresetReverb r = new PresetReverb(0, session);
-                r.setPreset(PresetReverb.PRESET_MEDIUMROOM);
-                r.setEnabled(true);
-                reverb = r;
-            }
-            effects.put(session, new AudioEffect[]{eq, reverb});
+            effects.put(session, new AudioEffect[]{eq});
             Log.i(TAG, "session " + session + ": equalizer '" + preset + "' on (" + bands + " bands, enabled="
-                    + eq.getEnabled() + ") " + levels + (reverb != null ? "+ room reverb" : ""));
+                    + eq.getEnabled() + ") " + levels);
         } catch (Throwable t) {
             Log.e(TAG, "equalizer on session " + session + " failed", t);
             // not kept: released, so no unreachable effect stays on the session
+            effects.remove(session);
             for (AudioEffect e : new AudioEffect[]{eq, reverb}) {
                 if (e == null) continue;
                 try {
@@ -230,6 +249,28 @@ public final class EqPresets {
         } catch (Throwable t) {
             return false;
         }
+    }
+
+    /**
+     * "room" is the reverb by itself: its bands are all flat, and an equalizer next to the reverb on one
+     * session plays silent or at half the level on Android 14 and older (both effects apply the volume).
+     */
+    static boolean reverbOnly(String preset) {
+        return preset.equals("room");
+    }
+
+    /**
+     * Whether the preset's equalizer must be the only volume-controlling effect on a session. On Android 14
+     * and older an equalizer that shares its session with a later one (PlayerBoost's) keeps the volume it had
+     * when that one came, often 0: the song is silent. Later Android 14 updates and Android 15 set it to full.
+     */
+    static boolean alone(String preset, int sdk) {
+        return !preset.isEmpty() && !reverbOnly(preset) && sdk < 35;
+    }
+
+    /** {@link #alone} for the preset set now, on this device. */
+    public static boolean equalizerAlone() {
+        return alone(Features.props().getProperty("eq", "").trim(), Build.VERSION.SDK_INT);
     }
 
     // Presets from the extension: Bass Boost +8/-1/+1, Clear Vocals -3/+5/+3, Night Mode -5/+2/-2.

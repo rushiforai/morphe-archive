@@ -45,7 +45,7 @@ YouTube Premium features (background play, downloads) are not part of these patc
 ## Patches
 
 <!-- PATCHES_START -->
-Version 1.18.0, 11 patches. Supported YouTube Kids versions: 11.50.541, 11.47.542, 11.47.541.
+Version 1.19.0, 11 patches. Supported YouTube Kids versions: 11.50.541, 11.47.542, 11.47.541.
 
 <details>
 <summary><b>Ads</b> (1)</summary>

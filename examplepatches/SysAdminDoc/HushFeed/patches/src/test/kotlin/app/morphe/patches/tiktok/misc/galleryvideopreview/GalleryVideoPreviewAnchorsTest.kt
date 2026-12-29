@@ -14,7 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -23,7 +22,7 @@ import org.junit.Test
 
 private const val SCENE = "Lcom/ss/android/ugc/aweme/shortvideo/ui/VideoRecordContainerScene;"
 private const val LIVE = "Lcom/bytedance/android/livesdk/broadcast/preview/LiveBroadcastPreviewFragment;"
-private const val CLICK = "LX/0aHh;->LIZ(Ljava/lang/Integer;Ljava/lang/Boolean;LX/0aHk;LX/033m;" +
+private const val CLICK = "LX/0hCB;->LIZ(Ljava/lang/Integer;Ljava/lang/Boolean;LX/0hCD;LX/03OK;" +
     "Lcom/bytedance/android/livesdkapi/depend/model/live/LiveMode;ZLkotlin/jvm/functions/Function0;" +
     "Lkotlin/jvm/functions/Function0;)V"
 private const val BRIDGE = "Lapp/morphe/extension/tiktok/camera/GalleryVideoPreview;"
@@ -33,8 +32,8 @@ class GalleryVideoPreviewAnchorsTest {
     private val recorder = "$SCENE->onActivityCreated(Landroid/os/Bundle;)V"
     private val live = "$LIVE->onViewCreated(Landroid/view/View;Landroid/os/Bundle;)V"
     private val dismiss = setOf(
-        "LX/0tP0;->sv2(LX/0sUJ;)V", "LX/0tP0;->O9(LX/0tP6;)V", CLICK,
-        "$LIVE->dG()V", "$LIVE->onDestroyView()V", "$SCENE->onDestroyView()V",
+        "LX/0z0G;->SA2(LX/0ybR;)V", "LX/0z0G;->W9(LX/0yV7;)V", CLICK,
+        "$LIVE->GF()V", "$LIVE->onDestroyView()V", "$SCENE->onDestroyView()V",
     )
 
     @Test
@@ -80,10 +79,9 @@ class GalleryVideoPreviewAnchorsTest {
             assertEquals(view.implementation!!.registerCount - 3, range.startRegister)
             assertEquals(2, range.registerCount)
 
-            assertTrue(before.getValue(CLICK).any {
-                it.opcode == Opcode.CONST_CLASS && it.getReference<TypeReference>()?.type ==
-                    "Lcom/bytedance/android/livesdk/dataChannel/GoLiveButtonClickEvent;"
-            })
+            // 48.4.2 renamed the click event class, so the click is known by its LiveMode post.
+            assertTrue(postsGoLiveClick(methods.getValue(CLICK)))
+            assertTrue(methods.filterKeys { it != CLICK }.values.none(::postsGoLiveClick))
             for ((target, method) in methods) {
                 val after = method.code()
                 if (target in dismiss) {
@@ -111,10 +109,39 @@ class GalleryVideoPreviewAnchorsTest {
         }
     }
 
+    /**
+     * The extension asks the scene for its record controls and the LIVE page whether it's in
+     * front, both by name. The camera's getter stayed on 48.3.2's LJJLIL through two retargets,
+     * which neither 48.3.3 nor 48.4.2 has, so the preview never started on the camera screen.
+     */
+    @Test
+    fun `the preview's reflected scene and LIVE page getters exist on the declared build`() {
+        val repo = if (File("src/main/kotlin").isDirectory) File("..") else File(".")
+        val source = File(repo, "extensions/tiktok/src/main/java/app/morphe/extension/tiktok/camera/GalleryVideoPreview.java").readText()
+        val controls = Regex("""Object controls = Reflect\.invoke\(owner, "(\w+)"\)""").find(source)?.groupValues?.get(1)
+            ?: throw AssertionError("the preview no longer reads the record controls")
+        val front = Regex("""Boolean\.TRUE\.equals\(Reflect\.invoke\(owner, "(\w+)"\)\)""").find(source)?.groupValues?.get(1)
+            ?: throw AssertionError("the preview no longer asks the LIVE page")
+        Fixtures.forEachDeclared { apk ->
+            val dex = Fixtures.dexContainer(apk)
+            val classes = dex.dexEntryNames.asSequence().flatMap { dex.getEntry(it)!!.dexFile.classes.asSequence() }
+                .associateBy { it.type }
+            // Reflect.method climbs the superclasses and takes the first no-argument method of that name.
+            fun getter(owner: String, name: String) = generateSequence(classes[owner]) { classes[it.superclass ?: ""] }
+                .firstNotNullOfOrNull { type -> type.methods.firstOrNull { it.name == name && it.parameterTypes.isEmpty() } }
+            val panel = getter(SCENE, controls) ?: throw AssertionError("${apk.name}: $SCENE has no $controls()")
+            assertEquals(apk.name, "Landroid/widget/FrameLayout;", panel.returnType)
+            assertTrue("${apk.name}: $controls() is the panel found by its id, not the root",
+                panel.implementation!!.instructions.any { it.getReference<MethodReference>()?.name == "findViewById" })
+            val shown = getter(LIVE, front) ?: throw AssertionError("${apk.name}: $LIVE has no $front()")
+            assertEquals(apk.name, "Z", shown.returnType)
+        }
+    }
+
     private fun MutableMethod.code() = implementation?.instructions?.filter { it.opcode != Opcode.NOP }.orEmpty()
 
     private fun hosts(apk: File): Map<String, List<MutableMethod>> {
-        val wanted = setOf(SCENE, LIVE, "LX/0tP0;", "LX/0aHh;")
+        val wanted = setOf(SCENE, LIVE, "LX/0z0G;", "LX/0hCB;")
         val found = mutableMapOf<String, List<MutableMethod>>()
         val dex = Fixtures.dexContainer(apk)
         for (entry in dex.dexEntryNames) {

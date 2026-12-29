@@ -103,7 +103,13 @@ public final class ReportPatch {
         try {
             if (!context.getPackageName().equals(Application.getProcessName())) return;
             if (configured()) ReportUploader.start(context);
-            Utils.runOnBackgroundThread(() -> NativeCrashes.check(context, true));
+            Utils.runOnBackgroundThread(() -> {
+                try {
+                    NativeCrashes.check(context, true);
+                } finally {
+                    HudCluster.onCrashesChecked(context);
+                }
+            });
             Utils.runOnBackgroundThread(() -> ReportDiagnostics.logStart(context));
             SendToCarStatus.refreshAfterStart(context);
             SendToCarPush.install(context);
@@ -761,6 +767,7 @@ public final class ReportPatch {
             case SafeMode.VEHICLE_ICON: return thai ? "ไอคอนรถ" : "Vehicle icon";
             case SafeMode.TRAFFIC_DELAY: return thai ? "เวลาที่รถติดเพิ่มและแถบการเดินทาง" : "Traffic delay and trip bar";
             case SafeMode.FLOATING_MAPS: return thai ? "หน้าต่างลอย" : "Floating window";
+            case SafeMode.HUD_CLUSTER: return thai ? "HUD และหน้าปัดรถ" : "HUD and instrument cluster";
             case SafeMode.BYD_BATTERY: return thai ? "แบตเตอรี่ BYD" : "BYD battery";
             case SafeMode.DC_CHARGING: return thai ? "เวลาชาร์จ DC ตามรถ" : "DC charging times for this car";
             case SafeMode.ARRIVAL_BAND: return thai ? "เลขแบตตอนถึงไม่แกว่ง" : "Steady battery on arrival";
@@ -802,6 +809,7 @@ public final class ReportPatch {
             case SafeMode.VEHICLE_ICON: return thai ? "แผนที่ใช้ลูกศรเสมอ" : "the map always shows the arrow";
             case SafeMode.TRAFFIC_DELAY: return thai ? "ไม่มี (+N นาที) หลังเวลาเดินทาง แถบการเดินทาง และสีจุดรอบนเส้นนำทาง" : "no (+N min) after the travel time, trip bar or waits on the route line";
             case SafeMode.FLOATING_MAPS: return thai ? "ไม่มีหน้าต่าง Maps เมื่อแอปอื่นบัง" : "no Maps window when another app covers Maps";
+            case SafeMode.HUD_CLUSTER: return thai ? "HUD และหน้าปัดรถไม่แสดงการนำทางของ Maps" : "no Maps guidance on the HUD and the instrument cluster";
             case SafeMode.BYD_BATTERY: return thai ? "ไม่ส่งแบตเตอรี่ให้ Maps ไม่มีหน้าจอ EV" : "no battery for Maps, no EV screens";
             case SafeMode.DC_CHARGING: return thai ? "Maps คิดเวลาชาร์จแบบเดิม ไม่เรียนรู้การชาร์จ DC" : "Maps times charging stops as before, no DC charge is learned";
             case SafeMode.ARRIVAL_BAND: return thai ? "เลขแบตตอนถึงขยับตาม Maps ทุกครั้งเหมือนเดิม" : "the battery on arrival moves with every Maps estimate, as before";
@@ -1045,6 +1053,7 @@ public final class ReportPatch {
                 ? (thai ? " · มีรายงานว่าใช้ได้" : " · reported working") : (thai ? " · ยังไม่ได้ทดสอบ" : " · untested")));
         String batteryText = report.isNull("battery") ? "–"
                 : !battery.optBoolean("enabled") ? (thai ? "ปิด" : "off")
+                : object(battery, "hybrid").optBoolean("on") ? (thai ? "เปิด · รถไฮบริด แสดงเฉพาะระดับ" : "on · hybrid, levels only")
                 : !battery.optBoolean("active") ? (thai ? "เปิด · ไม่พบระบบรถ BYD" : "on · no BYD vehicle system")
                 : battery.isNull("soc") ? (thai ? "เปิด · รอข้อมูล" : "on · waiting for data")
                 : String.format(Locale.ROOT, thai ? "เปิด · แบต %.0f%%" : "on · battery %.0f%%", battery.optDouble("soc"));
@@ -1093,7 +1102,8 @@ public final class ReportPatch {
     }
 
     /**
-     * The consent text, version 11: version 10 plus the older MicroG-RE among the other apps. Version 10: version 9 plus the features Google turns on or off in Maps. Version 9: version 8 plus the setup state for Send to car (battery optimization of the app
+     * The consent text, version 12: version 11 plus the fuel level and range and what the car runs on. Version 11: version
+     * 10 plus the older MicroG-RE among the other apps. Version 10: version 9 plus the features Google turns on or off in Maps. Version 9: version 8 plus the setup state for Send to car (battery optimization of the app
      * and MicroG-RE, the push token count and the newest one's age, the network type and whether it reaches the
      * internet, the boot and sleep time). Version 8: version 7
      * (headlight state) plus the BYD battery's drive summaries and Maps'
@@ -1109,6 +1119,7 @@ public final class ReportPatch {
                 ? "ข้อมูลที่ส่ง: รุ่นแอปและแพตช์ รุ่นอุปกรณ์และ Android ขนาด memory page ระบบรถของเครื่อง (Android Automotive,"
                 + " SDK ของรถ, system library) รหัสรุ่นและเวอร์ชันซอฟต์แวร์ของรถ BYD สถานะ BYD battery พร้อมสรุปการขับ (เวลา ระยะทาง ความเร็ว พลังงาน อุณหภูมิ ทางขึ้นลง)"
                 + " ค่าแบตเมื่อถึงที่ Maps ทำนายระหว่างนำทาง (พร้อมระยะทางและเวลาที่เหลือ) สถานะแอร์ กระแส แรงดันและกำลังไฟของแบต และสัดส่วนพลังงานของทริปจากรถ"
+                + " ระดับน้ำมันและระยะที่วิ่งได้ด้วยน้ำมัน ชนิดพลังงานของรถ (ไฟฟ้า ไฮบริด หรือน้ำมัน)"
                 + " ไฟหน้า และหน้าจอ"
                 + " การตั้งค่าฟีเจอร์เสริม ฟีเจอร์ของ Maps ที่ Google เปิดหรือปิดไว้ แอปที่อาจรบกวน (Google Maps, Google Play services, MicroG-RE ตัวเก่า)"
                 + " การยกเว้นการประหยัดแบตของแอปและ Morphe MicroG จำนวน push token ของแอปและอายุของอันล่าสุด (ไม่ส่งตัว token)"
@@ -1125,6 +1136,7 @@ public final class ReportPatch {
                 + " Automotive, car SDKs, system libraries), BYD model id and head unit software version, BYD battery"
                 + " with drive summaries (times, distance, speeds, energy, temperatures, climb), Maps' battery-on-arrival forecasts"
                 + " (with the distance and time left), A/C state, battery current, voltage and power, and the car's split of the trip energy,"
+                + " the fuel level and range, what the car runs on (electric, hybrid or fuel),"
                 + " headlight and window state, the extra features' settings, which Maps features Google turned on or off, other apps that may interfere (Google Maps, Google Play"
                 + " services, the older MicroG-RE), whether the app and Morphe MicroG are exempt from battery optimization, how many push tokens the app"
                 + " holds and how old the newest is (not the tokens), the network type and whether it reaches the internet (no"

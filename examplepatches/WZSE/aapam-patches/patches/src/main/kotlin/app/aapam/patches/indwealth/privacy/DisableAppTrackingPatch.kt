@@ -2,10 +2,18 @@ package app.aapam.patches.indwealth.privacy
 
 import app.aapam.patches.indwealth.shared.Constants
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.mutableClassDefByOrNull
+import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.returnEarly
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction11x
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction21c
+import com.android.tools.smali.dexlib2.builder.instruction.BuilderInstruction35c
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableMethodReference
+import com.android.tools.smali.dexlib2.immutable.reference.ImmutableTypeReference
 
 @Suppress("unused")
-val disableAppTrackingPatch = bytecodePatch(
+val disableAppTrackingPatch = patch(
     name = "Disable App Inventory Tracking",
     description = "Prevents INDmoney from querying installed applications, competitor apps, and UPI handlers.",
 ) {
@@ -17,23 +25,11 @@ val disableAppTrackingPatch = bytecodePatch(
             q8Class.methods.forEach { method ->
                 // y(PackageManager, String) -> boolean
                 if (method.name == "y" && method.returnType == "Z") {
-                    method.addInstructions(
-                        0,
-                        """
-                            const/4 v0, 0x0
-                            return v0
-                        """,
-                    )
+                    method.returnEarly(false)
                 }
                 // z(PackageManager, String, String) -> boolean
                 if (method.name == "z" && method.returnType == "Z") {
-                    method.addInstructions(
-                        0,
-                        """
-                            const/4 v0, 0x0
-                            return v0
-                        """,
-                    )
+                    method.returnEarly(false)
                 }
             }
         }
@@ -44,11 +40,29 @@ val disableAppTrackingPatch = bytecodePatch(
                 if (method.name == "R" && method.returnType == "Lcom/indwealth/common/model/AppPackageRequest;") {
                     method.addInstructions(
                         0,
-                        """
-                            new-instance v0, Lcom/indwealth/common/model/AppPackageRequest;
-                            invoke-direct {v0}, Lcom/indwealth/common/model/AppPackageRequest;-><init>()V
-                            return-object v0
-                        """,
+                        listOf(
+                            BuilderInstruction21c(
+                                Opcode.NEW_INSTANCE,
+                                0,
+                                ImmutableTypeReference("Lcom/indwealth/common/model/AppPackageRequest;"),
+                            ),
+                            BuilderInstruction35c(
+                                Opcode.INVOKE_DIRECT,
+                                1,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                ImmutableMethodReference(
+                                    "Lcom/indwealth/common/model/AppPackageRequest;",
+                                    "<init>",
+                                    emptyList(),
+                                    "V",
+                                ),
+                            ),
+                            BuilderInstruction11x(Opcode.RETURN_OBJECT, 0),
+                        ),
                     )
                 }
             }

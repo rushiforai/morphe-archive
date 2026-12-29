@@ -50,6 +50,9 @@ final class Saved {
                 item.art = o.optString("art", null);
                 item.video = o.optString("video", null);
                 item.list = o.optString("list", null);
+                item.mediaId = o.optString("mediaId", null);
+                // Before the reset to 1.0.0 (old 1.8.1 and older) Spotify's picks were saved without their media ID: a tap can't play those.
+                if (item.mediaId == null && item.video == null && item.list == null) continue;
                 items.add(item);
             }
             now.picks = items;
@@ -79,7 +82,7 @@ final class Saved {
         try {
             JSONArray a = new JSONArray();
             for (Now.Item i : items) {
-                a.put(new JSONObject().put("title", i.title).put("subtitle", i.subtitle).putOpt("art", i.art).putOpt("video", i.video).putOpt("list", i.list));
+                a.put(new JSONObject().put("title", i.title).put("subtitle", i.subtitle).putOpt("art", i.art).putOpt("video", i.video).putOpt("list", i.list).putOpt("mediaId", i.mediaId));
             }
             write("picks.json", a.toString().getBytes(StandardCharsets.UTF_8));
         } catch (Throwable t) {

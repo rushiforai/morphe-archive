@@ -36,9 +36,15 @@ public final class GigaAmVoiceHook {
     private static volatile Activity activeCustomActivity;
     private static volatile boolean customRecognizerFinished = true;
     private static volatile long customRecognizerStartMs = 0L;
+    private static volatile long lastNotReadyToastMs = 0L;
     private static String streamingPartialText = "";
 
     private GigaAmVoiceHook() {}
+
+    public static InputMethodService getActiveInputMethodService() {
+        WeakReference<InputMethodService> ref = activeIms;
+        return ref == null ? null : ref.get();
+    }
 
     public static void setInputMethodService(InputMethodService ims) {
         if (ims != null) {
@@ -46,6 +52,10 @@ public final class GigaAmVoiceHook {
             GigaAmVoiceConfig.init(ims);
             installHoldToTalkHook(ims);
             app.morphe.extension.swiftkey.mods.editor.TextEditOverlay.hide(ims);
+            GigaAmVoiceOverlay.cancelAndHideForIms(ims);
+            try {
+                app.morphe.extension.swiftkey.mods.visual.KeyDrawHook.refreshCandidateSizing();
+            } catch (Throwable ignored) {}
         }
     }
 
@@ -65,18 +75,33 @@ public final class GigaAmVoiceHook {
                     (p, method, args) -> {
                         if ("dispatchTouchEvent".equals(method.getName()) && args != null && args.length == 1 && args[0] instanceof MotionEvent) {
                             MotionEvent ev = (MotionEvent) args[0];
-                            app.morphe.extension.swiftkey.mods.visual.KeysCafeEffects.handleWindowTouch(ims, win, ev);
-                            if (app.morphe.extension.swiftkey.mods.editor.TextEditOverlay.handleWindowTouch(ims, win, ev)) {
-                                return true;
+                            if (!GigaAmVoiceOverlay.isVisible()) {
+                                app.morphe.extension.swiftkey.mods.visual.KeysCafeEffects.handleWindowTouch(ims, win, ev);
+                                if (app.morphe.extension.swiftkey.mods.gestures.GestureZonesManager.handleWindowTouch(ims, win, ev)) {
+                                    return true;
+                                }
+                                if (app.morphe.extension.swiftkey.mods.input.SpacebarSwipeGuard.shouldFilterTouch(ims, win, ev)) {
+                                    return true;
+                                }
+                                if (app.morphe.extension.swiftkey.mods.editor.TextEditOverlay.handleWindowTouch(ims, win, ev)) {
+                                    return true;
+                                }
+                                if (GigaAmVoiceOverlay.handleSpacebarTouch(ims, win, ev)) {
+                                    return true;
+                                }
                             }
+                            int action = ev.getActionMasked();
                             if (GigaAmVoiceConfig.isHoldToTalk(ims)) {
-                                int action = ev.getActionMasked();
-                                if (action == MotionEvent.ACTION_DOWN) {
+                                if (action == MotionEvent.ACTION_DOWN && !GigaAmVoiceOverlay.isVisible()) {
                                     View mic = findMicViewAt(win.getDecorView(), ev.getRawX(), ev.getRawY());
                                     if (mic != null) {
                                         holdActive = true;
                                         holdDownMs = System.currentTimeMillis();
                                         Log.i(TAG, "Hold-to-talk DOWN on mic view");
+                                        if (GigaAmVoiceConfig.isVoiceOverlayEnabled(ims) && GigaAmVoiceOverlay.start(ims)) {
+                                            return true;
+                                        }
+                                        notifyModelNotReadyIfNeeded(ims);
                                         mic.performClick();
                                         return true;
                                     }
@@ -84,11 +109,26 @@ public final class GigaAmVoiceHook {
                                     holdActive = false;
                                     long held = System.currentTimeMillis() - holdDownMs;
                                     if (held >= 400L) {
-                                        GigaAmRecognitionService.requestHoldStop();
+                                        if (GigaAmVoiceOverlay.isRecording()) {
+                                            GigaAmVoiceOverlay.stopAndCommit();
+                                        } else {
+                                            GigaAmRecognitionService.requestHoldStop();
+                                        }
                                     }
                                     return true;
                                 } else if (holdActive && action == MotionEvent.ACTION_MOVE) {
                                     return true;
+                                }
+                            } else if (GigaAmVoiceConfig.isVoiceOverlayEnabled(ims)
+                                    && !GigaAmVoiceOverlay.isVisible()
+                                    && action == MotionEvent.ACTION_DOWN) {
+                                View mic = findMicViewAt(win.getDecorView(), ev.getRawX(), ev.getRawY());
+                                if (mic != null) {
+                                    if (GigaAmVoiceOverlay.start(ims)) {
+                                        Log.i(TAG, "Toolbar mic tap intercepted -> GigaAmVoiceOverlay");
+                                        return true;
+                                    }
+                                    notifyModelNotReadyIfNeeded(ims);
                                 }
                             }
                         }
@@ -115,18 +155,65 @@ public final class GigaAmVoiceHook {
                 if (found != null) return found;
             }
         }
-        CharSequence desc = root.getContentDescription();
-        if (desc != null) {
-            String s = desc.toString().toLowerCase();
-            // Match both Russian and English labels (system/SwiftKey language may be either)
-            if (s.contains("microphone") || s.contains("voice") || s.contains("voz") || s.contains("mic") || s.contains("микрофон") || s.contains("голос")) {
-                return root;
-            }
+        if (isVoiceMicDescription(root.getContentDescription())) {
+            return root;
         }
         return null;
     }
 
+    /**
+     * Matches voice/microphone accessibility labels without false-positiving on
+     * substrings like "Microsoft" (e.g. "Открыть панель инструментов Microsoft SwiftKey").
+     */
+    public static boolean isVoiceMicDescription(CharSequence desc) {
+        if (desc == null || desc.length() == 0) return false;
+        String s = desc.toString().toLowerCase(java.util.Locale.ROOT);
+        return s.contains("microphone")
+                || s.contains("микрофон")
+                || s.contains("voice")
+                || s.contains("голос")
+                || containsWholeWord(s, "mic")
+                || containsWholeWord(s, "voz");
+    }
+
+    private static boolean containsWholeWord(String text, String word) {
+        int len = word.length();
+        int idx = 0;
+        while ((idx = text.indexOf(word, idx)) >= 0) {
+            boolean startOk = idx == 0 || !Character.isLetter(text.charAt(idx - 1));
+            int end = idx + len;
+            boolean endOk = end == text.length() || !Character.isLetter(text.charAt(end));
+            if (startOk && endOk) return true;
+            idx = end;
+        }
+        return false;
+    }
+
+    public static void clearStreamingPartialSync() {
+        streamingPartialText = "";
+    }
+
+    public static int consumeStreamingPartialLengthSync() {
+        String prev = streamingPartialText;
+        streamingPartialText = "";
+        return prev != null ? prev.length() : 0;
+    }
+
+    public static int eraseTrackedPartialSync(InputConnection ic) {
+        String prev = streamingPartialText;
+        streamingPartialText = "";
+        if (ic == null || prev == null || prev.isEmpty()) return 0;
+        int len = prev.length();
+        CharSequence before = ic.getTextBeforeCursor(len, 0);
+        if (before != null && prev.equals(before.toString())) {
+            ic.deleteSurroundingText(len, 0);
+            return len;
+        }
+        return 0;
+    }
+
     public static void finishComposingOnStart() {
+        streamingPartialText = "";
         WeakReference<InputMethodService> ref = activeIms;
         InputMethodService ims = ref != null ? ref.get() : null;
         if (ims == null) return;
@@ -139,6 +226,64 @@ public final class GigaAmVoiceHook {
                 }
             } catch (Throwable ignored) {}
         });
+    }
+
+    public static boolean setComposingDirectIfEpoch(String text, int expectedEpoch, java.util.concurrent.atomic.AtomicInteger epochRef) {
+        WeakReference<InputMethodService> ref = activeIms;
+        InputMethodService ims = ref != null ? ref.get() : null;
+        if (ims == null) return false;
+        final String value = text == null ? "" : text;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (epochRef != null && epochRef.get() != expectedEpoch) return;
+            try {
+                InputConnection ic = ims.getCurrentInputConnection();
+                if (ic != null) {
+                    if (value.equals(streamingPartialText)) return;
+                    ic.beginBatchEdit();
+                    try {
+                        ic.finishComposingText();
+                        eraseTrackedPartial(ic);
+                        if (!value.isEmpty()) {
+                            ic.commitText(value, 1);
+                        }
+                        streamingPartialText = value;
+                    } finally {
+                        ic.endBatchEdit();
+                    }
+                }
+            } catch (Throwable t) {
+                Log.w(TAG, "setComposingDirectIfEpoch failed", t);
+            }
+        });
+        return true;
+    }
+
+    public static boolean commitStreamingFinalIfEpoch(String text, int expectedEpoch, java.util.concurrent.atomic.AtomicInteger epochRef) {
+        if (text == null || text.isEmpty()) return false;
+        WeakReference<InputMethodService> ref = activeIms;
+        InputMethodService ims = ref != null ? ref.get() : null;
+        if (ims == null) return false;
+        new Handler(Looper.getMainLooper()).post(() -> {
+            if (epochRef != null && epochRef.get() != expectedEpoch) return;
+            try {
+                InputConnection ic = ims.getCurrentInputConnection();
+                if (ic != null) {
+                    ic.beginBatchEdit();
+                    try {
+                        ic.finishComposingText();
+                        eraseTrackedPartial(ic);
+                        ic.commitText(text + " ", 1);
+                        streamingPartialText = "";
+                    } finally {
+                        ic.endBatchEdit();
+                    }
+                    Log.i(TAG, "commitStreamingFinal: committed " + text.length() + " chars");
+                }
+            } catch (Throwable t) {
+                Log.e(TAG, "commitStreamingFinalIfEpoch failed", t);
+            }
+        });
+        return true;
     }
 
     public static boolean setComposingDirect(String text) {
@@ -292,15 +437,44 @@ public final class GigaAmVoiceHook {
      * (returns true) instead of letting the stock flow delegate to an
      * external recognizer activity. A second tap while listening stops it.
      */
+    public static void notifyModelNotReadyIfNeeded(Context context) {
+        if (context == null) return;
+        String msg = GigaAmVoiceConfig.getMissingModelMessage(context);
+        if (msg == null || msg.isEmpty()) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - lastNotReadyToastMs < 4000L) return;
+        lastNotReadyToastMs = now;
+        Log.w(TAG, "Custom voice engine not ready: " + GigaAmVoiceConfig.getEngine(context));
+        final Context appCtx = context.getApplicationContext();
+        new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                android.widget.Toast.makeText(appCtx, msg, android.widget.Toast.LENGTH_LONG).show();
+            } catch (Throwable ignored) {}
+        });
+    }
+
     public static boolean tryStartCustom(Activity activity) {
         try {
             Context ctx = activity != null ? activity.getApplicationContext() : GigaAmVoiceConfig.getAppContext();
-            if (ctx == null || !GigaAmVoiceConfig.isCustomEngineSelected(ctx) || !GigaAmVoiceConfig.isSelectedModelReady(ctx)) {
+            if (ctx == null || !GigaAmVoiceConfig.isCustomEngineSelected(ctx)) {
+                return false;
+            }
+            if (!GigaAmVoiceConfig.isSelectedModelReady(ctx)) {
+                notifyModelNotReadyIfNeeded(ctx);
                 return false;
             }
             if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
                 activity.requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 4242);
                 return true;
+            }
+            if (GigaAmVoiceConfig.isVoiceOverlayEnabled(ctx)) {
+                InputMethodService ims = getActiveInputMethodService();
+                if (ims != null && GigaAmVoiceOverlay.toggle(ims)) {
+                    if (activity != null) {
+                        try { activity.finish(); } catch (Throwable ignored) { }
+                    }
+                    return true;
+                }
             }
             if (activeCustomRecognizer != null) {
                 boolean listening = !customRecognizerFinished

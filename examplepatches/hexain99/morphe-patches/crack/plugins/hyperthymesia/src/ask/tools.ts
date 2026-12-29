@@ -51,7 +51,7 @@ function recorded(at: number): { recorded?: string } {
 }
 
 const CAUSES =
-  '"learn" and "learn_now" are what a model learned from the chat, "edit", "delete", and "restore" what the player did, "rewind" what was taken back because the chat was rewritten, "forget" what went with deleted messages, "pin" a collection of rules turned on, off, or to a new version, and "reset" the player clearing the memories.';
+  '"learn" and "learn_now" are what a model learned from the chat, "review" what a model rewrote or put on the list after reading the stored facts together, "edit", "delete", and "restore" what the player did, "rewind" what was taken back because the chat was rewritten, "forget" what went with deleted messages, "pin" a collection of rules turned on, off, or to a new version, and "reset" the player clearing the memories.';
 
 function describeStep(item: LogItem, present: ReadonlySet<string>) {
   const { cause, messages, summary, rewound, collections, changes, list } = item;
@@ -93,10 +93,10 @@ export function askingTools(deps: AskingDeps): Record<string, AgentTool> {
   });
 
   const history: AgentTool = {
-    description: `Gives every version of stored facts by their IDs, oldest first, together with the states about them, such as who held a thing or a promise's phase: what each version said, the message it is from, its excerpts, when it was recorded, and its cause. ${CAUSES} A rule has no versions here.`,
+    description: `Gives every version of up to ${FOUND} stored facts by their IDs, oldest first, together with the states about them, such as who held a thing or a promise's phase: what each version said, the message it is from, its excerpts, when it was recorded, and its cause. ${CAUSES} A rule has no versions here.`,
     parameters: IDS,
     async execute(input) {
-      const ids = idsOf(input).slice(0, FOUND);
+      const { ids, rest } = idsOf(input);
       const asked = new Set(ids.filter((id) => byNode.has(id)));
       const states = rows.filter(
         (row) =>
@@ -129,6 +129,7 @@ export function askingTools(deps: AskingDeps): Record<string, AgentTool> {
             })),
         })),
         unknown: ids.filter((id) => !byNode.has(id)),
+        ...rest,
       };
     },
   };

@@ -68,5 +68,5 @@ internal fun verifyNativeReturnHooks(method: Method, hook: String) {
         }
     }
     if (returns == 0) throw PatchException("Native $hook root has no object returns: $method")
-    println("[BlueIT Native Return Contract] $hook: $returns returns protected from branch/handler bypass")
+    app.morphe.patches.tiktok.shared.discovery.blueItInfo("[BlueIT Native Return Contract] $hook: $returns returns protected from branch/handler bypass")
 }

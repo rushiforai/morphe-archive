@@ -15,8 +15,8 @@ REPO = 'chikuwadon/nicoid-re-patches'
 PRIVATE, CODEQL, DEPENDENCIES = 370733704, 418768717, 419166642
 DEV = {
     PRIVATE: ('private-build.yml', ('Validate lockfile and release tooling without publishing',
-        'Validate v2 live source changes (no APK)', 'Verify GitHub official workflow lockfile',
-        'Build cumulative hotfix candidate (no publication)', 'verify-v243-candidate', 'dev-mpp')),
+        'Current Patch Validation', 'Verify GitHub official workflow lockfile',
+        'Compile current Morphe sources', 'Check Patcher hosts against exact public bytes', 'dev-mpp')),
     CODEQL: ('codeql-advanced.yml', ('Analyze Java/Kotlin', 'Analyze python',
                                      'Analyze javascript-typescript', 'Analyze actions')),
     DEPENDENCIES: ('dependency-submission.yml', ('Generate and submit Gradle dependency graph',)),

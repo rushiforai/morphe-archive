@@ -55,6 +55,7 @@ public class LiquidGlassProfileHelper {
     }
 
     public static void attachToSettingsActivity(final Activity activity) {
+        if (!LiquidGlassFeatures.isAccountProfileGlass()) return;
         if (activity == null) return;
         if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
         try {
@@ -93,6 +94,7 @@ public class LiquidGlassProfileHelper {
     }
 
     public static void attachToSettingsRecyclerView(final Object fragmentObj, final View rvObj) {
+        if (!LiquidGlassFeatures.isAccountProfileGlass()) return;
         if (rvObj == null) return;
         final Context ctx = rvObj.getContext();
         if (ctx == null || !LiquidGlassNavBarHelper.isLiquidGlassEnabled(ctx)) return;
@@ -104,6 +106,7 @@ public class LiquidGlassProfileHelper {
      * Hooked at end of SettingsListFragment (ew0/a0).onViewCreated(View, Bundle) once views are attached & populated.
      */
     public static void onSettingsFragmentViewCreated(final Object fragmentObj, final View rootView) {
+        if (!LiquidGlassFeatures.isAccountProfileGlass()) return;
         if (fragmentObj == null) return;
         try {
             Object ctxObj = LiquidGlassNavBarHelper.invokeZeroArg(fragmentObj, "getContext");

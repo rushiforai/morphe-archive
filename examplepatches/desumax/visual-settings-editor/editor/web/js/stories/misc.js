@@ -6,7 +6,7 @@ import { $ } from "../dom.js";
 import { P, I, esc, ART, VIDEOS, thumb, av, SECTIONS, GROUPS, A, isNewKey, hintOk, def, PREF, selected, mode, replaced,
   V, C } from "../core.js";
 import { SCENES, SCENE_SEL } from "../scenes/shared.js";
-import { headerLogo } from "../scenes/nav.js";
+import { glassPaint, glassAlpha, liquid, liquidPaint, headerLogo } from "../scenes/nav.js";
 import { SCN, SCN_KNOWS, scen, device, playerArea, situation, at, fingerTo, tapF } from "./kit.js";
 import { inVersion } from "./version.js";
 import { inkOn } from "./sponsorblock.js";
@@ -82,7 +82,9 @@ SCENE_SEL[NEW_TAB] = (k, previous) => {
     const h1 = box && box.offsetParent ? box.offsetHeight : 0; if (!box || Math.abs(h1 - h0) < 3) return;
     stageEase(h0, h1);
   });
-  return true;
+  // (at once, also under a comparison: left for later, the page of the setting before it, or none, gave the comparison another
+  // height than the first change drew; Max, Dec 28, HDR video: "the second I select an option, the dimensions change")
+  return "now";
 };
 
 SCENES.ads = () => {
@@ -178,12 +180,21 @@ function themeColor(dark, get = V) {
   if (THEME_YOU[t]) return youColor(t, dark);
   return (dark ? THEME_FIXED_DARK : THEME_FIXED_LIGHT)[t] || (dark ? "#0f0f0f" : "#ffffff");
 }
+// The text and icons ("foreground") or the accent of a theme as picked in Morphe's Theme colors dialog; null: YouTube's own
+// (ThemeColorPatch.textColor: white, black and red stand for those). "System color" is a tone of the phone's palette.
+const THEME_ROLE_OWN = { foreground: ["#ffffff", "#000000"], accent: ["#ff0000", "#ff0000"] };
+function themeRole(role, dark, get = V) {
+  const v = get(`morphe_theme_color_${dark ? "dark" : "light"}_${role}`), sys = /system_(neutral1|accent[123])_(\d+)$/.exec(v || "");
+  const c = (get === V && mode === "orig") || !v ? null : sys ? lchHex(100 - sys[2] / 10, { accent1: 36, accent2: 16, accent3: 24 }[sys[1]] || 4, youHue() + (sys[1] === "accent3" ? 60 : 0)) : androidColor(v);
+  return c === THEME_ROLE_OWN[role][dark ? 0 : 1] ? null : c;
+}
 // The new content indicators (the dot on Subscriptions, the count on the notification bell) are YouTube red;
 // a Material You theme, Pure black and White ones included, colours them from its palette instead
 // (ThemeColorPatch.getIndicatorColor: system accent1_100 dark, accent1_200 light, the count in neutral1_900).
 // Null: YouTube's own red.
 function indicatorColor(dark, get = V) {
   if (typeof mode !== "undefined" && mode === "orig") return null;
+  const own = themeRole("accent", dark, get); if (own) return { bg: own, ink: inkOn(own) };
   const t = String(get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light") || "");
   return /^MATERIAL_YOU_/.test(t) ? { bg: lchHex(dark ? 90 : 80, 36, youHue()), ink: lchHex(10, 4, youHue()) } : null;
 }
@@ -194,6 +205,7 @@ const playerInk = (get = V) => { const c = themeInk(true, get), m = /^#([0-9a-f]
   return .2126 * lin(n >> 16) + .7152 * lin(n >> 8 & 255) + .0722 * lin(n & 255) < .2 ? "#fff" : c; };
 // YouTube's foreground (text and icons) in a theme: its own white / black, or the other theme's colour
 function themeInk(dark, get = V) {
+  const own = themeRole("foreground", dark, get); if (own) return own;
   const t = get(dark ? "morphe_theme_color_dark" : "morphe_theme_color_light");
   const appDefault = (typeof mode !== "undefined" && mode === "orig") || t === "APP_DEFAULT";
   return !appDefault && get("morphe_theme_color_change_foreground") ? themeColor(!dark, get) : dark ? "#f1f1f1" : "#0f0f0f";
@@ -201,8 +213,34 @@ function themeInk(dark, get = V) {
 // The App look preview shows the light theme while a light theme setting is the one selected (YouTube shows
 // one theme at a time; the light one is how the light background setting can be seen), the dark one otherwise.
 const LIGHT_LOOK = new Set(["morphe_theme_color_light", "morphe_theme_color_light_custom"]);
-SCENE_SEL.look = (k, prev) => LIGHT_LOOK.has(k) !== LIGHT_LOOK.has(prev);
+const THEME_ROW = "morphe_theme_colors";
+SCENE_SEL.look = (k, prev) => { if (k === THEME_ROW && prev !== k) themeAt = performance.now(); return LIGHT_LOOK.has(k) !== LIGHT_LOOK.has(prev) || (k === THEME_ROW) !== (prev === THEME_ROW); };
+// Theme colors (ThemeColorPreference): both themes side by side in the colours as they are, background, text and icons, and
+// the accent that takes the place of YouTube's red. Selecting it goes once through three of Morphe's own presets first, or
+// with YouTube's colours picked there would be nothing to see. (a redraw meanwhile carries on where it was)
+const THEME_SHOW = [[["#2e3440", "#eceff4", "#88c0d0"], ["#eceff4", "#2e3440", "#5e81ac"]], [["#290025", "#ffe0f7", "#ff6ec7"], ["#fccff3", "#3a0030", "#c2185b"]], [["#002905", "#e0ffe4", "#4cd964"], ["#ccffcc", "#0a2a0f", "#2e7d32"]]]; // Nord, pink, green
+const THEME_SHOW_MS = 5600;
+let themeAt = -1e9;
+function themeLook() {
+  const age = performance.now() - themeAt, play = age < THEME_SHOW_MS;
+  // each colour holds a while and glides on to the next
+  const keys = (name, prop, i, r, own) => `@keyframes ${name}{${[own, ...THEME_SHOW.map(p => p[i][r]), own].map((c, n) => `${[0, 17, 41, 65, 89][n]}%,${[8, 32, 56, 80, 100][n]}%{${prop}:${c}}`).join("")}}`;
+  const panel = i => {
+    const dark = !i, own = [themeColor(dark), themeInk(dark), themeRole("accent", dark) || "#ff0033"], n = VIDEOS[i ? 4 : 2];
+    const run = r => play ? `;animation:thm${i}${r} ${THEME_SHOW_MS}ms ease-in-out ${-Math.round(age)}ms both` : "";
+    const red = (css, html = "") => `<i class="tha7" style="display:block;font-style:normal;background:${own[2]};${css}${run(2)}">${html}</i>`;
+    return `<div class="thp7" style="flex:1;min-width:0;overflow:hidden;background:${own[0]}${run(0)}"><div style="color:${own[1]}${run(1)}">
+      <div style="display:flex;align-items:center;gap:6px;padding:12px 10px 10px">${red("width:22px;height:16px;border-radius:5px;flex:none")}<b style="font-size:14px;letter-spacing:-.4px;flex:1">${headerLogo()[0]}</b>
+        <span style="position:relative">${I("bell", "ico", 'style="width:20px;height:20px;fill:currentColor"')}${red("position:absolute;right:-1px;top:-1px;width:8px;height:8px;border-radius:50%")}</span></div>
+      <div style="position:relative">${thumb(i ? 4 : 2, "border-radius:0")}${red("position:absolute;left:0;bottom:0;width:58%;height:3px")}</div>
+      <div style="padding:9px 10px"><div style="font-size:13px;font-weight:500;line-height:1.3">${esc(n.t)}</div><div style="font-size:11px;opacity:.68;margin-top:3px">${esc(n.c)}</div>
+        <div style="display:flex;gap:14px;margin-top:14px">${["like", "share", "save"].map(x => I(x, "ico", 'style="width:20px;height:20px;fill:currentColor"')).join("")}</div></div>
+      </div>${play ? `<style>${[["background-color", 0], ["color", 1], ["background-color", 2]].map(([p, r]) => keys(`thm${i}${r}`, p, i, r, own[r])).join("")}</style>` : ""}</div>`;
+  };
+  return `<div data-live="${THEME_ROW}" style="display:flex;height:330px">${panel(0)}${panel(1)}</div>`; // (data-live: its icons take the colour too, never greyed)
+}
 SCENES.look = () => {
+  if (selected === THEME_ROW) return themeLook();
   const dark = !LIGHT_LOOK.has(selected), bg = themeColor(dark), ink = themeInk(dark), soft = dark ? "rgba(255,255,255," : "rgba(0,0,0,";
   const font = V("morphe_custom_font_type") === "SYSTEM" ? "system-ui, sans-serif" : V("morphe_custom_font_type") === "CUSTOM" ? "Georgia, serif" : "inherit";
   // Search bar (WideSearchBarPatch.SearchbarType): Wide puts the search box beside the header logo, Extra wide puts it in the
@@ -227,7 +265,7 @@ SCENES.look = () => {
   </div>`;
 };
 SCN_KNOWS.morphe_searchbar_type = new Set(["WIDE"]); // (drawn above: the box beside the logo)
-def("look", "style", "theme_color_dark theme_color_dark_custom theme_color_light theme_color_light_custom custom_font_type searchbar_type gradient_loading_screen");
+def("look", "style", "theme_colors theme_color_dark theme_color_dark_custom theme_color_light theme_color_light_custom custom_font_type searchbar_type gradient_loading_screen");
 
 // The page in both of YouTube's themes side by side, each with its snackbar, so the two colours and the shape are
 // always in view (the page turning light only while the light colour was picked was confusing).
@@ -237,6 +275,9 @@ def("look", "style", "theme_color_dark theme_color_dark_custom theme_color_light
 SCENES.snackbar = () => {
   const custom = !!V("morphe_custom_snackbar_theme");
   const r = custom ? Number(V("morphe_custom_snackbar_corner_radius")) || 0 : 8;
+  // Glass snackbar (SnackbarPatch.glassOf): the page behind it blurred, in the glass of the navigation bar; the custom colors
+  // are not used, the custom corners are
+  const glass = !!V("morphe_snackbar_glass") && !V("morphe_hide_snackbar") && (liquid("snackbar") ? liquidPaint(1, { blur: 5 }) : glassPaint(glassAlpha()));
   const stroke = custom ? String(V("morphe_custom_snackbar_stroke_color") || "#00000000") : "#00000000";
   const hex8 = h => { const m = /^#(..)(......)$/.exec(h); return m ? `#${m[2]}${m[1]}` : h; };
   const panel = lite => {
@@ -244,22 +285,27 @@ SCENES.snackbar = () => {
     return `<div style="flex:1;min-width:0;position:relative;overflow:hidden;background:${lite ? "#fff;color:#0f0f0f" : "#0f0f0f"}">
       ${thumb(0, "border-radius:0")}
       <div style="display:flex;gap:7px;padding:8px 8px">${av(0, 22)}<div style="min-width:0"><div class="t1" style="font-size:11px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${esc(VIDEOS[0].t)}</div><div class="t2" style="font-size:10px${lite ? ";color:#606060" : ""}">${VIDEOS[0].c}</div></div></div>
-      ${C("hide_snackbar", `<div style="display:flex;align-items:center;gap:6px;padding:9px 9px;background:${hex8(bg)};color:${inkOn(hex8(bg).slice(0, 7))};border-radius:${r}px;border:1px solid ${hex8(stroke)};box-shadow:0 4px 12px rgba(0,0,0,${lite ? .18 : .5});font-size:10.5px;white-space:nowrap">Saved to Watch later<span style="margin-left:auto;color:#3ea6ff;font-weight:500">Change</span></div>`, { style: "position:absolute;left:6px;right:6px;bottom:12px", also: "custom_snackbar_theme" })}
+      ${glass || selected === "morphe_snackbar_glass" ? `<div style="position:absolute;left:0;right:0;bottom:0">${thumb(3, "border-radius:0")}</div>` : ""}
+      ${C("hide_snackbar", `<div style="display:flex;align-items:center;gap:6px;padding:9px 9px;${glass ? `${lite ? glass.replace(/rgba\((?:49,49,49|26,28,34),([\d.]+)/, (m, a) => `rgba(245,245,245,${Math.min(1, +a + .4)}`) : glass};color:${lite ? "#0f0f0f" : "#fff"};border-radius:${r}px` : `background:${hex8(bg)};color:${inkOn(hex8(bg).slice(0, 7))};border-radius:${r}px;border:1px solid ${hex8(stroke)};box-shadow:0 4px 12px rgba(0,0,0,${lite ? .18 : .5})`};font-size:10.5px;white-space:nowrap">Saved to Watch later<span style="margin-left:auto;color:#3ea6ff;font-weight:500">Change</span></div>`, { style: "position:absolute;left:6px;right:6px;bottom:12px", also: "custom_snackbar_theme snackbar_glass" })}
     </div>`;
   };
   return `<div style="display:flex;height:300px;position:relative;overflow:hidden">${panel(false)}${panel(true)}</div>`;
 };
 def("snackbar", "vis", "hide_snackbar");
-def("snackbar", "style", "custom_snackbar_theme custom_snackbar_color_dark custom_snackbar_color_light custom_snackbar_corner_radius custom_snackbar_stroke_color");
+def("snackbar", "style", "snackbar_glass custom_snackbar_theme custom_snackbar_color_dark custom_snackbar_color_light custom_snackbar_corner_radius custom_snackbar_stroke_color");
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { syncNewTab, lchHex, youHue, hexHue, youColor, themeColor, indicatorColor, playerInk, themeInk };
+export { NEW_TAB, syncNewTab, newOrigin, lchHex, youHue, hexHue, youColor, themeColor, themeRole, indicatorColor,
+  playerInk, themeInk };
 expose({ NEW_TAB: () => NEW_TAB, newKeys: () => newKeys, syncNewTab: () => syncNewTab, newOrigin: () => newOrigin,
   statusBar: () => statusBar, THEME_FIXED_DARK: () => THEME_FIXED_DARK, THEME_FIXED_LIGHT: () => THEME_FIXED_LIGHT,
   THEME_YOU: () => THEME_YOU, ANDROID_COLOR_NAMES: () => ANDROID_COLOR_NAMES, androidColor: () => androidColor,
   lchHex: () => lchHex, YOU_SEED_HUE: () => YOU_SEED_HUE, youHue: () => youHue, hexHue: () => hexHue,
-  youColor: () => youColor, themeColor: () => themeColor, indicatorColor: () => indicatorColor,
-  playerInk: () => playerInk, themeInk: () => themeInk, LIGHT_LOOK: () => LIGHT_LOOK },
+  youColor: () => youColor, themeColor: () => themeColor, THEME_ROLE_OWN: () => THEME_ROLE_OWN,
+  themeRole: () => themeRole, indicatorColor: () => indicatorColor, playerInk: () => playerInk,
+  themeInk: () => themeInk, LIGHT_LOOK: () => LIGHT_LOOK, THEME_ROW: () => THEME_ROW, THEME_SHOW: () => THEME_SHOW,
+  THEME_SHOW_MS: () => THEME_SHOW_MS, themeAt: () => themeAt, themeLook: () => themeLook },
   { syncNewTab: v => (syncNewTab = v), statusBar: v => (statusBar = v), androidColor: v => (androidColor = v),
   lchHex: v => (lchHex = v), youHue: v => (youHue = v), hexHue: v => (hexHue = v), youColor: v => (youColor = v),
-  themeColor: v => (themeColor = v), indicatorColor: v => (indicatorColor = v), themeInk: v => (themeInk = v) });
+  themeColor: v => (themeColor = v), themeRole: v => (themeRole = v), indicatorColor: v => (indicatorColor = v),
+  themeInk: v => (themeInk = v), themeAt: v => (themeAt = v), themeLook: v => (themeLook = v) });

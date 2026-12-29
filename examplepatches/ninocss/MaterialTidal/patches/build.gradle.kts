@@ -109,6 +109,19 @@ tasks.register<JavaExec>("verifyCrossfade") {
     )
 }
 
+tasks.register<JavaExec>("verifySmartDj") {
+    group = "verification"
+    description = "Unit tests for Smart DJ AutoMix DSP (bass-swap, vocal duck, echo-out, limiter), BPM/key analyzer, planner, and config overrides"
+    dependsOn(":extensions:tidal:compileReleaseJavaWithJavac", "testClasses")
+
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.materialtidal.smartdj.VerifySmartDjKt")
+
+    args(
+        rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,
+    )
+}
+
 tasks.register<JavaExec>("verifyTabletPlayerLayout") {
     group = "verification"
     description = "Unit tests for responsive Tablet/Desktop player layout solver and stream spec formatting"
@@ -155,6 +168,45 @@ tasks.register<JavaExec>("verifyDynamicCache") {
 
     classpath = sourceSets["test"].runtimeClasspath
     mainClass.set("dev.materialtidal.cache.VerifyDynamicCacheKt")
+
+    args(
+        rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,
+    )
+}
+
+tasks.register<JavaExec>("verifyJamSession") {
+    group = "verification"
+    description = "Unit and loopback tests for Jam Session JSON, QR generator, LAN discovery, join-link parsing, HTTP/SSE server, and config overrides"
+    dependsOn(":extensions:tidal:compileReleaseJavaWithJavac", "testClasses")
+
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.materialtidal.jam.VerifyJamSessionKt")
+
+    args(
+        rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,
+    )
+}
+
+tasks.register<JavaExec>("verifyFeatureFlags") {
+    group = "verification"
+    description = "Unit tests for Feature Flags & Telemetry Blocker config and bridge overrides"
+    dependsOn(":extensions:tidal:compileReleaseJavaWithJavac", "testClasses")
+
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.materialtidal.featureflags.VerifyFeatureFlagsKt")
+
+    args(
+        rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,
+    )
+}
+
+tasks.register<JavaExec>("verifyScrobbler") {
+    group = "verification"
+    description = "Unit and loopback HTTP tests for Last.fm & ListenBrainz scrobbling, offline queue, and config overrides"
+    dependsOn(":extensions:tidal:compileReleaseJavaWithJavac", "testClasses")
+
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("dev.materialtidal.scrobble.VerifyScrobblerKt")
 
     args(
         rootProject.file("extensions/tidal/build/intermediates/javac/release/compileReleaseJavaWithJavac/classes").absolutePath,

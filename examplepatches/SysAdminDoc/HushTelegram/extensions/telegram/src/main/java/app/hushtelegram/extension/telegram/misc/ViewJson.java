@@ -13,6 +13,7 @@ import android.view.View;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -174,7 +175,7 @@ public final class ViewJson {
     static void copy(Context context, String json) {
         try {
             Utils.setClipboard(context, L10n.t(context, "View JSON"), json);
-            Toast.makeText(context, L10n.t(context, "JSON copied"), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "JSON copied"), Toast.LENGTH_SHORT);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "view JSON copy", failure);
             MessageMenu.feedback(context, L10n.t(context, "Couldn't copy that. Try again."));

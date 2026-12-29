@@ -25,7 +25,6 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewParent;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -46,6 +45,9 @@ import java.net.HttpURLConnection;
 import java.net.URI;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
@@ -53,6 +55,8 @@ import java.util.concurrent.Executors;
 
 @SuppressWarnings("unused")
 public final class StickerGallerySaver {
+    private static final Object SAVE_BUTTON_TAG = new Object();
+    private static final String TUX_BUTTON = "com.bytedance.tux.button.TuxButton";
     private static final String ACTION_LABEL = "Save media";
     private static final String STICKER_DIRECTORY = "Stickers";
     private static final int CONNECT_TIMEOUT_MS = 15_000;
@@ -60,7 +64,7 @@ public final class StickerGallerySaver {
 
     private static final ExecutorService SAVE_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
-    private static final WeakHashMap<View, Boolean> ATTACHED_SHEETS = new WeakHashMap<>();
+    private static final WeakHashMap<View, StickerAsset> ATTACHED_SHEETS = new WeakHashMap<>();
     private static final WeakHashMap<Object, Object> STICKER_SOURCES = new WeakHashMap<>();
 
     private StickerGallerySaver() {
@@ -75,41 +79,37 @@ public final class StickerGallerySaver {
 
     public static void attachSaveImageButton(View sheetView, Object sheetModel) {
         try {
-            if (sheetView == null || sheetModel == null) return;
-
+            if (sheetView == null) return;
+            // A recycled sheet must never save the previous sticker, even if this bind fails.
             synchronized (ATTACHED_SHEETS) {
-                if (ATTACHED_SHEETS.containsKey(sheetView)) {
-                    return;
-                }
+                ATTACHED_SHEETS.remove(sheetView);
             }
-
-            StickerAsset asset = findStickerAsset(sheetModel);
+            StickerAsset asset = sheetModel == null ? null : findStickerAsset(sheetModel);
             if (asset == null) {
                 debugLog("[Morphe Stickers] no usable sticker URL");
                 return;
             }
 
-            List<View> actionButtons = findViewsByClassName(sheetView, "X.0GSy", "LX.0GSy", "X.0Daq", "LX.0Daq");
-            ViewGroup actionParent = findCommonParent(actionButtons);
-            if (actionParent == null || actionButtons.size() < 2 || hasSaveImageButton(actionParent)) {
-                debugLog("[Morphe Stickers] action parent unavailable buttons=" + actionButtons.size());
+            synchronized (ATTACHED_SHEETS) {
+                ATTACHED_SHEETS.put(sheetView, asset);
+            }
+            List<View> actionButtons = findActionButtons(sheetView);
+            if (actionButtons.isEmpty()) {
+                debugLog("[Morphe Stickers] no unambiguous action row");
                 return;
             }
-
             View template = actionButtons.get(actionButtons.size() - 1);
+            ViewGroup actionParent = (ViewGroup) template.getParent();
+            if (hasSaveImageButton(actionParent)) return;
             int insertIndex = actionParent.indexOfChild(template) + 1;
             if (insertIndex <= 0) {
                 debugLog("[Morphe Stickers] action buttons are not direct children");
                 return;
             }
 
-            TextView saveImageButton = createActionButton(template, asset);
+            TextView saveImageButton = createActionButton(template, sheetView);
             ViewGroup.LayoutParams layoutParams = cloneLayoutParams(template.getLayoutParams());
             actionParent.addView(saveImageButton, insertIndex, layoutParams);
-
-            synchronized (ATTACHED_SHEETS) {
-                ATTACHED_SHEETS.put(sheetView, Boolean.TRUE);
-            }
 
             debugLog("[Morphe Stickers] attached Save sticker button animated=" + asset.animated
                     + " url=" + summarizeUrl(asset.url)
@@ -121,14 +121,21 @@ public final class StickerGallerySaver {
         }
     }
 
-    private static TextView createActionButton(View template, StickerAsset asset) {
+    private static TextView createActionButton(View template, View sheetView) {
         Context context = template.getContext();
         TextView button = new TextView(context);
         button.setText(ACTION_LABEL);
         button.setGravity(Gravity.CENTER);
         button.setSingleLine(true);
         button.setEllipsize(TextUtils.TruncateAt.END);
-        button.setOnClickListener(view -> saveStickerFromButton(view, asset));
+        button.setTag(SAVE_BUTTON_TAG);
+        button.setOnClickListener(view -> {
+            StickerAsset current;
+            synchronized (ATTACHED_SHEETS) {
+                current = ATTACHED_SHEETS.get(sheetView);
+            }
+            if (current != null) saveStickerFromButton(view, current);
+        });
 
         if (template instanceof TextView) {
             TextView textTemplate = (TextView) template;
@@ -525,7 +532,7 @@ public final class StickerGallerySaver {
             return MediaFormat.passthrough("image/gif", "gif", false, "GIF");
         }
         if (isWebp(header) || "image/webp".equals(mimeType) || "webp".equals(extension)) {
-            if (animated || isAnimatedWebp(header)) {
+            if (isWebp(header) ? isAnimatedWebp(header) : animated) {
                 return MediaFormat.mp4();
             }
             return MediaFormat.png();
@@ -666,7 +673,8 @@ public final class StickerGallerySaver {
 
     private static Object resolveSourceSticker(Object source) {
         Object legacySticker = readNamedField(source, "LLILLIZIL");
-        if (legacySticker != null) return legacySticker;
+        if (isRichStickerType(source.getClass())) return source;
+        if (legacySticker != null && isRichStickerType(legacySticker.getClass())) return legacySticker;
 
         if (invokeNoArg(source, "getStaticUrl") != null
                 || invokeNoArg(source, "getAnimateUrl") != null
@@ -674,22 +682,29 @@ public final class StickerGallerySaver {
             return source;
         }
 
-        try {
-            Class<?> helperClass = Class.forName("X.0UD5");
-            for (java.lang.reflect.Method method : helperClass.getDeclaredMethods()) {
-                Class<?>[] parameterTypes = method.getParameterTypes();
-                if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())
-                        || parameterTypes.length != 1
-                        || !parameterTypes[0].isAssignableFrom(source.getClass())
-                        || !isRichStickerType(method.getReturnType())) {
-                    continue;
+        // 48.4.2 reads SetSticker and IMGiphyInfo from the same StickerItem converters.
+        // Keep the 46.x path only for classes accepting that exact model type.
+        for (String name : new String[]{"X.0KQL", "X.0UD5"}) {
+            try {
+                Class<?> helper = Class.forName(name, false, source.getClass().getClassLoader());
+                for (java.lang.reflect.Method method : helper.getDeclaredMethods()) {
+                    Class<?>[] params = method.getParameterTypes();
+                    if (!java.lang.reflect.Modifier.isStatic(method.getModifiers())
+                            || params.length != 1
+                            || !"com.ss.android.ugc.aweme.im.common.model.StickerItem".equals(params[0].getName())
+                            || !params[0].isInstance(source)
+                            || !isRichStickerType(method.getReturnType())) continue;
+                    try {
+                        method.setAccessible(true);
+                        Object value = method.invoke(null, source);
+                        if (value != null) return value;
+                    } catch (ReflectiveOperationException | RuntimeException ignored) {
+                        // This sticker kind may not be accepted by every converter.
+                    }
                 }
-                method.setAccessible(true);
-                Object value = method.invoke(null, source);
-                if (value != null) return value;
+            } catch (ClassNotFoundException | LinkageError | RuntimeException ignored) {
+                // Older builds and unsupported sticker types still have currentImage().
             }
-        } catch (Throwable ignored) {
-            // Fall through to StickerItem.currentImage().
         }
         return null;
     }
@@ -718,6 +733,10 @@ public final class StickerGallerySaver {
                 "getHighResolutionUrl", "getMidResolutionUrl", "getLowResolutionUrl"
         }) {
             Object value = invokeNoArg(stickerUrlStruct, methodName);
+            if (value == null) {
+                String field = Character.toLowerCase(methodName.charAt(3)) + methodName.substring(4);
+                value = readNamedField(stickerUrlStruct, field);
+            }
             if (value instanceof UrlModel && firstUsableUrl((UrlModel) value) != null) {
                 return (UrlModel) value;
             }
@@ -827,62 +846,63 @@ public final class StickerGallerySaver {
         return null;
     }
 
-    private static List<View> findViewsByClassName(View root, String... classNames) {
-        List<View> matches = new ArrayList<>();
-        collectViewsByClassName(root, matches, classNames);
-        return matches;
-    }
-
-    private static void collectViewsByClassName(View view, List<View> matches, String... classNames) {
-        if (view == null) return;
-
-        String viewClassName = view.getClass().getName();
-        for (String className : classNames) {
-            if (viewClassName.equals(className)) {
-                matches.add(view);
-                break;
+    /**
+     * The preview owns its buttons as fields. Resolve same-type siblings on this bound
+     * sheet, independent of minified APK names and Java field declaration order.
+     * Adapted from Metra's sticker action lookup and rebinding, credited above.
+     */
+    private static List<View> findActionButtons(View sheet) {
+        Map<ViewGroup, Map<Class<?>, List<View>>> groups = new IdentityHashMap<>();
+        boolean hasNativeButtons = false;
+        for (Class<?> type = sheet.getClass(); type != null && !type.getName().startsWith("android.");
+             type = type.getSuperclass()) {
+            for (java.lang.reflect.Field field : type.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) continue;
+                boolean nativeButton = TUX_BUTTON.equals(field.getType().getName());
+                if (!nativeButton && !TextView.class.isAssignableFrom(field.getType())) continue;
+                hasNativeButtons |= nativeButton;
+                try {
+                    field.setAccessible(true);
+                    View child = (View) field.get(sheet);
+                    if (child == null || child.getVisibility() != View.VISIBLE
+                            || !(child.getParent() instanceof ViewGroup)) continue;
+                    ViewGroup parent = (ViewGroup) child.getParent();
+                    List<View> row = groups.computeIfAbsent(parent, key -> new IdentityHashMap<>())
+                            .computeIfAbsent(field.getType(), key -> new ArrayList<>());
+                    if (!row.contains(child)) row.add(child);
+                } catch (IllegalAccessException | RuntimeException ignored) {
+                    // Ignore fields which the current sheet implementation does not expose.
+                }
             }
         }
-
-        if (view instanceof ViewGroup) {
-            ViewGroup group = (ViewGroup) view;
-            for (int i = 0; i < group.getChildCount(); i++) {
-                collectViewsByClassName(group.getChildAt(i), matches, classNames);
+        List<View> best = Collections.emptyList();
+        int highest = 0;
+        for (Map.Entry<ViewGroup, Map<Class<?>, List<View>>> group : groups.entrySet()) {
+            ViewGroup parent = group.getKey();
+            for (Map.Entry<Class<?>, List<View>> candidate : group.getValue().entrySet()) {
+                List<View> row = candidate.getValue();
+                // 48.4.2 sometimes shows only one of its native actions. Never use a pair
+                // of labels instead when this sheet declares its own TuxButton fields.
+                if (hasNativeButtons) {
+                    if (!TUX_BUTTON.equals(candidate.getKey().getName())) continue;
+                } else if (row.size() < 2) continue;
+                int score = row.size();
+                for (View child : row) if (child.hasOnClickListeners()) score++;
+                if (score > highest) {
+                    highest = score;
+                    row.sort((a, b) -> Integer.compare(parent.indexOfChild(a), parent.indexOfChild(b)));
+                    best = row;
+                } else if (score == highest) {
+                    best = Collections.emptyList();
+                }
             }
         }
-    }
-
-    private static ViewGroup findCommonParent(List<View> views) {
-        if (views.size() < 2) return null;
-
-        View first = views.get(0);
-        View second = views.get(1);
-        ViewParent parent = first.getParent();
-        while (parent != null) {
-            if (isAncestor(parent, second)) {
-                return parent instanceof ViewGroup ? (ViewGroup) parent : null;
-            }
-            parent = parent.getParent();
-        }
-
-        return null;
-    }
-
-    private static boolean isAncestor(ViewParent candidate, View view) {
-        ViewParent parent = view.getParent();
-        while (parent != null) {
-            if (parent == candidate) return true;
-            parent = parent.getParent();
-        }
-        return false;
+        return best;
     }
 
     private static boolean hasSaveImageButton(ViewGroup parent) {
         for (int i = 0; i < parent.getChildCount(); i++) {
-            View child = parent.getChildAt(i);
-            if (child instanceof TextView && ACTION_LABEL.contentEquals(((TextView) child).getText())) {
-                return true;
-            }
+            if (parent.getChildAt(i).getTag() == SAVE_BUTTON_TAG) return true;
         }
         return false;
     }

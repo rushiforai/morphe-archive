@@ -1,6 +1,7 @@
 // Adapted from gusruben/swiftkey-mods, GPL-3.0. See THIRD_PARTY_NOTICES.md.
 package app.morphe.extension.swiftkey.mods.toolbar;
 
+import android.inputmethodservice.InputMethodService;
 import android.util.Log;
 
 import java.lang.reflect.Constructor;
@@ -12,8 +13,11 @@ import java.util.List;
 import java.util.function.Supplier;
 
 
+import app.morphe.extension.swiftkey.I18n;
+import app.morphe.extension.swiftkey.mods.editor.TextEditOverlay;
 import app.morphe.extension.swiftkey.mods.twothumb.TwoThumbMode;
 import app.morphe.extension.swiftkey.mods.typing.CapitalIPatch;
+import hooman.morphe.extension.swiftkey.gigaam.GigaAmVoiceHook;
 
 /**
  * The mods' toolbar buttons. Each patch appends its id to SwiftKey's list of known toolbar items
@@ -22,6 +26,11 @@ import app.morphe.extension.swiftkey.mods.typing.CapitalIPatch;
  */
 @SuppressWarnings("unused")
 public final class ToolbarItems {
+    public static final int EDITOR = 36;
+    public static final int COPY = 92;
+    public static final int PASTE = 93;
+    public static final int SELECT_ALL = 94;
+
     private static final String TAG = "SwiftKeyMods";
     // Same telemetry slot as the autocorrect button; the item needs one.
     private static final String TELEMETRY_ITEM_NAME = "AUTOCORRECT";
@@ -45,6 +54,23 @@ public final class ToolbarItems {
         return add(items, TwoThumbMode.TOOLBAR_ITEM_ID);
     }
 
+    public static List<Integer> addTextActions(List<Integer> items) {
+        List<Integer> list = new ArrayList<>(items);
+        for (int id : new int[]{EDITOR, COPY, PASTE, SELECT_ALL}) {
+            if (!list.contains(id)) list.add(id);
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    public static String textActionLabel(int id) {
+        switch (id) {
+            case EDITOR: return I18n.tr("Редактор", "Editor", "Editor");
+            case COPY: return I18n.tr("Копировать", "Copy", "Copiar");
+            case PASTE: return I18n.tr("Вставить", "Paste", "Pegar");
+            case SELECT_ALL: return I18n.tr("Выделить всё", "Select all", "Seleccionar todo");
+            default: throw new IllegalArgumentException("Unknown text action: " + id);
+        }
+    }
 
     /**
      * Injected in the toolbar item factory before its "No toolbar item" throw.
@@ -54,7 +80,30 @@ public final class ToolbarItems {
     public static Object create(Class<?> itemClass, int id) {
         if (id == CapitalIPatch.TOOLBAR_ITEM_ID) return CapitalIPatch.createToolbarItem(itemClass);
         if (id == TwoThumbMode.TOOLBAR_ITEM_ID) return TwoThumbMode.createToolbarItem(itemClass);
+        if (id >= COPY && id <= SELECT_ALL && TextEditOverlay.isPatchEnabled()) {
+            String label = textActionLabel(id);
+            return toggleItem(itemClass, id, () -> ToolbarIcons.textActionIcon(id), () -> label, label,
+                    () -> runTextAction(id));
+        }
         return null;
+    }
+
+    public static Object createEditor(Class<?> itemClass, int id) {
+        if (id != EDITOR || !TextEditOverlay.isPatchEnabled()) return null;
+        String label = textActionLabel(EDITOR);
+        return toggleItem(itemClass, id, () -> ToolbarIcons.EDITOR, () -> label, label,
+                () -> runTextAction(EDITOR));
+    }
+
+    private static void runTextAction(int id) {
+        InputMethodService ims = GigaAmVoiceHook.getActiveInputMethodService();
+        if (ims == null || !ims.isInputViewShown()) return;
+        switch (id) {
+            case EDITOR: TextEditOverlay.show(ims); break;
+            case COPY: TextEditOverlay.performCopy(ims); break;
+            case PASTE: TextEditOverlay.performPaste(ims); break;
+            case SELECT_ALL: TextEditOverlay.performSelectAll(ims); break;
+        }
     }
 
     /**

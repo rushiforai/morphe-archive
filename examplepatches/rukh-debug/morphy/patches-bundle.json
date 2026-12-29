@@ -1,0 +1,8 @@
+{
+  "created_at": "2026-12-28T06:44:10",
+  "description": "YouTube Music (`rukhOS Car DJ queue bridge`): Added headless Android Auto queue resolution via YouTube Music's Dagger `SingletonComponent` provider. When YouTube Music starts playing directly from Android Auto (`MusicBrowserService` / `B...",
+  "download_url": "https://github.com/rukh-debug/morphy/releases/download/v1.0.2/patches-1.0.2.mpp",
+  "signature_download_url": "",
+  "version": "1.0.2",
+  "page_url": "https://github.com/rukh-debug/morphy/releases/tag/v1.0.2"
+}

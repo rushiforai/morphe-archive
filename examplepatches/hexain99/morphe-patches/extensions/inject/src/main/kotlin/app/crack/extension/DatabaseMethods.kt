@@ -50,9 +50,12 @@ internal object DatabaseMethods {
     private const val TAG = "CrackInject"
     private val ID = Pattern.compile("[a-z0-9][a-z0-9-]{0,63}")
 
-    /** The first keyword of a statement that controls transactions, after any spaces and comments. */
+    /**
+     * The first keyword of a statement that controls transactions, after any spaces and comments.
+     * Those match possessively, so that a word inside a comment is never taken for the keyword.
+     */
     private val TRANSACTION_CONTROL = Pattern.compile(
-        "(?:\\s|--[^\\n]*|/\\*.*?(?:\\*/|$))*(?:BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\\b",
+        "(?:\\s|--[^\\n]*|/\\*.*?(?:\\*/|$))*+(?:BEGIN|COMMIT|END|ROLLBACK|SAVEPOINT|RELEASE)\\b",
         Pattern.CASE_INSENSITIVE or Pattern.DOTALL,
     )
 

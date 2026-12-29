@@ -20,9 +20,16 @@ tools/kotlinc/bin/kotlinc scripts/TestApi33Compat.kt -cp tools/morphe-desktop-ap
 java -cp build/api33-test.jar:tools/morphe-desktop-api.jar:tools/kotlinc/lib/kotlin-stdlib.jar TestApi33CompatKt
 ```
 
+Verify the MPP manifest, `Compatibility` metadata (accent color, official APK SHA-256 signature, file type, form factor), `PatchBundleSignature` round-trip signing, and `CHANGELOG.md` format with `scripts/TestBundleMetadata.kt`:
+
+```sh
+tools/kotlinc/bin/kotlinc scripts/TestBundleMetadata.kt -cp tools/morphe-desktop.jar -d build/metadata-test.jar
+java -cp build/metadata-test.jar:tools/morphe-desktop.jar:tools/kotlinc/lib/kotlin-stdlib.jar TestBundleMetadataKt
+```
+
 ## Packaging a stable release
 
-After validating `build/antigravity.mpp`, run `scripts/package.sh` without rebuilding. The script reads `Version` from the MPP manifest, copies the tested bundle unchanged, generates the Morphe JSON, and writes and verifies the checksums.
+After validating `build/antigravity.mpp`, run `scripts/package.sh` without rebuilding. The script reads `Version` from the MPP manifest, copies the tested bundle unchanged, optionally signs the release copy with `PatchBundleSignature` (Ed25519) when `MORPHE_SIGNING_KEY_FILE` (or `MORPHE_SIGNING_KEY`) is set and writes `"public_key"` into `patches-bundle.json`, and writes and verifies `SHA256SUMS`. Never commit signing keys to the repository.
 
 For v0.3.0 the output directory is `build/release/0.3.0/`. Attach only these three files to the stable [v0.3.0 release](https://github.com/ryuya0124/antigravity-microg-patches/releases/tag/v0.3.0).
 

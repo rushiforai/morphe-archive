@@ -1,3 +1,82 @@
+## [0.1.54](https://github.com/desumax/visual-settings-editor/compare/v0.1.53...v0.1.54) (2026-12-28)
+
+### ✨ New Features
+
+* 50 reviewed settings moved from New to their own tabs ([2005fec](https://github.com/desumax/visual-settings-editor/commit/2005fecfe5918981414e2ff1ece6a2d26c4b62c1))
+* folded sections and sub-settings stay folded, also after a restart or an update ([f9c9c7b](https://github.com/desumax/visual-settings-editor/commit/f9c9c7b0d6eaf5374f79253505b96662f02e01a4))
+* in New, a double tap or a hold goes to the setting's own place ([f3f6619](https://github.com/desumax/visual-settings-editor/commit/f3f661975f1e6b74d6fc77833d43d270c8cb804c))
+* Launcher actions are toggles in the card ([4e29cc3](https://github.com/desumax/visual-settings-editor/commit/4e29cc36341219d50dc62062ca9ba0a581e3b352))
+* previews for All bookmarks, Media notification only in background, and the notification's rewind and fast forward lengths ([111e23c](https://github.com/desumax/visual-settings-editor/commit/111e23cf3196581bba19d4cbfe601f6fb89a529d))
+* previews for the new settings of Morphe 2.9.0-dev.4 ([ebd876f](https://github.com/desumax/visual-settings-editor/commit/ebd876f4c7e99281942f9b03d7f230ae82e28091))
+* the settings of Morphe 2.9.0-dev.4 ([3914808](https://github.com/desumax/visual-settings-editor/commit/391480844362e9aec094cb007f927f26e56537d9))
+* Theme colors opens with a live preview, presets and a color picker ([6052cc5](https://github.com/desumax/visual-settings-editor/commit/6052cc5457c14658ae61b57e3def69fae3e0e201))
+* Yandex account and Pick photo or PNG have their button in the card ([52bbc43](https://github.com/desumax/visual-settings-editor/commit/52bbc43d2f16259494c335af7ee9d7580e701fa8))
+
+### 🐛 Bug Fixes
+
+* a Back swipe from a setting opened from New or from the search returns there ([855beeb](https://github.com/desumax/visual-settings-editor/commit/855beeb0c9e57b2b409439f39a0622bf6843bf41))
+* a double tap in New counts when the preview opens over the tapped card ([dc41c56](https://github.com/desumax/visual-settings-editor/commit/dc41c5618d8fed859fc5887e066979ad9cd31c08))
+* a preview in New opens at its final size (HDR video) ([bd703c9](https://github.com/desumax/visual-settings-editor/commit/bd703c980551bda3c7f885af552ff1bb40443126))
+* a preview no longer jumps when a number wheel leaves its default ([c2b83df](https://github.com/desumax/visual-settings-editor/commit/c2b83df33276bf663bd4deee3c907d3955a0c7e0))
+* a search result says which small Morphe screen its setting is on ([57089c9](https://github.com/desumax/visual-settings-editor/commit/57089c90f9f1e7d25fa3e526d7a240e11d55d926))
+* a sub-setting keeps its last word when a neighbour would read the same ([3ef6796](https://github.com/desumax/visual-settings-editor/commit/3ef6796f15685c806c7f82e21d14802f761243ee))
+* Feed › Home lists its newest settings under the captions they belong to ([dd5160c](https://github.com/desumax/visual-settings-editor/commit/dd5160cf3cf90025b9582c50eac815007bd30065))
+* glass, tints and theme icons show at full strength when tried from the New tab ([bdaa98e](https://github.com/desumax/visual-settings-editor/commit/bdaa98e3f71b4ffd0920f43ba01ad9e45c430651))
+* Keep playlist panel position scrolls right after the tap, and three more animations start sooner ([d6daa52](https://github.com/desumax/visual-settings-editor/commit/d6daa52a0de88b019bdc9e6de23d03f06a07fb09))
+* play and other icons stay centred in their buttons in every preview ([1784f45](https://github.com/desumax/visual-settings-editor/commit/1784f4574e79685aa890cd63150284bd250b0ebd))
+* settings Morphe replaced are found in the search by their old names ([20ca605](https://github.com/desumax/visual-settings-editor/commit/20ca60511b21c5f5e9f191576b03a8c9b82d934f))
+* the icon to show the original title has Morphe's size and strength ([789c25f](https://github.com/desumax/visual-settings-editor/commit/789c25f51b7cf2c06a8b7157b4db84e07981eba8))
+* the Shorts preview keeps its height when View count is switched ([fbf621a](https://github.com/desumax/visual-settings-editor/commit/fbf621afcc4052207660b2b8e9c16f7be7e8a0ce))
+* Theme colors' preview colours its icons as well as its text ([56e75eb](https://github.com/desumax/visual-settings-editor/commit/56e75ebd706feb26ced2d22d760b5babd52dfaa4))
+* Voice of Voice over translation opens Morphe's list of voices ([ede34f9](https://github.com/desumax/visual-settings-editor/commit/ede34f9040f3c481e426a12c94bc915018feca64))
+
+## [0.1.53](https://github.com/desumax/visual-settings-editor/compare/v0.1.52...v0.1.53) (2026-12-28)
+
+### ✨ New Features
+
+* **preview:** Glass thumbnail badges shows all four badges in an animation of its own ([376f338](https://github.com/desumax/visual-settings-editor/commit/376f338b936c71285c952839e494d561dce0e46d))
+* **preview:** the live preview's Liquid glass bar is drawn as Morphe's shader draws it ([8e41457](https://github.com/desumax/visual-settings-editor/commit/8e414574b74723d845079c9a9effeaa9d5ccb688))
+* **preview:** Theme colors has a live preview in App look, and the editor follows the colours picked there ([bf37459](https://github.com/desumax/visual-settings-editor/commit/bf37459b01609542b467e9695a708b61f407e008))
+
+### 🔧 Improvements
+
+* **preview:** Liquid glass in the live preview no longer slows its tab's scrolling ([fb849d0](https://github.com/desumax/visual-settings-editor/commit/fb849d0f543880f821f411468c2c8a065c04d0be))
+
+### 🐛 Bug Fixes
+
+* a locked setting names the switch that is off, never one that is on already ([300fa2a](https://github.com/desumax/visual-settings-editor/commit/300fa2a41bd387356300bffe68ae8b961382c435))
+* **app:** folders picked for Morphe's settings are said by their name ([80510a9](https://github.com/desumax/visual-settings-editor/commit/80510a9fad4763bf5523b0c7bbb37350f92b6a28))
+* **dialogs:** a pop-up leaves at an even pace instead of vanishing in a few frames ([995dc41](https://github.com/desumax/visual-settings-editor/commit/995dc4159ea0f05ba732a78ffc5aacb9c43ffd16))
+* **dialogs:** a pop-up no longer flashes as the keyboard lands and closes in one smooth motion ([aa1be9e](https://github.com/desumax/visual-settings-editor/commit/aa1be9ea5f0b31d186d98303cd7ac983e88d57cb))
+* **glass:** only the word under the glass grows, and without a jump between two tabs ([459c6eb](https://github.com/desumax/visual-settings-editor/commit/459c6eb5047014bf8318585c589bcc120fab38bd))
+* **locks:** a lock with several ways out names only what is needed, in a few words ([fb30c13](https://github.com/desumax/visual-settings-editor/commit/fb30c13a9eee0bd0beb812a924987475a9112486))
+* **locks:** settings of later Morphe versions say what really holds them locked, and Take me leads there ([d7fc1f6](https://github.com/desumax/visual-settings-editor/commit/d7fc1f68f3fba68e735e28c635bf6df6ce56d2ac))
+* **preview:** Full video titles in feeds starts at once ([527861f](https://github.com/desumax/visual-settings-editor/commit/527861f2c8418b7dd9d9ed3336ab1be46a33aab7))
+* **preview:** Liquid glass's bar no longer has the whole screen styled again on every small change ([8f3e5ed](https://github.com/desumax/visual-settings-editor/commit/8f3e5edfa1ae304d901e3fc8a38d1f19645f73f1))
+* **preview:** Move You button to toolbar glides between the bars ([dcd360e](https://github.com/desumax/visual-settings-editor/commit/dcd360e334b39b4684a9365169937bd860b76499))
+* **preview:** the view count badge grows clear of the duration ([002951d](https://github.com/desumax/visual-settings-editor/commit/002951d572ce82183dce2dffdc24935682c5bded))
+* **tutorial:** the page about the New tab finds New settings wherever the menu has it ([c0df392](https://github.com/desumax/visual-settings-editor/commit/c0df3928f709174ea742b6a91ea3a3cb7443af93))
+
+## [0.1.52](https://github.com/desumax/visual-settings-editor/compare/v0.1.51...v0.1.52) (2026-12-28)
+
+### ✨ New Features
+
+* Morphe's Liquid glass bends what is behind it in the live preview, as it does in the app ([b2b71a1](https://github.com/desumax/visual-settings-editor/commit/b2b71a1886bfc331b4c4bae8b7d911793f113647))
+* the pressed glass bends words and edges twice as strongly ([dfe4a0c](https://github.com/desumax/visual-settings-editor/commit/dfe4a0c0dc3d43e6ed0cb0b0074ee073d39c2426))
+* the setting that unlocks the others stays in view, pinned under the preview, until it is on ([2f479b0](https://github.com/desumax/visual-settings-editor/commit/2f479b08684a9dfa1ab2484714423b7d88c3e4de))
+
+### 🔧 Improvements
+
+* a glass press takes about half the script time, and a glass held still draws nothing ([146b7a3](https://github.com/desumax/visual-settings-editor/commit/146b7a32bdfe9f8525d3a99fb108558a27ac458a))
+* Glass: a pressed glass keeps its drawing area for the next press ([f68a1bf](https://github.com/desumax/visual-settings-editor/commit/f68a1bf45297522704209df6ba69caa82cf17a02))
+
+### 🐛 Bug Fixes
+
+* Glass: words bend on a press as they did before Morphe's glass, and no longer flash on a quick tap of a toggle ([859cbe4](https://github.com/desumax/visual-settings-editor/commit/859cbe45d6640ae8a949b2c2c1939d5b8ad92d19))
+* **glass:** a toggle's words no longer fade out and back on a quick tap ([81e66b1](https://github.com/desumax/visual-settings-editor/commit/81e66b1b252651d113d76dec126186f09484161e))
+* pop-ups glide with the keyboard in one movement, without a flicker at the end ([8e5353d](https://github.com/desumax/visual-settings-editor/commit/8e5353d1b4ab77c0a509c23ee9b9292374cd433a))
+* words and numbers under the glass are never mirrored at its top and bottom edges ([e3e6d19](https://github.com/desumax/visual-settings-editor/commit/e3e6d19ee9a9bc25fb0766a3a93486d0b8e86626))
+
 ## [0.1.51](https://github.com/desumax/visual-settings-editor/compare/v0.1.50...v0.1.51) (2026-12-27)
 
 ### ✨ New Features

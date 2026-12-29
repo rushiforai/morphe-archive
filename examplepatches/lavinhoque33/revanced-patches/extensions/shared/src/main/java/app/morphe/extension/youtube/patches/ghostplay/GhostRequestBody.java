@@ -80,6 +80,18 @@ final class GhostRequestBody {
         return GhostPlayPatch.validVideoId(id) ? id : null;
     }
 
+    boolean isPlaylistStart(boolean nested) {
+        List<ProtoNode> next = fields;
+        if (nested) {
+            ProtoNode request = ProtoNode.field(fields, NEXT_REQUEST);
+            if (request == null) return false;
+            next = request.parseChildren();
+        }
+        ProtoNode playlist = ProtoNode.field(next, 4);
+        return playlist != null && playlist.isLengthDelimited() && playlist.hasPayload()
+                && ProtoNode.field(next, VIDEO_ID) == null && ProtoNode.field(next, CONTINUATION) == null;
+    }
+
     /** Comments share /next with watch pages. Only a recognized comments token is an account action. */
     boolean isCommentsContinuation() {
         if (ProtoNode.field(fields, VIDEO_ID) != null) return false;

@@ -98,20 +98,17 @@ private fun CarPreview(own: Bundle, dark: Boolean, modifier: Modifier) =
         }
     }
 
-/** Car colour and sunroof options. */
+/** Colour and sunroof are controlled in BYD Destroyer Services. */
 @Composable
 private fun CarOptions(own: Bundle, action: (String) -> Unit, modifier: Modifier) = Column(modifier) {
-    val colour = own.getString("colour")
-    val sunroof = own.getBoolean("sunroof")
-    Label("Car colour")
-    val names = own.getStringArray("colour_names").orEmpty()
-    own.getStringArray("colour_ids").orEmpty().withIndex().chunked(2).forEach { pair ->
-        Row(Modifier.padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((i, id) in pair) Colour(id, names[i], id == colour, Modifier.weight(1f)) { action("colour:$id") }
-        }
+    Surface(shape = RoundedCornerShape(OUTER), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Text(
+            "Car model, colour and sunroof follow BYD Destroyer Services. Change them there under Status.",
+            Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
-    Spacer(Modifier.height(4.dp))
-    SwitchRow("Sunroof", "On the drawing of the car. Follows your trim until you change it", sunroof, OUTER, OUTER) { action("sunroof:$it") }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

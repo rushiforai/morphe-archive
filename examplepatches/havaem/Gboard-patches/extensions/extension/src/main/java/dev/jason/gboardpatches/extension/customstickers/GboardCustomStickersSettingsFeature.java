@@ -9,7 +9,6 @@ import android.util.Log;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Locale;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
@@ -20,9 +19,6 @@ import dev.jason.gboardpatches.extension.settings.GboardPatchesSettingsContract;
 public final class GboardCustomStickersSettingsFeature
         implements GboardPatchesSettingsContract.Feature {
     private static final String TAG = "GboardPatches";
-    private static final String[] ARCHIVE_TYPES = {
-            "application/zip", "application/x-zip-compressed", "application/octet-stream"
-    };
 
     private final GboardCustomStickersUi ui;
     private final String entrySummary;
@@ -86,6 +82,13 @@ public final class GboardCustomStickersSettingsFeature
                     ui.text(R.string.gboard_patches_custom_stickers_import_pack, "Import pack"),
                     ui.text(R.string.gboard_patches_custom_stickers_import_pack_summary, ""), true,
                     () -> runSafely("import sticker pack", () -> importPack(host, hostContext))));
+            packRows.add(new GboardPatchesSettingsContract.ActionRow(
+                    ui.text(R.string.gboard_patches_custom_stickers_web_import,
+                            "Import from web page"),
+                    ui.text(R.string.gboard_patches_custom_stickers_web_import_summary, ""), true,
+                    () -> runSafely("import web page images",
+                            () -> GboardCustomStickersWebImportFeature.askLink(
+                                    ui, host, hostContext, null))));
             if (!packs.isEmpty()) {
                 packRows.add(new GboardPatchesSettingsContract.ActionRow(
                         ui.text(R.string.gboard_patches_custom_stickers_export_all,
@@ -176,35 +179,15 @@ public final class GboardCustomStickersSettingsFeature
     }
 
     private void importPack(GboardPatchesSettingsContract.FeatureHost host, Context hostContext) {
-        // The bounded picker reads the file on a worker thread.
-        GboardPatchesSettingsContract.openBinaryDocument(host, ARCHIVE_TYPES,
-                GboardCustomStickersStore.MAX_ARCHIVE_BYTES, document -> {
-                    String message;
-                    try {
-                        List<GboardCustomStickersStore.Pack> added =
-                                GboardCustomStickersStore.importArchive(hostContext,
-                                        document.getData(), ui.text(
-                                                R.string.gboard_patches_custom_stickers_imported_name,
-                                                "Imported stickers"));
-                        for (GboardCustomStickersStore.Pack pack : added) {
-                            GboardCustomStickersRuntime.setShownInKeyboard(
-                                    hostContext, pack.id, true);
-                        }
-                        message = added.size() == 1
-                                ? String.format(Locale.ROOT, ui.text(
-                                        R.string.gboard_patches_custom_stickers_imported,
-                                        "Imported pack %1$s."), added.get(0).name)
-                                : String.format(Locale.ROOT, ui.text(
-                                        R.string.gboard_patches_custom_stickers_imported_many,
-                                        "Imported %1$d packs."), added.size());
-                    } catch (Throwable failure) {
-                        Log.w(TAG, "Failed to import sticker pack", failure);
-                        message = ui.text(R.string.gboard_patches_custom_stickers_import_failed,
-                                "This file is not a sticker pack.");
-                    }
-                    GboardPatchesSettingsContract.showMessage(host, message);
-                    GboardPatchesSettingsContract.refresh(host);
-                });
+        List<GboardCustomStickersStore.Pack> packs = GboardCustomStickersStore.load(hostContext);
+        if (packs.isEmpty()) {
+            ui.importArchive(host, hostContext, null);
+            return;
+        }
+        ui.choosePack(host,
+                ui.text(R.string.gboard_patches_custom_stickers_import_pack, "Import pack"), packs,
+                () -> ui.importArchive(host, hostContext, null),
+                packId -> ui.importArchive(host, hostContext, packId));
     }
 
     /** The zip is streamed straight into the picked file on a worker thread. */

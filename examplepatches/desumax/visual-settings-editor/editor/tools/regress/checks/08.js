@@ -156,7 +156,7 @@ module.exports = [
         // (every New setting was reviewed on Dec 9: the last fifteen reviewed are made New again for this check)
         if (!CAT.newSince.keys.length) { CAT.newSince.keys = CAT.newSince.reviewed.slice(0, 15); newOf = null; buildMembers(); renderAll(); }
         const notes = (CAT.newSince?.keys || []).filter(k => PREF[k] && isNote(k));
-        return { notes, tagged: notes.filter(isNewKey), settings: (CAT.newSince?.keys || []).filter(k => PREF[k] && !isNote(k) && !isNewKey(k)) };
+        return { notes, tagged: notes.filter(isNewKey), settings: (CAT.newSince?.keys || []).filter(k => PREF[k] && !PREF[k].removedIn && !isNote(k) && !isNewKey(k)) };
       });
       ok(r.notes.length >= 2, `setup: only ${r.notes.length} new info rows in the catalogue: ${r.notes}`);
       ok(!r.tagged.length, `info rows still count as new settings: ${r.tagged}`);
@@ -1227,7 +1227,7 @@ module.exports = [
         // (the shader over a soft ramp from left to right: what it shows must not jump at the middle)
         G.pic.width = 240; G.pic.height = 64; const rp = G.ink.createLinearGradient(0, 0, 240, 0); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, 240, 64); G.words(); G.fit(240, 64);
         for (const h of [28, 32, 36, 40, 48]) for (let w = 20; w <= 200; w += 3) {
-          G.draw({ page: [0, 0, 1], origin: [10, 8], size: [w, h], radius: Math.min(w, h) / 2, shift: LENS_SHIFT * h * BTN_BEND, band: LENS_BAND * h, disp: LENS_DISP * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: .13, spread: 1.6, split: [0, 0, 0] });
+          G.draw({ page: [0, 0, 1], origin: [10, 8], size: [w, h], radius: Math.min(w, h) / 2, warp: [WARP_MOST * Math.min(WARP_BAND, w / 2), WARP_MOST * h / 2, 0, Math.min(WARP_BAND, w / 2)], grow: [10 + w / 2, 8 + h / 2, 1e4, .17], band: LENS_BAND * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, spread: WARP_SPLIT, split: [0, 0, 0] });
           const d = new Uint8Array(240 * 4); gl.readPixels(0, G.cv.height - 8 - h / 2, 240, 1, gl.RGBA, gl.UNSIGNED_BYTE, d); const m = 10 + Math.floor(w / 2);
           const jump = Math.abs(d[(m - 2) * 4 + 3] - d[(m + 1) * 4 + 3]); if (jump > 12) out.push(`${w}x${h}: ${jump}`); }
         G.release(); return out; });
@@ -1244,16 +1244,15 @@ module.exports = [
         const r = await p.evaluate(read); await p.mouse.up(); await sleep(1200); return r; };
       const mapJump = () => { const s = [...liquidSessions].at(-1); if (!s) return { none: true }; if (!s.gl) return { kind: s.kind.name, flat: true };
         const b = s.bub.getBoundingClientRect(), d = s.gl.draw; let u; s.gl.draw = v => { u = v; d(v); }; lqDraw(s); s.gl.draw = d;
-        return { kind: s.kind.name, bend: +(u.shift / (LENS_SHIFT * u.size[1] * Math.max(0, s.p))).toFixed(2) }; };
+        return { kind: s.kind.name, bend: +(u.warp[0] / devicePixelRatio / Math.max(.01, s.p)).toFixed(1), wide: +(u.size[0] / devicePixelRatio).toFixed(0) }; };
       const tg = await hold('#list [data-row="morphe_hide_share_button"] .lt7', .5, mapJump);
       ok(tg.kind && !tg.flat, `a toggle's held glass is not drawn by the shader: ${JSON.stringify(tg)}`);
       await p.evaluate(() => { $("scroller").scrollTop = 0; }); await sleep(900);
       const ic = await hold("#btnSearch", .5, mapJump);
       ok(ic.kind && !ic.flat, `the search button's held glass is not drawn by the shader: ${JSON.stringify(ic)}`);
-      const LENS_NOW = await p.evaluate(() => LENS_SHIFT);
-      // the toggles' bend doubled on Dec 28 (Max: "I need the refraction stronger"); a button's, 1.5 times a toggle's since Dec 5, grew only by a fifth: at twice as much its icon melts
-      ok(Math.abs(tg.bend - 1) < .12, `a toggle's held glass no longer bends as far as before: ${JSON.stringify(tg)}`);
-      ok(LENS_NOW >= .44 && ic.bend * LENS_NOW > .22 * 1.5, `the search button's held glass bends less than before Dec 28, or a toggle's less than twice Morphe's: ${JSON.stringify(ic)}, ${LENS_NOW}`);
+      // (CSS px at the rim. Until Dec 27 a toggle's bent 7.8 and a button's 1.5 times that; Dec 28: "I need the refraction stronger". A small button's icon can't bend further than its width allows, WARP_MOST)
+      ok(tg.bend > 7.8 * 1.35, `a toggle's held glass bends its words less than a third further than before Dec 27: ${JSON.stringify(tg)}`);
+      ok(ic.bend > 7.8 || ic.bend > .4 * ic.wide / 2, `the search button's held glass bends less than a toggle's did before Dec 27: ${JSON.stringify(ic)}`);
       await p.keyboard.press("Escape"); await sleep(600);
       // the tabs' pill: 15% less swell than the other parts' glass (SWELL .3 -> .255), measured on the held glass
       const swellOf = () => { const s = [...liquidSessions].at(-1); if (!s) return null; const b = s.bub.getBoundingClientRect(), f = s.fillEl.getBoundingClientRect(); return { kind: s.kind.name, p: s.p, k: s.p > .5 ? (b.width / f.width - 1) / s.p : null }; };
@@ -1275,7 +1274,7 @@ module.exports = [
       const bad = await p.evaluate(() => { const out = [], G = glassGL(), gl = G.cv.getContext("webgl2"), W = 480, H = 160;
         G.pic.width = W; G.pic.height = H; const rp = G.ink.createLinearGradient(0, 0, 0, H); rp.addColorStop(0, "rgba(255,255,255,0)"); rp.addColorStop(1, "#fff"); G.ink.fillStyle = rp; G.ink.fillRect(0, 0, W, H); G.words(); G.fit(W, H);
         for (const [w, h] of [[180, 120], [240, 120], [420, 120], [420, 80]]) for (const P of [.5, 1]) for (const tier of [2, 1]) {
-          G.draw({ page: [0, 0, 1], origin: [20, 20], size: [w, h], radius: h / 2, shift: LENS_SHIFT * h * P, band: LENS_BAND * h, disp: tier > 1 ? LENS_DISP * h * P : 0, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, lensPull: 1 - 1 / (1 + TAB_SWELL * P), spread: 0, split: [0, 0, 0] });
+          G.draw({ page: [0, 0, 1], origin: [20, 20], size: [w, h], radius: h / 2, warp: [0, WARP_MOST * h / 2 * P, 0, 30], grow: [20 + w / 2, 20 + h / 2, 1e4, 1 - 1 / (1 + TAB_SWELL * P)], band: LENS_BAND * h, gloss: 0, rimScale: 0, saturation: 1, isDark: 1, density: 1, spread: tier > 1 ? WARP_SPLIT : 0, split: [0, 0, 0] });
           const d = new Uint8Array(h * 4); gl.readPixels(20 + w / 2, G.cv.height - 20 - h, 1, h, gl.RGBA, gl.UNSIGNED_BYTE, d); // (from the bottom up)
           let back = 0; for (let y = 3; y < h - 3; y++) back = Math.max(back, d[y * 4 + 3] - d[(y - 1) * 4 + 3]); // (upwards it may only weaken)
           const all = d[3 * 4 + 3] - d[(h - 4) * 4 + 3]; if (back > 1 || all < 40) out.push(`${w}x${h} press ${P} tier ${tier}: back ${back}, over all ${all}`); }
@@ -1291,6 +1290,89 @@ module.exports = [
         return out; });
       ok(!maps.length, `numbers or words read backwards by a bend map: ${maps.join(" | ")}`);
       ok(!bad.length, `words read backwards at the glass's top or bottom edge: ${bad.join(" | ")}`);
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec28-a-tapped-toggles-words-stay-whole-under-the-passing-glass",
+    report: "Dec 28 (Max): \"The text doesn't get warped the same way as old implementation when a press is executed and a bug, in the toggles, the text flashes on a press event, for both sides of the toggle. it doesn't happen if I press and hold for a slide\"",
+    async run() {
+      // The bend looked up a word's last letters so far inside the glass that they were read backwards and melted into
+      // spots of colour for the 0.1 s it passed over them. A real toggle's press, step by step from one side to the other
+      // and at half and full press: a picture that only grows stronger to the right, in the words' place, does so
+      // through the glass too, all along its middle: every letter is there once and in its order.
+      const { p, ctx, errors } = await open("app/index.html", {});
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); design = "clean"; setPicker(false); renderAll(); goToSetting("morphe_sleep_timer_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const r = await p.evaluate(() => { const b = document.querySelector('#list .lt7[data-sw="morphe_sleep_timer_button"]'), s = liquidStart(b, liquidKind(b)); if (!s?.gl) return null;
+        cancelAnimationFrame(liquidRaf); const G = s.gl, real = G.draw, gl = G.cv.getContext("webgl2"), out = []; let back;
+        G.draw = u => { const c = G.ink, w = G.pic.width, h = G.pic.height, rp = c.createLinearGradient(0, 0, w, 0); rp.addColorStop(0, "rgba(255,255,255,.1)"); rp.addColorStop(1, "#fff");
+          c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.clearRect(0, 0, w, h); c.fillStyle = rp; c.fillRect(0, 0, w, h); G.words(); s.sig = "";
+          real({ ...u, fade: [0, 0, 0], gloss: 0, rimScale: 0, split: [0, 0, 0] });
+          const x0 = Math.ceil(u.origin[0]) + 2, n = Math.floor(u.size[0]) - 4, d = new Uint8Array(n * 4); gl.readPixels(x0, G.cv.height - Math.round(u.origin[1] + u.size[1] / 2), n, 1, gl.RGBA, gl.UNSIGNED_BYTE, d);
+          let top = 0; back = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) { top = Math.max(top, d[i]); back = Math.max(back, top - d[i]); } };
+        for (const P of [.5, 1]) for (const [from, to] of [[s.minX, s.maxX], [s.maxX, s.minX]]) for (let t = 0; t <= 1.01; t += .1) { s.p = P; s.cx = from + (to - from) * t; s.tx = to; lqDraw(s); out.push([P, to > from ? "right" : "left", +t.toFixed(1), back]); }
+        G.draw = real; liquidEnd(s); return out; });
+      ok(r && r.length === 44, `setup: the toggle's glass is not drawn by the shader (${r && r.length})`);
+      const low = r.filter(x => x[3] > 3).sort((a, b) => b[3] - a[3]);
+      ok(!low.length, `the words are read backwards under the passing glass in ${low.length} of ${r.length} steps, worst [press, way, how far, levels back]: ${JSON.stringify(low.slice(0, 4))}`);
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec28-a-quick-taps-words-never-fade-out-and-back",
+    report: "Dec 28 (Max): \"in the toggles, the text flashes on a press event, for both sides of the toggle. it doesn't happen if I press and hold for a slide.\"",
+    async run() {
+      // The words' own colour change (.3 s) ran against the glass's fade, so on a quick tap both words went into the
+      // ground's shade and came back. A real quick tap and one back: every frame, each word's shade as the glass draws
+      // it, or as the toggle does beside the glass. The word left goes only to its new shade, the word picked likewise.
+      const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); design = "clean"; setPicker(false); renderAll(); goToSetting("morphe_sleep_timer_button"); await new Promise(r => setTimeout(r, 1500)); });
+      const sel = '#list .lt7[data-sw="morphe_sleep_timer_button"]';
+      for (const way of ["there", "back"]) {
+        await sleep(300);
+        const at = await p.evaluate(sel => { const b = document.querySelector(sel), r = b.getBoundingClientRect(), log = window.wordLog = [[], []];
+          const shade = c => { const v = c.match(/[\d.]+/g).map(Number); return (v[0] + v[1] + v[2]) / 3; };
+          const own = i => shade(getComputedStyle(ltxt(document.querySelectorAll(sel + " > span")[i])).color); log[0].push(own(0)); log[1].push(own(1));
+          const tick = () => { const s = [...liquidSessions].find(s => s.box.matches(sel)); if (!s) { if (log[0].length < 3) requestAnimationFrame(tick); else window.wordEnd = 1; return; }
+            if (s.gl && !window.wordGL) { const G = s.gl, real = G.draw; window.wordGL = () => { G.draw = real; window.wordGL = null; }; G.draw = u => { const g = JSON.parse(s.sig), f = u.fade[2] ? 1 : u.fade[0] || 0;
+              for (const i of [0, 1]) { const j = g[0].indexOf(i), a = j < 0 ? own(i) : shade(g[10][j][0]), z = j >= 0 && g[11][j] ? shade(g[11][j]) : a; log[i].push(a + (z - a) * f); } real(u); }; }
+            requestAnimationFrame(tick); };
+          window.wordEnd = 0; requestAnimationFrame(tick); return [r.left + r.width * (b.dataset.at === "r" ? .25 : .75), r.top + r.height / 2]; }, sel);
+        await p.touchscreen.tap(...at); await p.waitForFunction(() => window.wordEnd, null, { timeout: 15000 });
+        const log = await p.evaluate(() => { window.wordGL?.(); return window.wordLog; });
+        ok(log[0].length > 6, `${way}: setup: only ${log[0].length} frames of the glass were seen`);
+        log.forEach((l, i) => { const dir = Math.sign(l[l.length - 1] - l[0]); let far = l[0], turn = 0; for (const v of l) { turn = Math.max(turn, (far - v) * dir); if ((v - far) * dir > 0) far = v; }
+          ok(dir && turn < 12, `${way}: the ${i ? "right" : "left"} word's shade turns back by ${Math.round(turn)} levels on a quick tap: ${l.map(Math.round).join(" ")}`); });
+      }
+      ok(!errors.length, errors.join("; "));
+      await ctx.close();
+    },
+  },
+  {
+    name: "dec28-only-the-word-under-the-glass-grows-and-without-a-step",
+    report: "Dec 28 (Max): \"holding and slowly moving the pill from 'controls' to 'seekbar&gestures' makes the 'seekbar&gestures' text have a brief hitch, where it appears to snap into a larger size\"; \"on settings pills where there's multiple options like 'automatic captions' changing option changes the text of the whole column of buttons, not just the target button\"",
+    async run() {
+      const { p, ctx, errors } = await open("app/index.html", { light: true, touch: true, dpr: 2, viewport: { width: 360, height: 744 } });
+      await p.evaluate(async () => { uiPick("glass"); glassForced = 2; glassTierApply(); design = "clean"; setPicker(false); quickSection("player"); renderAll(); goToSetting("morphe_auto_captions_style"); await new Promise(r => setTimeout(r, 1500)); });
+      // the tabs: the glass moved a quarter of a pixel at a time over three of them, how much a word grows at each place
+      const step = await p.evaluate(() => { const b = document.querySelector(".tabs7"), s = liquidStart(b, liquidKind(b)); if (!s?.gl) return null; cancelAnimationFrame(liquidRaf);
+        const G = s.gl, real = G.draw, mid = i => lmid(lqRects(s)[i]); let was = null, worst = [0], most = 0; G.draw = u => { const v = u.grow[3]; most = Math.max(most, v); if (was !== null && Math.abs(v - was) > worst[0]) worst = [Math.abs(v - was), s.cx]; was = v; };
+        s.p = 1; for (let x = mid(0); x <= mid(2); x += .25) { s.cx = s.tx = x; lqDraw(s); } G.draw = real; liquidEnd(s); return [worst, most]; });
+      ok(step && step[1] > .1, `setup: no tab's word grew under the glass (${JSON.stringify(step)})`);
+      ok(step[0][0] < .01, `a tab's word changes size by ${(step[0][0] * 100).toFixed(1)} % at once while the glass moves a quarter of a pixel (at ${step[0][1]} px)`);
+      // the pills: the glass at full press on "Show when unmuted", with and without the growth: the others look the same
+      const box = await p.evaluate(async () => { const o = [...document.querySelectorAll('#list .opt[data-set="morphe_auto_captions_style"]')], b = o[0].closest(".ctl"); b.scrollIntoView({ block: "center" }); await new Promise(r => setTimeout(r, 400));
+        const s = window.pillS = liquidStart(b, liquidKind(b)); if (!s?.gl) return null; cancelAnimationFrame(liquidRaf); const q = lqRects(s)[3]; s.p = 1; s.cx = s.tx = lmid(q); s.cy = s.ty = q.y + q.h / 2; lqDraw(s);
+        return o.map(e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height - 12 }; }); });
+      ok(box, "setup: the option pills have no drawn glass");
+      const look = async () => { const out = []; for (const clip of box) out.push((await p.screenshot({ clip })).toString("base64")); return out; };
+      await sleep(700); // (the picked option's own fill is still clearing)
+      const grown = await look(); await p.evaluate(() => { const s = pillS, real = s.gl.draw; s.gl.draw = u => real({ ...u, grow: [0, 0, 0, 0] }); lqDraw(s); }); const plain = await look();
+      ok(grown[3] !== plain[3], "setup: the word under the glass does not grow");
+      const moved = [0, 1, 2, 4].filter(i => grown[i] !== plain[i]);
+      ok(!moved.length, `options the glass is not on change with the one it is on: number ${moved.map(i => i + 1).join(", ")}`);
+      ok(!errors.length, errors.join("; "));
       await ctx.close();
     },
   },
@@ -1836,7 +1918,7 @@ module.exports = [
       ok(!r.stillNew.length && !r.notReviewed.length, `approved settings lose the New tag and are listed as reviewed: ${JSON.stringify([r.stillNew, r.notReviewed])}`);
       ok(JSON.stringify(r.feed) === JSON.stringify(["Video menu (⋮)", "Community posts", "Videos in the feed", "Top of the feed"]), `Home: each approved setting under its caption: ${JSON.stringify(r.feed)}`);
       ok(r.shortsBox.every(a => a === "Right side") && r.shortsMenu === "Shorts menu", `Shorts: Clear Screen, Download and the labels in the Right side box, Autoplay in the Shorts menu box: ${JSON.stringify([r.shortsBox, r.shortsMenu])}`);
-      ok(r.rightOrder[0] === "shorts_clear_screen_button" && r.rightOrder[1] === "shorts_download_action_button" && r.rightOrder[2] === "hide_shorts_like_button" && r.rightOrder.at(-1) === "hide_shorts_action_button_labels", `Shorts Right side box top to bottom, Clear Screen and Download above Like: ${JSON.stringify(r.rightOrder)}`);
+      ok(r.rightOrder[0] === "shorts_clear_screen_button" && r.rightOrder[1] === "shorts_download_action_button" && r.rightOrder[2] === "shorts_view_count" && r.rightOrder[3] === "hide_shorts_like_button" && r.rightOrder.at(-1) === "hide_shorts_action_button_labels", `Shorts Right side box top to bottom, Clear Screen, Download and View count above Like: ${JSON.stringify(r.rightOrder)}`);
       ok(r.topics === "Top of the sheet", `Comments: Topics in the Top of the sheet box: ${r.topics}`);
       ok(JSON.stringify(r.reverse) === JSON.stringify(["morphe_reverse_playlist_autoplay", "morphe_play_all_button_reverse"]), `Behaviour: the two reverse settings right after Autoplay control: ${JSON.stringify(r.reverse)}`);
       ok(r.disabledComments === "morphe_hide_disabled_comments_button", `Actions: Disabled Comments button right after the Comments button: ${r.disabledComments}`);
@@ -2304,7 +2386,7 @@ module.exports = [
     async run() {
       { const { p, ctx, errors } = await open();
         const r = await p.evaluate(async () => { const tabs = GROUPS.find(g => g.id === "g_app").tabs.map(t => t[0]);
-          const want = CAT.newSince.keys.filter(k => PREF[k] && PREF[k].type !== "screen" && !/_about(_\$section)?$/.test(k)).length; // (About notes are drawn as notes, not rows; About Captions' sections are one note, Dec 11)
+          const want = CAT.newSince.keys.filter(k => PREF[k] && !PREF[k].removedIn && PREF[k].type !== "screen" && !/_about(_\$section)?$/.test(k)).length; // (About notes are drawn as notes, not rows; About Captions' sections are one note, Dec 11)
           setPicker(false); quickSection("new"); await __rt.wait(1200);
           return { tabs, want, sec: section, rows: document.querySelectorAll("#list .row[data-row]").length }; });
         ok(r.want > 0, `setup: the catalogue has no New settings: ${JSON.stringify(r)}`);
@@ -2450,7 +2532,7 @@ module.exports = [
         o.hand = sides.map(d => { const f = d.querySelector("#scFinger"), bar = [...d.querySelectorAll("div")].find(x => x.style.height === "16px"); if (!f || !bar) return null;
           const fr = f.getBoundingClientRect(), ic = bar.children[1].getBoundingClientRect(); return Math.round(Math.abs(fr.left - (ic.left + ic.width / 2))); });
         // the preview keeps a setting New until it is reviewed, however old
-        const k = "morphe_niconico_comments_translate_provider", was = CAT.newSince.added[k]; // (a setting still New: You button and Show toolbar toggle were reviewed Dec 11)
+        const k = CAT.newSince.keys.find(isNewKey), was = CAT.newSince.added[k]; // (any setting still New)
         CAT.newSince.added[k] = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10); newOf = null; o.webOld = isNewKey(k);
         CAT.newSince.added[k] = was; newOf = null;
         return o; });

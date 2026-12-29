@@ -241,10 +241,10 @@ final class SettingsNavigation extends BaseAdapter {
         reset = new HushThreadsPreferenceFragment.Row(context);
         reset.setKey(RESET);
         reset.setPersistent(false);
-        // It acts at once, with Undo after, so it goes without a chevron.
+        // It acts at once, with Undo after, so it goes without a chevron. Its name alone, in the
+        // heading blue, says it's the page's action (2026-12-28).
         reset.actsAtOnce = true;
         reset.setTitle(L10n.t("Reset to defaults"));
-        reset.setIcon(SettingsIcons.icon(context, SettingsIcons.UPDATES, palette().heading));
         reset.setOnPreferenceClickListener(ignored -> { resetPage(); return true; });
         buildDetails = new HushThreadsPreferenceFragment.Row(context);
         buildDetails.setSummary(HushThreadsPreferenceFragment.overviewBuildDetails());
@@ -553,15 +553,18 @@ final class SettingsNavigation extends BaseAdapter {
     }
 
     /**
-     * Back clears a search, back to where the page was; then a category page goes back to the
-     * main page; with neither the screen closes.
+     * Back ends a search and folds its field, back to where the page was; an open field with
+     * nothing typed folds; then a category page goes back to the main page; with none of these the
+     * screen closes. So one Back ends a search and the next leaves the page.
      */
     boolean back() {
         if (!query.isEmpty()) {
             search("");
             showPage();
+            host.foldSearch();
             return true;
         }
+        if (host.foldSearch()) return true;
         if (!route.isEmpty()) {
             navigate("");
             return true;
@@ -795,7 +798,9 @@ final class SettingsNavigation extends BaseAdapter {
                 for (int i = 0; i < section.category.getPreferenceCount(); i++) {
                     Preference row = section.category.getPreference(i);
                     if ("hushthreads_saves_heading".equals(row.getKey())) continue;
-                    if (!matches(terms, section.category.getTitle(), row.getTitle(), row.getSummary(), patchName(row))) continue;
+                    // A red ! switch is found by its red line too, which is how the notice's See them lists them.
+                    if (!matches(terms, section.category.getTitle(), row.getTitle(), row.getSummary(), patchName(row),
+                            MetaSees.marked(row) ? MetaSees.line() : null)) continue;
                     if (!headingAdded) visible.add(section.category);
                     headingAdded = true;
                     visible.add(row);
@@ -886,13 +891,10 @@ final class SettingsNavigation extends BaseAdapter {
         return rows;
     }
 
-    /** A chip per category, for the strip under a category page's search. */
+    /** A tab per category, for the strip at the top of a category page. */
     private List<CategoryStrip.Chip> chips() {
         List<CategoryStrip.Chip> chips = new ArrayList<>();
-        for (Section section : sections) {
-            chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle(),
-                    CategoryTiles.glyphOf(section.id), CategoryTiles.colorOf(section.id)));
-        }
+        for (Section section : sections) chips.add(new CategoryStrip.Chip(section.id, section.category.getTitle()));
         return chips;
     }
 
@@ -1036,13 +1038,14 @@ final class SettingsNavigation extends BaseAdapter {
         }
         if (item == refocus) {
             // The column measures the list's first row with no height limit, and that row is never
-            // put in the window, so the focus goes to the row that is: a page's name is its first row.
+            // put in the window, so the focus goes to the row that is. A page opens on its name,
+            // which sits in the bar beside Back.
             row.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
                 @Override public void onViewAttachedToWindow(View attached) {
                     attached.removeOnAttachStateChangeListener(this);
                     if (refocus != item) return;
                     refocus = null;
-                    View focus = item instanceof Hero ? attached.findViewWithTag(PageHero.NAME)
+                    View focus = item instanceof Hero ? host.barName()
                             : item == grid ? CategoryGrid.tileOf(attached, focusTile) : attached;
                     View target = focus == null ? attached : focus;
                     // Posted, it runs after this layout has finished placing the row.
@@ -1060,6 +1063,12 @@ final class SettingsNavigation extends BaseAdapter {
             boolean first = position == 0 || group(getItem(position - 1)) != group;
             boolean last = position + 1 == getCount() || group(getItem(position + 1)) != group;
             palette().paintSurface(row, item, first, last, overview(item));
+        }
+        // A category's row goes by its name alone, as its page does; the grid's tile still says
+        // what the page holds.
+        if (linkId(item) != null) {
+            TextView detail = row.findViewById(android.R.id.summary);
+            if (detail != null) detail.setVisibility(View.GONE);
         }
         if (item == suspended) bindSuspended(row);
         if (item == screen.getPreference(0)) {
@@ -1221,7 +1230,7 @@ final class SettingsNavigation extends BaseAdapter {
         }
     }
 
-    /** The top of a category's page: its tile and its name ({@link PageHero}). */
+    /** The top of a category's page, named for it: a little room under the tabs ({@link PageHero}). */
     static final class Hero extends Preference {
         final String id;
 
@@ -1234,12 +1243,12 @@ final class SettingsNavigation extends BaseAdapter {
 
         @Override
         protected View onCreateView(ViewGroup parent) {
-            return PageHero.build(getContext(), getTitle(), CategoryTiles.colorOf(id), CategoryTiles.glyphOf(id));
+            return PageHero.build(getContext());
         }
 
         @Override
         protected void onBindView(View view) {
-            // PageHero built it with its name; it has none of a row's parts to fill in.
+            // It has none of a row's parts to fill in.
         }
     }
 

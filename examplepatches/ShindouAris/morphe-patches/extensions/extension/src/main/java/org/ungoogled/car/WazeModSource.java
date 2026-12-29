@@ -12,7 +12,9 @@ public final class WazeModSource {
     static final String ACTION_BIND = "com.wazemod.api.action.BIND";
     public static final String VIETMAP = "vn.vietmap.live";
     private static final String WYN = "com.wynauto.wyn";
-    static final String[] PACKAGES = {"com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh"};
+    static final String[] PACKAGES = {
+            "com.waze", "com.chisadin.wazemod", "com.chisadin.linhtinh", "com.chisadin.rewzmap"
+    };
     static final String KEY = "package";
 
     private WazeModSource() { }

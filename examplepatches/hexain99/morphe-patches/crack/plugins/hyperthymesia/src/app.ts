@@ -21,6 +21,7 @@ import type { Learner } from './learn/learner.ts';
 import { createRanker } from './learn/relevance.ts';
 import type { ChatNotice } from './platform/crack.ts';
 import type { HistoryReader } from './platform/history.ts';
+import { rerolledSince } from './platform/messages.ts';
 import type { MessageLists } from './platform/messages.ts';
 import type { StoryWiki, WikiReader } from '../../lib/story-wiki.ts';
 import { createRoomChoices, everyRoomChoices } from './room/choice.ts';
@@ -77,8 +78,8 @@ export interface App {
 
   /** Whether rooms may add reminders to the messages they send, which a room may also choose for itself. */
   consents: OwnSwitch;
-  /** Whether rooms whose messages carry reminders give them to rerolls too. */
-  rerolls: Switch;
+  /** Whether the reply before a message holds its reminders until the answer starts, and not the message. */
+  inReply: Switch;
   /** Whether rooms let a decision model judge which linked reminders a draft is about. */
   recallChecks: Switch;
   /** Whether rooms also recall by the words of the story's last reply. */
@@ -152,6 +153,8 @@ export interface App {
   remove(chatId: string): Promise<void>;
   /** The chats with memories or a history of them, last changed first. Reads only this device. */
   storedChats(): Promise<Array<StoredChat>>;
+  /** Crack made the chat `branch` with the messages of `chatId` up to one of them: they keep what they were sent with. */
+  branched(chatId: string, branch: string, messageId: string): Promise<void>;
   /** What the chats are called. */
   names: ChatNames;
   /** The newest `limit` steps of the room's change history, from its chain, or with `only` just the step of that checkpoint. */
@@ -237,7 +240,7 @@ export interface Platform {
    * The chat plugin's record of the stored messages that hold blocks, which takes the reminders out
    * of a message again. Without it no message is sent with reminders.
    */
-  messages?: Pick<Chat, 'holds' | 'typed' | 'shown' | 'onChange'>;
+  messages?: Pick<Chat, 'holds' | 'typed' | 'onChange'>;
   /** What a chip's dialog shows of its entry. */
   details?: (
     chatId: string,
@@ -272,7 +275,7 @@ export interface Platform {
 }
 
 /** The chat as the chat plugin names it. Every room is a story chat. */
-export const storyRoom = (chatId: string): Room => ({ chatId, kind: 'episode' });
+const storyRoom = (chatId: string): Room => ({ chatId, kind: 'episode' });
 
 function timer(run: () => void, ms: number): () => void {
   const id = setTimeout(run, ms);
@@ -330,9 +333,23 @@ export function createApp(
 
   const prompts = createPrompts(orm, ready, warn);
   const note = () => noteOf(prompts.of('note'));
-  const sessions = createSessions({ uses, prepare: view, reader: platform.reader, warn });
+  const { messages, reader: stored } = platform;
+  /** Crack's chat with its replies as the story wrote them, without what plugins have them hold for a message. */
+  const reader: ChatReader | undefined = stored && {
+    ...stored,
+    recent: async (chatId, count) =>
+      (await stored.recent(chatId, count)).map((turn) =>
+        turn.role === 'assistant' && turn.id
+          ? {
+              ...turn,
+              content: messages?.typed(storyRoom(chatId), turn.id, turn.content) ?? turn.content,
+            }
+          : turn,
+      ),
+  };
+  const sessions = createSessions({ uses, prepare: view, reader, warn });
   const consents = createSwitch(orm, ready, warn, 'inline');
-  const rerolls = createSwitch(orm, ready, warn, 'rerolls');
+  const inReply = createSwitch(orm, ready, warn, 'in_reply');
   const deliveries = createDeliveryLog(orm, ready, warn);
   const learning = createLearning(orm, ready, warn);
   const names = createChatNames(orm, ready, platform.listedName ?? (() => Promise.resolve('')));
@@ -430,6 +447,7 @@ export function createApp(
       hashes: learner.hashes(chatId),
     }),
     note,
+    inReply: () => inReply.common(),
     later: platform.later || timer,
     checks: (chatId) => checksWith(chatId) !== undefined,
     replies: (chatId) => replyRecalls.given(chatId),
@@ -464,11 +482,13 @@ export function createApp(
       near: semantic && ((entries, texts) => semantic.passages(entries, texts)),
       semantic: semantic && (() => semantic.on()),
       view: sessions.view,
-      tail: (chatId) => learner.tail(chatId),
+      tail: (chatId, turnId) =>
+        learner
+          .tail(chatId)
+          .flatMap((line) => (turnId && line.turnId === turnId ? [] : [line.text])),
       warn,
       log: platform.log || (() => {}),
     });
-  const { messages, reader } = platform;
   const switchedOn = platform.switchedOn ?? (() => true);
   const allows = (chatId: string) =>
     uses(chatId) && messages !== undefined && consents.given(chatId);
@@ -476,7 +496,7 @@ export function createApp(
   const delivery = createDelivery({
     ours: uses,
     consented: reminds,
-    rerolls: (chatId) => rerolls.given(chatId),
+    inReply: () => inReply.common(),
     composer,
     note,
     log: deliveries,
@@ -513,7 +533,9 @@ export function createApp(
     learner.onCommitted((chatId) =>
       semantic.refresh(chatId, async () => (await view(chatId)).entries),
     );
-  const unwatchSemantic = semantic?.onIndexed((chatId) => composer.refresh(chatId));
+  const unwatchSemantic = semantic?.onIndexed((chatId) =>
+    chatId === null ? composer.reset(null) : composer.refresh(chatId),
+  );
   const unwatchLearning = learning.onChange((chatId) => {
     composer.reset(chatId);
     if (chatId === null) {
@@ -523,6 +545,7 @@ export function createApp(
     learnAgain(chatId);
   });
   const unwatchRecallChecks = recallChecks.onChange(() => composer.reset(null));
+  const unwatchInReply = inReply.onChange(() => composer.reset(null));
   const unwatchReplyRecalls = replyRecalls.onChange(() => composer.reset(null));
   const unwatchReplyChecks = replyChecks.onChange(() => continuity?.close(null));
   const unwatchDecider = decider.onChange(() => {
@@ -629,7 +652,7 @@ export function createApp(
     ready,
     choices,
     consents,
-    rerolls,
+    inReply,
     recallChecks,
     replyRecalls,
     replyChecks,
@@ -694,6 +717,14 @@ export function createApp(
       await names.forget(chatId);
       sessions.changed();
     },
+    branched: (chatId, branch, messageId) =>
+      deliveries.branched(
+        chatId,
+        branch,
+        ['desc', 'asc']
+          .map((sortOrder) => rerolledSince(platform.lists?.data(chatId, sortOrder), messageId))
+          .find((id) => id !== undefined),
+      ),
     async storedChats() {
       await ready;
       const kept = await names.all();
@@ -777,6 +808,7 @@ export function createApp(
       unwatchSemantic?.();
       unwatchLearning();
       unwatchRecallChecks();
+      unwatchInReply();
       unwatchReplyRecalls();
       unwatchReplyChecks();
       continuity?.close(null);

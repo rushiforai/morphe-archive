@@ -11,7 +11,7 @@ import type { Block, Fit } from './api.ts';
  * It takes a new message by its code points, so one with emoji could be sent longer than it can be edited.
  */
 export const MESSAGE_LIMIT = 2000;
-const SEPARATOR = '\n\n';
+export const SEPARATOR = '\n\n';
 
 /** What one plugin offers for a message. */
 export interface Source {
@@ -71,11 +71,15 @@ function fitted(source: Source, room: number, minimum: Block | undefined): Block
 }
 
 /**
- * The message `original` makes with the sources' blocks. `priority` lists the sources from the one
+ * The text of at most `limit` that `original` makes with the sources' blocks. `priority` lists the sources from the one
  * that gets space first. A text that is too long by itself goes out as it is when no pick reserves
  * space, for Crack to refuse as it would without plugins.
  */
-export function compose(original: string, priority: ReadonlyArray<Source>): Composition {
+export function compose(
+  original: string,
+  priority: ReadonlyArray<Source>,
+  limit = MESSAGE_LIMIT,
+): Composition {
   const layout = [...priority].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const chosen = new Map<string, Block>();
   const side = (position: Source['position']): Array<Placed> =>
@@ -92,7 +96,7 @@ export function compose(original: string, priority: ReadonlyArray<Source>): Comp
       chosen.set(source.id, minimum);
     }
   }
-  const over = render().length - MESSAGE_LIMIT;
+  const over = render().length - limit;
   if (chosen.size && over > 0) {
     return { held: true, over, required: blocks().map((placed) => placed.id) };
   }
@@ -101,7 +105,7 @@ export function compose(original: string, priority: ReadonlyArray<Source>): Comp
     const minimum = chosen.get(source.id);
     chosen.delete(source.id);
     const rest = render();
-    const room = MESSAGE_LIMIT - rest.length - (rest ? SEPARATOR.length : 0);
+    const room = limit - rest.length - (rest ? SEPARATOR.length : 0);
     const block = fitted(source, room, minimum) ?? minimum;
     if (block) {
       chosen.set(source.id, block);

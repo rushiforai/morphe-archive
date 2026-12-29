@@ -1,0 +1,51 @@
+name: Feature request
+description: Suggest a new patch, setting, or improvement for VibeGram Patches.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ### VibeGram feature request
+
+        You can write your proposal in **English or Russian**.
+        Please check [open feature requests](https://github.com/AlexRahvalov/VibeGram-Patches/issues?q=is%3Aissue+label%3Aenhancement) and the [Roadmap](https://github.com/AlexRahvalov/VibeGram-Patches/blob/main/docs/ROADMAP.md) first.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What should this feature do?
+      description: Clearly describe the desired behavior and which setting/toggle (if any) should control it.
+    validations:
+      required: true
+  - type: dropdown
+    id: affected_area
+    attributes:
+      label: Area of Telegram
+      options:
+        - Privacy / Ghost Mode
+        - Chats & Messages
+        - Appearance / AMOLED Theme
+        - Stories & Channels
+        - VibeGram Settings
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: current_behavior
+    attributes:
+      label: Current behavior
+      description: What happens in Telegram right now, and why is it inconvenient?
+    validations:
+      required: true
+  - type: textarea
+    id: motivation
+    attributes:
+      label: Additional context
+      description: Optional mockups, references, or edge cases to keep in mind.
+  - type: checkboxes
+    id: acknowledgements
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked existing feature requests and the project roadmap.
+          required: true

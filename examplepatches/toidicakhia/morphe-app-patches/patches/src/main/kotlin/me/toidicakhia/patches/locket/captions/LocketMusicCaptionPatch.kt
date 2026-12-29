@@ -25,5 +25,5 @@ import me.toidicakhia.patches.locket.locketConfigTogglePatch
 
 @Suppress("unused")
 val locketMusicCaptionPatch = locketConfigTogglePatch(name = "Music caption",
-    description = "Brings back the Now Playing caption card on Android. Applies after restart.",
+    description = "Controls the Now Playing music caption card in Locket Extra. Applies after restart.",
     category = LocketCategories.CAPTIONS, markMethod = "markMusicCaptionPatchApplied")

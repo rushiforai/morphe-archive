@@ -2,6 +2,8 @@ package dev.jason.gboardpatches.extension.accesspointvisibility;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.view.View;
+import android.widget.FrameLayout;
 
 import org.junit.Before;
 import org.junit.Test;
@@ -120,9 +122,43 @@ public final class GboardAccessPointVisibilityRuntimeTest {
         assertFalse("unregistered optional item must not appear when live catalog is loaded", tokens.contains("rambler_voice_translate"));
     }
 
+    @Test public void panelEditButtonIsHiddenWhenPanelHasNoItemsAndRestoredWhenItemsReturn() {
+        Context context = RuntimeEnvironment.getApplication();
+        FakeAccessPointsPanel panel = new FakeAccessPointsPanel(context, true);
+        panel.editButton.setVisibility(View.VISIBLE);
+
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(panel);
+        assertEquals(View.GONE, panel.editButton.getVisibility());
+
+        panel.a.add(new Object());
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(panel);
+        assertEquals(View.VISIBLE, panel.editButton.getVisibility());
+
+        panel.j = false;
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(panel);
+        assertEquals(View.GONE, panel.editButton.getVisibility());
+
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(null);
+        GboardAccessPointVisibilityRuntime.onAccessPointsPanelLayout(new View(context));
+    }
+
     private static final class Point {
         final String b;
         Point(String token) { this.b = token; }
+    }
+
+    static final class FakeAccessPointsPanel extends FrameLayout {
+        final List<Object> a = new ArrayList<>();
+        boolean j;
+        final View editButton;
+
+        FakeAccessPointsPanel(Context context, boolean editMode) {
+            super(context);
+            j = editMode;
+            editButton = new View(context);
+            editButton.setId(0x7f0b0089);
+            addView(editButton);
+        }
     }
 
     static final class FakeController {

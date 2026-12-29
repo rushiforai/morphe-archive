@@ -43,7 +43,7 @@ private data class OpenDebugTargets(
 @Suppress("unused")
 val settingsPatch = bytecodePatch(
     name = "BlueIT Service",
-    description = "Adds the BlueIT Service settings menu to TikTok. Supports TikTok 46.4.3.",
+    description = "Adds the BlueIT Service settings menu to TikTok.",
     default = true,
 ) {
     dependsOn(sharedExtensionPatch)
@@ -266,7 +266,7 @@ val settingsPatch = bytecodePatch(
                 if (it.opcode != Opcode.INVOKE_STATIC) return@indexOfLast false
                 val reference = (it as? ReferenceInstruction)?.reference as? MethodReference
                     ?: return@indexOfLast false
-                reference.name in setOf("LJLJLLL", "LJLLLL") &&
+                reference.name in setOf("LJLJLLL", "LJLLLL", "LLD") &&
                     reference.parameterTypes == listOf("Ljava/util/Comparator;", "Ljava/lang/Iterable;") &&
                     reference.returnType == "Ljava/util/List;"
             } ?: -1

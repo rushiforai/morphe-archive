@@ -429,8 +429,11 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
     const { operation, selection, labels, inherited } = props;
     const choice = asked(selection.connection, inherited);
     const current = ai.resolve(operation, choice).connection;
-    /** The provider the model was chosen under, as far as the choice tells. */
-    const from = current?.provider ?? ('provider' in choice ? choice.provider : undefined);
+    /** The provider the model was chosen under. When it cannot be told, a name may still be a typed one. */
+    const from =
+      current?.provider ??
+      ('provider' in choice ? choice.provider : undefined) ??
+      (props.typed ? undefined : null);
     return (
       <Fragment>
         <AiConnectionRow
@@ -476,9 +479,11 @@ export function createPicker(ai: PickerAi, openConnections: () => void): AiPicke
           recommended={props.recommended}
           typed={props.typed}
           placeholder={labels.modelPlaceholder}
-          onChange={(model) =>
-            props.onChange(withReasoning({ ...selection, model }, choice), current)
-          }
+          onChange={(model, listed) => {
+            const next = { ...selection, model };
+            // A name still being typed does not tell yet what its model takes.
+            props.onChange(listed ? withReasoning(next, choice) : next, current);
+          }}
         />
         {operation === 'generate' && selection.reasoning !== undefined ? (
           <Reasoning

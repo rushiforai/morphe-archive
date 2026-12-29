@@ -15,7 +15,7 @@ group = "app.mapsvoice"
 patches {
     about {
         name = "Google Maps Automotive for BYD Destroyer"
-        description = "Morphe patches for Google Maps Automotive, YouTube Music and Spotify on BYD head units"
+        description = "Morphe patches for Google Maps Automotive on BYD head units"
         source = "git@github.com:darkfakinaway69/google-maps-automotive-for-byd-destroyer.git"
         author = "darkfakinaway69"
         contact = "https://github.com/darkfakinaway69/google-maps-automotive-for-byd-destroyer/issues"

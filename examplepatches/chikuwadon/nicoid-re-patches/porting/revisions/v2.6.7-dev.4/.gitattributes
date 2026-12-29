@@ -1,0 +1,2 @@
+# Unified diff context lines retain significant whitespace.
+display.patch whitespace=-blank-at-eol,-blank-at-eof

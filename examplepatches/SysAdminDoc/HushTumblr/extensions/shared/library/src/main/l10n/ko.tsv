@@ -263,7 +263,6 @@ Leaves the badges out after blog names in posts, replies and messages. A blog's 
 Text size	텍스트 크기
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	기기의 글꼴 크기 설정에 따른 것보다 Tumblr 텍스트를 더 크거나 작게 만들어요. 크기는 아래에서 고르세요.
 Size	크기
-%1$s of your phone's text size. Tap to change.	기기 텍스트 크기의 %1$s예요. 변경하려면 탭하세요.
 Couldn't save the size. Try again.	크기를 저장하지 못했어요. 다시 시도해 주세요.
 # context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
 More images per post	포스트당 이미지 더 많이 추가
@@ -635,7 +634,6 @@ About 10 lines	약 10줄
 About half a screen	화면 절반 정도
 About a screen	한 화면 정도
 About two screens	두 화면 정도
-%1$s. Tap to change.	%1$s. 변경하려면 탭하세요.
 Couldn't save the length. Try again.	길이를 저장하지 못했어요. 다시 시도해 주세요.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	긴 텍스트 펼치기
@@ -791,14 +789,18 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	가입 버튼 숨기기
 Takes the Join button out of the header of community posts in your feeds.	피드에 있는 커뮤니티 포스트의 헤더에서 가입 버튼을 숨겨요.
-# context: title of the notice card at the top of the settings main page
+# context: title of the notice card at the top of the settings main page, of the row under About that opens the whole note, and of that note's dialog
 About your Tumblr account	Tumblr 계정 안내
-# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+# context: the whole note in the dialog the About your Tumblr account row under About opens; Automattic is the company that runs Tumblr; the red ! is the mark on some switches
 Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Tumblr 약관은 이 앱처럼 변경된 버전의 사용을 허용하지 않아요. 하지만 지금까지 HushTumblr를 사용해서 Tumblr 계정이 정지되거나 차단됐다는 제보는 보지 못했어요. 빨간색 ! 표시가 있는 스위치는 앱이 Tumblr의 운영사인 Automattic에 보내는 정보를 바꾸기 때문에, 켜져 있으면 Automattic에서 알 수 있어요.
 # context: button on the warning card and in a setting's help sheet; one tap closes it
 Got it	알겠어요
-# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
-Version %1$s for Tumblr %2$s	버전 %1$s(Tumblr %2$s용)
+# context: the one-line text of the notice card at the top of the settings main page, under its title About your Tumblr account; the red ! is the mark on switches Tumblr's servers can see
+Tumblr can see the switches with a red !, so leave those off if you'd rather keep that private.	빨간색 ! 표시가 있는 스위치는 Tumblr에서 알 수 있으니, 알리고 싶지 않다면 꺼 두세요.
+# context: button on the notice card beside Got it; a tap opens Search listing every switch with the red !
+See them	보기
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	먼저 %s을(를) 켜세요.
 # context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
 Content	콘텐츠
 # context: name of a group of categories on the settings main page: how Tumblr looks
@@ -833,7 +835,7 @@ Everything here is already at its default.	여기 있는 설정은 모두 이미
 Tap to apply changes	탭해서 변경사항 적용
 # context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
 Coffee Ko-fi donate	커피 Ko-fi 후원 기부
-# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+# context: red line under a switch whose change Tumblr's servers can see, led by a small red !; See them on the notice card searches for this exact line
 Tumblr can see this.	Tumblr에서 이 변경을 알 수 있어요.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	그림: %1$s, %2$s, 그다음 %3$s
@@ -868,3 +870,9 @@ Enter valid Tumblr blog names, one a line.	올바른 Tumblr 블로그 이름을 
 Blogs saved	블로그 저장됨
 The list is empty. Tap to add blog names.	목록이 비어 있어요. 탭해서 블로그 이름을 추가하세요.
 Always shows reblogs from: %1$s	리블로그를 항상 표시하는 블로그: %1$s
+# context: the Footer buttons on the right switch on the Posts page, and its summary. The footer is the row of buttons under each post (reply, reblog, like, save, share); keep Tumblr's own words for those buttons, as the other footer switches do.
+Footer buttons on the right	푸터 버튼을 오른쪽으로
+Groups the reply, reblog and like buttons together at the right of the footer under posts, the way older Tumblr versions did, instead of spreading them across it.	포스트 아래 푸터의 댓글, 리블로그, 좋아요 버튼을 가로로 흩어 놓지 않고 예전 Tumblr처럼 오른쪽에 모아 보여 줘요.
+# context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
+Hide asks	질문 숨기기
+Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	답변한 질문과 그 리블로그를 대시보드에서 숨겨요. 블로그, 태그, 검색, 받은 편지함에는 계속 표시돼요.

@@ -20,6 +20,21 @@ public final class FeatureGateLearnMode {
     private static volatile Map<String, String> baselinePlayerValues = Collections.emptyMap();
     private static volatile int lastCandidateCount;
 
+    private static String targetDescription() {
+        try {
+            android.content.Context context = app.morphe.extension.shared.Utils.getContext();
+            if (context != null) {
+                String name = context.getPackageName();
+                String version = context.getPackageManager().getPackageInfo(name, 0).versionName;
+                if (version != null && !version.isEmpty()) return "TikTok " + version + " / " + name;
+                return "TikTok / " + name;
+            }
+        } catch (android.content.pm.PackageManager.NameNotFoundException | RuntimeException ignored) {
+            // A report without a version is still useful if package metadata is unavailable.
+        }
+        return "TikTok / com.zhiliaoapp.musically";
+    }
+
     private FeatureGateLearnMode() {
     }
 
@@ -88,7 +103,7 @@ public final class FeatureGateLearnMode {
         try {
             report.put("product", "BlueIT Service");
             report.put("mode", "feature_gate_learn_mode");
-            report.put("target", "TikTok 46.4.3 / com.zhiliaoapp.musically");
+            report.put("target", targetDescription());
             report.put("started_at_ms", startedAtMs);
             report.put("stopped_at_ms", stoppedAtMs);
             report.put("duration_ms", Math.max(0L, stoppedAtMs - startedAtMs));

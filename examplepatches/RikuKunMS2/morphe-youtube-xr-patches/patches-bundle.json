@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-10T02:10:04",
-  "description": "## [1.0.1](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/compare/v1.0.0...v1.0.1) (2026-12-10)\n\n### 🐛 Bug Fixes\n\n* release pipeline for a main-only repo\n    .releaserc.js: branches = ['main'] (the develop prerelease entry is a ([df88ca6](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/commit/df88ca63ca069dcd8fab6a9605b99a519dac957e))\n\n\n### 📱 Supported app versions\n\nThis release patches **YouTube XR 1.91.10** (Android XR). Any other app version is skipped by the patcher, not failed -- see docs/VERSIONING.md in the repository.",
-  "download_url": "https://github.com/RikuKunMS2/morphe-youtube-xr-patches/releases/download/v1.0.1/patches-1.0.1.mpp",
+  "created_at": "2026-12-29T05:11:07",
+  "description": "## [1.1.0](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/compare/v1.0.1...v1.1.0) (2026-12-29)\n\n### 🐛 Bug Fixes\n\n* grant the Accounts permission at install so auto sign-in works\n    The patched app needs its OWN GET_ACCOUNTS (runtime) permission for microG's  \n    auth-accounts provider gate to pass and enumerate the account. GET_ACCOUNTS is  \n    dangerous/runtime, so a plain install never grants it and … ([5c66682](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/commit/5c66682eb03ec0a7cf54b2e02fc66689687c5fe7))\n\n### ✨ New Features\n\n* support YouTube XR 1.94.08\n    The 2026-12 store update rotated every name-bound XR anchor. Each is now  \n    carried in a per-version name table (a version without a table entry fails  \n    the patch run loudly rather than half-applying): ([bbd9741](https://github.com/RikuKunMS2/morphe-youtube-xr-patches/commit/bbd9741e3fa44c2c1ddda6d6e930ad2a93f8e345))\n\n\n### 📱 Supported app versions\n\nThis release patches **YouTube XR 1.94.08** and **1.91.10** (Android XR). Any other app version is skipped by the patcher, not failed -- see docs/VERSIONING.md in the repository.",
+  "download_url": "https://github.com/RikuKunMS2/morphe-youtube-xr-patches/releases/download/v1.1.0/patches-1.1.0.mpp",
   "signature_download_url": "",
-  "version": "1.0.1"
+  "version": "1.1.0"
 }

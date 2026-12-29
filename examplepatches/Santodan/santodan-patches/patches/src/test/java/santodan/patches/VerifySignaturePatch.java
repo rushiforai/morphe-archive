@@ -25,6 +25,12 @@ public final class VerifySignaturePatch {
             return DexBackedDexFile.fromInputStream(null, in);
         }
     }
+    private static int units(List<Instruction> ins) {
+        return ins.stream().mapToInt(Instruction::getCodeUnits).sum();
+    }
+    private static long returns(List<Instruction> ins) {
+        return ins.stream().filter(i -> i.getOpcode() == Opcode.RETURN_VOID).count();
+    }
     private static void mustReject(List<ClassDef> classes, String reason) {
         try {
             PeafowlSignatureBypassPatch.findUnique(classes);
@@ -69,21 +75,31 @@ public final class VerifySignaturePatch {
 
         PeafowlSignatureBypassPatch.apply(target, match);
         List<Instruction> after = PeafowlSignatureBypassPatch.instructions(target);
-        require(before.size() == after.size(), "Instruction count changed");
         require(registers == target.getImplementation().getRegisterCount(), "Register count changed");
+        require(units(before) == units(after), "Code size changed");
+        // Every instruction is either untouched or one of the intended replacements.
+        int cursor = 0;
         for (int n = 0; n < before.size(); n++) {
-            if (n == match.throwIndex) {
-                require(after.get(n).getOpcode() == Opcode.RETURN_VOID, "Failure exit must become return-void");
-                require(before.get(n).getCodeUnits() == after.get(n).getCodeUnits(), "Instruction width changed");
-            } else require(before.get(n) == after.get(n), "Unexpected mutation at " + n);
+            if (match.gates.contains(n)) {
+                require(after.get(cursor++).getOpcode() == Opcode.NOP
+                    && after.get(cursor++).getOpcode() == Opcode.NOP, "Gate must become two nops");
+            } else if (match.gates.isEmpty() && n == match.throwIndex) {
+                require(after.get(cursor++).getOpcode() == Opcode.RETURN_VOID, "Failure exit must become return-void");
+            } else require(before.get(n) == after.get(cursor++), "Unexpected mutation at " + n);
         }
-        System.out.println("PASS: exactly one equal-width replacement (throw -> return-void); all else preserved");
-
-        // The super.onCreate call and the whole verification body remain; only the
-        // terminal throw is gone, so no SecurityException can escape onCreate.
-        require(after.stream().noneMatch(i -> i.getOpcode() == Opcode.THROW), "A throw still remains in onCreate");
-        System.out.println("PASS: no throw remains in the patched verifier");
-
+        require(cursor == after.size(), "Unexpected extra instructions");
+        if (match.gates.isEmpty()) {
+            System.out.println("PASS: terminal check; one equal-width throw -> return-void");
+            int remaining = 0;
+            for (int n = 0; n < after.size(); n++)
+                if (PeafowlSignatureBypassPatch.securityExceptionThrow(after, n)) remaining++;
+            require(remaining == 0, "A SecurityException throw still remains in onCreate");
+        } else {
+            // Returning early would skip initialization, so no return may be introduced.
+            require(returns(before) == returns(after), "Return count changed");
+            require(match.gates.size() == 2, "Expected both certificate loop branches");
+            System.out.println("PASS: gated initialization; both mismatch branches fall through");
+        }
         classes.set(classes.indexOf(original), modified);
         mustReject(classes, "already patched verifier");
 
@@ -94,7 +110,9 @@ public final class VerifySignaturePatch {
         for (ClassDef c : roundTrip.getClasses()) if (c.getType().equals(original.getType()))
             for (Method m : c.getMethods()) if (m.equals(match.method)) {
                 List<Instruction> ins = PeafowlSignatureBypassPatch.instructions(m);
-                require(ins.get(match.throwIndex).getOpcode() == Opcode.RETURN_VOID, "Patch lost in DEX round trip");
+                require(ins.size() == after.size(), "Patch lost in DEX round trip");
+                for (int n = 0; n < ins.size(); n++)
+                    require(ins.get(n).getOpcode() == after.get(n).getOpcode(), "Patch lost in DEX round trip at " + n);
                 verified++;
             }
         require(verified == 1, "Patched method missing from written DEX");

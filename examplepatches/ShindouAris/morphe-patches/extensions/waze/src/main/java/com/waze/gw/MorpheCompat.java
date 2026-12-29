@@ -23,12 +23,12 @@ public final class MorpheCompat {
 
     private static volatile Object aaSubReportCategory;
 
-    /** Android Auto report sub-menu, start of dz.a(category): the category the Mod needs again at the end. */
+    /** Android Auto report sub-menu, start of dt.a(category): the category the Mod needs again at the end. */
     public static void rememberAaSubReportCategory(Object category) {
         aaSubReportCategory = category;
     }
 
-    /** Android Auto report sub-menu, end of dz.a: the screen state, patched with the remembered category. */
+    /** Android Auto report sub-menu, end of dt.a: the screen state, patched with the remembered category. */
     public static Object patchAaSubReportState(Object state) {
         Object category = aaSubReportCategory;
         aaSubReportCategory = null;

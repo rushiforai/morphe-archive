@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	Il feed non nasconde
 The feed will hide posts with more than %1$s reactions.	Il feed nasconderà i post con più di %1$s reazioni.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Nascondi i post che hai già visto
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	I post che hai già scorso restano fuori dal feed quando si ricarica. L'elenco resta su questo telefono. Disattivandolo, l'elenco si svuota.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	I post che hai già scorso o a cui hai reagito restano fuori dal feed quando si ricarica. L'elenco resta su questo telefono. Disattivandolo, l'elenco si svuota.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Tieni nascosti i post visti per
 Turn on %1$s to use this.	Attiva %1$s per usarlo.
@@ -1971,7 +1971,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	Nascondi la barra in alto
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Toglie tutta la barra in alto della Home, insieme allo spazio che occupava, così il feed parte dalla cima dello schermo. Tutto ciò che c'è nella barra se ne va con lei; le schede restano se sono in alto. La barra resta se contiene Menu. Le impostazioni di Hushfacebook si aprono ancora dalla scorciatoia sull'icona di Facebook. Riavvia Facebook per vedere la modifica.
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Toglie tutta la barra in alto della Home, insieme allo spazio che occupava, così il feed parte dalla cima dello schermo. Tutto ciò che c'è nella barra se ne va con lei; le schede restano se sono in alto. Anche Menu se ne va, ma resta in alto in ogni altra scheda. Le impostazioni di Hushfacebook si aprono ancora dalla scorciatoia sull'icona di Facebook. Riavvia Facebook per vedere la modifica.
 Hide the Create button	Nascondi il pulsante Crea
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Toglie dalla barra superiore il pulsante + per creare un post, un reel o una storia. Riavvia Facebook per vedere la modifica.
 Hide the search button	Nascondi il pulsante di ricerca
@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	Ancora nessun tipo visto. Scorri la Home e torna qui.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	Il tuo elenco di tipi di feed da nascondere sarà vuoto.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	Tutte le reazioni compariranno nelle anteprime.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	Le anteprime escluderanno %1$s.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	Il tuo elenco di tipi di feed da nascondere conterrà %1$d tipo.
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2804,6 +2808,8 @@ Block	Blocca
 Couldn't open Block for this comment.	Impossibile aprire Blocca per questo commento.
 Block button on reaction lists	Pulsante Blocca negli elenchi delle reazioni
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	Nell'elenco delle persone che hanno reagito a un post, il pulsante di ogni riga, come Aggiungi agli amici o Messaggio, diventa Blocca. Un tocco apre la schermata di blocco di Facebook.
+Hold a profile picture to see it bigger	Tieni premuta un'immagine del profilo per vederla più grande
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	Nell'elenco delle persone che hanno reagito a un post, tieni premuta l'immagine di una persona per vederla in grande. Un tocco o Indietro la chiude, e un tocco normale apre ancora il suo profilo. Finché è attivo, l'elenco carica immagini più grandi.
 Couldn't open Block for this person.	Impossibile aprire Blocca per questa persona.
 this person	questa persona
 Most viewed on profile Reels	Prima i più visti nei Reels del profilo
@@ -2902,7 +2908,6 @@ Open in Facebook from the share menu	Apri in Facebook dal menu di condivisione
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	Condividi un link di Facebook dal browser di Messenger o da qualsiasi altra app, scegli Apri in Facebook e si apre qui.
 GmsCore support	Supporto GmsCore
 Clone install under another package name	Installazione clone con un altro nome di pacchetto
-Version %1$s for Facebook %2$s	Versione %1$s per Facebook %2$s
 Show all settings as a list	Mostra tutte le impostazioni come elenco
 Show settings by category	Mostra le impostazioni per categoria
 Story play button	Pulsante di riproduzione delle storie
@@ -3592,8 +3597,8 @@ Sections as tiles	Sezioni come riquadri
 Descriptions behind an info button	Descrizioni dietro un pulsante informazioni
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	Sul tuo account
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook non consente versioni modificate della sua app. Finora non abbiamo visto segnalazioni di account Facebook bannati per l'uso di queste patch. Gli interruttori con un ! rosso cambiano ciò che l'app comunica a Meta, quindi Meta può vedere quando sono attivi. Lasciali disattivati se preferisci mantenerlo privato.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Finora non sono stati segnalati ban su Facebook, ma Meta può vedere gli interruttori con un ! rosso quando sono attivi.
 # context: button that closes the notice under the settings header for good
 Got it	Ho capito
 Show About your account	Mostra “Sul tuo account”
@@ -3783,7 +3788,7 @@ Upload photos in HD	Carica le foto in HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Le foto che pubblichi nel feed vengono caricate con il caricamento HD di Facebook stesso, fino a 6144 pixel sul lato lungo invece di 2048. Vale per la prossima foto che pubblichi.
 Appear offline	Appari offline
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	I tuoi amici non ti vedono attivo mentre usi Facebook, e tu continui a vedere chi è attivo. Si applica la prossima volta che Facebook va in background o torna.
-Show them	Mostrali
+See them	Mostrali
 Turn them all off	Disattivali tutti
 None of them are on.	Nessuno è attivo.
 Switches Meta can see are off.	Gli interruttori che Meta può vedere sono disattivati.
@@ -4047,6 +4052,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	Nascondi i reel che hai già guardato
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	I reel che hai riprodotto per qualche secondo restano fuori dai reel caricati dopo, nella scheda Reels e dopo un reel aperto dalla Home. Il reel che hai aperto e quello in riproduzione restano.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	Conta i reel che scorri via
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	Un reel che resta in riproduzione sullo schermo per circa un secondo conta anche lui come guardato, così anche quello che scorri via dopo un'occhiata resta fuori.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Attiva %1$s in Feed notizie per tenerli fuori da Reels.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4120,3 +4129,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	%1$s salvataggio
 %1$s saves	%1$s salvataggi
+Run Reels behind the tab bar	Reels dietro la barra delle schede
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	Con Barre trasparenti o Barra delle schede arrotondata attiva e le schede in basso, un reel poggia sul bordo inferiore dello schermo, dietro la barra delle schede, e la fascia nera di Facebook passa sopra invece di stare sotto la didascalia. Un reel in attesa di un tocco mostra la copertina dove la mette Facebook finché non parte. Con "Riempi lo schermo con i reel" attivo, un reel che riempie lo schermo sta già dietro la barra delle schede, quindi questa opzione sposta solo i reel che non lo riempiono.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Reazioni da escludere dalle anteprime
+None picked. Every reaction shows in the previews.	Nessuna scelta. Tutte le reazioni compaiono nelle anteprime.
+Left out: %s	Escluse: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Attiva prima %1$s.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Dimensione delle faccine delle reazioni
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Quanto sono grandi le faccine delle reazioni sotto i post, in cima ai commenti e sui commenti, in percentuale della dimensione di Facebook, da %1$s a %2$s. Lascia vuoto per %3$s. La modifica si vede sui post mostrati dopo.
+Reaction faces show at %1$s percent of Facebook's size.	Le faccine delle reazioni si vedono al %1$s percento della dimensione di Facebook.

@@ -72,6 +72,7 @@ final class ThemeSurfaceStyler {
             while (!queue.isEmpty() && styledNodes++ < MAX_STYLE_NODES) {
                 Node node = queue.removeFirst();
                 View view = node.view;
+                if (ThemeNativeTargets.header(view)) continue;
                 if (ThemeNativeTargets.isOwned(view)) continue;
                 if (view == null || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) {
                     continue;

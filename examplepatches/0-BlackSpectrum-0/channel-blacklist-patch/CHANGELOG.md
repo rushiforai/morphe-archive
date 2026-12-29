@@ -1,3 +1,10 @@
+## [2.17.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.16.0...v2.17.0) (2026-12-28)
+
+### ✨ New Features
+
+* Add like and dislike thumbnail counts, long press to save to playlist, rounded card tops and Shorts channel badges ([8823077](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/8823077f4a2f3aca21dbcf459ca87494305bf9db))
+* Merge upstream v2.9.0-dev.3 ([27517ab](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/commit/27517ab4d6bfed6d132abf972ee279f8f97b4aa4))
+
 ## [2.16.0](https://github.com/0-BlackSpectrum-0/channel-blacklist-patch/compare/v2.15.0...v2.16.0) (2026-12-27)
 
 ### ✨ New Features

@@ -422,11 +422,20 @@ abstract class SettingsRowBasics extends AbstractPreferenceFragment {
         notice.setIcon(SettingsIcons.icon(context, SettingsIcons.ABOUT, ScreenColors.current().heading));
         // In words anyone can follow, not only people who know what a modified app is (Matt, 2026-12-03).
         notice.setTitle(L10n.t("Your account could get banned"));
-        notice.setSummary(riskText());
+        notice.setSummary(shortRiskText());
         return notice;
     }
 
-    /** The risk notice's words, on the notice and in the dialog About opens with them. */
+    /**
+     * The notice's one sentence under its title, which already says the ban risk: what the red ! means
+     * (the 2026-12-28 review, so the settings start higher on the page). The whole warning stays in the
+     * dialog About opens.
+     */
+    static String shortRiskText() {
+        return L10n.t("Meta can see the switches with a red !, so leave those off if you're worried.");
+    }
+
+    /** The risk notice's whole warning, in the dialog About opens with it. */
     static String riskText() {
         return L10n.t("Instagram doesn't allow changed versions of its app like this one, and it can "
                 + "suspend or ban accounts that use them, sometimes for good. Switches with a red ! change what the "
@@ -800,6 +809,14 @@ abstract class SettingsRowBasics extends AbstractPreferenceFragment {
         /** Set on a row whose tap does what it says at once, which then goes without a chevron. */
         boolean actsAtOnce;
 
+        /**
+         * What the row is for, on the main page's rows under the categories (Report a problem, Export,
+         * Import, Settings Meta can see). While it's the summary it goes behind the row's "?", so those
+         * rows are their titles alone (the 2026-12-28 review: four to six lines each at the bottom of
+         * the page). A line put there later, like an export's result, shows as before.
+         */
+        @Nullable CharSequence explained;
+
         Row(Context context) {
             super(context);
         }
@@ -814,8 +831,10 @@ abstract class SettingsRowBasics extends AbstractPreferenceFragment {
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
-            // A row with a picture of what it picks gets its "?" for it; any other is put back as Android drew it.
-            DescriptionInfo.bind(view, null, getKey());
+            // A row with a picture of what it picks gets its "?" for it, and one that only explains
+            // itself gets one for that; any other is put back as Android drew it.
+            CharSequence help = explained != null && TextUtils.equals(explained, getSummary()) ? explained : null;
+            DescriptionInfo.bind(view, help, getKey());
             view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
             view.setAccessibilityLiveRegion(("hushgram_export_configuration".equals(getKey())
                     || "hushgram_settings_search_empty".equals(getKey()))

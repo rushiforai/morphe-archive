@@ -109,11 +109,11 @@ export interface Step {
   /** What wrote it, or null for a room's empty root and a collection's release. */
   cause: CheckpointCause | null;
   throughPos: number;
-  /** Whether it is a batch learned from the chat. */
+  /** Whether it says how far the chat was learned: a learned batch, a review, or what took out deleted messages. */
   learned: boolean;
   /** For a rewind, the head the room left. */
   rewoundFrom: number | null;
-  /** For a learned batch, the model's summary of what it learned, or ''. */
+  /** For a learned batch or a review, the model's summary of what it stored, or ''. */
   summary: string;
   /** The collections it turns on, to another release, or with null off. */
   pins: Array<{ collectionId: string; release: number | null }>;
@@ -280,9 +280,9 @@ history(chat_id, cp) AS (
   JOIN checkpoint p ON p.id IN (c.parent_id, c.rewound_from)
 )
 SELECT h.chat_id, max(coalesce(c.created_at, 0)) AS at
-FROM history h JOIN checkpoint c ON c.id = h.cp
-WHERE EXISTS (SELECT 1 FROM revision r WHERE r.checkpoint_id = c.id)
-GROUP BY h.chat_id ORDER BY at DESC, h.chat_id`;
+FROM history h JOIN checkpoint c ON c.id = h.cp LEFT JOIN revision r ON r.checkpoint_id = c.id
+WHERE r.id IS NOT NULL OR c.cause = 'rewind'
+GROUP BY h.chat_id HAVING count(r.id) > 0 ORDER BY at DESC, h.chat_id`;
 
 const RELEASE_RULES = `${historyFrom(CHECKPOINT)},
 ranked AS (

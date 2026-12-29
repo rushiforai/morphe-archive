@@ -12,7 +12,7 @@ public final class MicrogConfig {
     public static String ACCESS = "app.revanced.gms.EXTENDED_ACCESS";
     public static String SERIES = "7.";
     public static String LABEL = "microG RE";
-    public static String INSTALL_TAG = "7.6.2";
+    public static String INSTALL_PATH = "/tag/7.6.2";
     public static String PREF_SUFFIX = "";
     private static boolean installed;
 
@@ -36,7 +36,7 @@ public final class MicrogConfig {
             ACCESS = "app.morphe.gms.EXTENDED_ACCESS";
             SERIES = "8.";
             LABEL = "Morphe MicroG";
-            INSTALL_TAG = "8.0.0";
+            INSTALL_PATH = "/latest";
             PREF_SUFFIX = "_morphe8";
         }
         installed = true;

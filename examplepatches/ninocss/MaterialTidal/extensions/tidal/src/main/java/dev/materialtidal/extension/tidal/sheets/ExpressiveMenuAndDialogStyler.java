@@ -590,14 +590,16 @@ final class ExpressiveMenuAndDialogStyler {
         Button positive = getFieldValue(acPositiveBtnField, alertController, Button.class);
         Button negative = getFieldValue(acNegativeBtnField, alertController, Button.class);
         Button neutral = getFieldValue(acNeutralBtnField, alertController, Button.class);
+        ViewGroup customMenuContainer = findCustomChoiceMenuContainer(window);
 
-        if (isAnchoredListMenuDialog(window, messageView, listView, positive, negative, neutral)) {
+        if (isAnchoredListMenuDialog(window, messageView, listView, customMenuContainer, positive, neutral)) {
             styleAsAnchoredMenuDialog(
                     window,
                     ctx,
                     parentPanel,
                     titleView,
                     listView,
+                    customMenuContainer,
                     density,
                     lightMode,
                     hasBlur,
@@ -615,22 +617,93 @@ final class ExpressiveMenuAndDialogStyler {
     }
 
     /**
-     * Detects pure list-selection AlertDialogs (such as Playlists / Collection Sort & Show pickers)
-     * that have no message, no custom panel content, and no action buttons, so they can be rendered
-     * as sleek anchored Material 3 Expressive dropdown menus instead of centered modal popups.
+     * Unwraps custom choice-list AlertDialog views such as {@code FoldersAndPlaylistsSortAndShowDialog}
+     * ({@code ScrollView -> LinearLayout} containing section headers + {@code CheckedTextView} rows).
+     */
+    private static ViewGroup findCustomChoiceMenuContainer(Window window) {
+        View customPanel = idCustomPanel != 0 ? window.findViewById(idCustomPanel) : null;
+        if (!(customPanel instanceof ViewGroup) || customPanel.getVisibility() != View.VISIBLE) {
+            return null;
+        }
+        View current = customPanel;
+        int guard = 0;
+        while (current instanceof ViewGroup && guard++ < 5) {
+            ViewGroup vg = (ViewGroup) current;
+            if (vg instanceof android.widget.LinearLayout && isChoiceMenuLinearLayout(vg)) {
+                return vg;
+            }
+            if (vg.getChildCount() == 1) {
+                current = vg.getChildAt(0);
+            } else {
+                // Skip invisible children if there is a single visible wrapper
+                View singleVisible = null;
+                int visibleCount = 0;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    View c = vg.getChildAt(i);
+                    if (c != null && c.getVisibility() == View.VISIBLE) {
+                        singleVisible = c;
+                        visibleCount++;
+                    }
+                }
+                if (visibleCount == 1) {
+                    current = singleVisible;
+                } else {
+                    break;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static boolean isChoiceMenuLinearLayout(ViewGroup vg) {
+        if (vg.getChildCount() < 2) {
+            return false;
+        }
+        int checkedCount = 0;
+        for (int i = 0; i < vg.getChildCount(); i++) {
+            View c = vg.getChildAt(i);
+            if (c == null || c.getVisibility() != View.VISIBLE) {
+                continue;
+            }
+            if (c instanceof CheckedTextView) {
+                checkedCount++;
+            } else if (c instanceof TextView) {
+                // Allow non-clickable section headers (e.g. playlists_sort_and_show_dialog_header)
+                if (c instanceof Button || c instanceof CompoundButton
+                        || c instanceof android.widget.EditText) {
+                    return false;
+                }
+            } else if (c.getClass() == View.class) {
+                // Allow thin separator views
+                continue;
+            } else {
+                return false;
+            }
+        }
+        return checkedCount >= 2;
+    }
+
+    /**
+     * Detects pure list-selection AlertDialogs (including Playlists / Tracks / Albums / Artists
+     * Sort &amp; Show pickers, which attach a Cancel negative button and either a {@code ListView}
+     * or a {@code ScrollView -> LinearLayout} of {@code CheckedTextView} choices) so they can be
+     * rendered as sleek anchored Material 3 Expressive dropdown menus instead of centered popups.
      */
     private static boolean isAnchoredListMenuDialog(
             Window window,
             TextView messageView,
             ListView listView,
+            ViewGroup customMenuContainer,
             Button positive,
-            Button negative,
             Button neutral
     ) {
-        if (!MaterialYouConfig.isExpressivePopupMenusEnabled() || listView == null) {
+        if (!MaterialYouConfig.isExpressivePopupMenusEnabled()) {
             return false;
         }
-        if (isVisible(positive) || isVisible(negative) || isVisible(neutral)) {
+        if (listView == null && customMenuContainer == null) {
+            return false;
+        }
+        if (isVisible(positive) || isVisible(neutral)) {
             return false;
         }
         if (messageView != null && messageView.getVisibility() == View.VISIBLE) {
@@ -639,12 +712,14 @@ final class ExpressiveMenuAndDialogStyler {
                 return false;
             }
         }
-        View customPanel = idCustomPanel != 0 ? window.findViewById(idCustomPanel) : null;
-        if (customPanel instanceof ViewGroup && customPanel.getVisibility() == View.VISIBLE) {
-            ViewGroup vg = (ViewGroup) customPanel;
-            for (int i = 0; i < vg.getChildCount(); i++) {
-                if (vg.getChildAt(i).getVisibility() == View.VISIBLE) {
-                    return false;
+        if (customMenuContainer == null) {
+            View customPanel = idCustomPanel != 0 ? window.findViewById(idCustomPanel) : null;
+            if (customPanel instanceof ViewGroup && customPanel.getVisibility() == View.VISIBLE) {
+                ViewGroup vg = (ViewGroup) customPanel;
+                for (int i = 0; i < vg.getChildCount(); i++) {
+                    if (vg.getChildAt(i).getVisibility() == View.VISIBLE) {
+                        return false;
+                    }
                 }
             }
         }
@@ -661,6 +736,7 @@ final class ExpressiveMenuAndDialogStyler {
             View parentPanel,
             TextView titleView,
             ListView listView,
+            ViewGroup customMenuContainer,
             float density,
             boolean lightMode,
             boolean hasBlur,
@@ -691,6 +767,7 @@ final class ExpressiveMenuAndDialogStyler {
         window.setBackgroundDrawable(menuBg);
         window.setElevation(dpf(density, 12f));
         window.setWindowAnimations(0);
+        window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         ExpressiveBlurKit.applyWindowBackdropBlur(window, 0, 24, 0.0f, 0.0f, density);
 
         if (parentPanel != null) {
@@ -706,36 +783,78 @@ final class ExpressiveMenuAndDialogStyler {
             parentPanel.setClipToOutline(true);
         }
 
-        if (titleView != null && titleView.getVisibility() == View.VISIBLE) {
-            titleView.setTextColor(onSurface);
-            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f);
+        // Hide the dialog Cancel button footer so the popup behaves as a true M3 Expressive menu
+        View buttonPanel = idButtonPanel != 0 ? window.findViewById(idButtonPanel) : null;
+        if (buttonPanel != null) {
+            buttonPanel.setVisibility(View.GONE);
+        }
+
+        // Style title as a quiet compact M3 menu section header (or hide topPanel when empty)
+        View topPanel = idTopPanel != 0 ? window.findViewById(idTopPanel) : null;
+        boolean hasTitle = titleView != null && titleView.getVisibility() == View.VISIBLE
+                && titleView.getText() != null && titleView.getText().length() > 0;
+        if (hasTitle) {
+            titleView.setTextColor(MaterialYouColorEngine.withAlpha(onSurfaceVariantFallback(onSurfaceVar), 0xE6));
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
             titleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
-            titleView.setLetterSpacing(0f);
+            titleView.setLetterSpacing(0.05f);
             titleView.setPaddingRelative(
-                    dp(density, 18f),
-                    dp(density, 14f),
-                    dp(density, 18f),
+                    dp(density, 16f),
+                    dp(density, 12f),
+                    dp(density, 16f),
                     dp(density, 4f));
+            if (topPanel instanceof ViewGroup) {
+                ViewGroup tp = (ViewGroup) topPanel;
+                tp.setPadding(0, 0, 0, 0);
+                for (int i = 0; i < tp.getChildCount(); i++) {
+                    View c = tp.getChildAt(i);
+                    if (c == null) continue;
+                    String entry = getResEntrySafe(ctx, c.getId());
+                    if (entry != null && (entry.contains("Divider") || entry.contains("divider") || entry.contains("spacer"))) {
+                        c.setVisibility(View.GONE);
+                    }
+                }
+            }
+        } else if (topPanel != null) {
+            topPanel.setVisibility(View.GONE);
         }
 
         // Restyle ListView with tighter, sleeker dropdown menu proportions
-        listView.setPadding(dp(density, 8f), dp(density, 6f), dp(density, 8f), dp(density, 8f));
-        for (int i = 0; i < listView.getChildCount(); i++) {
-            styleMenuDialogListRow(listView.getChildAt(i), density, surfaceHigh, primary, onSurface, onSurfaceVar);
-        }
-        if (!Boolean.TRUE.equals(STYLED_ALERT_LIST_VIEWS.get(listView))) {
-            STYLED_ALERT_LIST_VIEWS.put(listView, Boolean.TRUE);
-        }
-        listView.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
-            @Override
-            public void onChildViewAdded(View parent, View child) {
-                styleMenuDialogListRow(child, density, surfaceHigh, primary, onSurface, onSurfaceVar);
+        if (listView != null) {
+            listView.setPadding(dp(density, 8f), dp(density, 6f), dp(density, 8f), dp(density, 8f));
+            for (int i = 0; i < listView.getChildCount(); i++) {
+                styleMenuDialogListRow(listView.getChildAt(i), density, surfaceHigh, primary, onSurface, onSurfaceVar);
             }
+            if (!Boolean.TRUE.equals(STYLED_ALERT_LIST_VIEWS.get(listView))) {
+                STYLED_ALERT_LIST_VIEWS.put(listView, Boolean.TRUE);
+            }
+            listView.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+                @Override
+                public void onChildViewAdded(View parent, View child) {
+                    styleMenuDialogListRow(child, density, surfaceHigh, primary, onSurface, onSurfaceVar);
+                }
 
-            @Override
-            public void onChildViewRemoved(View parent, View child) {
+                @Override
+                public void onChildViewRemoved(View parent, View child) {
+                }
+            });
+            // Re-sync after show() so Lc8d;'s OnShowListener (ic_ascending / ic_descending) gets tinted cleanly
+            listView.post(() -> {
+                for (int i = 0; i < listView.getChildCount(); i++) {
+                    styleMenuDialogListRow(listView.getChildAt(i), density, surfaceHigh, primary, onSurface, onSurfaceVar);
+                }
+            });
+        }
+
+        // Restyle custom choice LinearLayout (e.g. Lxd7; Playlists Sort & Show menu)
+        if (customMenuContainer != null) {
+            clearPanelBackground(window, idCustomPanel);
+            if (customMenuContainer.getParent() instanceof View) {
+                ((View) customMenuContainer.getParent()).setBackground(null);
             }
-        });
+            styleCustomChoiceMenuContainer(
+                    customMenuContainer, density, surfaceHigh, primary, onSurface, onSurfaceVar);
+        }
 
         // Position as an anchored dropdown menu right at the tapped button
         DisplayMetrics dm = ctx.getResources().getDisplayMetrics();
@@ -744,9 +863,9 @@ final class ExpressiveMenuAndDialogStyler {
         int edgeMargin = dp(density, 12f);
         int statusBarH = resolveStatusBarHeight(ctx, density);
         int navBarH = resolveNavBarHeight(ctx, density);
-        int maxWidth = Math.min(screenW - edgeMargin * 2, dp(density, 280f));
-        int minWidth = Math.min(maxWidth, dp(density, 232f));
-        int menuW = Math.max(minWidth, Math.min(maxWidth, Math.round(screenW * 0.68f)));
+        int maxWidth = Math.min(screenW - edgeMargin * 2, dp(density, 276f));
+        int minWidth = Math.min(maxWidth, dp(density, 224f));
+        int menuW = Math.max(minWidth, Math.min(maxWidth, Math.round(screenW * 0.66f)));
 
         float[] tapPt = new float[2];
         boolean hasTap = MaterialYouColorEngine.getLastTouchScreenPoint(tapPt, 1500L);
@@ -843,6 +962,65 @@ final class ExpressiveMenuAndDialogStyler {
             }
         });
         target.postDelayed(reveal, 120L);
+    }
+
+    private static int onSurfaceVariantFallback(int color) {
+        return color;
+    }
+
+    private static String getResEntrySafe(Context ctx, int id) {
+        if (ctx == null || id == View.NO_ID || id == 0) {
+            return null;
+        }
+        try {
+            return ctx.getResources().getResourceEntryName(id);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static final Object TAG_MENU_DIVIDER = new Object();
+
+    private static void styleCustomChoiceMenuContainer(
+            ViewGroup container,
+            float density,
+            int surfaceHigh,
+            int primary,
+            int onSurface,
+            int onSurfaceVar
+    ) {
+        Context ctx = container.getContext();
+        container.setPadding(dp(density, 8f), dp(density, 6f), dp(density, 8f), dp(density, 8f));
+        int dividerColor = MaterialYouColorEngine.withAlpha(MaterialYouColorEngine.getOutlineVariant(), 0x45);
+        int divH = Math.max(1, dp(density, 1f));
+        int divMarginH = dp(density, 12f);
+        int divMarginV = dp(density, 6f);
+
+        int i = 0;
+        while (i < container.getChildCount()) {
+            View child = container.getChildAt(i);
+            if (child == null || child.getTag() == TAG_MENU_DIVIDER) {
+                i++;
+                continue;
+            }
+            boolean isSectionHeader = (child instanceof TextView) && !(child instanceof CheckedTextView);
+            if (isSectionHeader && i > 0) {
+                View prev = container.getChildAt(i - 1);
+                if (prev != null && prev.getTag() != TAG_MENU_DIVIDER) {
+                    View divider = new View(ctx);
+                    divider.setTag(TAG_MENU_DIVIDER);
+                    divider.setBackgroundColor(dividerColor);
+                    android.widget.LinearLayout.LayoutParams dlp =
+                            new android.widget.LinearLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT, divH);
+                    dlp.setMargins(divMarginH, divMarginV, divMarginH, divMarginV);
+                    container.addView(divider, i, dlp);
+                    i++;
+                }
+            }
+            styleMenuDialogListRow(child, density, surfaceHigh, primary, onSurface, onSurfaceVar);
+            i++;
+        }
     }
 
     private static void styleMenuDialogListRow(

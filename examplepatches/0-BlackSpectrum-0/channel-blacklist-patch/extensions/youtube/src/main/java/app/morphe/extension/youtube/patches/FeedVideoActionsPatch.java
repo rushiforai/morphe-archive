@@ -103,11 +103,15 @@ public final class FeedVideoActionsPatch {
     private static final int FRAGMENT_VIEW_TAG = ResourceUtils.getIdIdentifier("fragment_container_view_tag");
 
     private static final boolean LONG_PRESS_MENU = isPatchIncluded() && Settings.FEED_LONG_PRESS_MENU.get();
+    /** A long press on a feed video card opens the Save to playlist panel. Also used by FeedVideoCardsPatch. */
+    public static final boolean LONG_PRESS_SAVE = isPatchIncluded() && HiddenCardRows.isPatchIncluded()
+            && Settings.FEED_LONG_PRESS_SAVE_PLAYLIST.get();
     private static final boolean WATCH_LATER_BUTTON = isPatchIncluded() && Settings.FEED_WATCH_LATER_BUTTON.get();
     /** Also used by FeedVideoCardsPatch, which checks the cards only if a feature needs them. */
     public static final boolean QUEUE_BUTTON_ENABLED = Settings.NATIVE_QUEUE_THUMBNAIL_BUTTON.get()
             && AddToQueuePatch.isPatchIncluded() && NativePlaylistQueuePatch.isPatchIncluded();
-    private static final boolean CARD_ACTIONS_ENABLED = LONG_PRESS_MENU || WATCH_LATER_BUTTON || QUEUE_BUTTON_ENABLED;
+    private static final boolean CARD_ACTIONS_ENABLED = LONG_PRESS_MENU || LONG_PRESS_SAVE
+            || WATCH_LATER_BUTTON || QUEUE_BUTTON_ENABLED;
     private static final boolean ENABLED = CARD_ACTIONS_ENABLED || FeedThumbnailScrubPatch.ENABLED;
 
     private static boolean isQueueButtonEnabled() {
@@ -211,6 +215,8 @@ public final class FeedVideoActionsPatch {
 
     /** Longer than a normal long press, so resting a finger before scrolling does not open it. */
     private static final long LONG_PRESS_TIMEOUT_MS = ViewConfiguration.getLongPressTimeout() * 5L / 4;
+    /** Shorter than a normal long press, so it runs before the long press of YouTube. */
+    private static final long SAVE_LONG_PRESS_TIMEOUT_MS = ViewConfiguration.getLongPressTimeout() * 4L / 5;
     private static boolean dispatchingCancel;
 
     private static final Runnable longPressRunnable = FeedVideoActionsPatch::onLongPressTimeout;
@@ -1441,8 +1447,9 @@ public final class FeedVideoActionsPatch {
             }
         }
 
-        final boolean trackLongPress = LONG_PRESS_MENU
-                && ((card != null && card.getMenuButton() != null) || hasRemovedMenu(host));
+        final boolean hasMenuButton = card != null && card.getMenuButton() != null;
+        final boolean trackSave = LONG_PRESS_SAVE && hasMenuButton && !isPlaylistDrag(host);
+        final boolean trackLongPress = trackSave || (LONG_PRESS_MENU && hasMenuButton);
         final boolean trackScrub = FeedThumbnailScrubPatch.ENABLED
                 && FeedThumbnailScrubPatch.prepareTouchDown(host, touchX, touchY, rawX);
         if (!trackLongPress && !trackScrub) {
@@ -1459,7 +1466,7 @@ public final class FeedVideoActionsPatch {
 
         if (trackLongPress) {
             longPressPending = true;
-            handler.postDelayed(longPressRunnable, LONG_PRESS_TIMEOUT_MS);
+            handler.postDelayed(longPressRunnable, trackSave ? SAVE_LONG_PRESS_TIMEOUT_MS : LONG_PRESS_TIMEOUT_MS);
         }
         if (trackScrub) {
             scrubState = SCRUB_PENDING;
@@ -1543,40 +1550,10 @@ public final class FeedVideoActionsPatch {
     }
 
     /**
-     * A card of the "Cards with like and dislike counts..." layout has no menu button, so its long press runs
-     * the menu command that the layout remembered for its video.
+     * @return If a long press on this page drags the rows of a playlist.
      */
-    private static boolean hasRemovedMenu(ViewGroup host) {
-        if (!LONG_PRESS_MENU || !FeedCardWatchLaterLayout.isMenuRemoved()) {
-            return false;
-        }
-        final String videoId = findCardVideoId(host);
-        return VideoInformation.isVideoId(videoId) && FeedCardWatchLaterLayout.getMenu(videoId) != null;
-    }
-
-    private static boolean runRemovedMenu(ViewGroup host) {
-        final String videoId = findCardVideoId(host);
-        final byte[] command = VideoInformation.isVideoId(videoId) ? FeedCardWatchLaterLayout.getMenu(videoId) : null;
-        if (command == null) {
-            return false;
-        }
-
-        // Disarm thumbnail scrub before consuming the gesture for the menu.
-        longPressPending = false;
-        scrubState = SCRUB_NONE;
-        handler.removeCallbacks(scrubArmRunnable);
-        if (FeedThumbnailScrubPatch.ENABLED) {
-            FeedThumbnailScrubPatch.cleanup();
-        }
-
-        gestureMode = GESTURE_CONSUMED;
-        cancelChildrenTouch(host);
-        host.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-        FlyoutUtils.setPendingVideoId(videoId);
-        if (!CommandRouterPatch.executeCommand(command, new HashMap<>())) {
-            Logger.printDebug(() -> "No command router of a shown activity");
-        }
-        return true;
+    private static boolean isPlaylistDrag(View view) {
+        return Settings.PLAYLIST_LONG_PRESS_DRAG.get() && isOnPlaylistPage(view);
     }
 
     private static void onLongPressTimeout() {
@@ -1587,11 +1564,14 @@ public final class FeedVideoActionsPatch {
             }
             VideoCard card = cards.get(host);
             MenuButton menuButton = card == null ? null : card.getMenuButton();
-            if (menuButton == null && !hasHostMoved(host) && runRemovedMenu(host)) {
-                return;
-            }
             // The feed can still move without new touch events, such as after a fling.
             if (menuButton == null || hasHostMoved(host)) {
+                resetGesture();
+                return;
+            }
+            final boolean save = LONG_PRESS_SAVE && !isPlaylistDrag(host)
+                    && VideoInformation.isVideoId(findCardVideoId(host));
+            if (!save && !LONG_PRESS_MENU) {
                 resetGesture();
                 return;
             }
@@ -1604,7 +1584,11 @@ public final class FeedVideoActionsPatch {
             cancelChildrenTouch(host);
 
             host.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-            menuButton.click();
+            if (save) {
+                runVideoCommand(host, true);
+            } else {
+                menuButton.click();
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "onLongPressTimeout failure", ex);
             resetGesture();

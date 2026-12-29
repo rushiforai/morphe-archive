@@ -339,7 +339,9 @@ public class NativeBubbleModeTest {
         try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             View root = layout(screen.get().getWindow().getDecorView());
             EditText search = root.findViewWithTag("find_control");
-            assertTrue(search.requestFocus());
+            // The bar's search button unfolds the field with the focus in it.
+            root.findViewWithTag("search_button").performClick();
+            assertTrue(search.hasFocus());
             layout(root);
             screen.pause().resume();
             assertTrue(search.hasFocus());

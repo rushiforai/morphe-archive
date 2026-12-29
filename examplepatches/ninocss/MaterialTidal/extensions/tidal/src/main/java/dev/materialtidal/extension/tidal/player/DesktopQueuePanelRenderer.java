@@ -29,6 +29,9 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import dev.materialtidal.extension.tidal.jam.JamAvatarCache;
+import dev.materialtidal.extension.tidal.jam.JamModels;
+import dev.materialtidal.extension.tidal.jam.JamSessionManager;
 import dev.materialtidal.extension.tidal.navbar.ExpressiveCoverShapes;
 import dev.materialtidal.extension.tidal.theme.MaterialYouColorEngine;
 import dev.materialtidal.extension.tidal.theme.MaterialYouConfig;
@@ -43,10 +46,12 @@ public final class DesktopQueuePanelRenderer {
     public static final int ACTION_PLAY_TRACK = 1;
     public static final int ACTION_REMOVE_TRACK = 2;
     public static final int ACTION_OPEN_FULL_QUEUE = 3;
+    public static final int ACTION_OPEN_JAM = 4;
 
     private static final int ROW_HEADER = 0;
     private static final int ROW_TRACK = 1;
     private static final int ROW_FOOTER_ACTION = 2;
+    private static final int ROW_JAM_BANNER = 3;
 
     private static final int GROUP_SINGLE = 0;
     private static final int GROUP_FIRST = 1;
@@ -218,7 +223,13 @@ public final class DesktopQueuePanelRenderer {
 
     public boolean setSnapshot(QueueSnapshot next, String sourceName) {
         String safeSource = sourceName != null ? sourceName.trim() : "";
-        String nextSig = next != null ? next.signature : "";
+        boolean jamActive = MaterialYouConfig.isJamSessionPatchInstalled() && JamSessionManager.isSessionActive();
+        long jamRev = 0L;
+        if (jamActive) {
+            JamModels.JamSessionState jst = JamSessionManager.getCurrentState();
+            jamRev = jst != null ? jst.revision : 1L;
+        }
+        String nextSig = (next != null ? next.signature : "") + "|jam:" + (jamActive ? jamRev : 0L);
         if (this.snapshot != null && nextSig.equals(this.lastSignature) && safeSource.equals(this.lastSourceName)) {
             return false;
         }
@@ -263,6 +274,17 @@ public final class DesktopQueuePanelRenderer {
         float sectionGap = 8f * density;
 
         float y = topPad;
+        if (MaterialYouConfig.isJamSessionPatchInstalled() && JamSessionManager.isSessionActive()) {
+            JamModels.JamSessionState jst = JamSessionManager.getCurrentState();
+            String hostName = (jst != null && jst.hostName != null && !jst.hostName.isEmpty()) ? jst.hostName : "Jam";
+            int count = JamSessionManager.getParticipantCount();
+            String label = "Jam \u00B7 " + hostName + (count > 0 ? (" \u00B7 " + count) : "");
+            DisplayRow jamRow = new DisplayRow(ROW_JAM_BANNER, label, null, GROUP_SINGLE);
+            jamRow.topY = y;
+            jamRow.height = 40f * density;
+            rows.add(jamRow);
+            y += jamRow.height + sectionGap;
+        }
         if (snapshot != null && !snapshot.items.isEmpty()) {
             List<QueueTrackItem> items = snapshot.items;
             QueueTrackItem currentItem = null;
@@ -448,6 +470,9 @@ public final class DesktopQueuePanelRenderer {
         for (int i = 0; i < rows.size(); i++) {
             DisplayRow r = rows.get(i);
             if (contentY >= r.topY && contentY <= r.topY + r.height) {
+                if (r.kind == ROW_JAM_BANNER) {
+                    return new HitResult(ACTION_OPEN_JAM, -1);
+                }
                 if (r.kind == ROW_FOOTER_ACTION) {
                     return new HitResult(ACTION_OPEN_FULL_QUEUE, -1);
                 }
@@ -509,7 +534,9 @@ public final class DesktopQueuePanelRenderer {
             if (rowTop + r.height < -24f * density || rowTop > vpH + 24f * density) {
                 continue;
             }
-            if (r.kind == ROW_HEADER) {
+            if (r.kind == ROW_JAM_BANNER) {
+                drawJamBannerRow(canvas, r, rowTop, padH, vpW, alpha, accentBg, accentFg);
+            } else if (r.kind == ROW_HEADER) {
                 drawHeaderRow(canvas, r, rowTop, padH, vpW, alpha, secondaryText);
             } else if (r.kind == ROW_TRACK) {
                 drawTrackRow(
@@ -687,6 +714,31 @@ public final class DesktopQueuePanelRenderer {
             canvas.restore();
         }
 
+        // Jam avatar badge at bottom-right of cover
+        if (MaterialYouConfig.isJamSessionPatchInstalled() && JamSessionManager.isSessionActive()) {
+            JamModels.TrackAttribution attr = JamSessionManager.getTrackAttribution(item.uid, null);
+            if (attr != null) {
+                float badgeR = 9f * density;
+                float bcx = artRect.right - badgeR * 0.55f + 2f * density;
+                float bcy = artRect.bottom - badgeR * 0.55f + 2f * density;
+                int ringCol = item.isCurrent ? activeCardBg : cardBg;
+                JamAvatarCache.drawCanvasBadge(
+                        canvas,
+                        bcx,
+                        bcy,
+                        badgeR,
+                        density,
+                        attr.addedBy,
+                        attr.avatarUrl,
+                        ringCol,
+                        JamAvatarCache.resolveFallbackBg(attr.addedBy, MaterialYouColorEngine.getPrimaryContainer()),
+                        JamAvatarCache.resolveFallbackFg(attr.addedBy, MaterialYouColorEngine.getOnPrimaryContainer()),
+                        alpha,
+                        invalidateCallback
+                );
+            }
+        }
+
         // Trailing controls: optional remove pill (×) + duration text
         float rightEdge = cardR - 10f * density;
         if (!item.isCurrent) {
@@ -801,6 +853,34 @@ public final class DesktopQueuePanelRenderer {
             tempRect.set(bx, bottomY - bh, bx + barW, bottomY);
             canvas.drawRoundRect(tempRect, barW * 0.5f, barW * 0.5f, fillPaint);
         }
+    }
+
+    private void drawJamBannerRow(
+            Canvas canvas,
+            DisplayRow row,
+            float rowTop,
+            float padH,
+            float vpW,
+            float alpha,
+            int accentBg,
+            int accentFg
+    ) {
+        tempRect.set(padH, rowTop, vpW - padH, rowTop + row.height);
+        float rad = row.height * 0.5f;
+        int bg = MaterialYouColorEngine.getPrimaryContainer();
+        int fg = MaterialYouColorEngine.getOnPrimaryContainer();
+        fillPaint.setStyle(Paint.Style.FILL);
+        fillPaint.setColor(MaterialYouColorEngine.withAlpha(bg, Math.round(238f * alpha)));
+        canvas.drawRoundRect(tempRect, rad, rad, fillPaint);
+
+        footerPaint.setColor(MaterialYouColorEngine.withAlpha(fg, Math.round(255f * alpha)));
+        Paint.FontMetrics fm = footerPaint.getFontMetrics();
+        float base = tempRect.centerY() - (fm.ascent + fm.descent) * 0.5f;
+        String label = TextUtils.ellipsize(
+                row.headerText, footerPaint, Math.max(40f * density, tempRect.width() - 28f * density),
+                TextUtils.TruncateAt.END
+        ).toString();
+        canvas.drawText(label, tempRect.centerX(), base, footerPaint);
     }
 
     private void drawFooterRow(

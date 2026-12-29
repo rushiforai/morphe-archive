@@ -9,12 +9,12 @@
 //     comment's replies, oldest first (modules 3741 and 7775).
 //   - A comment has _id, content, writer.nickname, isBlind, and isMaker, which is true for the
 //     story's author (modules 3745 and 5132).
-import { cursorTrail, isRecord } from '../../lib/util.ts';
+import { cursorTrail } from '../../lib/util.ts';
 import { importSiranLink, isCrackAddress, isSiranLink } from './template.ts';
 import type { Setup } from './template.ts';
 
 /** Crack's API client: a GET that resolves to the response's body. */
-export type CrackGet = (path: string, params?: Record<string, unknown>) => Promise<unknown>;
+export type CrackGet = <Answer>(path: string, params?: Record<string, unknown>) => Promise<Answer>;
 
 export interface AuthorNotes {
   /** The author's comment, and whether it is the story's pinned one. */
@@ -33,46 +33,34 @@ export interface AuthorNotes {
 export const REPLY_LIMIT = 200;
 const PAGE_SIZE = 20;
 
-interface Comment extends Record<string, unknown> {
+interface Comment {
   _id: string;
   content: string;
+  writer?: { nickname: string } | null;
+  isBlind?: boolean;
+  isMaker?: boolean;
 }
 
-const isComment = (value: unknown): value is Comment =>
-  isRecord(value) && typeof value._id === 'string' && typeof value.content === 'string';
+interface CommentPage {
+  comments: Array<Comment>;
+  nextCursor?: string | null;
+}
 
 /** Whether the story's author wrote the comment and it can be read. */
 const isAuthors = (comment: Comment) =>
-  comment.isMaker === true && comment.isBlind !== true && comment.content.trim() !== '';
+  comment.isMaker && !comment.isBlind && comment.content.trim() !== '';
 
-/** The comments in a response, which Crack wraps as {result, data}: one, a list, or a page's. */
-function commentsIn(body: unknown): { comments: Array<Comment>; nextCursor: unknown } | null {
-  let value = body;
-  for (let depth = 0; depth < 3; depth++) {
-    if (Array.isArray(value)) {
-      return { comments: value.filter(isComment), nextCursor: null };
-    }
-    if (!isRecord(value)) {
-      return null;
-    }
-    if (isComment(value)) {
-      return { comments: [value], nextCursor: null };
-    }
-    if (Array.isArray(value.comments)) {
-      return { comments: value.comments.filter(isComment), nextCursor: value.nextCursor };
-    }
-    value = value.data;
-  }
-  return null;
-}
+/** An address, with closed parentheses, and with apostrophes inside a word, since one may also quote it. */
+const URL_IN_TEXT =
+  /https?:\/\/(?:[^\s<>"'`()[\]|\\^]|'(?=[A-Za-z0-9])|\([^\s<>"'`()[\]|\\^]*\))+/g;
 
-const URL_IN_TEXT = /https?:\/\/[^\s<>"'`()[\]|\\^]+/g;
-
-/** The addresses in a text, each once, without the punctuation a sentence puts after one. */
+/** The addresses in a text, each once, without the punctuation or the note in parentheses that a text puts after one. */
 export function urlsIn(text: string): Array<string> {
   const urls: Array<string> = [];
   for (const found of text.match(URL_IN_TEXT) ?? []) {
-    const url = found.replace(/[.,;:!?~*_]+$/, '');
+    const url = found
+      .replace(/(\.[a-z]+)\([^()]*\)[.,;:!?~*_]*$/i, '$1')
+      .replace(/[.,;:!?~*_]+$/, '');
     if (!/[{}]/.test(url) && !urls.includes(url)) {
       urls.push(url);
     }
@@ -101,13 +89,12 @@ async function authorsComment(
   get: CrackGet,
   base: string,
 ): Promise<{ comment: Comment; pinned: boolean } | null> {
-  const pinned = commentsIn(await get(`${base}/pinned`))?.comments.find(isAuthors);
-  if (pinned) {
+  const pinned = await get<Comment | null | undefined>(`${base}/pinned`);
+  if (pinned && isAuthors(pinned)) {
     return { comment: pinned, pinned: true };
   }
-  const liked = commentsIn(
-    await get(base, { sort: 'likeCount.desc', limit: PAGE_SIZE }),
-  )?.comments.find(isAuthors);
+  const { comments } = await get<CommentPage>(base, { sort: 'likeCount.desc', limit: PAGE_SIZE });
+  const liked = comments.find(isAuthors);
   return liked ? { comment: liked, pinned: false } : null;
 }
 
@@ -125,20 +112,15 @@ export async function readAuthorNotes(get: CrackGet, storyId: string): Promise<A
   const replies: Array<string> = [];
   const follow = cursorTrail();
   let read = 0;
-  let cursor: unknown;
+  let cursor: string | undefined;
   let truncated = false;
   for (;;) {
-    const page = commentsIn(
-      await get(base, {
-        parentId: found.comment._id,
-        sort: 'createdAt.asc',
-        limit: PAGE_SIZE,
-        ...(cursor ? { cursor } : null),
-      }),
-    );
-    if (!page) {
-      throw new Error('크랙이 답글 목록을 알 수 없는 형식으로 보냈습니다.');
-    }
+    const page: CommentPage = await get(base, {
+      parentId: found.comment._id,
+      sort: 'createdAt.asc',
+      limit: PAGE_SIZE,
+      ...(cursor ? { cursor } : null),
+    });
     for (const comment of page.comments) {
       if (isAuthors(comment)) {
         replies.push(comment.content);
@@ -156,11 +138,10 @@ export async function readAuthorNotes(get: CrackGet, storyId: string): Promise<A
     cursor = page.nextCursor;
   }
 
-  const writer = found.comment.writer;
   const text = [found.comment.content, ...replies].join('\n');
   return {
     comment: {
-      nickname: isRecord(writer) && typeof writer.nickname === 'string' ? writer.nickname : '',
+      nickname: found.comment.writer?.nickname ?? '',
       content: found.comment.content,
       pinned: found.pinned,
     },

@@ -28,16 +28,27 @@ public final class SiderHooks {
 
     /**
      * Called at the entry of Sider's tab-selection method with the selected home
-     * tab route (jm7). The shared FAB is shown only while the Profile/settings tab
-     * (h5d) is active, so it never covers the main Home screen or bottom navigation.
+     * tab route. The shared FAB is shown only while the Profile/settings tab is
+     * active (4.2.1 route a8d; 4.1.0 route h5d), so it never covers the main Home
+     * screen or bottom navigation.
      */
     public static void onTab(Object tab) {
         try {
-            settingsRouteVisible = tab != null
-                    && "h5d".equals(tab.getClass().getName());
+            String name = tab == null ? null : tab.getClass().getName();
+            settingsRouteVisible = isSettingsRouteName(name);
         } catch (Throwable ignored) {
             settingsRouteVisible = false;
         }
+        try {
+            app.template.extension.shared.settings.MorpheMenuController
+                    .setSettingsRouteVisible(settingsRouteVisible);
+        } catch (Throwable ignored) {
+            // Fail open: the launcher shortcut remains available.
+        }
+    }
+
+    static boolean isSettingsRouteName(String name) {
+        return "a8d".equals(name) || "h5d".equals(name);
     }
 
     public static boolean settingsRouteVisible() {
@@ -46,6 +57,11 @@ public final class SiderHooks {
 
     /** Entry point for Sider's patched MainActivity: publishes the long-press shortcut. */
     public static void publishLauncherShortcut(Context context) {
+        try {
+            app.template.extension.shared.settings.MorpheMenuController.resetSettingsRoute();
+        } catch (Throwable ignored) {
+            // Fail open.
+        }
         app.template.extension.phaseai.PhaseAiSettingsEntry.publishLauncherShortcut(
                 context, SiderSettingsActivity.class);
     }
@@ -192,10 +208,10 @@ public final class SiderHooks {
             app.template.extension.phaseai.shared.GoogleAccountBridge.AccountData account =
                     app.template.extension.phaseai.shared.GoogleAccountBridge
                             .parcelAccount(accountObj);
-            // GoogleIdTokenCredential (obfuscated ve7) is CustomCredential(type, bundle);
-            // constructor order: id, idToken, displayName, familyName, givenName,
+            // GoogleIdTokenCredential (4.2.1: sf7; 4.1.0: ve7) is CustomCredential(type,
+            // bundle); constructor order: id, idToken, displayName, familyName, givenName,
             // profilePictureUri, phoneNumber.
-            Class<?> credentialClass = Class.forName("ve7");
+            Class<?> credentialClass = loadFirst("sf7", "ve7");
             Constructor<?> credentialCtor = credentialClass.getDeclaredConstructor(
                     String.class, String.class, String.class, String.class, String.class,
                     Uri.class, String.class);
@@ -211,10 +227,10 @@ public final class SiderHooks {
             if (credential instanceof android.credentials.Credential) {
                 throw new IllegalStateException("Unexpected framework credential type");
             }
-            // GetCredentialResponse (obfuscated bd7) wraps the credential; its declared
-            // constructor parameter type may be the credential base class, so pick the
-            // single-argument constructor and let newInstance widen.
-            Class<?> responseClass = Class.forName("bd7");
+            // GetCredentialResponse (4.2.1: zd7; 4.1.0: bd7) wraps the credential; its
+            // declared constructor parameter type may be the credential base class, so
+            // pick the single-argument constructor and let newInstance widen.
+            Class<?> responseClass = loadFirst("zd7", "bd7");
             Constructor<?> responseCtor = null;
             for (Constructor<?> candidate : responseClass.getDeclaredConstructors()) {
                 if (candidate.getParameterTypes().length == 1) {
@@ -222,7 +238,7 @@ public final class SiderHooks {
                     break;
                 }
             }
-            if (responseCtor == null) throw new NoSuchMethodException("No bd7 single-arg ctor");
+            if (responseCtor == null) throw new NoSuchMethodException("No response single-arg ctor");
             responseCtor.setAccessible(true);
             Object response = responseCtor.newInstance(credential);
             // The app callback (obfuscated o05) exposes onResult(Object) as b(Object).
@@ -275,6 +291,20 @@ public final class SiderHooks {
         } catch (Throwable failure) {
             Log.e(TAG, "Error delivery failed", failure);
         }
+    }
+
+
+    /** Resolves a host class by trying the current release name, then legacy names. */
+    private static Class<?> loadFirst(String... names) throws ClassNotFoundException {
+        ClassNotFoundException last = null;
+        for (String name : names) {
+            try {
+                return Class.forName(name);
+            } catch (ClassNotFoundException missing) {
+                last = missing;
+            }
+        }
+        throw last != null ? last : new ClassNotFoundException("No class name supplied");
     }
 
     private static Method findCallbackMethod(Object callback, String name) {

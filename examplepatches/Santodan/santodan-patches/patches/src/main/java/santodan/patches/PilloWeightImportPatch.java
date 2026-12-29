@@ -23,6 +23,7 @@ import kotlin.Unit;
 /** File-picker import into Pillo's ordinary weight records. */
 public final class PilloWeightImportPatch {
     public static final String NAME = "Pillo - Import weight history from JSON";
+    public static final String EXPERIMENTAL = NAME + Pillo627.EXPERIMENTAL;
     static final String ACTIVITY = "Lxyz/rtrvr/pillo/ui/tracker/log/asneeded/LogTrackerEventAsNeededActivity;";
     static final String EXTENSION = "Lsoftware/santodan/extension/pilloweight/PilloWeightImport;";
     static final String EVENT = "Lxyz/rtrvr/pillo/models/entities/tracker/TrackerEvent;";
@@ -30,14 +31,22 @@ public final class PilloWeightImportPatch {
     static final String BOTTOM = "Lxyz/rtrvr/pillo/ui/tracker/common/components/LoggingBottomBarKt;";
     private PilloWeightImportPatch() {}
 
-    public static BytecodePatch getPilloWeightImportPatch() {
-        return PatchKt.bytecodePatch(NAME,
-            "Adds a native Import weights JSON button above Skip in Weight > Add record. Imports SWT backup weights with their dates into the selected profile, with kg/lb selection and duplicate skipping.",
+    public static BytecodePatch getPilloWeightImportPatch() { return create(false); }
+    public static BytecodePatch getPilloWeightImportExperimentalPatch() { return create(true); }
+
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? EXPERIMENTAL : NAME,
+            "Adds a native Import weights JSON button above Skip in Weight > Add record. Imports SWT backup weights with their dates into the selected profile, with kg/lb selection and duplicate skipping."
+                + (experimental ? Pillo627.EXPERIMENTAL_NOTE : ""),
             false, builder -> {
                 builder.compatibleWith(new Compatibility("xyz.rtrvr.pillo", "Pillo", null,
-                    ApkFileType.APK, null, null, List.of(new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
+                    ApkFileType.APK, null, null, experimental ? java.util.Collections.singletonList(new AppTarget(null, null, true, Pillo627.MIN_SDK, null)) : List.of(new AppTarget("0.6.31", null, false, null, null), new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
                 builder.extendWith(PilloWeightImportPatch::extensionStream);
                 builder.execute(context -> {
+                    if (experimental) {
+                        Pillo627.anyVersion(context, PilloResolver.Feature.IMPORT, PilloWeightImportPatch::legacy);
+                        return Unit.INSTANCE;
+                    }
                     if (Pillo627.supports(context)) {
                         Pillo627.weightImport(context);
                         return Unit.INSTANCE;
@@ -45,21 +54,24 @@ public final class PilloWeightImportPatch {
                     if (!"xyz.rtrvr.pillo".equals(context.getPackageMetadata().getPackageName())
                         || !"0.6.20".equals(context.getPackageMetadata().getVersionName()))
                         throw unsupported("Expected original Pillo 0.6.20");
-                    List<ClassDef> classes = new ArrayList<>();
-                    context.classDefForEach(c -> { classes.add(c); return Unit.INSTANCE; });
-                    validate(classes);
-                    MutableMethod target = context.mutableClassDefBy(ACTIVITY).getMethods().stream()
-                        .filter(m -> m.getName().equals("onCreate") && PilloHybridNotificationPatch.signature(m, "V", "Landroid/os/Bundle;"))
-                        .findFirst().orElseThrow(() -> unsupported("Missing Add record onCreate"));
-                    apply(target);
-                    MutableMethod footer = context.mutableClassDefBy(FOOTER).getMethods().stream()
-                        .filter(m -> m.getName().equals("invoke") && PilloHybridNotificationPatch.signature(m, "V", "Landroidx/compose/runtime/Composer;", "I"))
-                        .findFirst().orElseThrow(() -> unsupported("Missing native weight footer"));
-                    applyFooter(footer);
+                    legacy(Pillo627.source(context), Pillo627.classes(context));
                     return Unit.INSTANCE;
                 });
                 return Unit.INSTANCE;
             });
+    }
+
+    /** Original 0.6.20 hooks and runtime, for releases with readable Compose names. */
+    static void legacy(Pillo627.Source source, List<ClassDef> classes) {
+        validate(classes);
+        MutableMethod target = source.methods(ACTIVITY).stream()
+            .filter(m -> m.getName().equals("onCreate") && PilloHybridNotificationPatch.signature(m, "V", "Landroid/os/Bundle;"))
+            .findFirst().orElseThrow(() -> unsupported("Missing Add record onCreate"));
+        apply(target);
+        MutableMethod footer = source.methods(FOOTER).stream()
+            .filter(m -> m.getName().equals("invoke") && PilloHybridNotificationPatch.signature(m, "V", "Landroidx/compose/runtime/Composer;", "I"))
+            .findFirst().orElseThrow(() -> unsupported("Missing native weight footer"));
+        applyFooter(footer);
     }
 
     static IllegalStateException unsupported(String reason) {
@@ -70,8 +82,8 @@ public final class PilloWeightImportPatch {
         // Identity for 0.6.20/0.6.27; renames R8 library types when patching 0.6.30.
         String[] types = new String[parameters.length];
         for (int i = 0; i < types.length; i++) types[i] = Pillo627.t(parameters[i]);
-        String returns = Pillo627.t(result);
-        long matches = classes.stream().filter(c -> owner.equals(c.getType())).flatMap(c -> {
+        String returns = Pillo627.t(result), actualOwner = Pillo627.t(owner);
+        long matches = classes.stream().filter(c -> actualOwner.equals(c.getType())).flatMap(c -> {
             List<Method> methods = new ArrayList<>(); c.getMethods().forEach(methods::add); return methods.stream();
         }).filter(m -> name.equals(m.getName()) && PilloHybridNotificationPatch.signature(m, returns, types)).count();
         if (matches != 1) throw unsupported("Missing or ambiguous " + owner + "->" + name);

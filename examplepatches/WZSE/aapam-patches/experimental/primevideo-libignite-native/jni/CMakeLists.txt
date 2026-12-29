@@ -60,6 +60,7 @@ target_compile_definitions(pvhook PRIVATE
     PV_MUTATE_CONFIRMED_GVA_SOURCE=1
     PV_BLANK_TRUNCATED_ADS=1
     PV_CORRUPT_GVA_SESSION=1
+    PV_STRIP_PAUSE_ADS=1
 )
 
 find_library(log-lib log)

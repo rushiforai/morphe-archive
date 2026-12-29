@@ -600,7 +600,7 @@ if (INAPP) {
   // Import / Export opens as one of the editor's dialogs, in the editor's design and motion
   // (Morphe's own dialog was plain white). Its text is Morphe's export of the current values and Save
   // applies through the same Setting API as every change here; the file buttons open Morphe's own row.
-  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter", "morphe_caption_appearance_editor"]); // (list-dialogs.js ACTION_ROWS run)
+  const OWN_DIALOG = new Set(["morphe_pref_import_export", "morphe_settings_menu_filter", "morphe_caption_appearance_editor", "morphe_theme_colors"]); // (list-dialogs.js ACTION_ROWS run)
   // Morphe's own rows can change settings behind the editor: Import / Export applies the pasted or
   // imported text on Save (AbstractPreferenceFragment.importSettingsText, Setting.importFromJSON),
   // and Morphe may add more such rows. When the editor gets the screen back after one (its dialog or a
@@ -920,7 +920,7 @@ if (INAPP) {
         if (Math.abs(dy) > 10 && Math.abs(dy) > dx) { sw = null; return; }
         if (dx < 10) return;
         sw.on = true; window.morpheBackStart(0, t.clientX);
-        if (!nav.is("peeking", "exitPeek")) { sw = null; return; }
+        if (!nav.is("peeking", "exitPeek") && !resultsBack()) { sw = null; return; } // (back to the results or to New: no menu comes in, the swipe only counts when let go)
       }
       if (e.cancelable) e.preventDefault();
       const now = performance.now(); if (now > sw.lt) sw.v = (t.clientX - sw.lx) / (now - sw.lt) * 1000;
@@ -930,8 +930,8 @@ if (INAPP) {
     const end = e => {
       const s = sw; sw = null;
       const g = nav.is("exitPeek") ? lp : nav.is("peeking") ? peek : null;
-      if (!s || !s.on || !g) return;
-      if (e.type === "touchend" && (g.f > .33 || s.v > 500)) window.morpheBack(); else window.morpheBackCancel();
+      if (!s || !s.on || !(g || resultsBack())) return;
+      if (e.type === "touchend" && ((g ? g.f : (s.lx - s.x) / innerWidth) > .33 || s.v > 500)) window.morpheBack(); else window.morpheBackCancel();
     };
     document.addEventListener("touchend", end, true); document.addEventListener("touchcancel", end, true);
   })();

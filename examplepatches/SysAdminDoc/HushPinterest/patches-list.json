@@ -742,10 +742,10 @@
           "description": "The microG-RE on your phone. The patched app only talks to the one you pick here.",
           "required": true,
           "type": "kotlin.String",
-          "default": "app.revanced",
+          "default": "app.morphe",
           "values": {
-            "MicroG 7": "app.revanced",
-            "MicroG 8": "app.morphe"
+            "MicroG 8": "app.morphe",
+            "MicroG 7": "app.revanced"
           }
         }
       ]
@@ -1122,7 +1122,7 @@
     },
     {
       "name": "Hide navigation buttons",
-      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. One more adds a Messages tab at the end of the bar that opens Pinterest's list of conversations. The last puts the search bar back at the top on accounts where Pinterest moved it to the bottom. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an Opening board row names the board tab Home opens on instead of All. Starts off. Turn them on in HushPinterest settings > Interface.",
+      "description": "Lets you hide the Create, Notifications and Search buttons in the bottom bar, each with its own switch. The Create and Notifications switches also cover those buttons at the top of Home. Home and Profile stay. Two more switches take the row of tabs off the top of Home and make a second press on Search open the keyboard. Another hides the red dot on Notifications, and a color row paints that dot when it shows. One more adds a Messages tab at the end of the bar that opens Pinterest's list of conversations, and another takes the names out from under the bar's icons so the bar is shorter again. The last puts the search bar back at the top on accounts where Pinterest moved it to the bottom. An Opening tab row picks the tab Pinterest opens on when you start it from its icon, and an Opening board row names the board tab Home opens on instead of All. Starts off. Turn them on in HushPinterest settings > Interface.",
       "category": "Navigation",
       "use": true,
       "dependencies": [

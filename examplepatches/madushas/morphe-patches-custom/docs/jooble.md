@@ -1,8 +1,8 @@
 # Jooble patches
 
-**App:** Jooble — Job Search App (`jooble.org`) · **version 1.49.0** · versionCode `264064` ·
-minSdk 24 / targetSdk 36 · XAPK bundle (base + `config.arm64_v8a` (Flutter AOT) + `config.mdpi`
-+ `config.en`).
+**App:** Jooble — Job Search App (`jooble.org`) · **targets 1.51.0** (versionCode `295879`,
+minSdk 24 / targetSdk 36) alongside 1.49.0 (264064) and 1.47.0 (247611) · XAPK bundle (base +
+`config.arm64_v8a` (Flutter AOT) + `config.mdpi` + `config.en`).
 
 **Signer (SHA-256):** `b04f1f3ee9399ec2a19a4d5dfe2d9bfe708726d1a0ad20ab3dd8464d0d66fd5f`.
 
@@ -13,6 +13,14 @@ minSdk 24 / targetSdk 36 · XAPK bundle (base + `config.arm64_v8a` (Flutter AOT)
 | **Remove ads** | ✅ | Removes the AdMob `APPLICATION_ID` meta-data, disables any ad-SDK init provider, and strips the advertising-ID / ad-services / install-referrer permissions. **1.49.0 ships no MobileAds display SDK; Jooble's own promoted-vacancy content remains and needs a Dart AOT patch.** |
 | **Disable AppsFlyer** | ✅ | No-ops `com.appsflyer.internal.AFa1uSDK`'s `start(...)` ×3 and `logEvent(...)` ×2 (the concrete `AppsFlyerLib`). |
 | **Disable trackers** | ✅ | Disables the AppsFlyer referrer provider and the Facebook SDK provider/receivers, switches Facebook app-events + advertiser-ID collection off, adds the Firebase/Crashlytics/GA opt-out flags, and removes install-referrer. |
+
+## 1.51.0 target re-verification (2026-12-27)
+
+`JOOBLE_COMPATIBILITY` adds 1.51.0 (versionCode 295879, minSdk 24) with the unchanged Jooble
+signer (`b04f1f3e…0d66fd5f`). Static apply of the 1.51.0 XAPK with the default patch set
+succeeds: Remove ads, Disable AppsFlyer, Disable trackers and Morphe settings all apply with
+`failedPatches: []`. The patch scope and Flutter/Dart boundaries below are unchanged; no device
+verification is claimed for 1.51.0.
 
 ## Why Jooble is Java-side only
 

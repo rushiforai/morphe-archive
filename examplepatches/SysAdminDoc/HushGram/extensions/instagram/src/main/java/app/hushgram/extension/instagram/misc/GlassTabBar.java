@@ -1802,6 +1802,16 @@ public final class GlassTabBar {
         return glass == null ? 0 : glass.iconColorNow();
     }
 
+    /**
+     * Whether Instagram draws [bar]'s tab icons light, as for a dark bar: read from the first icon with a tint, since
+     * the Reels tab tints them white while the bar's own color, [base], can still be the feed's white, which left
+     * white icons on light glass over a bright reel. With no tint to read, the bar's color says.
+     */
+    static boolean iconsLight(ViewGroup bar, int base) {
+        int tint = TabNames.firstTint(bar, id(bar.getContext(), TAB_ICON), 0);
+        return tint != 0 ? !isDark(tint) : isDark(base);
+    }
+
     /** Paints a strip of the bar, or says false so the bar's own colour goes there. */
     interface StripPainter {
         boolean paint(Canvas canvas, float left, float top, float right, float bottom);
@@ -3584,7 +3594,7 @@ public final class GlassTabBar {
         private int iconColorNow() {
             if (material && !liquidNow()) return 0;
             boolean dark = isDark(pill.glassNow());
-            if (dark == isDark(base) && (!themeSwitched || HushgramPause.isPaused())) return 0;
+            if (dark == iconsLight(bar, base) && (!themeSwitched || HushgramPause.isPaused())) return 0;
             return AccentTheme.glassTabIcons(dark ? Color.WHITE : ICON_ON_LIGHT);
         }
 
@@ -3783,8 +3793,9 @@ public final class GlassTabBar {
                     keepTheStripOnTheReel(parent);
                 }
                 // Messages' selection bar stops above a floating pill, which drew over it and took its taps (D#838),
-                // and a list behind the pill gets room for its last row (D#966).
-                if (pillRoom.keep(bar, floating, now)) screensMoved = true;
+                // and a list behind the pill gets room for its last row (D#966). The Instants stack is judged against
+                // the pill as drawn, as pillBounds has it, not the bar's top (#1274).
+                if (pillRoom.keep(bar, floating, geometry.pillTop(pillInset()), now)) screensMoved = true;
             }
             arrangeTabs();
         }

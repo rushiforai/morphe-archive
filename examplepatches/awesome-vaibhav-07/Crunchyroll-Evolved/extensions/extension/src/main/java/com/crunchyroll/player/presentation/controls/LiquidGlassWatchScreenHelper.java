@@ -65,6 +65,10 @@ public class LiquidGlassWatchScreenHelper {
 
     public static void attachToWatchScreenActivity(final Activity activity) {
         if (activity == null) return;
+        if (!LiquidGlassFeatures.isWatchEpisodeCard()
+                && !LiquidGlassFeatures.isWatchContentAdvisoryCard()
+                && !LiquidGlassFeatures.isWatchNextEpisodeDubSub()
+                && !LiquidGlassFeatures.isWatchAllEpisodesPill()) return;
         if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
 
         try {
@@ -123,18 +127,24 @@ public class LiquidGlassWatchScreenHelper {
             }
 
             // 1. Style WatchScreenSummaryLayout (Series title, Episode header card, Synopsis)
-            View summaryObj = findViewByClassToken(root, "WatchScreenSummaryLayout");
-            if (summaryObj instanceof ViewGroup) {
-                styleSummaryLayout(activity, (ViewGroup) summaryObj);
+            if (LiquidGlassFeatures.isWatchEpisodeCard()) {
+                View summaryObj = findViewByClassToken(root, "WatchScreenSummaryLayout");
+                if (summaryObj instanceof ViewGroup) {
+                    styleSummaryLayout(activity, (ViewGroup) summaryObj);
+                }
             }
 
             // 2. Style Content Advisory card (BaseContentRatingLayout or section containing "Content Advisory")
-            styleContentAdvisoryCards(activity, root);
+            if (LiquidGlassFeatures.isWatchContentAdvisoryCard()) {
+                styleContentAdvisoryCards(activity, root);
+            }
 
             // 3. Style WatchScreenAssetsLayout (Next Episode RecyclerView + AllAssetsButton)
-            View assetsObj = findViewByClassToken(root, "WatchScreenAssetsLayout");
-            if (assetsObj instanceof ViewGroup) {
-                styleAssetsLayout(activity, (ViewGroup) assetsObj);
+            if (LiquidGlassFeatures.isWatchAllEpisodesPill() || LiquidGlassFeatures.isWatchNextEpisodeDubSub()) {
+                View assetsObj = findViewByClassToken(root, "WatchScreenAssetsLayout");
+                if (assetsObj instanceof ViewGroup) {
+                    styleAssetsLayout(activity, (ViewGroup) assetsObj);
+                }
             }
         } catch (Throwable ignored) {}
     }
@@ -329,62 +339,64 @@ public class LiquidGlassWatchScreenHelper {
     }
 
     private static void styleAssetsLayout(final Context ctx, ViewGroup assets) {
-        assets.setBackgroundColor(Color.TRANSPARENT);
-        clearInnerDarkBackgrounds(assets, true);
+        if (LiquidGlassFeatures.isWatchAllEpisodesPill()) {
+            assets.setBackgroundColor(Color.TRANSPARENT);
+            clearInnerDarkBackgrounds(assets, true);
 
-        // Style "All Episodes >" pill button (AllAssetsButton)
-        View allBtn = findViewByClassToken(assets, "AllAssetsButton");
-        if (allBtn instanceof TextView) {
-            TextView tv = (TextView) allBtn;
-            tv.setTextColor(BRAND_ORANGE);
-            tv.setSingleLine(true);
-            tv.setGravity(Gravity.CENTER);
-            tv.setMinHeight(0);
-            tv.setMinimumHeight(0);
-            tv.setPadding(
-                    LiquidGlassNavBarHelper.dp(ctx, 22f),
-                    LiquidGlassNavBarHelper.dp(ctx, 10f),
-                    LiquidGlassNavBarHelper.dp(ctx, 18f),
-                    LiquidGlassNavBarHelper.dp(ctx, 10f)
-            );
-            applyGlowPill(ctx, tv, 24f);
+            // Style "All Episodes >" pill button (AllAssetsButton)
+            View allBtn = findViewByClassToken(assets, "AllAssetsButton");
+            if (allBtn instanceof TextView) {
+                TextView tv = (TextView) allBtn;
+                tv.setTextColor(BRAND_ORANGE);
+                tv.setSingleLine(true);
+                tv.setGravity(Gravity.CENTER);
+                tv.setMinHeight(0);
+                tv.setMinimumHeight(0);
+                tv.setPadding(
+                        LiquidGlassNavBarHelper.dp(ctx, 22f),
+                        LiquidGlassNavBarHelper.dp(ctx, 10f),
+                        LiquidGlassNavBarHelper.dp(ctx, 18f),
+                        LiquidGlassNavBarHelper.dp(ctx, 10f)
+                );
+                applyGlowPill(ctx, tv, 24f);
 
-            ViewGroup.LayoutParams raw = tv.getLayoutParams();
-            if (raw instanceof ViewGroup.MarginLayoutParams) {
-                ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) raw;
-                boolean changed = false;
-                if (lp.width != ViewGroup.LayoutParams.WRAP_CONTENT) {
-                    lp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
-                    changed = true;
-                }
-                if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
-                    lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-                    changed = true;
-                }
-                int vM = LiquidGlassNavBarHelper.dp(ctx, 14f);
-                if (lp.topMargin != vM || lp.bottomMargin != vM) {
-                    lp.topMargin = vM;
-                    lp.bottomMargin = vM;
-                    changed = true;
-                }
-                if (lp instanceof LinearLayout.LayoutParams) {
-                    LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
-                    if (llp.gravity != Gravity.CENTER_HORIZONTAL) {
-                        llp.gravity = Gravity.CENTER_HORIZONTAL;
+                ViewGroup.LayoutParams raw = tv.getLayoutParams();
+                if (raw instanceof ViewGroup.MarginLayoutParams) {
+                    ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) raw;
+                    boolean changed = false;
+                    if (lp.width != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                        lp.width = ViewGroup.LayoutParams.WRAP_CONTENT;
                         changed = true;
                     }
-                } else if (lp instanceof FrameLayout.LayoutParams) {
-                    FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) lp;
-                    if (flp.gravity != Gravity.CENTER_HORIZONTAL) {
-                        flp.gravity = Gravity.CENTER_HORIZONTAL;
+                    if (lp.height != ViewGroup.LayoutParams.WRAP_CONTENT) {
+                        lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
                         changed = true;
                     }
-                } else if (lp instanceof RelativeLayout.LayoutParams) {
-                    ((RelativeLayout.LayoutParams) lp).addRule(RelativeLayout.CENTER_HORIZONTAL);
-                    changed = true;
-                }
-                if (changed) {
-                    tv.setLayoutParams(lp);
+                    int vM = LiquidGlassNavBarHelper.dp(ctx, 14f);
+                    if (lp.topMargin != vM || lp.bottomMargin != vM) {
+                        lp.topMargin = vM;
+                        lp.bottomMargin = vM;
+                        changed = true;
+                    }
+                    if (lp instanceof LinearLayout.LayoutParams) {
+                        LinearLayout.LayoutParams llp = (LinearLayout.LayoutParams) lp;
+                        if (llp.gravity != Gravity.CENTER_HORIZONTAL) {
+                            llp.gravity = Gravity.CENTER_HORIZONTAL;
+                            changed = true;
+                        }
+                    } else if (lp instanceof FrameLayout.LayoutParams) {
+                        FrameLayout.LayoutParams flp = (FrameLayout.LayoutParams) lp;
+                        if (flp.gravity != Gravity.CENTER_HORIZONTAL) {
+                            flp.gravity = Gravity.CENTER_HORIZONTAL;
+                            changed = true;
+                        }
+                    } else if (lp instanceof RelativeLayout.LayoutParams) {
+                        ((RelativeLayout.LayoutParams) lp).addRule(RelativeLayout.CENTER_HORIZONTAL);
+                        changed = true;
+                    }
+                    if (changed) {
+                        tv.setLayoutParams(lp);
+                    }
                 }
             }
         }
@@ -447,6 +459,7 @@ public class LiquidGlassWatchScreenHelper {
             item.setTag(TAG_HEADER_CLEAR, 1);
             item.setTag(TAG_STYLED, null);
             hideNextEpisodeLangLabel(item);
+            if (!LiquidGlassFeatures.isWatchAllEpisodesPill()) return;
             item.setBackgroundColor(Color.TRANSPARENT);
             if (Build.VERSION.SDK_INT >= 21) {
                 item.setClipToOutline(false);
@@ -463,9 +476,13 @@ public class LiquidGlassWatchScreenHelper {
             styleSectionHeaderTexts(ctx, item);
             return;
         }
-        applyGlowCard(ctx, item, 18f, 12f, 6f, 10f, 10f);
-        clearInnerDarkBackgrounds(item, true);
-        roundThumbnailsAndTintProgress(ctx, item);
+        if (LiquidGlassFeatures.isWatchAllEpisodesPill()) {
+            applyGlowCard(ctx, item, 18f, 12f, 6f, 10f, 10f);
+            clearInnerDarkBackgrounds(item, true);
+            roundThumbnailsAndTintProgress(ctx, item);
+        } else {
+            item.setTag(TAG_STYLED, 1);
+        }
         updateNextEpisodeLangLabel(ctx, rv, item);
     }
 
@@ -804,6 +821,10 @@ public class LiquidGlassWatchScreenHelper {
     // =========================================================================
 
     private static void updateNextEpisodeLangLabel(final Context ctx, final ViewGroup rv, final View card) {
+        if (!LiquidGlassFeatures.isWatchNextEpisodeDubSub()) {
+            hideNextEpisodeLangLabel(card);
+            return;
+        }
         if (ctx == null || rv == null || card == null) return;
         try {
             int pos = LiquidGlassShowPageHelper.resolveAdapterPosition(rv, card);

@@ -33,9 +33,9 @@ private const val TAG = "morphe.microg.update"
 private const val CHECK_INTERVAL = 6L * 60L * 60L * 1000L
 private const val PROMPT_INTERVAL = 24L * 60L * 60L * 1000L
 private const val MAX_BYTES = 256 * 1024
-private const val STABLE_FEED = "https://raw.githubusercontent.com/MorpheApp/MicroG-RE/main/microg-release.json"
-private const val DEV_FEED = "https://raw.githubusercontent.com/MorpheApp/MicroG-RE/dev/microg-release.json"
-private const val RELEASES = "https://github.com/MorpheApp/MicroG-RE/releases"
+private const val STABLE_FEED = "https://raw.githubusercontent.com/MorpheApp/morphe-microg/main/microg-release.json"
+private const val DEV_FEED = "https://raw.githubusercontent.com/MorpheApp/morphe-microg/dev/microg-release.json"
+private const val RELEASES = "https://github.com/MorpheApp/morphe-microg/releases"
 private val checking = AtomicBoolean()
 
 // 正規表現は起動時にコンパイルせず、最初のバージョン判定で初期化する。

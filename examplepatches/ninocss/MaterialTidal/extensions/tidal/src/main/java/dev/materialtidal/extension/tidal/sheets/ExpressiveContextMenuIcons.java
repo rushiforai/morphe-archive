@@ -267,6 +267,15 @@ final class ExpressiveContextMenuIcons {
             if (lower.contains("crossfade")) {
                 return ICON_CROSSFADE;
             }
+            if (lower.contains("jam-warteschlange") || lower.contains("add to jam")) {
+                return ICON_ADD_TO_QUEUE;
+            }
+            if (lower.contains("als nächstes im jam") || lower.contains("play next in jam")) {
+                return ICON_PLAY_NEXT;
+            }
+            if (lower.startsWith("jam ") || lower.startsWith("jam ·") || lower.equals("start jam") || lower.equals("jam starten")) {
+                return ICON_COLLABORATORS;
+            }
             if (lower.contains("instagram")) {
                 return ICON_INSTAGRAM;
             }

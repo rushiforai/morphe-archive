@@ -48,10 +48,11 @@ private val WIDGET_CORNER_STYLE_CHOICES = mapOf(
 
 @Suppress("unused")
 val expressiveWidgetPatch = patch(
-    name = "M3 homescreen widgets",
-    description = "Upgrades TIDAL's homescreen widgets to Material 3 Expressive with rounded pills, cover art, dynamic Monet colors, Play/Pause/Next/Prev/Favorite controls, and adds scalable Cover Art and Split-Pill widgets.",
+    name = "M3 home screen widgets",
+    description = "Adds Material 3 Expressive home screen widgets with cover art, Monet colors, and playback controls.",
     default = true,
 ) {
+    category("Layout")
     dependsOn(materialYouThemePatch)
 
     compatibleWith(COMPATIBILITY_TIDAL)
@@ -63,7 +64,7 @@ val expressiveWidgetPatch = patch(
         default = 0,
         values = WIDGET_COLOR_STYLE_CHOICES,
         title = "Widget color style",
-        description = "Controls how homescreen widgets blend cover artwork colors with Material You Monet tones (also adjustable live in Settings → MaterialTidal).",
+        description = "How widget colors blend cover artwork with Material You Monet tones.",
         required = true,
     )
 
@@ -72,7 +73,7 @@ val expressiveWidgetPatch = patch(
         default = 0,
         values = WIDGET_CORNER_STYLE_CHOICES,
         title = "Widget corner geometry",
-        description = "Chooses between full stadium pills / 28dp squircles or 20dp rounded corners.",
+        description = "Full stadium pills and 28dp squircles, or 20dp rounded corners.",
         required = true,
     )
 
@@ -80,7 +81,7 @@ val expressiveWidgetPatch = patch(
         key = "widgetShowFavorite",
         default = true,
         title = "Show Favorite heart button",
-        description = "Displays the Favorite toggle button on wide and expanded homescreen widgets.",
+        description = "Show the Favorite button on wide and expanded widgets.",
         required = true,
     )
 

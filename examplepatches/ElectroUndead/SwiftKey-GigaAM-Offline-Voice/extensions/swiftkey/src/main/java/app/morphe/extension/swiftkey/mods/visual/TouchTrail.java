@@ -81,7 +81,7 @@ public final class TouchTrail {
         if (drawable == null || frameRef.get() != frame || drawable.getCallback() == null) {
             ViewGroup old = frameRef.get();
             if (drawable != null && old != null) old.getOverlay().remove(drawable);
-            drawable = new TrailDrawable();
+            drawable = new TrailDrawable(frame);
             frame.getOverlay().add(drawable);
             drawableRef = new WeakReference<>(drawable);
             frameRef = new WeakReference<>(frame);
@@ -91,11 +91,34 @@ public final class TouchTrail {
     }
 
     private static final class TrailDrawable extends Drawable {
+        private static final long FRAME_INTERVAL_MS = 16L;
+        private final WeakReference<ViewGroup> hostRef;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private boolean frameScheduled;
+        private final Runnable frameTick = new Runnable() {
+            @Override
+            public void run() {
+                frameScheduled = false;
+                invalidateSelf();
+            }
+        };
 
-        TrailDrawable() {
+        TrailDrawable(ViewGroup host) {
+            this.hostRef = new WeakReference<>(host);
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeCap(Paint.Cap.ROUND);
+        }
+
+        private void scheduleNextFrame() {
+            ViewGroup host = hostRef.get();
+            if (host == null) {
+                invalidateSelf();
+                return;
+            }
+            if (!frameScheduled) {
+                frameScheduled = true;
+                host.postDelayed(frameTick, FRAME_INTERVAL_MS);
+            }
         }
 
         @Override
@@ -118,7 +141,7 @@ public final class TouchTrail {
                     canvas.drawLine(s.x[a], s.y[a], s.x[b], s.y[b], paint);
                 }
             }
-            if (visible) invalidateSelf();
+            if (visible) scheduleNextFrame();
         }
 
         @Override

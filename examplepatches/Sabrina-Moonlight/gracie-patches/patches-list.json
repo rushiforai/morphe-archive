@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.0.123",
+  "version": "1.25.0",
   "patches": [
     {
       "name": "Clone app",
-      "description": "Installs the app as a numbered clone.Pick a clone number (1–50). Each number is a different package (app.clone1, app.clone2…). On update, re-apply the same number on each clone.",
+      "description": "Installs a second copy of the app with its own data. Pick a number (1–50). Use the same number again when you update that copy.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
@@ -99,47 +99,8 @@
       ]
     },
     {
-      "name": "Disable PairIP license shutdown",
-      "description": "Stops PairIP System.exit on open and delayed shutdown; fixes Application.attachBaseContext.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.tribalfs.pixels",
-          "name": "Pixels",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#3F51B5",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "4.42",
-              "versionCodes": {
-                "ARM64_V8A": 321,
-                "ARMEABI_V7A": 321,
-                "X86_64": 321,
-                "X86": 321
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
       "name": "Disable default tracking",
-      "description": "Flips the shipped defaults so Mixpanel analytics, the daily ping, crash reporting and the yt-proxy tunnel are off/blocked out of the box. Settings toggles are left in place; a user can still turn things back on.",
+      "description": "Turns off analytics, crash reports and related data sharing by default, and keeps the Setup and Help improve switches off.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -170,35 +131,8 @@
       "options": []
     },
     {
-      "name": "Hide ads",
-      "description": "Hides ads.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "it.simonesestito.ntiles",
-          "name": "Quick Settings",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2196F3",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "12.0.3-17888438",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide ads",
-      "description": "Hides ads.",
+      "name": "Hide ads and disable tracking",
+      "description": "Hides ads and turns off analytics tracking.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -212,7 +146,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "7.10.3",
+              "version": "7.11.2",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -224,28 +158,23 @@
       "options": []
     },
     {
-      "name": "Hide ads",
-      "description": "Hides ads.",
+      "name": "Hide ads and unlock remove-ads",
+      "description": "Hides ads, unlocks remove-ads, and turns off PairIP license checks.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.themezy.theme.iconwidgets",
-          "name": "Themezy",
+          "packageName": "it.simonesestito.ntiles",
+          "name": "Quick Settings",
           "description": null,
-          "apkFileType": "APKS_REQUIRED",
-          "appIconColor": "#7C4DFF",
+          "apkFileType": "APK",
+          "appIconColor": "#2196F3",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.9",
-              "versionCodes": {
-                "ARM64_V8A": 9,
-                "ARMEABI_V7A": 9,
-                "X86_64": 9,
-                "X86": 9
-              },
+              "version": "12.2.1-21623222",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
@@ -273,7 +202,7 @@
     },
     {
       "name": "Unlock all levels",
-      "description": "Forces purchase flag true so every content pack is available.",
+      "description": "Unlocks all levels.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -312,7 +241,7 @@
     },
     {
       "name": "Unlock all levels",
-      "description": "Forces purchase flag true so every puzzle pack is available.",
+      "description": "Unlocks all levels.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -339,40 +268,13 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks premium features.",
+      "description": "Desbloquea premium y desactiva analytics. Incluye bypass PairIP.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.remi.widget",
-          "name": "Aesthetic Widgets",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#9C27B0",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "85.1.4",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock premium",
-      "description": "Unlocks premium features.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.saban.glassy.glasswidgets.themes",
-          "name": "Glassix: Glass Widgets & Theme",
+          "packageName": "com.mahmoudzadah.glassifywidgets",
+          "name": "Glassify Widgets",
           "description": null,
           "apkFileType": "APKS_REQUIRED",
           "appIconColor": "#00BCD4",
@@ -380,15 +282,15 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.3",
+              "version": "1.8.3",
               "versionCodes": {
-                "ARM64_V8A": 103,
-                "ARMEABI_V7A": 103,
-                "X86_64": 103,
-                "X86": 103
+                "ARM64_V8A": 363,
+                "ARMEABI_V7A": 363,
+                "X86_64": 363,
+                "X86": 363
               },
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 30,
               "description": null
             }
           ]
@@ -398,39 +300,7 @@
     },
     {
       "name": "Unlock premium",
-      "description": "Unlocks premium features.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.jndapp.glass.widgets",
-          "name": "Glass Widgets",
-          "description": null,
-          "apkFileType": "APKS_REQUIRED",
-          "appIconColor": "#00BCD4",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": "1.0.2",
-              "versionCodes": {
-                "ARM64_V8A": 12,
-                "ARMEABI_V7A": 12,
-                "X86_64": 12,
-                "X86": 12
-              },
-              "isExperimental": false,
-              "minSdk": 32,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock premium",
-      "description": "Unlocks levels and hides lock icons via CheckFullVersion unlock loop.",
+      "description": "Unlocks all levels.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -496,39 +366,12 @@
     },
     {
       "name": "Unlock premium",
-      "description": "v09: exact fields + global LDRB scan + safe gates",
+      "description": "Unlocks icons, widgets and wallpapers. Hides ads. Stops PairIP close on open.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.gamesforkids.animals.puzzles.jigsaw",
-          "name": "Puzzles Kids",
-          "description": null,
-          "apkFileType": "APKS_REQUIRED",
-          "appIconColor": "#4CAF50",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock premium",
-      "description": "Unlocks premium content.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.themezy.theme.iconwidgets",
+          "packageName": "ai.starvia.theme.widget.icon.customize",
           "name": "Themezy",
           "description": null,
           "apkFileType": "APKS_REQUIRED",
@@ -537,12 +380,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.0.9",
+              "version": "1.0.0",
               "versionCodes": {
-                "ARM64_V8A": 9,
-                "ARMEABI_V7A": 9,
-                "X86_64": 9,
-                "X86": 9
+                "ARM64_V8A": 1,
+                "ARMEABI_V7A": 1,
+                "X86_64": 1,
+                "X86": 1
               },
               "isExperimental": false,
               "minSdk": null,
@@ -555,33 +398,55 @@
     },
     {
       "name": "Unlock premium and hide ads",
-      "description": "Disables PairIP shutdown, forces purchases owned, skips ads without black placeholders.",
+      "description": "Unlocks all activities, removes ads and in-house promos.",
       "default": true,
       "category": null,
       "compatiblePackages": [
         {
-          "packageName": "com.tribalfs.pixels",
-          "name": "Pixels",
+          "packageName": "com.gamesforkids.animals.puzzles.jigsaw",
+          "name": "Puzzles Kids",
           "description": null,
           "apkFileType": "APK",
-          "appIconColor": "#3F51B5",
+          "appIconColor": "#4CAF50",
           "signatures": null,
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "4.42",
-              "versionCodes": {
-                "ARM64_V8A": 321,
-                "ARMEABI_V7A": 321,
-                "X86_64": 321,
-                "X86": 321
-              },
+              "version": "500023",
+              "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
               "description": null
             },
             {
-              "version": null,
+              "version": "500024",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock premium, hide ads, disable tracking",
+      "description": "Unlocks premium, hides ads, and turns off analytics tracking.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.remi.widget",
+          "name": "Aesthetic Widgets",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#9C27B0",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "85.1.8",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -608,34 +473,7 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.11",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Unlock purchases",
-      "description": "Unlocks No Ads, skins, and trails; suppresses the weekly subscription paywall.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "gg.sunday.hamsterescape",
-          "name": "Hamster Escape",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#FF8C42",
-          "signatures": null,
-          "formFactor": "MOBILE",
-          "targets": [
-            {
-              "version": null,
+              "version": "1.13",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -662,12 +500,12 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "1.12",
+              "version": "1.15",
               "versionCodes": {
-                "ARM64_V8A": 466,
-                "ARMEABI_V7A": 466,
-                "X86_64": 466,
-                "X86": 466
+                "ARM64_V8A": 674,
+                "ARMEABI_V7A": 674,
+                "X86_64": 674,
+                "X86": 674
               },
               "isExperimental": false,
               "minSdk": 32,

@@ -1,0 +1,14 @@
+{
+  "mpp": "b375fdb3010ef9040e85f4c5bb114d6cf6ea13291e7c1fa8ff23a6d786da096c",
+  "raw": "79512630c711345fe18f3fda513be244f6432d6f50a66731524be91bdd679214",
+  "changed_members": [
+    "META-INF/MANIFEST.MF",
+    "app/nicoid/patches/LegacyOkHttpPrune262.class",
+    "app/nicoid/patches/MaterialPilotExtension.class",
+    "classes.dex",
+    "nicoid/helpers.mpe",
+    "nicoid/material-slider.mpe",
+    "nicoid/method-delta.dex",
+    "nicoid/resources.zip"
+  ]
+}

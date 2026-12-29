@@ -547,6 +547,79 @@ Baseline is the unchanged 0.1.46, always run beside the change (`editor/tools/be
 - **Visual equivalence:** not compared, nothing kept.
 - **Decision:** rejected. Not explained: the page's memory grows by about 0.4 MB per 50 previews.
 
+### L-44 · Morphe's glass worked harder than the glass it replaced · Dec 28 · RETAINED
+- **Interaction:** a press on any glass control (toggles, tabs, option pills, buttons), Full and Light glass.
+- **Baseline:** headless, density 3, Full, the glass alone (nothing picked, no background rehearsal), script time per press, two rounds of six presses in turn:
+  0.1.50 toggle 18 and 19 ms, tabs 17 and 19, button 13, pills 22 and 27; Morphe's glass with the stronger bend 40 and 44, 38 and 40, 24, 50 and 58.
+- **Suspected cause:** the old glass's savings were written for its SVG filter and went with it. Carried over: colours and boxes read once per binding, the part's
+  look remembered, the shader made ready while the page rests, a glass per control kept for the next press; the number wheel and the unlock doors keep theirs, as they still
+  use the old way. Lost: all reads before the first write (d869b16, L-22), nothing written or drawn when nothing changed (d869b16), a drawing area made once.
+- **Evidence:** confirmed by profile: 16 of 44 ms were one read of the control's border after the frame's first write, which made the browser lay the page out again; the
+  words' picture was painted and sent to the graphics chip 26 times in 50 frames, once for every step of their fading colour.
+- **Solution:** (a) everything is read, and the words painted, before the first write; (b) the picture holds fading words in both colours and the shader mixes them;
+  (c) the canvas gets its full size in its first frame; (d) springs come to rest exactly, and a glass that holds still is neither written nor drawn.
+- **Result:** toggle 22 and 23 ms, tabs 23 and 23, button 18, pills 34 and 35. Pictures sent per press: toggle 26 to 1, tabs 21 to 4, pills 13 to 7. Style passes: toggle 81 to 54, pills 112 to 78.
+  A held glass: no drawing (60 a second before). While words fade the shader looks twice as often: 45% more time in software drawing, for about half of a press.
+  The main thread's whole time: toggle 93 and 98 to 85 and 85 ms, the others within the noise (part of the script's gain is layout that now happens later in the frame).
+  Graphics, in software drawing: toggle 188 and 188 to 176 and 198 ms, button 197 to 166, tabs 250 to 280, pills 369 to 385: no gain overall, and still above 0.1.50
+  (108, 129, 205, 153). A phone's chip draws the shader itself, and a copy sent to it costs there what it does not here. Not timed on a phone.
+- **Visual equivalence:** `glassperf frames`, 96 presses, 8,604 frames, against the stronger bend (e3e6d19): apart from single frames of tabs and toggles that differ between
+  two runs of e3e6d19 as well (a transition starts on the browser's own clock), at most 12 of 255 levels in a few dots. The number wheel and the doors are untouched.
+  A first try mixed colour and opacity together: a see-through grey was up to 16 levels lighter for a tenth of a second in light mode.
+- **Decision:** retained. `dec12-a-pressed-glass-draws-only-what-changes`.
+- **On the phone** (Dec 28, as L-46): script per press, 0.1.50 / before / now: toggle 84 / 176 / 110 ms, tabs 59 / 129 / 83, button 47 / 111 / 73, pills 71 / 167 / 104. Main thread: toggle 394 / 407 / 382,
+  tabs 358 / 375 / 371, button 323 / 337 / 323, pills 449 / 438 / 423. All threads: about level with 0.1.50. Graphics 3 to 4 ms a frame in all of them.
+
+### L-45 · Morphe's shader itself · Dec 28 · REJECTED
+- **Interaction:** as L-44.
+- **Baseline:** one drawing in software, 1248 x 160 with a glass of 520 x 117: 5.2 ms.
+- **Suspected cause:** highlights and edge light worked out in the flat middle, the whole shader run beside the glass, a size check at every look at the words.
+- **Evidence:** the time follows the glass's own area, about 60 ns a pixel; pixels beside it are nearly free already.
+- **Solution:** three tries: branches around the edge light; a second, small program for the words beside the glass; no size check.
+- **Result:** 3.9 against 3.9 ms; 6.0 against 5.2; 5.9 against 5.2.
+- **Visual equivalence:** not needed, nothing kept.
+- **Decision:** rejected, the shader stays as Morphe wrote it.
+
+### L-46 · Moving the glass makes the browser rebuild its layers · Dec 28 · REJECTED
+- **Interaction:** every frame of every press, in the old glass as well.
+- **Baseline:** headless, density 3: `PaintArtifactCompositor::Update` 0.85 ms a frame, 42 ms a press, the largest single part of the main thread's work (0.1.50 and now).
+- **Suspected cause:** any `transform` written from script, even on a layer of its own; the cost grows with the page's number of layers (an empty page: 0.04 ms).
+- **Evidence:** confirmed with one moving box: 30 rebuilds in 30 frames, wherever it stands. An `opacity` on a layer of its own: 3. A paused animation whose
+  `currentTime` is set instead of the `transform`: none.
+- **Solution:** not made: the glass moved by paused animations. It only pays where the glass keeps its size (toggles, buttons), and where its fill's opacity has a layer too.
+- **Result:** not recorded.
+- **Visual equivalence:** not recorded.
+- **Decision:** open. Time it on the phone first.
+- **On the phone** (Dec 28, RMX5210 at 90 Hz, page swapped in over DevTools, four rounds of four presses, traced): with paused animations a press rebuilds the layers 30 instead of 72 times
+  (toggle), 9 instead of 68 (tabs), 30 instead of 57 (button), 76 as before (pills). Main thread: toggle 340 against 382 ms, tabs 311 against 371, button 313 against 323, pills 464 against 423;
+  in the last round the others ran faster and the animations lost everywhere. Late frames: the same, about one a press.
+- **Decision:** rejected for now: not faster everywhere, and nothing a person sees. The code is on `claude/glass-layer-trick`.
+
+### L-47 · Every press gave the glass a new drawing area · Dec 28 · RETAINED, TO BE TIMED ON THE PHONE
+- **Interaction:** the first and the last frame of every press with a canvas (Full and Light).
+- **Baseline:** phone: about one frame a press late by one (worst 19 to 23 ms at 11 ms a frame), in 0.1.50 mostly none (13 to 15). Headless, density 3: the glass's script takes 4.4 ms in a
+  press's first frame and 3.5 in its last, 0.4 to 1 in the others.
+- **Suspected cause:** the canvas shrunk to 1 x 1 when a glass was put away and grown again for the next: two new buffers a press.
+- **Solution:** a glass put away keeps its canvas's size (two glasses at most); the next press resizes it only if it needs another size.
+- **Result:** headless 1.5 and 1 ms; the first press after opening still takes about 10. Whether the late frame goes is not known yet.
+- **Regression check:** `dec12-a-pressed-glass-draws-only-what-changes`.
+
+### L-48 · The live preview's Liquid glass handed its maps over with every frame · Dec 28 · RETAINED
+- **Interaction:** scrolling the list or the live preview on the Navigation tab with Liquid glass on (Max: "it only affects this tab").
+- **Baseline:** headless with a software GPU, density 3, whole frames redrawn as the phone does: 35 ms a frame (page 18.5 ms, graphics side 28.8), 17 without the glass (4.7 and 11.2).
+- **Cause:** a filter's picture (feImage) is sent to the graphics side anew with every frame, once for each step that reads it, and a filter that branches is sent twice: six
+  copies of a map at the screen's own pixels for one bar, also while only the list moved.
+- **Solution:** maps at 1.5 px (stage-glass.js BEND_PX); the contrast step is a filter of its own, so nothing branches.
+- **Result:** 17 ms a frame, page 6.5, graphics side 16.3. No pixel of the bar off by more than 17 of 255.
+- **Regression check:** `dec28-the-live-previews-glass-bar-is-morphes-and-costs-a-scrolled-frame-little`. Not timed on the phone.
+- **Rule:** count the pixels of every feImage times its readers for any glass that stays on screen.
+
+### L-49 · A finger on a card restyles the thumb of every switch in its group · Dec 28 · OPEN
+- **Interaction:** any press on a card or section name (found by `dec23-a-change-of-one-part-styles-that-part-and-not-the-screen` once Feed had no plain heading left).
+- **Baseline:** about 240 parts styled by one press in Feed, headless, the same in 0.1.53. Not timed; each part is a bare `<i>`.
+- **Cause:** `.lt7:active ... > i`: the group is `:active` too, so the browser looks at every `i` in it, twice (`touchwait` put on and taken off).
+- **Idea, not tried:** set a custom property on the pressed switch and let its thumb read it, so no rule names the thumb behind `:active`.
+
 ## The whole pass of Dec 25 (L-21 to L-25 together, against 0.1.46)
 - **Look at rest:** `equiv`, 360x740, App view and web, all three designs, both lists, every screen and every opened card, 7,680 captures: 402 differed once, 58 of
   them in all three re-draws. Those 58 differ between two runs of 0.1.46 as well (an empty `style=""` on a menu title, set or not by chance).

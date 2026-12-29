@@ -125,6 +125,11 @@ public class LiquidGlassShowPageHelper {
         synchronized (AVAILABILITY_CACHE) {
             AVAILABILITY_CACHE.clear();
         }
+        if (!LiquidGlassFeatures.isShowAmbientBackdrop()
+                && !LiquidGlassFeatures.isShowHeaderGlass()
+                && !LiquidGlassFeatures.isShowSeasonPickerGlass()
+                && !LiquidGlassFeatures.isShowEpisodeDubSubBadges()
+                && !LiquidGlassFeatures.isShowFeaturedMusicGlass()) return;
         if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
 
         try {
@@ -132,28 +137,34 @@ public class LiquidGlassShowPageHelper {
             if (!(content instanceof ViewGroup)) return;
             final ViewGroup contentGroup = (ViewGroup) content;
 
-            if (activity.getWindow() != null) {
-                activity.getWindow().setBackgroundDrawable(new ColorDrawable(0xFF000000 | AMBIENT_BASE_RGB));
+            ShowPageBackdropView activeBackdrop = null;
+            if (LiquidGlassFeatures.isShowAmbientBackdrop()) {
+                if (activity.getWindow() != null) {
+                    activity.getWindow().setBackgroundDrawable(new ColorDrawable(0xFF000000 | AMBIENT_BASE_RGB));
+                }
+
+                ShowPageBackdropView backdrop = findBackdrop(contentGroup);
+                if (backdrop == null) {
+                    backdrop = new ShowPageBackdropView(activity);
+                    backdrop.setTag(TAG_BACKDROP);
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT
+                    );
+                    contentGroup.addView(backdrop, 0, lp);
+                }
+                activeBackdrop = backdrop;
             }
 
-            ShowPageBackdropView backdrop = findBackdrop(contentGroup);
-            if (backdrop == null) {
-                backdrop = new ShowPageBackdropView(activity);
-                backdrop.setTag(TAG_BACKDROP);
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.MATCH_PARENT
-                );
-                contentGroup.addView(backdrop, 0, lp);
-            }
-
-            final ShowPageBackdropView activeBackdrop = backdrop;
+            final ShowPageBackdropView finalBackdrop = activeBackdrop;
             contentGroup.post(new Runnable() {
                 @Override
                 public void run() {
                     if (!LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) return;
-                    applyShowPageTheme(activity, contentGroup, activeBackdrop);
-                    tryResolvePosterFromViewModel(activity, activeBackdrop);
+                    applyShowPageTheme(activity, contentGroup, finalBackdrop);
+                    if (finalBackdrop != null) {
+                        tryResolvePosterFromViewModel(activity, finalBackdrop);
+                    }
                 }
             });
         } catch (Throwable t) {
@@ -187,7 +198,7 @@ public class LiquidGlassShowPageHelper {
             contentGroup.postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    if (finalBackdrop != null && LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) {
+                    if (LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) {
                         applyShowPageTheme(activity, contentGroup, finalBackdrop);
                     }
                 }
@@ -203,6 +214,7 @@ public class LiquidGlassShowPageHelper {
      * overflow (⋮) icon next to it as a SEPARATE circular copper-glowing glass button.
      */
     public static void styleSeasonPickerView(final View seasonView) {
+        if (!LiquidGlassFeatures.isShowSeasonPickerGlass()) return;
         if (seasonView == null) return;
         final Context ctx = seasonView.getContext();
         if (ctx == null || !LiquidGlassNavBarHelper.isLiquidGlassEnabled(ctx)) return;
@@ -538,6 +550,7 @@ public class LiquidGlassShowPageHelper {
      * Hooked from FeaturedMusicLayout.onAttachedToWindow() & ShowPage theme refresh.
      */
     public static void attachToFeaturedMusicRecycler(final View rvObj) {
+        if (!LiquidGlassFeatures.isShowFeaturedMusicGlass()) return;
         if (!(rvObj instanceof ViewGroup)) return;
         final ViewGroup rv = (ViewGroup) rvObj;
         final Context ctx = rv.getContext();
@@ -676,12 +689,16 @@ public class LiquidGlassShowPageHelper {
 
         boolean glassOn = LiquidGlassNavBarHelper.isLiquidGlassEnabled(ctx);
         try {
-            if (!glassOn) {
+            if (!glassOn || !LiquidGlassFeatures.isShowSeasonPickerGlass()) {
                 int kindOff = classifyEpisodeItem(itemView);
                 if (kindOff == KIND_EPISODE && itemView.getParent() instanceof ViewGroup) {
                     ViewGroup parentRv = (ViewGroup) itemView.getParent();
                     if (!Boolean.TRUE.equals(parentRv.getTag(TAG_IS_FEATURED_MUSIC))) {
-                        updateEpisodeDubSubIndicator(parentRv, itemView, resolveAdapterPosition(parentRv, itemView));
+                        if (LiquidGlassFeatures.isShowEpisodeDubSubBadges()) {
+                            updateEpisodeDubSubIndicator(parentRv, itemView, resolveAdapterPosition(parentRv, itemView));
+                        } else {
+                            clearEpisodeDubSubIndicator(itemView);
+                        }
                     }
                 }
                 return;
@@ -1026,7 +1043,9 @@ public class LiquidGlassShowPageHelper {
 
     private static void applyShowPageTheme(final Activity activity, ViewGroup contentGroup, final ShowPageBackdropView backdrop) {
         // 1. Clear ALL opaque dark backgrounds on layout containers so ambient blurred poster renders everywhere
-        clearShowOpaqueBackgrounds(contentGroup);
+        if (LiquidGlassFeatures.isShowAmbientBackdrop()) {
+            clearShowOpaqueBackgrounds(contentGroup);
+        }
 
         // 1b. Keep original HeroImage visible so ONLY ONE clean, properly framed hero poster renders at top
         Object heroObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "xg");
@@ -1037,103 +1056,119 @@ public class LiquidGlassShowPageHelper {
         }
 
         // 2. Wire AppBarLayout scroll -> progressive blur + parallax + scrolled toolbar scrim (prevents status bar clash)
-        Object appBarObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "sg");
-        if (appBarObj instanceof ViewGroup) {
-            ViewGroup appBar = (ViewGroup) appBarObj;
-            wireAppBarScroll(activity, appBar, contentGroup, backdrop);
-            appBar.setBackgroundColor(Color.TRANSPARENT);
+        if (backdrop != null && LiquidGlassFeatures.isShowAmbientBackdrop()) {
+            Object appBarObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "sg");
+            if (appBarObj instanceof ViewGroup) {
+                ViewGroup appBar = (ViewGroup) appBarObj;
+                wireAppBarScroll(activity, appBar, contentGroup, backdrop);
+                appBar.setBackgroundColor(Color.TRANSPARENT);
+            }
         }
 
         // 3. Soften ShowSummaryLayout gradient + add frosted glass circles under My List / Share / Manga
-        Object summaryObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "Cg");
-        if (summaryObj instanceof ViewGroup) {
-            styleShowSummary(activity, (ViewGroup) summaryObj);
+        if (LiquidGlassFeatures.isShowHeaderGlass()) {
+            Object summaryObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "Cg");
+            if (summaryObj instanceof ViewGroup) {
+                styleShowSummary(activity, (ViewGroup) summaryObj);
+            }
         }
 
         // 4. Season Picker Fragment ("Season 1 Part 1") -> extract Fragment.getView() & style as separate capsule + overflow (⋮) circle!
         Object seasonObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "Bg");
-        if (seasonObj instanceof View) {
-            styleSeasonPickerView((View) seasonObj);
-        } else if (seasonObj != null) {
-            Object fragView = LiquidGlassNavBarHelper.invokeZeroArg(seasonObj, "getView");
-            if (fragView instanceof View) {
-                styleSeasonPickerView((View) fragView);
-            }
-        }
-        // Separate Season row OverflowButton (⋮) beside Season Picker (works even if R8 renamed getter)
-        View ovView = null;
-        Object ovBtn = invokeAnyZeroArg(activity, "getOverflowButton");
-        if (ovBtn instanceof View) {
-            ovView = (View) ovBtn;
-        }
-        if (ovView == null && seasonObj != null) {
-            View sv = (seasonObj instanceof View) ? (View) seasonObj : (View) LiquidGlassNavBarHelper.invokeZeroArg(seasonObj, "getView");
-            if (sv != null && sv.getParent() instanceof ViewGroup) {
-                ViewGroup sp = (ViewGroup) sv.getParent();
-                for (int depth = 0; depth < 3 && sp != null && ovView == null; depth++) {
-                    if (sp.getClass().getName().contains("CoordinatorLayout")) break;
-                    List<View> ovs = new ArrayList<View>();
-                    collectByClassName(sp, "OverflowButton", ovs);
-                    if (!ovs.isEmpty()) {
-                        ovView = ovs.get(0);
-                    } else if (sp.getParent() instanceof ViewGroup) {
-                        sp = (ViewGroup) sp.getParent();
-                    } else {
-                        break;
-                    }
+        if (LiquidGlassFeatures.isShowSeasonPickerGlass()) {
+            if (seasonObj instanceof View) {
+                styleSeasonPickerView((View) seasonObj);
+            } else if (seasonObj != null) {
+                Object fragView = LiquidGlassNavBarHelper.invokeZeroArg(seasonObj, "getView");
+                if (fragView instanceof View) {
+                    styleSeasonPickerView((View) fragView);
                 }
             }
         }
-        if (ovView != null) {
-            if (Build.VERSION.SDK_INT >= 21) ovView.setClipToOutline(false);
-            applyCompactGlassCircle(activity, ovView, 38f);
-        }
+        // Separate Season row OverflowButton (⋮) beside Season Picker (works even if R8 renamed getter)
+        if (LiquidGlassFeatures.isShowHeaderGlass()) {
+            View ovView = null;
+            Object ovBtn = invokeAnyZeroArg(activity, "getOverflowButton");
+            if (ovBtn instanceof View) {
+                ovView = (View) ovBtn;
+            }
+            if (ovView == null && seasonObj != null) {
+                View sv = (seasonObj instanceof View) ? (View) seasonObj : (View) LiquidGlassNavBarHelper.invokeZeroArg(seasonObj, "getView");
+                if (sv != null && sv.getParent() instanceof ViewGroup) {
+                    ViewGroup sp = (ViewGroup) sv.getParent();
+                    for (int depth = 0; depth < 3 && sp != null && ovView == null; depth++) {
+                        if (sp.getClass().getName().contains("CoordinatorLayout")) break;
+                        List<View> ovs = new ArrayList<View>();
+                        collectByClassName(sp, "OverflowButton", ovs);
+                        if (!ovs.isEmpty()) {
+                            ovView = ovs.get(0);
+                        } else if (sp.getParent() instanceof ViewGroup) {
+                            sp = (ViewGroup) sp.getParent();
+                        } else {
+                            break;
+                        }
+                    }
+                }
+            }
+            if (ovView != null) {
+                if (Build.VERSION.SDK_INT >= 21) ovView.setClipToOutline(false);
+                applyCompactGlassCircle(activity, ovView, 38f);
+            }
 
-        // 5. Episodes & Featured Music & More Like This Tabs
-        Object tabsObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "getContentTabs");
-        if (tabsObj instanceof ViewGroup) {
-            styleContentTabs(activity, (ViewGroup) tabsObj);
-        }
-        Object tabsContainerObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "getContentTabsContainer");
-        if (tabsContainerObj instanceof View) {
-            ((View) tabsContainerObj).setBackgroundColor(Color.TRANSPARENT);
+            // 5. Episodes & Featured Music & More Like This Tabs
+            Object tabsObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "getContentTabs");
+            if (tabsObj instanceof ViewGroup) {
+                styleContentTabs(activity, (ViewGroup) tabsObj);
+            }
+            Object tabsContainerObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "getContentTabsContainer");
+            if (tabsContainerObj instanceof View) {
+                ((View) tabsContainerObj).setBackgroundColor(Color.TRANSPARENT);
+            }
         }
 
         // 6. SyncedToolbarLayout (Download All / Filter toolbar)
-        Object syncedObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "getSyncedToolbar");
-        if (syncedObj instanceof ViewGroup) {
-            styleSyncedToolbar(activity, (ViewGroup) syncedObj);
+        if (LiquidGlassFeatures.isShowSeasonPickerGlass()) {
+            Object syncedObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "getSyncedToolbar");
+            if (syncedObj instanceof ViewGroup) {
+                styleSyncedToolbar(activity, (ViewGroup) syncedObj);
+            }
         }
 
         // 7. AssetsRecyclerView (Episodes list)
-        Object rvObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "tg");
-        if (rvObj instanceof ViewGroup) {
-            wireEpisodesRecyclerView(activity, (ViewGroup) rvObj, backdrop);
+        if (LiquidGlassFeatures.isShowSeasonPickerGlass() || LiquidGlassFeatures.isShowEpisodeDubSubBadges()) {
+            Object rvObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "tg");
+            if (rvObj instanceof ViewGroup) {
+                wireEpisodesRecyclerView(activity, (ViewGroup) rvObj, backdrop);
+            }
         }
 
         // 8. FeaturedMusicLayout (RecyclerView) & SimilarShowsLayout (More Like This)
-        Object musicObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "wg");
-        if (musicObj instanceof ViewGroup) {
-            ((ViewGroup) musicObj).setBackgroundColor(Color.TRANSPARENT);
-            List<View> musicRvs = new ArrayList<View>();
-            collectByClassName((ViewGroup) musicObj, "RecyclerView", musicRvs);
-            for (View mrv : musicRvs) {
-                attachToFeaturedMusicRecycler(mrv);
+        if (LiquidGlassFeatures.isShowFeaturedMusicGlass()) {
+            Object musicObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "wg");
+            if (musicObj instanceof ViewGroup) {
+                ((ViewGroup) musicObj).setBackgroundColor(Color.TRANSPARENT);
+                List<View> musicRvs = new ArrayList<View>();
+                collectByClassName((ViewGroup) musicObj, "RecyclerView", musicRvs);
+                for (View mrv : musicRvs) {
+                    attachToFeaturedMusicRecycler(mrv);
+                }
             }
         }
-        Object similarObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "Dg");
-        if (similarObj instanceof ViewGroup) {
-            ((ViewGroup) similarObj).setBackgroundColor(Color.TRANSPARENT);
+        if (LiquidGlassFeatures.isShowAmbientBackdrop()) {
+            Object similarObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "Dg");
+            if (similarObj instanceof ViewGroup) {
+                ((ViewGroup) similarObj).setBackgroundColor(Color.TRANSPARENT);
+            }
         }
 
-        // 9. Sticky Bottom Playback CTA (Rewatch / Start Watching + My List bookmark circle)
-        Object ctaObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "vg");
-        if (ctaObj instanceof ViewGroup) {
-            styleStickyBottomCta(activity, (ViewGroup) ctaObj);
+        // 9. Sticky Bottom Playback CTA (Rewatch / Start Watching + My List bookmark circle) & 10. Top Navigation Buttons
+        if (LiquidGlassFeatures.isShowHeaderGlass()) {
+            Object ctaObj = LiquidGlassNavBarHelper.invokeZeroArg(activity, "vg");
+            if (ctaObj instanceof ViewGroup) {
+                styleStickyBottomCta(activity, (ViewGroup) ctaObj);
+            }
+            styleTopBarGlassButtons(activity, contentGroup, 0f);
         }
-
-        // 10. Top Navigation Buttons (Back / Cast / Overflow)
-        styleTopBarGlassButtons(activity, contentGroup, 0f);
     }
 
     private static void clearShowOpaqueBackgrounds(ViewGroup root) {
@@ -1202,12 +1237,14 @@ public class LiquidGlassShowPageHelper {
     }
 
     private static void wireEpisodesRecyclerView(final Activity activity, final ViewGroup rv, final ShowPageBackdropView backdrop) {
-        rv.setBackgroundColor(Color.TRANSPARENT);
-        rv.setClipToPadding(false);
+        if (LiquidGlassFeatures.isShowAmbientBackdrop() || LiquidGlassFeatures.isShowSeasonPickerGlass()) {
+            rv.setBackgroundColor(Color.TRANSPARENT);
+            rv.setClipToPadding(false);
 
-        int bottomPad = LiquidGlassNavBarHelper.dp(activity, 92f);
-        if (rv.getPaddingBottom() < bottomPad) {
-            rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), bottomPad);
+            int bottomPad = LiquidGlassNavBarHelper.dp(activity, 92f);
+            if (rv.getPaddingBottom() < bottomPad) {
+                rv.setPadding(rv.getPaddingLeft(), rv.getPaddingTop(), rv.getPaddingRight(), bottomPad);
+            }
         }
 
         if (!Integer.valueOf(1).equals(rv.getTag(TAG_WIRED))) {
@@ -1215,7 +1252,8 @@ public class LiquidGlassShowPageHelper {
             rv.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
                 @Override
                 public void onChildViewAdded(View parent, View child) {
-                    if (LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)) {
+                    if (LiquidGlassNavBarHelper.isLiquidGlassEnabled(activity)
+                            || LiquidGlassFeatures.isShowEpisodeDubSubBadges()) {
                         styleEpisodeItemView(child);
                     }
                 }
@@ -1224,14 +1262,16 @@ public class LiquidGlassShowPageHelper {
                 public void onChildViewRemoved(View parent, View child) {}
             });
 
-            rv.getViewTreeObserver().addOnScrollChangedListener(new ViewTreeObserver.OnScrollChangedListener() {
-                @Override
-                public void onScrollChanged() {
-                    int scrollY = rv.getChildCount() == 0 ? 0 : Math.max(0, -rv.getChildAt(0).getTop());
-                    backdrop.setListScrollPx(scrollY);
-                    updateHeroBlurOnScroll(activity, backdrop);
-                }
-            });
+            if (backdrop != null) {
+                rv.getViewTreeObserver().addOnScrollChangedListener(new ViewTreeObserver.OnScrollChangedListener() {
+                    @Override
+                    public void onScrollChanged() {
+                        int scrollY = rv.getChildCount() == 0 ? 0 : Math.max(0, -rv.getChildAt(0).getTop());
+                        backdrop.setListScrollPx(scrollY);
+                        updateHeroBlurOnScroll(activity, backdrop);
+                    }
+                });
+            }
 
             rv.getViewTreeObserver().addOnPreDrawListener(new ViewTreeObserver.OnPreDrawListener() {
                 @Override
@@ -1869,6 +1909,10 @@ public class LiquidGlassShowPageHelper {
     }
 
     private static boolean applyEpisodeDubSubIndicatorFromModel(View itemView, Object model) {
+        if (!LiquidGlassFeatures.isShowEpisodeDubSubBadges()) {
+            clearEpisodeDubSubIndicator(itemView);
+            return false;
+        }
         if (itemView == null || model == null) {
             clearEpisodeDubSubIndicator(itemView);
             return false;

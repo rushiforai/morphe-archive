@@ -148,6 +148,34 @@ final class ExpressiveMyTracksController {
         styleCollectionView(rootView);
     }
 
+    /**
+     * Styles recycled {@code MediaItemViewHolder} rows (used by Liked Songs / Favorite Tracks
+     * and Downloaded Tracks) right after {@code ViewStub} inflation so {@code @id/listFormat}
+     * {@code ShapeableImageView} covers match Playlist track rows.
+     */
+    static void styleBoundTrackRow(View itemView) {
+        if (itemView == null
+                || !MaterialYouConfig.isExpressiveMyTracksEnabled()
+                || !MaterialYouConfig.isPlaylistTrackRowPolishEnabled()) {
+            return;
+        }
+        Context ctx = itemView.getContext();
+        if (ctx == null) {
+            return;
+        }
+        int idArtwork = ExpressiveMediaStyleKit.getId(ctx, "artwork");
+        View art = ExpressiveMediaStyleKit.findTrackRowArtworkView(itemView, idArtwork);
+        if (!(art instanceof ImageView)) {
+            return;
+        }
+        int idArtistName = ExpressiveMediaStyleKit.getId(ctx, "artistName");
+        int idOptions = ExpressiveMediaStyleKit.getId(ctx, "options");
+        float density = ctx.getResources().getDisplayMetrics().density;
+        ExpressivePalette palette = ExpressiveMediaStyleKit.buildMonetPalette();
+        ExpressiveMediaStyleKit.styleCleanTrackRow(itemView, palette, density, idArtwork, idArtistName, idOptions);
+        MaterialYouColorEngine.adaptSubtreeForLightMode(itemView);
+    }
+
     private static void styleCollectionView(View rootView) {
         Context ctx = rootView.getContext();
         View tb = ExpressiveMediaStyleKit.findView(rootView, ExpressiveMediaStyleKit.getId(ctx, "toolbar"));

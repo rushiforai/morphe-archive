@@ -10,6 +10,8 @@ import app.morphe.patcher.PatcherConfig
 import app.morphe.patcher.apk.ApkUtils.applyTo
 import app.morphe.patcher.patch.Patch
 import app.morphe.patcher.patch.loadPatchesFromJar
+import app.smtgpm.patches.belote.shared.il2cpp.Arm64
+import app.smtgpm.patches.belote.shared.il2cpp.Il2Cpp
 import com.android.tools.smali.dexlib2.dexbacked.DexBackedDexFile
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -40,6 +42,19 @@ private val cards = listOf(
 )
 private val tracking = Case("Disable analytics and tracking", 2, manifest = true)
 private val catalog = mapOf(
+    "com.gampark.belote" to listOf(
+        Case("Disable rewarded videos", 0, dex = false, native = true, enabled = false),
+        Case("Hide purchase promotions", 0, dex = false, native = true),
+        Case("Skip first-run tutorial", 0, dex = false, native = true),
+        Case("Speed up reward animations", 0, dex = false, native = true),
+        Case("Rotate in both landscape directions", 0),
+        Case("Keep the game connection in the background", 1, manifest = true),
+        Case("MicroG support", 1, manifest = true, enabled = false),
+        Case("Claim daily login automatically", 0, dex = false, native = true),
+        Case("Claim completed quests automatically", 0, dex = false, native = true),
+        Case("Remove full-screen ads", 0, dex = false, native = true),
+        Case("Disable analytics and tracking", 1, dex = false, manifest = true, native = true),
+    ),
     BALATRO to listOf(
         Case("In-game mods", 0, dex = false),
         Case("Offline sandbox", 2, manifest = true),
@@ -52,7 +67,7 @@ private val catalog = mapOf(
         Case("Claim rewards automatically", 2, native = true),
         tracking,
         Case("Keep the game connection in the background", 2, manifest = true),
-        Case("MicroG-RE support", 2, manifest = true),
+        Case("MicroG support", 2, manifest = true),
         Case("Remove full-screen ads", 2, native = true),
         Case("Rotate in both landscape directions", 1),
         Case("Show win rates at the table", 2, native = true),
@@ -83,6 +98,7 @@ private val catalog = mapOf(
 )
 
 private val apps = mapOf(
+    "exoty" to "com.gampark.belote",
     "an1" to BALATRO,
     "apkvision" to BALATRO,
     "belote" to "com.gameduell.mobile.belote",
@@ -133,6 +149,10 @@ private fun checkBundle(bundle: File): Map<Pair<String, String>, Patch> {
                 val option = patch.options.values.single()
                 check(option.key == "allowedCertificates" && option.required)
                 check(option.default.toString().matches(Regex("[a-f0-9]{64}")))
+            } else if (name == "MicroG support") {
+                val option = patch.options.values.single()
+                check(option.key == "microGProvider" && option.required && option.default == "app.morphe")
+                check(option.values?.values?.toSet() == setOf("app.morphe", "app.revanced"))
             } else check(patch.options.values.isEmpty()) { "$name: unexpected options" }
         }
     }
@@ -165,9 +185,54 @@ private fun checkModScripts(apk: ZipFile, directory: File, pokermon: Boolean) {
     check(process.waitFor() == 0) { "Patched Lua checks failed" }
 }
 
-private fun verifyOutput(input: File, output: File, cases: List<Case>) {
+/** Verify the emitted ARM64 paths independently of the patcher's edit list. */
+private fun verifyExotyBranches(apk: ZipFile, cases: List<Case>) {
+    fun bytes(path: String) = apk.getInputStream(apk.getEntry(path)).use { it.readBytes() }
+    val game = Il2Cpp(bytes(LIBRARY), bytes("assets/bin/Data/Managed/Metadata/global-metadata.dat"))
+    fun branch(pc: Long, target: Long) = game.elf.word(pc) == Arm64.encodeB(pc, target)
+    if (cases.any { it.name == "Hide purchase promotions" }) {
+        val postGame = "GameLogic.Popup.PostGamePopupController"
+        for (args in 1..2) check(game.elf.word(game.method(postGame, "OnShowPopup", args)) == 0xd65f03c0.toInt())
+        for (widget in listOf("PromotionWidget", "StarterPackWidget", "SpecialPromotionWidget",
+            "ProgressivePromotionWidget", "MiniProgressivePromotionWidget", "PiggyBankWidget")) {
+            val type = "GameLogic.View.$widget"
+            val refresh = if (widget == "PiggyBankWidget") "UpdateData" else "CheckPromotion"
+            check(branch(game.method(type, refresh, 0), game.method(type, "Hide", 0)))
+        }
+    }
+    if (cases.any { it.name == "Skip first-run tutorial" }) {
+        val type = "GameLogic.Tutorial.TutorialController"
+        val skip = game.method(type, "SkipTutorial", 0)
+        val stub = game.method(type, "get_IsEligible", 0) + 8
+        check(game.code(game.method(type, ".ctor", 0)).count { branch(it.first, stub) } == 1)
+        check(game.elf.q(stub) == game.elf.q(skip))
+        check(branch(stub + 8, game.method("UnityGameDK.Runtime.GameDKController", ".ctor", 0)))
+    }
+    if (cases.any { it.name == "Claim daily login automatically" }) {
+        val manager = "Com.Exoty.WebService.DailyLogin.DailyLoginManager"
+        val stub = game.method(manager, "TrackReceiveReward", 0) + 4
+        check(game.code(game.method(manager, "OnLoad", 1)).count { branch(it.first, stub) } == 1)
+        for (pc in listOf(stub + 4, stub + 12)) {
+            check(Arm64.conditionalTarget(game.elf.word(pc), pc) == stub + 20)
+        }
+        check(branch(stub + 16, game.method(manager, "Receive", 0)))
+        check(branch(stub + 20, game.method(manager, "PushDefaultNotification", 0)))
+    }
+    if (cases.any { it.name == "Claim completed quests automatically" }) {
+        val manager = "Com.Exoty.WebService.Quest.QuestManager"
+        val stub = game.method("GameLogic.Quest.QuestController", "TrackClaimQuest", 2) + 4
+        val loop = game.code(game.method(manager, "CheckQuestComplete", 1))
+        val site = loop.single { branch(it.first, stub) }.first
+        check(Arm64.blTarget(game.elf.word(site - 4), site - 4) == game.method(manager, "OnComplete", 1))
+        check(Arm64.blTarget(game.elf.word(stub + 12), stub + 12) == game.method(manager, "ClaimReward", 1))
+        check(loop.any { it.first < site && branch(stub + 16, it.first) })
+    }
+}
+
+private fun verifyOutput(input: File, output: File, cases: List<Case>, pkg: String) {
     ZipFile(input).use { before ->
         ZipFile(output).use { after ->
+            if (pkg == "com.gampark.belote" && cases.any { it.native }) verifyExotyBranches(after, cases)
             val names = after.entries().asSequence().filterNot { it.isDirectory }.map { it.name }.toSet()
             val changes = names.filter { before.getEntry(it)?.crc != after.getEntry(it).crc }.toSet()
             check(MANIFEST in names && "classes.dex" in names)
@@ -214,6 +279,23 @@ private fun verifyOutput(input: File, output: File, cases: List<Case>) {
     }
 }
 
+private fun verifyMicroG(output: File, vendor: String) {
+    ZipFile(output).use { apk ->
+        val manifest = apk.getInputStream(apk.getEntry(MANIFEST)).use { it.readBytes() }
+        fun contains(value: String) = listOf(Charsets.UTF_8, Charsets.UTF_16LE).any { value in manifest.toString(it) }
+        val gms = "$vendor.android.gms"
+        check(contains("$gms.SPOOFED_PACKAGE_NAME") && contains("$gms.SPOOFED_PACKAGE_SIGNATURE"))
+        check(contains("app.revanced.MICROG_PACKAGE_NAME") == (vendor == "app.revanced"))
+        val strings = apk.entries().asSequence().filter { it.name.matches(Regex("classes[0-9]*[.]dex")) }
+            .flatMap { entry ->
+                val bytes = apk.getInputStream(entry).use { it.readBytes() }
+                DexBackedDexFile(null, java.nio.ByteBuffer.wrap(bytes)).stringReferences.asSequence().map { it.string }
+            }.filter { it.startsWith("app.morphe") || it.startsWith("app.revanced") }.toSet()
+        check(vendor in strings && gms in strings && strings.any { it.startsWith("$gms.") && it.endsWith(".START") })
+        check(strings.none { it.endsWith(".android.gms") && it != gms })
+    }
+}
+
 private fun exercise(input: File, pkg: String, patches: Set<Patch>, cases: List<Case>) {
     val temp = Files.createTempDirectory("patch-test").toFile()
     try {
@@ -224,6 +306,7 @@ private fun exercise(input: File, pkg: String, patches: Set<Patch>, cases: List<
             for (patch in patches) {
                 val target = patch.compatibility!!.single { it.packageName == pkg }
                 check(target.targets.any { version ->
+                    if (pkg == "com.gampark.belote" && version.isExperimental && version.version == null) return@any true
                     version.version != null && version.version == metadata.versionName &&
                         version.versionCodes?.values?.any { it.toString() == metadata.versionCode } != false
                 }) { "Unsupported $pkg ${metadata.versionName} build ${metadata.versionCode}" }
@@ -240,7 +323,10 @@ private fun exercise(input: File, pkg: String, patches: Set<Patch>, cases: List<
             input.copyTo(output)
             patcher.get().applyTo(output)
         }
-        verifyOutput(input, output, cases)
+        verifyOutput(input, output, cases, pkg)
+        patches.singleOrNull { it.name == "MicroG support" }?.let {
+            verifyMicroG(output, it.options["microGProvider"].value as String)
+        }
     } finally {
         temp.deleteRecursively()
     }
@@ -276,7 +362,18 @@ fun main(args: Array<String>) {
             try {
                 val elapsed = measureTimeMillis {
                     val patches = group.map { index.getValue(pkg to it.name) }.toSet()
-                    exercise(File(fixtures, "$app.apk"), pkg, patches, group)
+                    val input = File(fixtures, "$app.apk")
+                    exercise(input, pkg, patches, group)
+                    if (group.singleOrNull()?.name == "MicroG support") {
+                        val options = patches.single().options
+                        check(options["microGProvider"].value == "app.morphe")
+                        try {
+                            options["microGProvider"] = "app.revanced"
+                            exercise(input, pkg, patches, group)
+                        } finally {
+                            options["microGProvider"] = "app.morphe"
+                        }
+                    }
                 }
                 println("PASS $label (${elapsed}ms)")
             } catch (e: Exception) {

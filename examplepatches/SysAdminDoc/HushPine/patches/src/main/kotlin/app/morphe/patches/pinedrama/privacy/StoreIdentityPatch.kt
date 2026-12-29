@@ -10,13 +10,16 @@ import app.morphe.patches.pinedrama.misc.extension.sharedExtensionPatch
 import app.morphe.patches.pinedrama.misc.settings.SettingsStatusLoadFingerprint
 import app.morphe.patches.pinedrama.misc.settings.settingsPatch
 import app.morphe.patches.pinedrama.shared.requireLocals
-import app.morphe.util.addInstruction
+import app.morphe.util.addInstructions
 import app.morphe.util.addInstructionsWithLabels
 
 private const val EXTENSION = "Lapp/morphe/extension/pinedrama/privacy/StoreIdentity;"
 private const val INSTALL_SOURCE_EXTENSION = "Lapp/morphe/extension/pinedrama/privacy/StoreInstallSource;"
+private const val SIGNING_INFO_EXTENSION = "Lapp/morphe/extension/pinedrama/privacy/StoreSigningInfo;"
 private const val PACKAGE_MANAGER = "Landroid/content/pm/PackageManager;"
 private const val INSTALL_SOURCE_INFO = "Landroid/content/pm/InstallSourceInfo;"
+private const val SIGNING_INFO = "Landroid/content/pm/SigningInfo;"
+private const val SIGNATURES = "[Landroid/content/pm/Signature;"
 private const val GET_INSTALLER =
     "$PACKAGE_MANAGER->getInstallerPackageName(Ljava/lang/String;)Ljava/lang/String;"
 
@@ -35,6 +38,23 @@ internal val INSTALL_SOURCE_READS = mapOf(
         "$INSTALL_SOURCE_EXTENSION->originatingOf($INSTALL_SOURCE_INFO)Ljava/lang/String;",
 )
 
+/**
+ * The Android 9 signing certificate reads, each to the extension method that stands in for it.
+ * From Android 9 PineDrama asks the self-package wrapper for GET_SIGNING_CERTIFICATES in one place
+ * (the passkey sign-in check hashes its own certificate that way) and reads these three off the
+ * SigningInfo it gets; nothing else on it is read. Google Play services' signature check reads
+ * two of them off Google's packages, which the stand-ins hand through as they are.
+ * `StoreIdentityAnchorsTest` holds both.
+ */
+internal val SIGNING_INFO_READS = mapOf(
+    "$SIGNING_INFO->hasMultipleSigners()Z" to
+        "$SIGNING_INFO_EXTENSION->hasMultipleSignersOf($SIGNING_INFO)Z",
+    "$SIGNING_INFO->getApkContentsSigners()$SIGNATURES" to
+        "$SIGNING_INFO_EXTENSION->apkContentsSignersOf($SIGNING_INFO)$SIGNATURES",
+    "$SIGNING_INFO->getSigningCertificateHistory()$SIGNATURES" to
+        "$SIGNING_INFO_EXTENSION->signingCertificateHistoryOf($SIGNING_INFO)$SIGNATURES",
+)
+
 @Suppress("unused")
 val storeIdentityPatch = bytecodePatch(
     name = "Look like the store app",
@@ -49,9 +69,14 @@ val storeIdentityPatch = bytecodePatch(
     compatibleWith(*AppCompatibilities.pineDrama())
 
     execute {
-        SettingsStatusLoadFingerprint.method.addInstruction(
+        // The second call gives the diagnostic report's hook status its store identity line from
+        // the moment settings open, so a report made before PineDrama asked anything says so.
+        SettingsStatusLoadFingerprint.method.addInstructions(
             0,
-            "invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableStoreIdentity()V",
+            """
+                invoke-static {}, Lapp/morphe/extension/pinedrama/settings/SettingsStatus;->enableStoreIdentity()V
+                invoke-static {}, $EXTENSION->registerStatus()V
+            """,
         )
 
         // PineDrama's own cached self-package lookup. When the extension answers with a package that
@@ -85,5 +110,11 @@ val storeIdentityPatch = bytecodePatch(
         // above. The install source itself comes back real and the three reads off it answer.
         val sourceSites = invokeSitesOf(INSTALL_SOURCE_READS.keys)
         replaceSites(sourceSites, sourceSites.associate { it.target to INSTALL_SOURCE_READS.getValue(it.target) })
+
+        // From Android 9 a read can ask for the signing certificates instead of the signatures. The
+        // wrapper's answer carries the real SigningInfo, which an app can't build, and the three
+        // reads off it answer with PineDrama's certificate when it describes PineDrama.
+        val signingSites = invokeSitesOf(SIGNING_INFO_READS.keys)
+        replaceSites(signingSites, signingSites.associate { it.target to SIGNING_INFO_READS.getValue(it.target) })
     }
 }

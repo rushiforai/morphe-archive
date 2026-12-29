@@ -44,9 +44,6 @@ import app.morphe.extension.shared.settings.IntegerSetting;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.StringSetting;
 
-import com.facebook.litho.ComponentHost;
-import com.facebook.litho.TextContent;
-
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.lang.ref.WeakReference;
@@ -137,6 +134,24 @@ public final class PlaylistLikeButtonFilter {
 
         @Nullable
         byte[] patch_playlistLikeSerializeItem(@Nullable Object item);
+    }
+
+    /**
+     * Patch interface implemented on Litho's ComponentHost class so this extension
+     * does not depend on compile-time Litho stub classes.
+     */
+    public interface ComponentHostBridge {
+        @Nullable
+        Object patch_playlistLikeGetTextContent();
+    }
+
+    /**
+     * Patch interface implemented on Litho's TextContent interface so this extension
+     * does not depend on compile-time Litho stub classes.
+     */
+    public interface TextContentBridge {
+        @Nullable
+        List<CharSequence> patch_playlistLikeGetTextItems();
     }
 
     // Verified YouTube / YouTube Music InnerTube protobuf field numbers.
@@ -295,7 +310,7 @@ public final class PlaylistLikeButtonFilter {
     // Main-thread stack for ComponentHost.dispatchDraw text fade-out masking (verifier-safe zero-arg exit).
     private static final int DRAW_STACK_MAX = 8;
     private static final int[] drawStackCallDepths = new int[DRAW_STACK_MAX];
-    private static final ComponentHost[] drawStackHosts = new ComponentHost[DRAW_STACK_MAX];
+    private static final ViewGroup[] drawStackHosts = new ViewGroup[DRAW_STACK_MAX];
     private static final Canvas[] drawStackCanvases = new Canvas[DRAW_STACK_MAX];
     private static final int[] drawStackSaveCounts = new int[DRAW_STACK_MAX];
     private static final TextFadeSpec[] drawStackSpecs = new TextFadeSpec[DRAW_STACK_MAX];
@@ -320,7 +335,7 @@ public final class PlaylistLikeButtonFilter {
             Collections.newSetFromMap(new ConcurrentHashMap<>(64));
 
     // Main-thread only weak registries so live like changes refresh every visible row.
-    private static final Map<ComponentHost, RowHolder> trackedHosts = new WeakHashMap<>(64);
+    private static final Map<ViewGroup, RowHolder> trackedHosts = new WeakHashMap<>(64);
     private static final Map<View, ClassicRowHolder> trackedClassicRows = new WeakHashMap<>(64);
     private static boolean refreshScheduled = false;
 
@@ -572,7 +587,7 @@ public final class PlaylistLikeButtonFilter {
     /**
      * Injection point. Called at the end of ComponentHost.onLayout(ZIIII)V.
      */
-    public static void onComponentHostLayout(@Nullable ComponentHost host) {
+    public static void onComponentHostLayout(@Nullable ViewGroup host) {
         try {
             if (host == null) {
                 return;
@@ -621,7 +636,7 @@ public final class PlaylistLikeButtonFilter {
      * never draw behind the like button.
      */
     public static void onComponentHostDispatchDrawStart(
-            @Nullable ComponentHost host,
+            @Nullable ViewGroup host,
             @Nullable Canvas canvas
     ) {
         if (dispatchDrawCallDepth < 0) {
@@ -678,7 +693,7 @@ public final class PlaylistLikeButtonFilter {
         }
         while (drawStackDepth > 0 && drawStackCallDepths[drawStackDepth - 1] >= closingDepth) {
             final int top = --drawStackDepth;
-            ComponentHost host = drawStackHosts[top];
+            ViewGroup host = drawStackHosts[top];
             Canvas canvas = drawStackCanvases[top];
             final int saveCount = drawStackSaveCounts[top];
             TextFadeSpec spec = drawStackSpecs[top];
@@ -720,7 +735,7 @@ public final class PlaylistLikeButtonFilter {
      * Consumes ONLY taps within our like button rect; all other touches pass through untouched.
      */
     public static boolean onComponentHostTouch(
-            @Nullable ComponentHost host,
+            @Nullable ViewGroup host,
             @Nullable MotionEvent event
     ) {
         if (!ENABLED.get() || !SHOW_IN_LITHO.get()) {
@@ -2340,7 +2355,7 @@ public final class PlaylistLikeButtonFilter {
     // Native Litho ComponentHost Binding & Lifecycle
     // =========================================================================
 
-    private static boolean bindRowHost(ComponentHost host, RowHolder holder) {
+    private static boolean bindRowHost(ViewGroup host, RowHolder holder) {
         if (!host.isAttachedToWindow() || !host.isShown() || !isRowSizedCandidate(host)) {
             holder.deactivate(host);
             return false;
@@ -2454,8 +2469,8 @@ public final class PlaylistLikeButtonFilter {
 
         // Refresh Litho ComponentHost playlist rows.
         if (!trackedHosts.isEmpty()) {
-            List<ComponentHost> hosts = new ArrayList<>(trackedHosts.keySet());
-            for (ComponentHost host : hosts) {
+            List<ViewGroup> hosts = new ArrayList<>(trackedHosts.keySet());
+            for (ViewGroup host : hosts) {
                 RowHolder holder = trackedHosts.get(host);
                 if (holder == null) {
                     continue;
@@ -2492,7 +2507,7 @@ public final class PlaylistLikeButtonFilter {
         });
     }
 
-    private static boolean isRowSizedCandidate(ComponentHost host) {
+    private static boolean isRowSizedCandidate(ViewGroup host) {
         final int w = host.getWidth();
         final int h = host.getHeight();
         if (w <= 0 || h <= 0) {
@@ -2506,7 +2521,7 @@ public final class PlaylistLikeButtonFilter {
         return w >= minW && h >= minH && h <= maxH;
     }
 
-    private static boolean isEligibleLithoPlaylistRowContainer(ComponentHost host) {
+    private static boolean isEligibleLithoPlaylistRowContainer(ViewGroup host) {
         ensureViewIds(host.getContext());
         ViewParent parent = host.getParent();
         boolean insideVerticalList = false;
@@ -2514,7 +2529,9 @@ public final class PlaylistLikeButtonFilter {
         int depth = 0;
 
         while (parent instanceof View parentView && depth < MAX_PARENT_WALK) {
-            if (parentView instanceof ComponentHost parentHost && isRowSizedCandidate(parentHost)) {
+            if (parentView instanceof ComponentHostBridge
+                    && parentView instanceof ViewGroup parentHost
+                    && isRowSizedCandidate(parentHost)) {
                 return false;
             }
 
@@ -2544,11 +2561,11 @@ public final class PlaylistLikeButtonFilter {
         return insideVerticalList && (activePageIsPlaylist || hasPlaylistHeader);
     }
 
-    private static boolean hasAncestorOrDescendantHolder(ComponentHost host) {
+    private static boolean hasAncestorOrDescendantHolder(ViewGroup host) {
         ViewParent p = host.getParent();
         int depth = 0;
         while (p instanceof View pv && depth < 4) {
-            if (pv instanceof ComponentHost ch) {
+            if (pv instanceof ComponentHostBridge && pv instanceof ViewGroup ch) {
                 RowHolder h = getHolder(ch);
                 if (h != null && h.active) {
                     return true;
@@ -2567,7 +2584,7 @@ public final class PlaylistLikeButtonFilter {
         final int count = group.getChildCount();
         for (int i = 0; i < count; i++) {
             View child = group.getChildAt(i);
-            if (child instanceof ComponentHost ch) {
+            if (child instanceof ComponentHostBridge && child instanceof ViewGroup ch) {
                 RowHolder h = getHolder(ch);
                 if (h != null && h.active) {
                     return true;
@@ -2580,7 +2597,16 @@ public final class PlaylistLikeButtonFilter {
         return false;
     }
 
-    private static List<String> collectRowTexts(ComponentHost host) {
+    @Nullable
+    private static List<CharSequence> getLithoTextItems(ComponentHostBridge host) {
+        Object textContent = host.patch_playlistLikeGetTextContent();
+        if (textContent instanceof TextContentBridge bridge) {
+            return bridge.patch_playlistLikeGetTextItems();
+        }
+        return null;
+    }
+
+    private static List<String> collectRowTexts(ViewGroup host) {
         List<String> out = new ArrayList<>(6);
         collectViewTextsRecursive(host, 0, out);
         if (out.isEmpty()) {
@@ -2596,17 +2622,14 @@ public final class PlaylistLikeButtonFilter {
         if (depth > MAX_ROW_TEXT_DEPTH || out.size() >= 12) {
             return;
         }
-        if (view instanceof ComponentHost ch) {
-            TextContent tc = ch.getTextContent();
-            if (tc != null) {
-                List<CharSequence> items = tc.getTextItems();
-                if (items != null) {
-                    for (CharSequence cs : items) {
-                        if (cs != null) {
-                            String s = cs.toString().trim();
-                            if (!s.isEmpty()) {
-                                out.add(s);
-                            }
+        if (view instanceof ComponentHostBridge ch) {
+            List<CharSequence> items = getLithoTextItems(ch);
+            if (items != null) {
+                for (CharSequence cs : items) {
+                    if (cs != null) {
+                        String s = cs.toString().trim();
+                        if (!s.isEmpty()) {
+                            out.add(s);
                         }
                     }
                 }
@@ -2634,7 +2657,7 @@ public final class PlaylistLikeButtonFilter {
 
     @Nullable
     private static Rect findTrailingMenuRect(
-            ComponentHost rowHost,
+            ViewGroup rowHost,
             int rowW,
             int rowH,
             boolean isRtl,
@@ -2844,7 +2867,7 @@ public final class PlaylistLikeButtonFilter {
         }
     }
 
-    private static void onLithoLikeButtonTapped(ComponentHost host, RowHolder holder) {
+    private static void onLithoLikeButtonTapped(ViewGroup host, RowHolder holder) {
         TrackEntry track = holder.boundTrack;
         if (track == null) {
             return;
@@ -2866,19 +2889,19 @@ public final class PlaylistLikeButtonFilter {
     }
 
     @Nullable
-    private static RowHolder getHolder(ComponentHost host) {
+    private static RowHolder getHolder(ViewGroup host) {
         Object tag = host.getTag(TAG_ROW_HOLDER);
         return (tag instanceof RowHolder rh) ? rh : null;
     }
 
-    private static void detachIfAttached(ComponentHost host) {
+    private static void detachIfAttached(ViewGroup host) {
         RowHolder holder = getHolder(host);
         if (holder != null) {
             detachHolder(host, holder);
         }
     }
 
-    private static void detachHolder(ComponentHost host, RowHolder holder) {
+    private static void detachHolder(ViewGroup host, RowHolder holder) {
         holder.deactivate(host);
         host.setTag(TAG_ROW_HOLDER, null);
         trackedHosts.remove(host);
@@ -3606,20 +3629,20 @@ public final class PlaylistLikeButtonFilter {
         boolean deferredRetryPosted;
 
         private final Rect hitRect = new Rect();
-        private final List<WeakReference<ComponentHost>> maskedTextHosts = new ArrayList<>(2);
+        private final List<WeakReference<ViewGroup>> maskedTextHosts = new ArrayList<>(2);
         private boolean trackingPress;
         private boolean consumedGesture;
         private float downX;
         private float downY;
 
-        RowHolder(ComponentHost host) {
+        RowHolder(ViewGroup host) {
             Context ctx = host.getContext();
             this.touchSlop = ViewConfiguration.get(ctx).getScaledTouchSlop();
             host.setTag(TAG_ROW_HOLDER, this);
         }
 
         void bind(
-                ComponentHost host,
+                ViewGroup host,
                 TrackEntry track,
                 boolean liked,
                 int left,
@@ -3656,18 +3679,18 @@ public final class PlaylistLikeButtonFilter {
         }
 
         private void applyTextFadeMasks(
-                ComponentHost rowHost,
+                ViewGroup rowHost,
                 int btnLeft,
                 int btnRight,
                 float density,
                 boolean isRtl
         ) {
-            List<ComponentHost> activeTargets = new ArrayList<>(2);
+            List<ViewGroup> activeTargets = new ArrayList<>(2);
             collectAndTagTextHosts(rowHost, 0, btnLeft, btnRight, density, isRtl, 0, activeTargets);
 
             // Clear any stale text hosts from prior layout passes.
             for (int i = maskedTextHosts.size() - 1; i >= 0; i--) {
-                ComponentHost prev = maskedTextHosts.get(i).get();
+                ViewGroup prev = maskedTextHosts.get(i).get();
                 if (prev == null) {
                     maskedTextHosts.remove(i);
                 } else if (!activeTargets.contains(prev)) {
@@ -3678,9 +3701,9 @@ public final class PlaylistLikeButtonFilter {
                     maskedTextHosts.remove(i);
                 }
             }
-            for (ComponentHost target : activeTargets) {
+            for (ViewGroup target : activeTargets) {
                 boolean alreadyTracked = false;
-                for (WeakReference<ComponentHost> ref : maskedTextHosts) {
+                for (WeakReference<ViewGroup> ref : maskedTextHosts) {
                     if (ref.get() == target) {
                         alreadyTracked = true;
                         break;
@@ -3700,7 +3723,7 @@ public final class PlaylistLikeButtonFilter {
                 float density,
                 boolean isRtl,
                 int depth,
-                List<ComponentHost> outTargets
+                List<ViewGroup> outTargets
         ) {
             if (depth > 6) {
                 return;
@@ -3712,9 +3735,9 @@ public final class PlaylistLikeButtonFilter {
                     continue;
                 }
                 final int relLeft = offsetX + child.getLeft();
-                if (child instanceof ComponentHost ch) {
-                    TextContent tc = ch.getTextContent();
-                    if (tc != null && tc.getTextItems() != null && !tc.getTextItems().isEmpty()) {
+                if (child instanceof ComponentHostBridge bridge && child instanceof ViewGroup ch) {
+                    List<CharSequence> items = getLithoTextItems(bridge);
+                    if (items != null && !items.isEmpty()) {
                         final int chW = ch.getWidth();
                         final float localBtnLeft = btnLeft - relLeft;
                         final float localBtnRight = btnRight - relLeft;
@@ -3751,8 +3774,8 @@ public final class PlaylistLikeButtonFilter {
         }
 
         private void clearTextFadeMasks() {
-            for (WeakReference<ComponentHost> ref : maskedTextHosts) {
-                ComponentHost ch = ref.get();
+            for (WeakReference<ViewGroup> ref : maskedTextHosts) {
+                ViewGroup ch = ref.get();
                 if (ch != null && ch.getTag(TAG_TEXT_FADE_SPEC) != null) {
                     ch.setTag(TAG_TEXT_FADE_SPEC, null);
                     ch.invalidate();
@@ -3767,7 +3790,7 @@ public final class PlaylistLikeButtonFilter {
             }
         }
 
-        void deactivate(ComponentHost host) {
+        void deactivate(ViewGroup host) {
             trackingPress = false;
             consumedGesture = false;
             boundTrack = null;
@@ -3780,7 +3803,7 @@ public final class PlaylistLikeButtonFilter {
             active = false;
         }
 
-        boolean handleTouchEvent(ComponentHost host, MotionEvent event) {
+        boolean handleTouchEvent(ViewGroup host, MotionEvent event) {
             final float x = event.getX();
             final float y = event.getY();
             final int action = event.getActionMasked();

@@ -65,9 +65,20 @@ public final class DeepSeekSettingsActivity extends PhaseAiSettingsActivity {
             button("Apply now", () -> DeepSeekHooks.applyLocalSettings(this));
         }
 
+        if (DeepSeekSettingsStatus.accountSwitcher()) {
+            app.template.extension.phaseai.accounts.AccountSwitcher switcher = null;
+            try {
+                switcher = DeepSeekAccounts.switcher(this);
+            } catch (Throwable ignored) {
+                // Fail closed: the section reports unavailability instead of crashing.
+            }
+            accountsControls(switcher, true, "DeepSeek");
+        }
+
         if (!DeepSeekSettingsStatus.trackers() && !DeepSeekSettingsStatus.knobs()
                 && !DeepSeekSettingsStatus.updatePrompts()
-                && !DeepSeekSettingsStatus.expertVision()) {
+                && !DeepSeekSettingsStatus.expertVision()
+                && !DeepSeekSettingsStatus.accountSwitcher()) {
             note("No runtime feature patches are selected; static compatibility changes are active.");
         }
         section("Built-in changes");

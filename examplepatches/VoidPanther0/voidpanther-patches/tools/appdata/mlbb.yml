@@ -68,3 +68,64 @@ fingerprints:
     note: >-
       Game Unity activity resume lifecycle. The settings patch adds the
       in-game switch button after the super call.
+
+  - name: AndroidUtileCheckEmulatorFingerprint
+    definingClass: "Lcom/moba/unityplugin/AndroidUtile;"
+    method: CheckEmulator
+    returnType: Z
+    parameters: []
+    requireBody: true
+    note: >-
+      Client-side emulator detection helper. Forcing false on a clean-device
+      bypass avoids the emulator flag in the Java plugin layer.
+
+  - name: UtilsIsRootFingerprint
+    definingClass: "Lcom/moba/unityplugin/Utils;"
+    method: isRoot
+    returnType: Z
+    parameters: []
+    requireBody: true
+    note: >-
+      Client-side root detection helper that checks su binaries.
+
+  - name: DynamicSOLoaderVerifyFingerprint
+    definingClass: "Lcom/moba/unityplugin/DynamicSOLoader;"
+    method: verifyDynamicLibrary
+    returnType: "Lcom/moba/unityplugin/DynamicSOLoader$VerifyResult;"
+    parameters:
+      - "Ljava/lang/String;"
+    requireBody: true
+    note: >-
+      Native library hash/xxhash verification entry point. Forcing kSucceeded
+      allows patched libraries to load.
+
+  - name: DynamicSOLoaderVerifyMd5Fingerprint
+    definingClass: "Lcom/moba/unityplugin/DynamicSOLoader;"
+    method: verifyDynamicLibraryMD5
+    returnType: "Lcom/moba/unityplugin/DynamicSOLoader$VerifyResult;"
+    parameters:
+      - "Ljava/lang/String;"
+      - "Ljava/lang/String;"
+    requireBody: true
+    note: >-
+      Per-library MD5 verification entry point.
+
+  - name: VerifyTaskVerifyLibraryFingerprint
+    definingClass: "Lcom/moba/unityplugin/DynamicSOLoader$VerifyTask;"
+    method: verifyLibrary
+    returnType: "Ljava/lang/String;"
+    parameters:
+      - "[B"
+    requireBody: true
+    note: >-
+      Async verification task body. Returning null marks the library verified.
+
+  - name: DynamicSOLoaderLoadLibraryFingerprint
+    definingClass: "Lcom/moba/unityplugin/DynamicSOLoader;"
+    method: loadDynamicLibrary
+    returnType: Z
+    parameters:
+      - "Ljava/lang/String;"
+    requireBody: true
+    note: >-
+      Native library load entry point. Hook before System.load to patch extracted .so bytes.

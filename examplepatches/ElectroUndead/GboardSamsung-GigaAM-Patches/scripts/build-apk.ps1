@@ -50,7 +50,10 @@ try {
             & $gradlew ':patches:buildAndroid'
             if ($LASTEXITCODE -ne 0) { throw "Gradle :patches:buildAndroid failed" }
         }
-        $ourMpp = (Get-ChildItem "$repoRoot\patches\build\libs\*.mpp" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName
+        $ourMpp = (Get-ChildItem "$repoRoot\patches\build\libs\*.mpp" |
+            Where-Object { $_.Name -notmatch '-(sources|javadoc)\.mpp$' } |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1).FullName
         if (-not $ourMpp) { throw "No .mpp found in patches/build/libs" }
         Write-Host "[build-apk] Unified MPP: $ourMpp"
 

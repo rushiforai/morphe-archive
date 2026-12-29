@@ -38,8 +38,8 @@ public class GboardFrostedGlassSettingsFaqTest {
             ((GboardPatchesSettingsContract.ActionRow) row).getAction().run();
         }
         assertEquals(Arrays.asList(
-                "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/issues",
-                "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches/issues"), host.opened);
+                "https://github.com/ElectroUndead/Gboard-ASR/issues",
+                "https://github.com/ElectroUndead/Gboard-ASR/issues"), host.opened);
     }
 
     @Test public void faqStaysAvailableWhileFrostedGlassIsOff() {

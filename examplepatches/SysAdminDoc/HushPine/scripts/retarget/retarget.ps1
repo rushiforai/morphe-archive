@@ -168,10 +168,11 @@ if ($ReuseTrace) {
 
 $renameArguments = @($propagate, $root, "--old=$($old.versionName)", "--new=$($new.versionName)", '--write')
 if ($Extra) { $renameArguments += "--extra=$Extra" }
+$newSha = (Get-FileHash -LiteralPath $newApk -Algorithm SHA256).Hash.ToLowerInvariant()
 $swapArguments = @($root, "--old=$($old.versionName)", "--new=$($new.versionName)",
     "--old-code=$($old.versionCode)", "--new-code=$($new.versionCode)",
     "--old-sha=$((Get-FileHash -LiteralPath $oldApk -Algorithm SHA256).Hash.ToLowerInvariant())",
-    "--new-sha=$((Get-FileHash -LiteralPath $newApk -Algorithm SHA256).Hash.ToLowerInvariant())", '--write')
+    "--new-sha=$newSha", '--write')
 $passes = @(
     @('rename.py', $renameArguments, 'rename.txt', '^=='),
     @('swap.py', $swapArguments, 'swap.txt', '^=='),
@@ -182,6 +183,35 @@ foreach ($pass in $passes) {
     Write-Host "[retarget] $($pass[0])"
     $output = Invoke-RetargetPython -Log (Join-Path $WorkDir $pass[2]) -Script $pass[0] -Arguments $pass[1]
     $output | Where-Object { $_ -match $pass[3] } | ForEach-Object { Write-Host "  $_" }
+}
+
+# swap.py leaves README.md alone, so nothing moved its two hashes, and the 48.3.4 retarget kept 48.3.3's
+# .apkm hash until a hand fix. Until the next release the README keeps the published build and names
+# this one on a '- Next release:' line under Supported target, which release_text.py index folds into
+# the Supported target lines, both hashes included.
+$badging = @(& $Aapt2 dump badging $newApk 2>$null)
+# aapt2 writes minSdkVersion, the old aapt wrote sdkVersion.
+$minSdk = ($badging | Where-Object { $_ -match "^(min)?sdkVersion:'[0-9]+'" } | Select-Object -First 1) -replace "^(min)?sdkVersion:'([0-9]+)'.*$", '$2'
+$abis = @(($badging | Where-Object { $_ -match '^native-code:' } | Select-Object -First 1) -split "'" |
+    Where-Object { $_ -match '^[A-Za-z0-9_-]+$' })
+$abiText = if ($abis.Count -gt 1) { ($abis[0..($abis.Count - 2)] -join ', ') + ' and ' + $abis[-1] } else { $abis -join '' }
+$build = "version code $($new.versionCode)" + $(if ($abiText) { ", $abiText" }) + $(if ($minSdk) { ", minSdk $minSdk" })
+$page = 'https://www.apkmirror.com/apk/tiktok-pte-ltd/pinedrama-short-dramas/pinedrama-short-dramas-{0}-release/' -f
+    $new.versionName.Replace('.', '-')
+$bundles = @(Get-ChildItem -LiteralPath $NewFixture -Filter '*.apkm' -File)
+Write-Host ''
+Write-Host "[retarget] README.md: put this under Supported target, with the date APKMirror lists $($new.versionName) from:"
+if ($bundles.Count -eq 1) {
+    $apkmSha = (Get-FileHash -LiteralPath $bundles[0].FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    Write-Host ('  - Next release: PineDrama {0}, [on APKMirror]({1}) since YYYY-MM-DD ({2}), SHA-256 `{3}` after merging and `{4}` for the `.apkm`.' -f
+        $new.versionName, $page, $build, $newSha, $apkmSha)
+    Write-Host '  At the release, release_text.py index turns it into these two Supported target lines:'
+    Write-Host ('  - SHA-256 of the APK every patch was verified against: `{0}` ({1})' -f $newSha, $new.versionName)
+    Write-Host ('  - SHA-256 of the `.apkm` you download: `{0}`' -f $apkmSha)
+} else {
+    Write-Host ('  - Next release: PineDrama {0}, [on APKMirror]({1}) since YYYY-MM-DD ({2}), SHA-256 `{3}` after merging and `<.apkm SHA-256>` for the `.apkm`.' -f
+        $new.versionName, $page, $build, $newSha)
+    Write-Warning "$NewFixture holds $($bundles.Count) .apkm files, not one, so hash the bundle APKMirror serves for the README's .apkm line."
 }
 
 $verifyAll = Join-Path $scripts 'verify-all-patches.ps1'

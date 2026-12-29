@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "patches": [
     {
       "name": "Car Scanner - Premium status",
-      "description": "Enables premium status in Car Scanner 2.1.50, 2.2.21, 2.2.42 and 2.2.52 (arm64; 2.2.42 also x86_64); preserves settings, profiles and ECU initialization. Select only one Car Scanner premium patch.",
+      "description": "Enables premium status in Car Scanner 2.1.50, 2.2.21, 2.2.42, 2.2.52 and 2.2.64 (arm64; 2.2.42 also x86_64); preserves settings, profiles and ECU initialization. Select only one Car Scanner premium patch.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -44,6 +44,13 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": null
+            },
+            {
+              "version": "2.2.64",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 23,
+              "description": null
             }
           ]
         }
@@ -79,7 +86,7 @@
     },
     {
       "name": "Fylo - Enable Pro",
-      "description": "Enable local Pro features at startup and after billing refresh. Updated from Morning Entree's Fylo 1.9 approach. Disables the Pairip launch license check for rebuilt APKs. Select only one Fylo Pro patch. Verified bytecode target: Fylo 2.9.",
+      "description": "Enable local Pro features at startup and after billing refresh. Updated from Morning Entree's Fylo 1.9 approach. Disables the Pairip launch license check for rebuilt APKs. Select only one Fylo Pro patch. Verified bytecode target: Fylo 3.3.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -93,10 +100,10 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2.9",
+              "version": "3.3",
               "versionCodes": null,
               "isExperimental": false,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -123,7 +130,7 @@
               "version": null,
               "versionCodes": null,
               "isExperimental": true,
-              "minSdk": 32,
+              "minSdk": 29,
               "description": null
             }
           ]
@@ -246,6 +253,40 @@
               "isExperimental": false,
               "minSdk": 26,
               "description": null
+            },
+            {
+              "version": "1.1.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Monet - Individual Nuvio catalog rows (Experimental, any version)",
+      "description": "Select individual NuvioTV catalogs as content rows on any Monet version whose media row code can be recognised. If anything needed is missing, it stops without changing the app. Use the regular patch for a listed version. Select only one variant.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.klevico.monet",
+          "name": "Monet",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "TV",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 26,
+              "description": null
             }
           ]
         }
@@ -254,7 +295,7 @@
     },
     {
       "name": "Monet - Unlimited displayed cards",
-      "description": "Remove the 20-card limit from Displayed Cards. Add -10, +10 and Max to the original themed picker, preserving its layout and single-card steps.",
+      "description": "Remove the 20-card limit from Displayed Cards. Monet 1.1.10 gets larger values and Max in its original selector; older versions get -10, +10 and Max in the original themed picker.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -292,6 +333,40 @@
               "version": "1.1.2",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "1.1.10",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Monet - Unlimited displayed cards (Experimental, any version)",
+      "description": "Remove the 20-card limit from Displayed Cards on any Monet version whose card selector can be recognised. If anything needed is missing, it stops without changing the app. Use the regular patch for a listed version. Select only one variant.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.klevico.monet",
+          "name": "Monet",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "TV",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": 26,
               "description": null
             }
@@ -302,7 +377,7 @@
     },
     {
       "name": "Monet - Unlock premium",
-      "description": "Original premium unlock from Doom's Patches, updated here for Monet 1.1.2. Unlock local premium features. Select only one Monet premium patch.",
+      "description": "Original premium unlock from Doom's Patches, updated here for Monet 1.1.10. Unlock local premium features. Select only one Monet premium patch.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -338,6 +413,13 @@
             },
             {
               "version": "1.1.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 26,
+              "description": null
+            },
+            {
+              "version": "1.1.10",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": 26,
@@ -350,7 +432,7 @@
     },
     {
       "name": "Monet - Unlock premium (Experimental, any version)",
-      "description": "Original premium unlock from Doom's Patches, verified on Monet 1.1.2. No version restriction; validates billing ownership and evaluator semantics, not obfuscated names, flags, field order or branch layout. Future layouts may still be unsupported. Select only one Monet premium patch.",
+      "description": "Original premium unlock from Doom's Patches, verified on Monet 1.1.10. No version restriction; validates billing ownership and evaluator semantics, not obfuscated names, flags, field order or branch layout. Future layouts may still be unsupported. Select only one Monet premium patch.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -560,7 +642,7 @@
           "description": "Version of THIS APK, matching its GitHub release tag without v. Defaults to the patch bundle version; override only if publishing the APK under a different version.",
           "required": true,
           "type": "kotlin.String",
-          "default": "0.24.0",
+          "default": "0.25.0",
           "values": null
         }
       ]
@@ -936,7 +1018,7 @@
     },
     {
       "name": "Peafowl - Bypass Signature Verification (Experimental)",
-      "description": "Allow a resigned Peafowl build to launch by neutralizing its own signing-certificate check. Required because GMS_27.5.2 verifies its signature at startup. Experimental.",
+      "description": "Allow a resigned Peafowl build to launch by neutralizing its own signing-certificate check. Required because GMS_28.0.4 verifies its signature at startup. Experimental.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -950,7 +1032,41 @@
           "signatures": null,
           "targets": [
             {
+              "version": "GMS_28.0.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "GMS_27.5.2",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Peafowl - Premium Unlocked (RevenueCat)",
+      "description": "Force Peafowl's RevenueCat premium state: every premium gate read returns true, the entitlement writer and the owned-theme sku check are short-circuited. GMS_28.0.4.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "h7.hamzio.emuithemeotg",
+          "name": "Peafowl Theme Maker for EMUI",
+          "description": null,
+          "apkFileType": "XAPK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "GMS_28.0.4",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -977,6 +1093,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "GMS_28.0.4",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "GMS_27.5.2",
               "versionCodes": null,
               "isExperimental": false,
@@ -997,7 +1120,7 @@
     },
     {
       "name": "Pillo - Export weight history to JSON",
-      "description": "Adds an Export weights button to Pillo's Weight > Add record screen that saves the selected profile's weight history to a JSON file ({\"weights\":[{\"date\":<epoch ms>,\"weight\":<kg>}]}), the format the Simple Weight Tracker importer reads. Epoch seconds and pounds are converted to epoch milliseconds and kilograms. For Pillo 0.6.30 and 0.6.27.",
+      "description": "Adds an Export weights button to Pillo's Weight > Add record screen that saves the selected profile's weight history to a JSON file ({\"weights\":[{\"date\":<epoch ms>,\"weight\":<kg>}]}), the format the Simple Weight Tracker importer reads. Epoch seconds and pounds are converted to epoch milliseconds and kilograms. For Pillo 0.6.31, 0.6.30, 0.6.27.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -1011,6 +1134,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "0.6.31",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "0.6.30",
               "versionCodes": null,
               "isExperimental": false,
@@ -1022,6 +1152,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pillo - Export weight history to JSON (Experimental, any version)",
+      "description": "Adds an Export weights button to Pillo's Weight > Add record screen that saves the selected profile's weight history to a JSON file ({\"weights\":[{\"date\":<epoch ms>,\"weight\":<kg>}]}), the format the Simple Weight Tracker importer reads. Epoch seconds and pounds are converted to epoch milliseconds and kilograms. No version restriction: every app contract is resolved from the selected APK, and a release whose layout cannot be resolved is rejected unchanged. Select either this or the regular patch, not both.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "xyz.rtrvr.pillo",
+          "name": "Pillo",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -1044,6 +1201,13 @@
           "appIconColor": null,
           "signatures": null,
           "targets": [
+            {
+              "version": "0.6.31",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "0.6.30",
               "versionCodes": null,
@@ -1078,6 +1242,33 @@
       "options": []
     },
     {
+      "name": "Pillo - Hybrid Lock-Screen Notifications (Experimental, any version)",
+      "description": "Use fullscreen alarms while the phone is locked and banner notifications while it is unlocked. Select Pillo's Banner/Light notification mode. No version restriction: every app contract is resolved from the selected APK, and a release whose layout cannot be resolved is rejected unchanged. Select either this or the regular patch, not both.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "xyz.rtrvr.pillo",
+          "name": "Pillo",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Pillo - Import weight history from JSON",
       "description": "Adds a native Import weights JSON button above Skip in Weight > Add record. Imports SWT backup weights with their dates into the selected profile, with kg/lb selection and duplicate skipping.",
       "default": false,
@@ -1092,6 +1283,13 @@
           "appIconColor": null,
           "signatures": null,
           "targets": [
+            {
+              "version": "0.6.31",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
             {
               "version": "0.6.30",
               "versionCodes": null,
@@ -1111,6 +1309,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pillo - Import weight history from JSON (Experimental, any version)",
+      "description": "Adds a native Import weights JSON button above Skip in Weight > Add record. Imports SWT backup weights with their dates into the selected profile, with kg/lb selection and duplicate skipping. No version restriction: every app contract is resolved from the selected APK, and a release whose layout cannot be resolved is rejected unchanged. Select either this or the regular patch, not both.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "xyz.rtrvr.pillo",
+          "name": "Pillo",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -1134,6 +1359,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "0.6.31",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "0.6.30",
               "versionCodes": null,
               "isExperimental": false,
@@ -1160,8 +1392,8 @@
       "options": []
     },
     {
-      "name": "Pillo - Premium and ad-free",
-      "description": "Enables premium and ad-free state through Pillo's native subscription setters. For 0.6.30 and 0.6.27; select instead of an external Unlock Premium patch.",
+      "name": "Pillo - Local backup and restore (Experimental, any version)",
+      "description": "Adds local-file export and restore of Pillo's database, settings and app-managed files, without Google sign-in. Restore replaces current data, keeps a recovery backup and restarts Pillo. No version restriction: every app contract is resolved from the selected APK, and a release whose layout cannot be resolved is rejected unchanged. Select either this or the regular patch, not both.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -1175,6 +1407,40 @@
           "signatures": null,
           "targets": [
             {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pillo - Premium and ad-free",
+      "description": "Enables premium and ad-free state through Pillo's native subscription setters. Select only one variant.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "xyz.rtrvr.pillo",
+          "name": "Pillo",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "0.6.31",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "0.6.30",
               "versionCodes": null,
               "isExperimental": false,
@@ -1186,6 +1452,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pillo - Premium and ad-free (Experimental, any version)",
+      "description": "Enables premium and ad-free state through Pillo's native subscription setters. Select only one variant. No version restriction; requires a unique match for the native subscription layout.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "xyz.rtrvr.pillo",
+          "name": "Pillo",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -1209,6 +1502,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "0.6.31",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "0.6.30",
               "versionCodes": null,
               "isExperimental": false,
@@ -1227,6 +1527,33 @@
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Pillo - Weight change summaries (Experimental, any version)",
+      "description": "Adds signed Total weight change, an All default filter, a selectable comparison date, and Last 30 days / Last 15 days / Change summaries using full profile history. No version restriction: every app contract is resolved from the selected APK, and a release whose layout cannot be resolved is rejected unchanged. Select either this or the regular patch, not both.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "xyz.rtrvr.pillo",
+          "name": "Pillo",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
               "description": null
             }
           ]
@@ -1252,6 +1579,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "0.6.31",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "0.6.30",
               "versionCodes": null,
               "isExperimental": false,
@@ -1278,6 +1612,35 @@
       "options": []
     },
     {
+      "name": "Pillo - Weight in Progress (Experimental, any version)",
+      "description": "Shows the native weight graph, weight-change summaries and dated record list below the existing Progress calendar. Includes Weight change summaries. No version restriction: every app contract is resolved from the selected APK, and a release whose layout cannot be resolved is rejected unchanged. Select either this or the regular patch, not both.",
+      "default": false,
+      "dependencies": [
+        "Pillo - Weight change summaries (Experimental, any version)"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "xyz.rtrvr.pillo",
+          "name": "Pillo",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 28,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Reddit - Content filters (Experimental)",
       "description": "Adds keyword and per-community flair filters under Morphe > Filters. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
       "default": false,
@@ -1295,7 +1658,7 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2026.47.0",
+              "version": "2026.52.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1307,8 +1670,37 @@
       "options": []
     },
     {
-      "name": "Reddit - Show flairs in home feed (Experimental)",
-      "description": "Shows native post flair badges below titles in the home feed, including cached and joined-community posts. Controlled by Morphe > Layout.",
+      "name": "Reddit - Content filters (Experimental, any version)",
+      "description": "Adds keyword and per-community flair filters under Morphe > Filters on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Home-feed flair filtering requires Show flairs in home feed, which is installed automatically.",
+      "default": false,
+      "dependencies": [
+        "Reddit - Show flairs in home feed (Experimental, any version)"
+      ],
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reddit - Show comments from users who blocked you",
+      "description": "Experimental. When a comment looks deleted, it is looked up again as a logged-out visitor. If it is still there, its author and text are shown with a \"Blocked you\" label, either right away or after tapping a button (a setting). You still cannot reply to that user. Loads them from reddit.com without your login, using the public embed page or a hidden browser. Controlled by Morphe > Feed (Layout before Morphe Patches 2.6.0).",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -1322,7 +1714,88 @@
           "signatures": null,
           "targets": [
             {
-              "version": "2026.47.0",
+              "version": "2026.52.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reddit - Show flairs in home feed (Experimental)",
+      "description": "Shows native post flair badges below titles in the home feed, including cached and joined-community posts. Controlled by Morphe > Feed (Layout before Morphe Patches 2.6.0).",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2026.52.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reddit - Show flairs in home feed (Experimental, any version)",
+      "description": "Shows native post flair badges below titles in the home feed on any Reddit release whose code is recognized; otherwise it stops without changes. Use instead of the version-specific patch, not together with it. Controlled by Morphe > Feed (Layout before Morphe Patches 2.6.0).",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Reddit - Show hidden profile activity (Experimental)",
+      "description": "Shows the posts and comments of users who hid them, inside the profile's own Posts and Comments tabs, using Reddit's search with your account. Removed and some mature content may be missing. Controlled by Morphe > Feed (Layout before Morphe Patches 2.6.0).",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "2026.52.0",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,
@@ -1349,6 +1822,13 @@
           "signatures": null,
           "targets": [
             {
+              "version": "2026.52.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
               "version": "2026.37.0",
               "versionCodes": null,
               "isExperimental": false,
@@ -1361,8 +1841,35 @@
       "options": []
     },
     {
+      "name": "Reddit - Start as guest (Experimental, any version)",
+      "description": "Skips the forced startup login screen using Reddit's native browse-logged-out action. Login remains available from the account menu. Works out Reddit's session names from the APK, so it is not tied to a version. Stops without changing the app if they cannot be identified. Use it only when the regular patch does not list your version, never together with it. Already included upstream in Morphe Patches PR #3109: https://github.com/MorpheApp/morphe-patches/pull/3109",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.reddit.frontpage",
+          "name": "Reddit",
+          "description": null,
+          "apkFileType": "APK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Simple Weight Tracker - Import weights from JSON",
-      "description": "Adds an Import weights button to the Records screen that reads a weights JSON ({\"weights\":[{\"date\":<epoch ms>,\"weight\":<kg>}]}) and inserts the records into Simple Weight Tracker, skipping timestamps that already exist. Verified bytecode target: Simple Weight Tracker 4.0.0.",
+      "description": "Adds an Import weights button to the Records screen that reads a weights JSON ({\"weights\":[{\"date\":<epoch ms>,\"weight\":<kg>}]}) and inserts the records into Simple Weight Tracker, skipping timestamps that already exist. Verified bytecode targets: Simple Weight Tracker 4.3.1 and 4.0.0.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -1375,6 +1882,13 @@
           "appIconColor": null,
           "signatures": null,
           "targets": [
+            {
+              "version": "4.3.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
             {
               "version": "4.0.0",
               "versionCodes": null,
@@ -1388,8 +1902,8 @@
       "options": []
     },
     {
-      "name": "Simple Weight Tracker - Unlock premium",
-      "description": "Unlock Simple Weight Tracker premium features locally and remove the purchase prompts by forcing the native entitlement gates to report an active subscription. Verified bytecode target: Simple Weight Tracker 4.0.0. Native billing and cache paths are left intact.",
+      "name": "Simple Weight Tracker - Import weights from JSON (Experimental, any version)",
+      "description": "Adds an Import weights button to the Records screen that reads a weights JSON ({\"weights\":[{\"date\":<epoch ms>,\"weight\":<kg>}]}) and inserts the records into Simple Weight Tracker, skipping timestamps that already exist. Works out the app's database names from the APK, so it is not tied to a version. Stops without changing the app if they cannot be identified. Use it only when the regular patch does not list your version, never together with it.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -1403,9 +1917,70 @@
           "signatures": null,
           "targets": [
             {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Simple Weight Tracker - Unlock premium",
+      "description": "Unlock Simple Weight Tracker premium features locally and remove the purchase prompts by forcing the native entitlement gates to report an active subscription. Native billing and cache paths are left intact. Verified on 4.3.1 and 4.0.0.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.gmail.makasewicz.maciej",
+          "name": "Simple Weight Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "4.3.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            },
+            {
               "version": "4.0.0",
               "versionCodes": null,
               "isExperimental": false,
+              "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Simple Weight Tracker - Unlock premium (Experimental, any version)",
+      "description": "Unlock Simple Weight Tracker premium features locally and remove the purchase prompts by forcing the native entitlement gates to report an active subscription. Native billing and cache paths are left intact. No version restriction; requires a unique match for both gates.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "com.gmail.makasewicz.maciej",
+          "name": "Simple Weight Tracker",
+          "description": null,
+          "apkFileType": "XAPK",
+          "formFactor": "MOBILE",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": null,
+              "versionCodes": null,
+              "isExperimental": true,
               "minSdk": 29,
               "description": null
             }

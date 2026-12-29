@@ -21,3 +21,17 @@ object MlbbActivityResumeFingerprint : Fingerprint(
         ),
     ),
 )
+
+object MlbbActivityOnCreateFingerprint : Fingerprint(
+    definingClass = "Lcom/moba/unityplugin/MobaGameUnityActivity;",
+    name = "onCreate",
+    returnType = "V",
+    parameters = listOf("Landroid/os/Bundle;"),
+)
+
+object MlbbActivityOnWindowFocusFingerprint : Fingerprint(
+    definingClass = "Lcom/moba/unityplugin/MobaGameUnityActivity;",
+    name = "onWindowFocusChanged",
+    returnType = "V",
+    parameters = listOf("Z"),
+)

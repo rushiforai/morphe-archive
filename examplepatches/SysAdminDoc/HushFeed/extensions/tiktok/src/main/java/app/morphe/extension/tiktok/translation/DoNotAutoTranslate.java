@@ -38,6 +38,22 @@ public final class DoNotAutoTranslate {
     private static final Set<String> TRADITIONAL_REGIONS = new HashSet<>(
             Arrays.asList("tw", "hk", "mo"));
 
+    /**
+     * Languages with two spellings, each added with the other since TikTok compares exactly:
+     * Tagalog and Filipino (#815), and the old Android codes for Hebrew, Indonesian and Yiddish.
+     */
+    private static final java.util.Map<String, String> SAME_LANGUAGE = sameLanguage();
+
+    private static java.util.Map<String, String> sameLanguage() {
+        java.util.Map<String, String> pairs = new java.util.HashMap<>();
+        String[][] both = {{"tl", "fil"}, {"he", "iw"}, {"id", "in"}, {"yi", "ji"}};
+        for (String[] pair : both) {
+            pairs.put(pair[0], pair[1]);
+            pairs.put(pair[1], pair[0]);
+        }
+        return pairs;
+    }
+
     private static String parsedFrom;
     private static Set<String> parsed = Collections.emptySet();
 
@@ -91,7 +107,7 @@ public final class DoNotAutoTranslate {
      */
     public static String languageProblem(String value) {
         String bad = CaptionLanguageFilter.firstBadEntry(value);
-        return bad == null ? null : L10n.f("%1$s isn't a language code. Use two letters, like en, es or de.", bad);
+        return bad == null ? null : L10n.f("%1$s isn't a language code. Use a code like en, es or fil.", bad);
     }
 
     /** Whether any language is excluded. The row's summary and the tests ask. */
@@ -117,6 +133,8 @@ public final class DoNotAutoTranslate {
                 if (code == null) continue;
                 codes.add(code);
                 if (code.equals(ZH)) codes.add(traditional(entry) ? ZH_HANT : ZH_HANS);
+                String other = SAME_LANGUAGE.get(code);
+                if (other != null) codes.add(other);
             }
         }
         parsedFrom = value;

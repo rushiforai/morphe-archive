@@ -8,6 +8,7 @@ import android.content.Context;
 import java.io.File;
 import android.widget.Toast;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.shared.settings.BooleanSetting;
@@ -62,13 +63,15 @@ public final class MessageMenuTools {
     static final int RELOAD = 0x48544d1c;
     /** Remind me, the message scheduled to Saved Messages for a time you pick ({@link Reminder}). */
     static final int REMIND = 0x48544d1f;
+    /** Message history, the chat's own search from the message's sender ({@link MessageHistory}). */
+    static final int HISTORY = 0x48544d1d;
 
     /** Whether the number is one of this class's. */
     static boolean owns(int option) {
         return option == FAST_FORWARD || option == FORWARD_SAVED || option == SAVE_COVER || option == SAVE_ART || option == CLEAR_CACHE || option == HIDE
                 || option == PLAIN || option == UNSEND || option == READ || option == BOOKMARK || option == EDIT_COPY || option == VIEW_JSON
                 || option == HIDE_MEDIA || option == HIDE_PACK || option == HIDE_SOURCE || option == OPENED || option == ASSISTANT || option == READ_AS_TEXT
-                || option == FILTER_WORDS || option == RELOAD || option == REMIND;
+                || option == FILTER_WORDS || option == RELOAD || option == REMIND || option == HISTORY;
     }
 
     static BooleanSetting setting(int option) {
@@ -87,6 +90,7 @@ public final class MessageMenuTools {
                 : option == FILTER_WORDS ? Settings.MESSAGE_MENU_ADD_FILTER
                 : option == RELOAD ? Settings.MESSAGE_MENU_RELOAD
                 : option == REMIND ? Settings.MESSAGE_MENU_REMIND
+                : option == HISTORY ? Settings.MESSAGE_MENU_HISTORY
                 : option == HIDE_MEDIA || option == HIDE_PACK || option == HIDE_SOURCE ? Settings.HIDE_PICKED
                 : option == OPENED ? Settings.KEEP_TIMED_MEDIA
                 : option == READ ? Settings.GHOST_READS : Settings.MESSAGE_MENU_FORWARD_SAVED;
@@ -100,7 +104,8 @@ public final class MessageMenuTools {
                 || MessageMenu.on(Settings.MESSAGE_MENU_PLAIN_FORWARD) || MessageMenu.on(Settings.MESSAGE_MENU_DELETE_FOR_THEM)
                 || MessageMenu.on(Settings.MESSAGE_MENU_BOOKMARKS) || MessageMenu.on(Settings.MESSAGE_MENU_EDIT_COPY) || MessageMenu.on(Settings.VIEW_JSON)
                 || MessageMenu.on(Settings.MESSAGE_MENU_ASSISTANT) || MessageMenu.on(Settings.MESSAGE_MENU_READ_AS_TEXT) || MessageMenu.on(Settings.HIDE_PICKED)
-                || MessageMenu.on(Settings.MESSAGE_MENU_ADD_FILTER) || MessageMenu.on(Settings.MESSAGE_MENU_RELOAD) || MessageMenu.on(Settings.MESSAGE_MENU_REMIND) || ReadReceipt.on() || KeepTimedMedia.on();
+                || MessageMenu.on(Settings.MESSAGE_MENU_ADD_FILTER) || MessageMenu.on(Settings.MESSAGE_MENU_RELOAD) || MessageMenu.on(Settings.MESSAGE_MENU_REMIND)
+                || MessageMenu.on(Settings.MESSAGE_MENU_HISTORY) || ReadReceipt.on() || KeepTimedMedia.on();
     }
 
     /** One way to forward: a label, and the two flags Telegram's forward takes. */
@@ -147,6 +152,7 @@ public final class MessageMenuTools {
         if (DeleteForThem.offered(message)) chosen.add(UNSEND);
         if (Bookmarks.offered(message)) chosen.add(BOOKMARK);
         if (Reminder.offered(chat, message, forwardable)) chosen.add(REMIND);
+        if (MessageHistory.offered(chat, message)) chosen.add(HISTORY);
         if (ReadReceipt.offered(message)) chosen.add(READ);
         if (OpenedMark.offered(message)) chosen.add(OPENED);
         if (Assistant.offered(chat, message)) chosen.add(ASSISTANT);
@@ -160,6 +166,7 @@ public final class MessageMenuTools {
                     : option == HIDE || option == HIDE_MEDIA || option == HIDE_PACK || option == HIDE_SOURCE || option == FILTER_WORDS ? HiddenMessages.icon()
                     : option == BOOKMARK ? Bookmarks.icon(message)
                     : option == REMIND ? Reminder.icon()
+                    : option == HISTORY ? MessageHistory.icon()
                     : option == EDIT_COPY ? PhotoEdit.icon()
                     : option == READ_AS_TEXT ? VoiceText.icon()
                     : option == VIEW_JSON ? MessageMenu.detailsIcon()
@@ -191,6 +198,7 @@ public final class MessageMenuTools {
                 : option == FILTER_WORDS ? L10n.t("Filter these words")
                 : option == RELOAD ? L10n.t("Reload this message")
                 : option == REMIND ? L10n.t("Remind me")
+                : option == HISTORY ? L10n.t("Message history")
                 : option == HIDE_PACK ? L10n.t("Hide this sticker pack")
                 : option == HIDE_SOURCE ? L10n.t("Hide forwards from this source")
                 : option == OPENED ? L10n.t("Mark as opened")
@@ -296,6 +304,10 @@ public final class MessageMenuTools {
             Reminder.choose(context, chat, message);
             return;
         }
+        if (option == HISTORY) {
+            MessageHistory.choose(context, chat, message);
+            return;
+        }
         if (option == READ_AS_TEXT) {
             VoiceText.tapped(context, message);
             return;
@@ -378,11 +390,11 @@ public final class MessageMenuTools {
             String said = result == 0
                     ? L10n.f(context, "Forwarding to %1$s", L10n.isolate(destination.title))
                     : L10n.t(context, "Can't forward there");
-            Toast.makeText(context, said, Toast.LENGTH_SHORT).show();
+            ToastText.show(context, said, Toast.LENGTH_SHORT);
             if (result == 0) HookStatus.counted(FamilyNames.MESSAGE_MENU_REPEAT, "forwarded with a choice");
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.MESSAGE_MENU_REPEAT, "forward with a choice", failure);
-            Toast.makeText(context, L10n.t(context, "Can't forward there"), Toast.LENGTH_SHORT).show();
+            ToastText.show(context, L10n.t(context, "Can't forward there"), Toast.LENGTH_SHORT);
         }
     }
 

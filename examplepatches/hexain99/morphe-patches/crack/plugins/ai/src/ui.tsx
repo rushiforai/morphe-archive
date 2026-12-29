@@ -247,7 +247,9 @@ function resetsIn(resetTime: string | undefined, now: number): string {
 
 /** A pool's window, such as "Gemini 5시간: 82% 남음 (2시간 5분 뒤 초기화)". */
 function quotaLine(reading: QuotaReading, now = Date.now()): string {
-  return `${POOLS[reading.pool] || reading.pool} ${reading.window === 'weekly' ? '주간' : '5시간'}: ${Math.floor(reading.remaining * 100)}% 남음${resetsIn(reading.resetTime, now)}`;
+  // 0.29 * 100 is a little under 29.
+  const percent = Math.floor(reading.remaining * 100 + 1e-9);
+  return `${POOLS[reading.pool] || reading.pool} ${reading.window === 'weekly' ? '주간' : '5시간'}: ${percent}% 남음${resetsIn(reading.resetTime, now)}`;
 }
 
 /** What remains of one window as a bar under its line, turning yellow below a fifth and red below 5%. */

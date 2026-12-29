@@ -161,6 +161,12 @@ public final class ExpressiveSubpageStyler {
         if (!MaterialYouConfig.isMaterialYouEnabled() || fragment == null) {
             return;
         }
+        String cls = fragment.getClass().getName();
+        if (MaterialYouConfig.isExpressivePlayQueueEnabled()
+                && (cls.startsWith("com.aspiro.wamp.nowplaying.view.playqueue.")
+                || cls.startsWith("com.aspiro.wamp.nowplaying.view.suggestions."))) {
+            return;
+        }
         WeakReference<View> ref = TRACKED_FRAGMENTS.get(fragment);
         View root = ref != null ? ref.get() : null;
         if (root == null && fragment instanceof Fragment) {
@@ -188,6 +194,11 @@ public final class ExpressiveSubpageStyler {
     }
 
     private static boolean shouldSkipFragment(String cls, View rootView) {
+        if (MaterialYouConfig.isExpressivePlayQueueEnabled()
+                && (cls.startsWith("com.aspiro.wamp.nowplaying.view.playqueue.")
+                || cls.startsWith("com.aspiro.wamp.nowplaying.view.suggestions."))) {
+            return true;
+        }
         if (cls.endsWith(".HomeScreenFragment")
                 || cls.endsWith(".MyCollectionScreenFragment")
                 || cls.endsWith(".PlaylistFragment")
@@ -201,6 +212,11 @@ public final class ExpressiveSubpageStyler {
             return true;
         }
         Context ctx = rootView.getContext();
+        if (MaterialYouConfig.isExpressivePlayQueueEnabled()
+                && find(rootView, ctx, "playQueue") != null
+                && find(rootView, ctx, "suggestionsContainer") != null) {
+            return true;
+        }
         View tb = find(rootView, ctx, "toolbar");
         if (tb != null && tb.getClass().getName().endsWith(".FadingToolbar")) {
             return true;
@@ -243,6 +259,24 @@ public final class ExpressiveSubpageStyler {
         rootView.setBackgroundColor(palette.surfaceBase);
         if (searchView != null) {
             ExpressiveSearchStyler.styleTidalSearchView(searchView, true);
+            if (searchView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+                ViewGroup.MarginLayoutParams mlp =
+                        (ViewGroup.MarginLayoutParams) searchView.getLayoutParams();
+                int minTop = ExpressiveMediaStyleKit.dp(density, 8f);
+                int minBottom = ExpressiveMediaStyleKit.dp(density, 10f);
+                boolean changed = false;
+                if (mlp.topMargin < minTop) {
+                    mlp.topMargin = minTop;
+                    changed = true;
+                }
+                if (mlp.bottomMargin < minBottom) {
+                    mlp.bottomMargin = minBottom;
+                    changed = true;
+                }
+                if (changed) {
+                    searchView.setLayoutParams(mlp);
+                }
+            }
         }
         if (backIcon != null) {
             ExpressiveSearchStyler.styleBackButton(backIcon, searchView);

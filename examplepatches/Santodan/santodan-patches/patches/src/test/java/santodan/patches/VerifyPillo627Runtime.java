@@ -59,6 +59,8 @@ public final class VerifyPillo627Runtime {
             catch (IOException expected) { check(!unsupportedStage.exists(), "Unsupported source left staged files"); }
             System.out.println("PASS: 0.6.27 archive round-trip, version isolation, rejected staging cleanup");
 
+            verifyAnyVersion(archive, root);
+
             Path stubs = root.resolve("stubs"); Files.createDirectories(stubs);
             source(stubs, "g3/n0.java", "package g3; public interface n0 { void dispose(); }");
             source(stubs, "xyz/rtrvr/pillo/ui/tracker/common/components/weight/WeightLineChartKt.java",
@@ -75,7 +77,7 @@ public final class VerifyPillo627Runtime {
             URL classes = PilloWeightSummary627.class.getProtectionDomain().getCodeSource().getLocation();
             try (URLClassLoader loader = new URLClassLoader(new URL[]{stubs.toUri().toURL(), classes}, VerifyPillo627Runtime.class.getClassLoader()) {
                 @Override protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException {
-                    if (Pillo627ImportFixture.child(name) || name.contains("PilloWeightSummary627") || name.contains("PilloProgressWeight627") || name.equals("g3.n0") || name.endsWith("WeightLineChartKt")) {
+                    if (Pillo627ImportFixture.child(name) || name.endsWith(".NativeNames") || name.contains("PilloWeightSummary627") || name.contains("PilloProgressWeight627") || name.equals("g3.n0") || name.endsWith("WeightLineChartKt")) {
                         Class<?> type = findLoadedClass(name);
                         if (type == null) type = findClass(name);
                         if (resolve) resolveClass(type);
@@ -143,6 +145,35 @@ public final class VerifyPillo627Runtime {
             }
         } finally { LocalArchive.delete(root.toFile()); }
     }
+    /** The version-free restore accepts any version tag and leaves the decision to the staged schema. */
+    private static void verifyAnyVersion(File archive, Path root) throws Exception {
+        Method extract = LocalArchive.class.getDeclaredMethod("extractAny", File.class, File.class); extract.setAccessible(true);
+        File future = root.resolve("future.zip").toFile();
+        LocalArchive.write(future, Map.of("database", root.resolve("pillo.db").toFile()), "9.8.7");
+        Object manifest = extract.invoke(null, future, root.resolve("future-stage").toFile());
+        check(((org.json.JSONObject) manifest).getString("appVersion").equals("9.8.7"), "Unknown version tag rejected");
+        Class<?> migration = Class.forName("software.santodan.extension.pillobackup.PilloRestoreMigration627");
+        Method upgradable = migration.getDeclaredMethod("requireUpgradable", String.class, int.class, int.class, int.class); upgradable.setAccessible(true);
+        for (int source : new int[]{51, 60, 62}) upgradable.invoke(null, "x", source, 51, 62);
+        for (int source : new int[]{50, 63}) try { upgradable.invoke(null, "x", source, 51, 62); throw new AssertionError("Accepted schema " + source); }
+            catch (InvocationTargetException expected) { check(expected.getCause() instanceof IOException, "Schema rejection type"); }
+        for (String runtime : List.of("pillobackup", "pilloweight", "pillosummary")) {
+            Class<?> names = Class.forName("software.santodan.extension." + runtime + ".NativeNames");
+            Method type = names.getDeclaredMethod("type", String.class), member = names.getDeclaredMethod("member", String.class, String.class);
+            type.setAccessible(true); member.setAccessible(true);
+            check(type.invoke(null, "g3.v").equals("g3.v") && member.invoke(null, "g3.v", "k").equals("k"), "Empty table changed a name");
+            Field table = names.getDeclaredField("names"); table.setAccessible(true);
+            Method parse = names.getDeclaredMethod("parse", String.class); parse.setAccessible(true);
+            Object previous = table.get(null);
+            table.set(null, parse.invoke(null, "g3.v=q.z\ng3.v.k=w\n#schema.version=70\n"));
+            try {
+                check(type.invoke(null, "g3.v").equals("q.z") && member.invoke(null, "g3.v", "k").equals("w"), "Resolved name ignored");
+                try { type.invoke(null, "g3.q"); throw new AssertionError("Unresolved name guessed"); }
+                catch (InvocationTargetException expected) { check(expected.getCause() instanceof IllegalStateException, "Unresolved name type"); }
+            } finally { table.set(null, previous); }
+        }
+        System.out.println("PASS: any-version archive tags, schema range, resolved names and unresolved-name failure");
+    }
     private static Class<?> summary(ClassLoader loader) throws Exception {
         return loader.loadClass("software.santodan.extension.pillosummary.PilloWeightSummary627");
     }
@@ -150,19 +181,31 @@ public final class VerifyPillo627Runtime {
     private static void verifyRenamedNames(Class<?> summary) throws Exception {
         Method owner = summary.getDeclaredMethod("owner", Object.class, String.class); owner.setAccessible(true);
         Method member = summary.getDeclaredMethod("member", Object.class, String.class, String.class); member.setAccessible(true);
-        Object old = new g3.v(), latest = new e3.v();
+        Object old = new g3.v();
+        Method names = summary.getDeclaredMethod("names", String.class); names.setAccessible(true);
+        // 0.6.30 and 0.6.31 share the ComposerImpl name; the type of the local-context field differs.
+        Map<?, ?> v630 = (Map<?, ?>) names.invoke(null, "e3.k3"), v631 = (Map<?, ?>) names.invoke(null, "e3.l3");
         String[][] owners = {{"g3.q0", "e3.p0"}, {"g3.u1", "e3.t1"}, {"g3.n0", "e3.m0"}, {"s3.p", "q3.p"},
             {"z0.l", "k0.h"}, {"kotlin.comparisons.ComparisonsKt", "l8.d"}};
         for (String[] pair : owners) {
             check(owner.invoke(null, old, pair[0]).equals(pair[0]), "0.6.27 owner changed: " + pair[0]);
-            check(owner.invoke(null, latest, pair[0]).equals(pair[1]), "0.6.30 owner not renamed: " + pair[0]);
+            check(pair[1].equals(v630.get(pair[0])), "0.6.30 owner not renamed: " + pair[0]);
         }
-        check(member.invoke(null, old, "z0.l", "c").equals("c") && member.invoke(null, latest, "z0.l", "c").equals("b"), "LazyColumn name");
+        check(member.invoke(null, old, "z0.l", "c").equals("c") && "b".equals(v630.get("z0.l.c")), "LazyColumn name");
         check(member.invoke(null, old, "kotlin.comparisons.ComparisonsKt", "t").equals("t")
-            && member.invoke(null, latest, "kotlin.comparisons.ComparisonsKt", "t").equals("v"), "collectAsState name");
+            && "v".equals(v630.get("kotlin.comparisons.ComparisonsKt.t")), "collectAsState name");
+        // An e3 composer without readable native locals must fail closed, not guess a release.
+        try { owner.invoke(null, new e3.v(), "g3.q0"); throw new AssertionError("Guessed a release"); }
+        catch (InvocationTargetException expected) { check(expected.getCause() instanceof IllegalStateException, "Missing locals error type"); }
+        check(v630.get("z0.l").equals("k0.h") && v631.get("z0.l").equals("i4.c") && v631.get("z0.l.c").equals("a"), "0.6.31 LazyColumn name");
+        check(v631.get("kotlin.comparisons.ComparisonsKt").equals("jx.a")
+            && v631.get("kotlin.comparisons.ComparisonsKt.t").equals("q"), "0.6.31 collectAsState name");
+        for (String same : List.of("g3.q0", "g3.u1", "g3.n0", "s3.p")) check(v631.get(same).equals(v630.get(same)), "0.6.31 " + same);
+        try { names.invoke(null, "e3.m3"); throw new AssertionError("Accepted unknown Compose locals"); }
+        catch (InvocationTargetException expected) { check(expected.getCause() instanceof IllegalStateException, "Unknown locals error type"); }
         try { owner.invoke(null, new Object(), "g3.q0"); throw new AssertionError("Accepted an unknown Compose runtime"); }
         catch (InvocationTargetException expected) { check(expected.getCause() instanceof IllegalStateException, "Unknown runtime error type"); }
-        System.out.println("PASS: 0.6.27 names unchanged, 0.6.30 R8 renames selected by ComposerImpl, unknown runtime rejected");
+        System.out.println("PASS: 0.6.27 names unchanged, 0.6.30/0.6.31 R8 renames selected by the Compose runtime, unknown runtime rejected");
     }
     private static void verifyWeightFooter(ClassLoader loader, Class<?> importer) throws Exception {
         Method footer = importer.getMethod("footer", Object.class, Object.class, Object.class,

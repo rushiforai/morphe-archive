@@ -35,4 +35,9 @@ jobs:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_EVENT_PATH: ${{ github.event_path }}
           EVENT_NAME: ${{ github.event_name }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: https://generativelanguage.googleapis.com/v1beta/openai
+          AI_MODEL: gemini-3.5-flash-lite
+          AI_PATH: /chat/completions
+          AI_VISION: "1"
         run: python .github/scripts/issue_bot.py

@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T13:10:20",
-  "description": "## [2.0.0](https://github.com/AJcubes/morphe-patches/compare/v1.48.0...v2.0.0) (2026-12-26)\n\n### ⚠ BREAKING CHANGES\n\n* Default GmsCore vendor changed from app.revanced.android.gms to app.morphe.android.gms; requires matching MicroG/GmsCore package.\n\n### ✨ New Features\n\n* default GmsCore vendor to app.morphe.android.gms ([1aa9403](https://github.com/AJcubes/morphe-patches/commit/1aa940304bcf8c26270335a93973ea2635a65bd8))",
-  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v2.0.0/patches-2.0.0.mpp",
+  "created_at": "2026-12-28T06:50:45",
+  "description": "## [2.0.2](https://github.com/AJcubes/morphe-patches/compare/v2.0.1...v2.0.2) (2026-12-28)\n\n### 🐛 Bug Fixes\n\n* TamperFlag fingerprint for MacroDroid ([49f8700](https://github.com/AJcubes/morphe-patches/commit/49f87007c2c5e83d727dfe6c3f79b33f5fcc4823))",
+  "download_url": "https://github.com/AJcubes/morphe-patches/releases/download/v2.0.2/patches-2.0.2.mpp",
   "signature_download_url": "",
-  "version": "2.0.0"
+  "version": "2.0.2"
 }

@@ -47,7 +47,17 @@ public final class MicroGPkg {
         return found;
     }
 
-    /** For bare "com.google.android.gms" and "com.google.android.gms.<suffix>" strings. */
+    // Runtime-assembled too (see above); the replacements below are built from these.
+    private static final String GOOGLE_PACKAGE = new StringBuilder()
+            .append("com").append('.').append("google").toString();
+    private static final String C2DM_PACKAGE = new StringBuilder()
+            .append("com").append('.').append("google").append('.').append("android").append('.').append("c2dm").toString();
+    // Bare prefix of the installed MicroG package ("app.revanced" / "app.morphe").
+    private static final String V7_PREFIX = "app.revanced";
+    private static final String V8_PREFIX = "app.morphe";
+
+    /** For bare "com.google.android.gms" and "com.google.android.gms.<suffix>" strings, plus the
+     *  "com.google" and "com.google.android.c2dm" bare/prefixed forms Warung Life uses. */
     public static String rewrite(String original) {
         if (original == null) return null;
         // Inner calls inserted by the patcher into this very class must be no-ops.
@@ -58,10 +68,20 @@ public final class MicroGPkg {
             if (original.startsWith(GMS_PACKAGE + ".")) {
                 return pkg() + original.substring(GMS_PACKAGE.length());
             }
+            if (original.equals(C2DM_PACKAGE)) return vendor() + ".android.c2dm";
+            if (original.startsWith(C2DM_PACKAGE + ".")) {
+                return vendor() + ".android.c2dm" + original.substring(C2DM_PACKAGE.length());
+            }
+            if (original.equals(GOOGLE_PACKAGE)) return vendor();
             return original;
         } finally {
             IN_REWRITE.remove();
         }
+    }
+
+    /** Vendor prefix of the installed MicroG package ("app.revanced" for v7, "app.morphe" for v8+). */
+    public static String vendor() {
+        return pkg().startsWith(V7_PREFIX) ? V7_PREFIX : V8_PREFIX;
     }
 
     private static Context appContext() {

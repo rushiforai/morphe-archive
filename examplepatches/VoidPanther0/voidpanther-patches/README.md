@@ -17,7 +17,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 ## 🩹 Patches list
 
 <!-- PATCHES_START -->
-> **[v1.7.0](https://github.com/VoidPanther0/voidpanther-patches/releases/tag/v1.7.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**158 patches** across **14 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
+> **[v2.2.0](https://github.com/VoidPanther0/voidpanther-patches/releases/tag/v2.2.0)**&nbsp;&nbsp;&middot;&nbsp;&nbsp;`main`&nbsp;&nbsp;&middot;&nbsp;&nbsp;**212 patches** across **14 apps**&nbsp;&nbsp;&middot;&nbsp;&nbsp;[Full details](PATCHES.md)
 
 | # | App | Patches | Version | Package |
 |---|---|---|---|---|
@@ -29,7 +29,7 @@ Click the button below, or manually add this repo url to Morphe Manager: https:/
 | 6 | [**IME Pay**](PATCHES.md#ime-pay-comswifttechnologyimepay) | 3 | `3.3.4` | [`com.swifttechnology.imepay`](https://play.google.com/store/apps/details?id=com.swifttechnology.imepay) |
 | 7 | [**Khalti**](PATCHES.md#khalti-comkhalti) | 7 | `3.48.01` | [`com.khalti`](https://play.google.com/store/apps/details?id=com.khalti) |
 | 8 | [**MeroShare**](PATCHES.md#meroshare-commeroshareapp) | 23 | `2.0.5` | [`com.meroshare.app`](https://play.google.com/store/apps/details?id=com.meroshare.app) |
-| 9 | [**Mobile Legends: Bang Bang**](PATCHES.md#mobile-legends-bang-bang-commobilelegends) | 5 | `experimental 2.2.38.12583` | [`com.mobile.legends`](https://play.google.com/store/apps/details?id=com.mobile.legends) |
+| 9 | [**Mobile Legends: Bang Bang**](PATCHES.md#mobile-legends-bang-bang-commobilelegends) | 59 | `experimental 2.2.38.12583` | [`com.mobile.legends`](https://play.google.com/store/apps/details?id=com.mobile.legends) |
 | 10 | [**myWorldLink**](PATCHES.md#myworldlink-npcomworldlinkworldlinkapp) | 8 | `6.1.5` | [`np.com.worldlink.worldlinkapp`](https://play.google.com/store/apps/details?id=np.com.worldlink.worldlinkapp) |
 | 11 | [**Nagarik App**](PATCHES.md#nagarik-app-comyajtechnagarikapp) | 10 | `2.0.112` | [`com.yajtech.nagarikapp`](https://play.google.com/store/apps/details?id=com.yajtech.nagarikapp) |
 | 12 | [**Ncell App**](PATCHES.md#ncell-app-commventusncellactivity) | 13 | `8.4.0.0` | [`com.mventus.ncell.activity`](https://play.google.com/store/apps/details?id=com.mventus.ncell.activity) |

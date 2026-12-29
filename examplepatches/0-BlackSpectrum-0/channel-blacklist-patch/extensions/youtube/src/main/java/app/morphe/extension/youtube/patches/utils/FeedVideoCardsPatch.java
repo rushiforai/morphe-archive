@@ -54,6 +54,8 @@ import app.morphe.extension.youtube.patches.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.FeedThumbnailScrubPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
 import app.morphe.extension.youtube.patches.FeedViewCountPatch;
+import app.morphe.extension.youtube.patches.FeedCardTopCorners;
+import app.morphe.extension.youtube.patches.ShortsChannelBadge;
 import app.morphe.extension.youtube.patches.HiddenCardRows;
 import app.morphe.extension.youtube.patches.WatchedMarkerPatch;
 import app.morphe.extension.youtube.patches.GlassThumbnailBadgesPatch;
@@ -94,6 +96,9 @@ public final class FeedVideoCardsPatch {
             || PostImageDownloadPatch.ENABLED
             || PostTranslatePatch.ENABLED
             || HiddenCardRows.ENABLED
+            || FeedVideoActionsPatch.LONG_PRESS_SAVE
+            || FeedCardTopCorners.ENABLED
+            || ShortsChannelBadge.ENABLED
             || GlassThumbnailBadgesPatch.ENABLED;
 
     /**
@@ -112,6 +117,9 @@ public final class FeedVideoCardsPatch {
             || FeedVideoActionsPatch.QUEUE_BUTTON_ENABLED
             // The glass is not drawn on a card that plays its video in the feed.
             || HiddenCardRows.ENABLED
+            || FeedVideoActionsPatch.LONG_PRESS_SAVE
+            || FeedCardTopCorners.ENABLED
+            || ShortsChannelBadge.ENABLED
             || GlassThumbnailBadgesPatch.ENABLED);
 
     public static final float THUMBNAIL_RATIO = 9f / 16f;
@@ -242,6 +250,17 @@ public final class FeedVideoCardsPatch {
     @GuardedBy("itself")
     private static final Map<String, Boolean> shortsVideoIds = Utils
             .createSizeRestrictedMap(MAX_SHORTS, true);
+
+    /** Badge labels that are kept. */
+    private static final int MAX_BADGE_LABELS = 500;
+
+    /**
+     * Texts of the badges that thumbnails show in place of the duration, such as of a Short or a mix,
+     * found by their elements, and if they are the red badge of a live video.
+     */
+    @GuardedBy("itself")
+    private static final Map<String, Boolean> badgeLabels = Utils
+            .createSizeRestrictedMap(MAX_BADGE_LABELS, true);
 
     /**
      * Text of a Short in its element, followed by its video id, such as 'shorts-shelf-item-abcdefghijk'.
@@ -764,6 +783,13 @@ public final class FeedVideoCardsPatch {
             }
             List<ProtoNode> textNodes = ProtoNode.textNodes(root);
 
+            if (GlassThumbnailBadgesPatch.ENABLED) {
+                Map<String, Boolean> labels = ElementVideoParser.findBadgeLabels(textNodes);
+                synchronized (badgeLabels) {
+                    badgeLabels.putAll(labels);
+                }
+            }
+
             ElementVideoParser.Thumbnails thumbnails = ElementVideoParser.findThumbnails(textNodes);
             if (thumbnails.videoIdCounts().isEmpty()) {
                 return;
@@ -833,8 +859,8 @@ public final class FeedVideoCardsPatch {
                 synchronized (liveVideoIds) {
                     if (live) {
                         liveVideoIds.put(videoId, Boolean.TRUE);
-                    } else {
-                        // The live stream ended.
+                    } else if (ElementVideoParser.hasDuration(videoNodes)) {
+                        // The live stream ended. A mix of the live stream has its video id too, but no live icon.
                         liveVideoIds.remove(videoId);
                     }
                 }
@@ -1000,6 +1026,18 @@ public final class FeedVideoCardsPatch {
     }
 
     /**
+     * @return Null if the text is not a badge that a thumbnail shows in place of the duration, such as of a Short,
+     *         otherwise if it is the red badge of a live video.
+     *         Other views can show the same text, such as the title of the Shorts shelf.
+     */
+    @Nullable
+    public static Boolean getBadgeLabel(String text) {
+        synchronized (badgeLabels) {
+            return badgeLabels.get(text);
+        }
+    }
+
+    /**
      * Classify the actual tapped card without the optional text-to-video cache.
      * Music-video cards have a duration even when their watch command starts a Mix.
      * An intentional Mix/playlist card has no duration. Unknown layouts are left alone.
@@ -1084,6 +1122,27 @@ public final class FeedVideoCardsPatch {
         return image != null && (FeedViewCountPatch.isRtl(root)
                 ? rect.centerX() < image.centerX()
                 : rect.centerX() > image.centerX());
+    }
+
+    /**
+     * The bounds of a text of Litho are the whole host, which can also hold the thumbnail, such as if a Short draws
+     * its title with the same host.
+     *
+     * @return Where a text of a card is drawn, relative to the view.
+     */
+    public static Rect getTextBounds(View view, ElementHostsPatch.DrawnText text) {
+        if (view instanceof LithoTextDrawables.ComponentHostInterface host
+                && view instanceof ViewGroup group && group.getChildCount() != 0) {
+            String shown = text.text().toString();
+            for (Object content : host.patch_getMountedContents()) {
+                if (content instanceof LithoTextDrawables.TextDrawableInterface textDrawable
+                        && content instanceof Drawable drawable && textDrawable.patch_getText() != null
+                        && shown.contentEquals(textDrawable.patch_getText())) {
+                    return new Rect(drawable.getBounds());
+                }
+            }
+        }
+        return new Rect(text.bounds());
     }
 
     /** An image that a badge of its video is drawn on, such as the thumbnail, is at least this many times as large. */
@@ -1887,10 +1946,11 @@ public final class FeedVideoCardsPatch {
                 // and its duration, and then only some of its texts, so it's not known by them yet. The like count
                 // and the view count of the thumbnail are shown at once if the description of the card is a text
                 // of only a video with a duration. A card shown up to its bottom without a duration is a mix or
-                // a playlist.
+                // a playlist. A card with a badge that is not known by its texts, such as if its title is cut off,
+                // is known by its description also while its top is above the list.
                 String enteringVideoId = null;
                 if (fullWidthCard && isUnknownVideo(videoId)
-                        && root.getLocalVisibleRect(visibleRect) && visibleRect.top == 0
+                        && root.getLocalVisibleRect(visibleRect) && (videoId == null || visibleRect.top == 0)
                         && (!PLAYLIST.equals(videoId) || visibleRect.bottom < root.getHeight())) {
                     enteringVideoId = findVideoIdByDescription(root, true);
                     // A row of a grid of Shorts is shaped like a card too, and its Shorts have their own badges.
@@ -2039,7 +2099,7 @@ public final class FeedVideoCardsPatch {
                         View host;
                         while ((host = cardHosts.poll()) != null) {
                             for (ElementHostsPatch.DrawnText text : ElementHostsPatch.getDrawnTexts(host)) {
-                                Rect textRect = new Rect(text.bounds());
+                                Rect textRect = getTextBounds(host, text);
                                 card.offsetDescendantRectToMyCoords(host, textRect);
                                 textRects.add(textRect);
                             }
@@ -2253,6 +2313,8 @@ public final class FeedVideoCardsPatch {
                     FeedViewCountPatch.onCardLaidOut(root, rootVideoId, null);
                 }
                 FeedVideoActionsPatch.onCardLaidOut(root, fullWidthCardVideoId, true);
+                FeedCardTopCorners.onCardLaidOut(root, enteringVideoId != null ? enteringVideoId : videoId,
+                        cards.isEmpty() && fullWidthCard && !hasHorizontalList(root));
                 // After the badges of the other features, so a cover is drawn above them.
                 HiddenCardRows.onCardLaidOut(root,
                         enteringVideoId != null && cards.isEmpty() ? enteringVideoId : cardVideoId,

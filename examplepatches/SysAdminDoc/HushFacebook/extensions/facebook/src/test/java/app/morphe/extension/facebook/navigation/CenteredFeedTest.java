@@ -14,6 +14,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
@@ -32,6 +33,9 @@ import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.RuntimeEnvironment;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowSystemClock;
+
+import java.util.concurrent.TimeUnit;
 
 import app.morphe.extension.facebook.settings.FamilyNames;
 import app.morphe.extension.facebook.settings.PatchFamily;
@@ -418,6 +422,94 @@ public class CenteredFeedTest {
         assertPadding("the feed's padding given back", feed, 0, 0, 0, 0);
         assertPadding("its page padded instead", page, 167, 0, 167, 0);
         assertEquals("the feed is the column's width once", 666, feed.getWidth());
+    }
+
+    /**
+     * #531: a profile opened on a tablet that had turned and back kept the whole width, or was
+     * narrowed late with its rows still sized for the whole width. Facebook's list lays its rows out
+     * itself once they come, so the screen isn't laid out again and no global layout follows. The
+     * list found with no rows is asked again before the next frame, and its tab page narrows then.
+     */
+    @Test
+    public void aListWhoseRowsComeWithoutALayoutOfTheScreenIsCenteredBeforeTheNextFrame() {
+        FrameLayout page = contentFrame(window);
+        // A profile whose rows all fit, as on a tablet: it doesn't scroll (seen on 591).
+        RecyclerView profile = listIn(page, false, 0, 300);
+        layOut();
+        CenteredFeed.attach(window);
+        window.getViewTreeObserver().dispatchOnGlobalLayout();
+        assertPadding("no rows yet", page, 0, 0, 0, 0);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertPadding("still none", page, 0, 0, 0, 0);
+
+        // The rows come and the list lays them out itself: no layout of the screen, no global layout.
+        for (int i = 0; i < 4; i++) {
+            put(profile, new View(activity), 300);
+        }
+        profile.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1400, View.MeasureSpec.EXACTLY));
+        profile.layout(0, 0, 1000, 1400);
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertPadding("its tab page narrowed before the frame", page, 167, 0, 167, 0);
+        layOut();
+        assertEquals("its rows are the column's width", 666, profile.getChildAt(0).getWidth());
+
+        window.getViewTreeObserver().dispatchOnPreDraw();
+        assertTrue("set once", statusLine().contains(CenteredFeed.CENTERED + " 1"));
+        assertFalse(statusLine(), statusLine().contains("threw"));
+    }
+
+    /**
+     * #531 in the order the S22 showed it at 1600 x 2400 (1 run in 5 with the check above in): Home
+     * centered on a cold start, the tablet turned on its side and back, then Profile opened for the
+     * first time. Its tab page was laid out while it loaded, with no list in it yet, and Facebook
+     * then put the list in with its rows from its own layout, laying them out itself at the size
+     * the page already had. Nothing laid the screen out, so no check found the list and it wasn't
+     * waiting for rows either: the profile kept the whole width, still so 6 s later. A frame drawn
+     * a moment later finds it.
+     */
+    @Test
+    public void aListPutInWithoutALayoutOfTheScreenIsCenteredAsTheScreenDraws() {
+        FrameLayout pager = put(window, new FrameLayout(activity), ViewGroup.LayoutParams.MATCH_PARENT);
+        FrameLayout homePage = contentFrame(pager);
+        listIn(homePage, true, 4, 300);
+        FrameLayout profilePage = contentFrame(pager);
+        // The profile's own view, showing only Facebook's loading look so far.
+        FrameLayout profileRoot = put(profilePage, new FrameLayout(activity), ViewGroup.LayoutParams.MATCH_PARENT);
+        CenteredFeed.attach(window);
+        ViewTreeObserver observer = window.getViewTreeObserver();
+        layOut();
+        observer.dispatchOnGlobalLayout();
+        assertPadding("Home on a cold start", homePage, 167, 0, 167, 0);
+        layOut(700, 1000);
+        observer.dispatchOnGlobalLayout();
+        assertPadding("Home on its side", homePage, 50, 0, 50, 0);
+        layOut();
+        observer.dispatchOnGlobalLayout();
+        assertPadding("Home upright again", homePage, 167, 0, 167, 0);
+
+        // Profile opened: laid out as it loads, with nothing in it yet.
+        layOut();
+        observer.dispatchOnGlobalLayout();
+        observer.dispatchOnPreDraw();
+        assertPadding("nothing to center yet", profilePage, 0, 0, 0, 0);
+
+        // The list comes with its rows and is laid out by its holder alone.
+        RecyclerView profile = new RecyclerView(activity, false);
+        for (int i = 0; i < 5; i++) {
+            put(profile, new View(activity), 250);
+        }
+        profileRoot.addView(profile, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        profile.measure(View.MeasureSpec.makeMeasureSpec(1000, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(1400, View.MeasureSpec.EXACTLY));
+        profile.layout(0, 0, 1000, 1400);
+        ShadowSystemClock.advanceBy(1, TimeUnit.SECONDS);
+        observer.dispatchOnPreDraw();
+        assertPadding("the profile's tab page narrowed as the screen draws", profilePage, 167, 0, 167, 0);
+        layOut();
+        assertEquals("its rows are the column's width", 666, profile.getChildAt(0).getWidth());
+        assertPadding("Home keeps its column", homePage, 167, 0, 167, 0);
     }
 
     @Test

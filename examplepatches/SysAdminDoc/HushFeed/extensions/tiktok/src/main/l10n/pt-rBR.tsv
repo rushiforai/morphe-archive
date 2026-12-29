@@ -1,4 +1,4 @@
-%1$s isn't a language code. Use two letters, like en, es or de.	%1$s não é um código de idioma. Use duas letras, como en, es ou de.
+%1$s isn't a language code. Use a code like en, es or fil.	%1$s não é um código de idioma. Use um código como en, es ou fil.
 Adds Save cover next to Download when you share a video, so you save the cover only when you want it. While this is on, Download saves just the video, even with Save the cover as well on.	Adiciona Salvar capa ao lado de Baixar quando você compartilha um vídeo, para você salvar a capa só quando quiser. Enquanto isso estiver ligado, Baixar salva só o vídeo, mesmo com Salvar a capa também ligado.
 Also hide them on profiles	Ocultar também nos perfis
 Applies to Save the sound as well and to Save the original sound on a long press. Opus makes a smaller file. Opus and MP3 are encoded again from TikTok's copy, unless it's an MP3 already.	Vale para Salvar o som também e para Salvar o som original ao tocar e segurar. O Opus gera um arquivo menor. Opus e MP3 são codificados de novo a partir da cópia do TikTok, a menos que ela já seja um MP3.
@@ -90,7 +90,7 @@ Turned off %1$d overrides. Check them for TikTok %2$s.	Revise %1$d substituiçõ
 %1$s is already hidden	%1$s já está escondido
 %1$s destinations must start with %2$s	Os destinos de %1$s precisam começar com %2$s
 %1$s is too long for a settings backup. Shorten it, then save the backup again.	%1$s é longa demais para um backup de configurações. Encurte a lista e salve o backup de novo.
-%1$s isn't a language code, so no video would ever match it. Use two letters, like en, es or de.	%1$s não é um código de idioma, então nenhum vídeo combinaria. Use duas letras, como en, es ou de.
+%1$s isn't a language code, so no video would ever match it. Use a code like en, es or fil.	%1$s não é um código de idioma, então nenhum vídeo combinaria. Use um código como en, es ou fil.
 %1$s needs fixing. %2$s.	%1$s precisa ser corrigido. %2$s.
 %1$s is a kind of value the Lab can't override.	%1$s é um tipo de valor que o Lab não consegue substituir.
 %1$s has type %2$s, but the file says %3$s.	%1$s tem o tipo %2$s, mas o arquivo informa %3$s.
@@ -610,7 +610,7 @@ Hide comments that contain any of the words below, or that come from the account
 Hide controls after each video starts. Tap to restore them.	Esconder os controles depois que cada vídeo começa. Toque para trazê-los de volta.
 Hide conversations	Esconder as conversas
 Hide every direct message conversation. Leaves the Inbox empty apart from whatever else is still turned on.	Esconder todas as conversas de mensagens diretas. Deixa a caixa de entrada vazia, tirando o que você ainda tiver ligado.
-Hide the save button on the feed	Esconder o botão de salvar do feed
+Hide the Favorites button on the feed	Esconder o botão de salvar do feed
 Hide the search button on the feed	Esconder o botão de busca do feed
 Hide the tab names above the feed	Ocultar os nomes das abas acima do feed
 The Following and For You names above the feed go away. Swiping between the feeds and the search button stay as they are.	Os nomes Seguindo e Para você acima do feed somem. Deslizar entre os feeds e o botão de busca continuam como estão.
@@ -680,7 +680,7 @@ Hide the question cards TikTok slides over a video near its end, and the Not int
 Hide the rewards shortcut	Ocultar o atalho de recompensas
 Hide the right column	Esconder a coluna da direita
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.	A linha de fotos de stories no topo da caixa de entrada some. Os stories continuam abrindo no feed e nos perfis.
-Hide the save button in the right column. Ticking Save in the list above hides it too.	Esconder o botão de salvar da coluna direita. Marcar Salvar na lista acima também o esconde.
+Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.	Esconder o botão de salvar da coluna direita. Marcar Salvar na lista acima também o esconde.
 Hide the magnifying glass at the top right of the feed and the one over the video while comments are open. Search in Inbox and suggestions above comments stay unchanged.	Oculte a lupa no canto superior direito do feed e a que aparece sobre o vídeo com os comentários abertos. A pesquisa na Caixa de entrada e as sugestões acima dos comentários não mudam.
 Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.	Esconder a lupa na parte superior da caixa de entrada. A pesquisa no feed e nos comentários não muda.
 Hide recommended searches before you type on TikTok's search page. Your search history stays. This doesn't hide suggestions above comments.	Oculte as pesquisas recomendadas antes de digitar na página de pesquisa do TikTok. Seu histórico de pesquisa é mantido. Isso não oculta as sugestões acima dos comentários.
@@ -1876,7 +1876,6 @@ Export JSON	Exportar JSON
 1 comment or reply loaded	1 comentário ou resposta carregado
 %1$d comments and replies loaded	%1$d comentários e respostas carregados
 No comments are loaded to export yet.	Ainda não há comentários carregados para exportar.
-Exported %1$d comments and %2$d replies	%1$d comentários e %2$d respostas exportados
 # context: Shown beside the Export buttons while the replies load. The first number is the replies loaded so far, the second how many TikTok says there are
 Loading replies, %1$d of %2$d	Carregando respostas, %1$d de %2$d
 Some replies weren't loaded, so they aren't in the file.	Algumas respostas não foram carregadas, então não estão no arquivo.
@@ -2140,7 +2139,7 @@ When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, Hushfeed opens
 Full link copied	Link completo copiado
 Mark saved videos	Marcar vídeos salvos
 Puts a ✓ by videos and photo posts you saved with Hushfeed, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.	Coloca um ✓ nos vídeos e nas publicações de fotos que você salvou com o Hushfeed, nas grades de perfil e ao lado da hora no feed. Só funciona enquanto Verificar vídeos já salvos estiver ligado.
-Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.	Também substitui a região salva e o código de país que o TikTok envia a cada solicitação. Ao entrar, a sua região real ainda é enviada. Seu endereço IP e as regras da sua conta continuam valendo.
+Also replaces the saved region and country code TikTok sends with every request. Signing in and TikTok Rewards still send your real region. Your IP address and your account's own rules still apply.	Também substitui a região salva e o código de país que o TikTok envia a cada solicitação. Ao entrar e nas Recompensas do TikTok, a sua região real ainda é enviada. Seu endereço IP e as regras da sua conta continuam valendo.
 Turn off double tap to react	Desativar toque duplo para reagir
 A double tap on a message no longer adds a heart to it. A single tap and a long press work as before.	Um toque duplo numa mensagem não adiciona mais um coração a ela. O toque simples e o toque longo funcionam como antes.
 Turn off swipe to reply	Desativar deslizar para responder
@@ -2655,8 +2654,8 @@ Proxy %1$s needs a user name and password	O proxy %1$s pede usuário e senha
 Proxy %1$s refused your user name or password	O proxy %1$s recusou usuário ou senha
 Save this video	Salvar este vídeo
 Show the save button on videos	Mostrar o botão de salvar nos vídeos
-Hold TikTok's save button to download	Segure o botão de salvar do TikTok para baixar
-Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Segure o botão de salvar na coluna direita para salvar o vídeo com suas configurações de download. Um toque ainda adiciona aos Favoritos. Vale mais que Velocidade de segurar em Favoritos.
+Hold TikTok's Favorites button to download	Segure o botão de salvar do TikTok para baixar
+Press and hold the Favorites button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Segure o botão de salvar na coluna direita para salvar o vídeo com suas configurações de download. Um toque ainda adiciona aos Favoritos. Vale mais que Velocidade de segurar em Favoritos.
 Size of the buttons on videos	Tamanho dos botões nos vídeos
 Size of the LIVE buttons	Tamanho dos botões de LIVE
 Smallest	Menor
@@ -3586,7 +3585,7 @@ System and other notices	Avisos do sistema e outros
 Keep out of the Inbox	Manter fora da Caixa de entrada
 # context: Summary of the row above; the Activity page is the one TikTok's Activity row in the Inbox opens, with a tab per kind, and the badge is the red count or dot on the Inbox tab
 Pick which notifications never show in your Inbox. Their rows leave the Inbox, the Activity page leaves them out of every list but their own tab, and the Inbox badge stops counting them.	Escolha quais notificações nunca aparecem na sua Caixa de entrada. As linhas delas saem da Caixa de entrada, a página Atividade as deixa de fora de todas as listas, menos da própria aba delas, e o contador da Caixa de entrada para de contá-las.
-# context: Settings row title under Hold TikTok's save button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
+# context: Settings row title under Hold TikTok's Favorites button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
 Hold saves with	Segurar salva com
 # context: Choice in the Hold saves with list. The hold goes wherever the share sheet's Download button goes
 Same as Download	Igual a Baixar
@@ -4153,9 +4152,7 @@ Comments today: %1$d	Comentários hoje: %1$d
 %1$d follows in the last hour. Slow down.	%1$d follows na última hora. Vá mais devagar.
 %1$d comments in the last hour. Slow down.	%1$d comentários na última hora. Vá mais devagar.
 # context: Feed screen page, under 'Pages under the bar' with the other See-through bottom bar switches: a feed video whose shape is shorter than the screen sits between the status bar and the tabs instead of running on under them, the way TikTok lays it out on iPhones (#582)
-Only videos that fill the screen go under the bars	Só vídeos que enchem a tela passam por baixo das barras
 # context: Feed screen page: note under 'Only videos that fill the screen go under the bars' (#582). 'See-through bottom bar' is the switch above it and keeps that switch's translated name
-A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.	No feed principal, um vídeo mais baixo que a tela fica entre a barra de status e as abas, do jeito que o TikTok mostra no iPhone. Um mais alto continua passando por baixo delas. Precisa de Barra inferior transparente.
 # context: heading on Backup and restore over the preset rows
 Presets	Predefinições
 Apply a preset	Aplicar uma predefinição
@@ -4246,7 +4243,6 @@ None of them are on	Nenhuma está ligada
 None of them are in this build	Nenhuma delas está nesta build
 # context: Feed screen row (#695). Promote is TikTok's paid boost for your own videos; keep the name Promote as TikTok shows it
 Hide Promote offers on your videos	Esconder ofertas do Promote nos seus vídeos
-Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Esconde o banner e o botão do Promote nos vídeos que você publicou, o aviso do Promote que o TikTok mostra logo depois que você publica e o botão do Promote no menu de compartilhamento deles.
 # context: Downloads page row (#627). For You is TikTok's main feed tab; use the name the other offline rows in this table use for it
 Keep offline videos coming in For You	Continuar mostrando vídeos offline no Para você
 For You plays your saved offline videos when it can't load new ones, but only the ones you haven't watched, and it holds some of those back. This hands it every one, and once you've watched them all, it starts over.	O Para você mostra seus vídeos salvos offline quando não consegue carregar vídeos novos, mas só os que você ainda não assistiu, e guarda alguns de reserva. Isto entrega todos eles, e quando você assistir a todos, recomeça do início.
@@ -4348,7 +4344,6 @@ Hide Join this hashtag	Ocultar Participar desta hashtag
 Hide the button for posting a video on hashtag pages.	Oculta o botão para publicar um vídeo nas páginas de hashtags.
 Long-press menu actions	Ações ao pressionar e segurar
 Actions on Share	Ações em Compartilhar
-Check actions to hide them. Use the arrows to change their order.	Marque as ações que quer ocultar. Use as setas para mudar a ordem.
 Open the long-press menu at full height	Abrir o menu ao pressionar e segurar na altura total
 Open Share at full height	Abrir Compartilhar na altura total
 Long-press actions in view	Ações visíveis ao pressionar e segurar
@@ -4392,11 +4387,12 @@ Landscape	Modo paisagem
 Full screen button on vertical videos	Botão de tela cheia em vídeos verticais
 Open a vertical video in landscape. On For You, swipe up for wide videos.	Abra um vídeo vertical no modo paisagem. Em Para você, deslize para cima para ver vídeos largos.
 Clear display in landscape	Tela limpa no modo paisagem
-Hide controls right away. Tap the video and use the three-dot menu to turn this off.	Oculte os controles na hora. Toque no vídeo e use o menu de três pontos para desativar essa opção.
 Choose a collection in landscape	Escolher coleção no modo paisagem
 Pick a collection when you add a video to Favorites.	Escolha uma coleção ao adicionar um vídeo aos Favoritos.
 Black landscape menu	Menu preto no modo paisagem
 Give the three-dot menu a solid black background.	Use um fundo preto opaco no menu de três pontos.
+Hold for the menu in landscape	Segurar para o menu no modo paisagem
+Hold the middle of a video to open the same menu a hold opens in portrait. Holding either side still plays at 2x.	Segure o meio de um vídeo para abrir o mesmo menu que abre no modo retrato. Segurar qualquer lado continua reproduzindo em 2x.
 Exit clear display	Sair da tela limpa
 Hide the creator's name	Ocultar o nome do criador
 Hide the name or @username above the caption. The date stays visible.	Oculte o nome ou @username acima da legenda. A data continua visível.
@@ -4420,8 +4416,6 @@ Hide the floating Inbox count	Ocultar o contador flutuante da Caixa de entrada
 Hide the bubble above Inbox and keep the count on the tab.	Oculte o balão acima da Caixa de entrada e mantenha o contador na aba.
 Show full Activity text	Mostrar o texto completo em Atividade
 Read long notifications in Activity without opening them.	Leia notificações longas em Atividade sem precisar abri-las.
-Move video buttons to the bottom	Mover os botões do vídeo para baixo
-Put Like, Comments, Save and Share below the caption on the main feed.	Coloque Curtir, Comentários, Salvar e Compartilhar abaixo da legenda no feed principal.
 Delay video covers	Atrasar a exibição das capas dos vídeos
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.	Evite que as capas pisquem ao deslizar. Elas ainda aparecem se o vídeo demorar para carregar.
 Saved collections	Coleções salvas
@@ -4438,7 +4432,6 @@ Remove the create button from the full list and from Collections on your profile
 Glass feed tabs	Abas de vidro no feed
 Show glass behind Following, For You and the other tabs at the top of the feed.	Mostre um fundo de vidro em Seguindo, Para você e nas outras abas no topo do feed.
 Choose streak friends	Escolher amigos para a sequência
-Pick from your message contacts, recent chats first.	Escolha entre seus contatos de mensagens. As conversas recentes aparecem primeiro.
 Saved sticker	Figurinha salva
 Choose a saved sticker for your streaks.	Escolha uma figurinha salva para suas sequências.
 Your sticker replaces the message while sparks are off.	A figurinha substitui a mensagem quando as faíscas estão desativadas.
@@ -4455,6 +4448,8 @@ Show inactive or restricted accounts (%1$d)	Mostrar contas inativas ou restritas
 Inactive or restricted (%1$s)	Conta inativa ou restrita (%1$s)
 Allow hardware decoding at startup	Permitir decodificação por hardware ao iniciar
 Lets TikTok use your phone's video decoder from the first video. It can still switch to software when needed.	O TikTok pode usar o decodificador do celular desde o primeiro vídeo e mudar para a decodificação por software se necessário.
+Decode videos at low priority	Decodificar vídeos com prioridade baixa
+Opens your phone's video decoder without real-time priority. Try it if videos keep freezing for a moment on a phone with a new Snapdragon chip. If playback gets worse, turn it off.	Abre o decodificador de vídeo do celular sem prioridade de tempo real. Experimente se os vídeos travam por um instante com frequência em um celular com chip Snapdragon novo. Se a reprodução piorar, desative.
 Disable QUIC	Desativar QUIC
 Asks TikTok to use TCP. Works with or without a proxy.	Pede ao TikTok que use TCP. Funciona com ou sem proxy.
 Feed videos to preload	Vídeos do feed para pré-carregar
@@ -4486,10 +4481,17 @@ Saved to the locked vault	Salvo no cofre bloqueado
 Copy a video to your gallery	Copiar um vídeo para a galeria
 Encrypt Hushfeed videos here instead of saving to the gallery or WebDAV. LIVE recordings stay in the gallery. Export before uninstalling.	Criptografe aqui os vídeos do Hushfeed em vez de salvá-los na galeria ou no WebDAV. As gravações de LIVE ficam na galeria. Exporte antes de desinstalar.
 Archive new posts	Arquivar novas publicações
-Tap Watch creator in a profile's share sheet to save new public posts that allow downloads. TikTok checks while you use the app. This doesn't follow anyone.	Toque em Monitorar criador ao compartilhar um perfil para salvar novas publicações públicas que permitem downloads. O TikTok faz a verificação enquanto você usa o app. Isso não faz você seguir ninguém.
+Adds Watch creator to a profile's share sheet. Save new posts in that sheet saves a watched creator's new public posts that allow downloads. Nothing is checked until you tap it. This doesn't follow anyone.	Adiciona Monitorar criador ao menu de compartilhar de um perfil. Salvar novas publicações nesse menu salva as novas publicações públicas de um criador monitorado que permitem downloads. Nada é verificado até você tocar. Isso não faz você seguir ninguém.
 Watch creator	Monitorar criador
 Stop watching	Parar de monitorar
 Stop watching a creator first	Remova um criador primeiro
+Save new posts	Salvar novas publicações
+Saving new posts	Salvando novas publicações
+No new posts to save	Nenhuma publicação nova para salvar
+Done saving new posts	Novas publicações salvas
+Watched creators	Criadores monitorados
+Tap a creator you watch to open their profile.	Toque em um criador monitorado para abrir o perfil.
+You aren't watching anyone yet	Você ainda não monitora ninguém
 Hide the camera button	Ocultar o botão da câmera
 Hide the gallery button	Ocultar o botão da galeria
 Hide the emoji button	Ocultar o botão de emojis
@@ -4644,7 +4646,7 @@ Turn off the pull-down speed lock	Desativar a trava de velocidade ao puxar para 
 Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.	Puxar para baixo enquanto você segura um vídeo não trava mais a velocidade. Segurar continua acelerando o vídeo, e soltar sempre encerra. Desativa Travar a velocidade de segurar puxando para baixo em Tela do feed.
 # context: Interface page: a switch that draws the Like, Comments, Save and Share buttons beside a video as outlines (#760)
 Outlined video buttons	Botões do vídeo em contorno
-Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Desenha Curtir, Comentários, Salvar e Compartilhar como contornos. Em um vídeo que você curtiu ou salvou, o botão é preenchido com a cor de sempre. Funciona com as cores da coluna da direita.
+Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Desenha Curtir, Comentários, Salvar e Compartilhar como contornos. Em um vídeo que você curtiu ou salvou, o botão é preenchido com a cor de sempre. Funciona com as cores da coluna da direita.
 # context: Playback page: a switch that moves each landscape or square video a little up or down, against OLED burn-in (#756)
 Shift wide videos	Deslocar vídeos largos
 For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.	Para telas OLED. Cada vídeo horizontal ou quadrado fica um pouco mais acima ou abaixo do anterior, para que as bordas não fiquem nos mesmos pixels. Os botões e a legenda não saem do lugar.
@@ -4778,3 +4780,142 @@ Image search is off for this post	Pesquisa por imagem desativada aqui
 Hide the + on my profile photo	Ocultar o + da minha foto de perfil
 # context: Help under that switch
 Take the small blue plus button off your picture on your own profile.	Tira o pequeno botão azul de mais da sua foto no seu próprio perfil.
+Keep your LIVE going in a small window	Manter sua LIVE rodando em uma janela pequena
+Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.	Antes de entrar em LIVE, ative a janela pequena nas configurações de LIVE do TikTok e permita que o TikTok apareça sobre outros apps. Assim sua LIVE com a câmera continua em uma janela pequena enquanto você usa outro app. Não funciona com convidados, coapresentador ou LIVEs do Shop.
+Mark with a bin instead	Marcar com uma lixeira em vez disso
+A kept message ends with a small bin instead of the word (unsent), so it takes less room.	Uma mensagem mantida termina com uma lixeira pequena em vez da palavra (retirada), então ocupa menos espaço.
+My profile photo on this phone	Minha foto de perfil neste celular
+Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.	Escolha uma imagem para aparecer como sua foto de perfil, só neste celular. Ela nunca é enviada, então todo mundo continua vendo a sua foto real.
+Remove my photo on this phone	Remover minha foto neste celular
+Your real profile photo shows again on this phone.	Sua foto de perfil real volta a aparecer neste celular.
+Your real photo is back	Sua foto real voltou
+Keep a notification log	Manter um registro de notificações
+Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.	Guarda o horário, o título e o texto de cada notificação que o TikTok mostra, só neste celular. Uma curtida ou solicitação para seguir que foi desfeita continua no registro depois que o TikTok remove a notificação. Envios, LIVEs e outras notificações em andamento ficam de fora.
+Show the notification log	Mostrar o registro de notificações
+Lists the notifications kept, newest first.	Lista as notificações guardadas, as mais novas primeiro.
+The notification log is empty	O registro de notificações está vazio
+Notification log	Registro de notificações
+Notification log cleared	Registro de notificações apagado
+Italic	Itálico
+Bold italic	Negrito itálico
+Bold without serifs	Negrito sem serifa
+Typewriter	Máquina de escrever
+Outlined	Contornado
+Comment font	Fonte dos comentários
+Letters and numbers you type in a comment change to this style as you write, and everyone sees them that way. @mentions, #hashtags and links stay as typed. Styled letters take twice the room, so a long comment fits less.	Letras e números que você digita em um comentário mudam para este estilo enquanto você escreve, e todo mundo vê assim. @menções, #hashtags e links ficam como foram digitados. Letras com estilo ocupam o dobro do espaço, então cabe menos em um comentário longo.
+No room left in this comment for the font	Não sobrou espaço neste comentário para a fonte
+You're watching unseen	Você está assistindo sem ser visto
+Tap the eye to join, chat and share	Toque no olho para entrar, conversar e compartilhar
+Double tap to join, chat and share	Toque duas vezes para entrar, conversar e compartilhar
+# context: Comments page: switch that stops a tap on a comment's text, or a tap that misses the heart, from opening the reply box; only TikTok's Reply button under the comment does (#827)
+Reply only from the Reply button	Responder só pelo botão Responder
+# context: note under 'Reply only from the Reply button' (#827). 'Reply' is TikTok's own button label under each comment
+A tap on a comment's text, or one that misses the heart, no longer opens the reply box. Tap Reply under the comment to answer it. Holding a comment still opens its menu, and with a screen reader on, rows work as before.	Tocar no texto de um comentário, ou errar o coração, não abre mais a caixa de resposta. Toque em Responder abaixo do comentário para responder. Segurar um comentário ainda abre o menu dele e, com um leitor de tela ativo, tudo funciona como antes.
+Force this country	Forçar este país
+Region forced to %1$s	Região forçada para %1$s
+Already forced to %1$s	Já está forçado para %1$s
+Unfollow everyone except the ones you keep	Deixar de seguir todos, menos os que você mantiver
+Lists everyone you follow so you can pick who to keep, then unfollows the rest one at a time.	Lista todo mundo que você segue para você escolher quem manter e depois deixa de seguir o resto, um de cada vez.
+Pick who to keep	Escolha quem manter
+Unfollow the rest (%1$d)	Deixar de seguir o resto (%1$d)
+You don't follow anyone	Você não segue ninguém
+Couldn't read who you follow. Try again.	Não foi possível ler quem você segue. Tente de novo.
+Auto-advance slide speed	Velocidade do deslize do avanço automático
+Fast	Rápido
+Slow	Lento
+How quickly the next video slides in when Auto-advance or Auto scroll moves on by itself. Your own swipes keep their speed.	A rapidez com que o próximo vídeo desliza quando o avanço automático ou o Auto scroll passam sozinhos. Seus próprios deslizes mantêm a velocidade.
+Resource and battery governor, battery saver	Controle de recursos e bateria, economia de bateria
+launcher shortcut, home screen shortcut	atalho do launcher, atalho da tela inicial
+Smaller (0.75x)	Menor (0,75x)
+Small (0.85x)	Pequeno (0,85x)
+Hide your own videos in For You	Esconder seus próprios vídeos no Para você
+Your own posts that TikTok slips into For You stay out of it. Your profile, Following and posts you open from a link or a notification keep them.	Seus próprios posts que o TikTok coloca no Para você ficam de fora. Seu perfil, Seguindo e os posts que você abre por um link ou uma notificação continuam com eles.
+You're offline. It'll send once you're online.	Sem internet. Ela vai quando a conexão voltar.
+Hushfeed is paused: TikTok kept closing at start	Hushfeed pausado: o TikTok fechava ao abrir
+Hushfeed is paused by the hushfeed-safe-mode file	O arquivo hushfeed-safe-mode pausou o Hushfeed
+Turn it back on in Hushfeed settings	Ative de novo nas configurações do Hushfeed
+Proxy not in use: its host is empty	Proxy fora de uso: o host está vazio
+Proxy not in use: its port is empty	Proxy fora de uso: a porta está vazia
+Proxy not in use: its host isn't valid	Proxy fora de uso: o host é inválido
+Proxy not in use: its port isn't valid	Proxy fora de uso: a porta é inválida
+Proxy not in use: its type isn't valid	Proxy fora de uso: o tipo é inválido
+Change messages on this phone	Mudar mensagens neste celular
+Holding a message adds Edit on this phone, and on your own messages Show as theirs. Only this phone shows the changes. Nothing is sent to TikTok.	Ao segurar uma mensagem aparece “Editar neste celular” e, nas suas mensagens, “Mostrar como dele”. Só este celular mostra as mudanças. Nada é enviado ao TikTok.
+Show as theirs	Mostrar como dele
+Show as yours	Mostrar como sua
+Saved. Open the chat again to see it.	Salvo. Abra a conversa de novo para ver.
+Only this phone shows the new text. Nothing is sent to TikTok, and the other person still sees what was sent.	Só este celular mostra o texto novo. Nada é enviado ao TikTok, e a outra pessoa continua vendo o que foi enviado.
+Use the real text	Usar o texto real
+Changed so far: %1$d	Mudadas até agora: %1$d
+Undo message changes	Desfazer mudanças nas mensagens
+Every message you changed on this phone shows its own text and side again.	Cada mensagem que você mudou neste celular volta a mostrar o próprio texto e lado.
+Nothing has been changed	Nada foi mudado
+Undone: %1$d. Open the chat again to see it.	Desfeitas: %1$d. Abra a conversa de novo para ver.
+Videos under the bar	Vídeos por baixo da barra
+All go under	Todos passam por baixo
+Only ones that fill the screen	Só os que enchem a tela
+None go under	Nenhum passa por baixo
+Which videos run on under the see-through bar on the main feed. Only ones that fill the screen keeps a shorter video between the status bar and the tabs, the way TikTok shows it on an iPhone. None go under leaves every video where a solid bar has it, and only the bar turns see-through. Needs See-through bottom bar.	Quais vídeos do feed principal passam por baixo da barra transparente. "Só os que enchem a tela" mantém um vídeo mais baixo entre a barra de status e as abas, do jeito que o TikTok mostra no iPhone. "Nenhum passa por baixo" deixa cada vídeo onde uma barra normal deixa, e só a barra fica transparente. Precisa de Barra inferior transparente.
+Hide the Promote banner, bubble and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.	Esconde o banner, o balão e o botão do Promote nos vídeos que você publicou, o aviso do Promote que o TikTok mostra logo depois que você publica e o botão do Promote no menu de compartilhamento deles.
+Live Photo stories save as	Salvar stories de fotos ao vivo como
+Still only	Só a imagem parada
+Still and clip	Imagem parada e clipe
+Motion Photo	Foto com movimento
+A Motion Photo is one picture that plays its moment in Google Photos and Samsung Gallery. Still and clip saves an MP4 beside the picture.	Uma foto com movimento é uma só imagem que reproduz o momento no Google Fotos e na Galeria Samsung. Imagem parada e clipe salva um MP4 ao lado da imagem.
+Short counts from 1K	Números curtos a partir de 1K
+Show counts from 1,000 to 9,999 short, like 4.3K instead of 4345, the way TikTok writes bigger ones. Show exact counts wins when both are on.	Mostra os números de 1,000 a 9,999 de forma curta, como 4.3K em vez de 4345, do jeito que o TikTok escreve os maiores. Com os dois ligados, vale Mostrar números exatos.
+Open profile in the hold menu	Abrir perfil no menu de toque longo
+Press and hold a video to go to the creator's profile, handy while Clear display hides the buttons.	Toque e segure um vídeo para ir ao perfil de quem o criou, útil quando a Tela limpa esconde os botões.
+Switch feeds from the hold menu	Trocar de feed no menu de toque longo
+Press and hold a video on For You to go to Following, or on Following to go back to For You, without leaving Clear display first.	Toque e segure um vídeo em Para você para ir a Seguindo, ou em Seguindo para voltar a Para você, sem sair da Tela limpa antes.
+Go to Following	Ir para Seguindo
+Go to For You	Ir para Para você
+Couldn't open that profile. Try again.	Não abriu o perfil. Tente de novo.
+Couldn't switch feeds. Try again.	Não trocou de feed. Tente de novo.
+Hide controls right away. Tap the video and use the three-dot menu to turn this off or back on.	Oculte os controles na hora. Toque no vídeo e use o menu de três pontos para desativar ou ativar de novo essa opção.
+Check actions to hide them. Press and hold one to drag it to a new place, or use the arrows.	Marque as ações que quer ocultar. Toque e segure uma para arrastá-la para outro lugar, ou use as setas.
+Share sheet height	Altura da folha de compartilhamento
+How much of the screen Share opens at. Open Share at full height wins while it's on.	Quanto da tela Compartilhar ocupa ao abrir. Abrir Compartilhar na altura total vence enquanto estiver ativado.
+Share sheet opacity	Opacidade da folha de compartilhamento
+Lower this to see the video behind Share and the long-press menu. At 100 they keep their usual look.	Diminua para ver o vídeo atrás de Compartilhar e do menu de toque longo. Em 100 eles ficam com a aparência de sempre.
+Share sheet blur	Desfoque da folha de compartilhamento
+Blurs the screen behind Share and the long-press menu, more as you raise it. If Share sheet opacity is at 100, the sheet turns a little see-through while this is above 0. Needs Android 12 and up.	Desfoca a tela atrás de Compartilhar e do menu de toque longo, mais conforme você aumenta. Se Opacidade da folha de compartilhamento estiver em 100, a folha fica um pouco transparente enquanto isto estiver acima de 0. Requer Android 12 ou mais recente.
+Right column position	Posição da coluna da direita
+Moves the buttons on the right of a video sideways, with their counts.	Move para o lado os botões à direita do vídeo, junto com as contagens.
+Where TikTok puts them	Onde o TikTok coloca
+%1$s dp to the left	%1$s dp para a esquerda
+%1$s dp to the right	%1$s dp para a direita
+# context: Settings, a choice of place for Like, Comments, Favorites and Share
+Move video buttons	Mover os botões do vídeo
+# context: A choice of Move video buttons: over the video, along its right edge
+Right of the video	À direita do vídeo
+# context: A choice of Move video buttons: over the video, along its left edge
+Left of the video	À esquerda do vídeo
+# context: A choice of Move video buttons: in a row under the caption
+Below the video	Abaixo do vídeo
+# context: Help under Move video buttons
+Where the video buttons sit on the main feed.	Onde os botões do vídeo ficam no feed principal.
+This phone couldn't lock the password away, so it wasn't saved. Try again.	Este celular não conseguiu guardar a senha com segurança, então ela não foi salva. Tente de novo.
+1 like in the last hour. Slow down.	1 curtida na última hora. Vá mais devagar.
+1 follow in the last hour. Slow down.	1 follow na última hora. Vá mais devagar.
+1 comment in the last hour. Slow down.	1 comentário na última hora. Vá mais devagar.
+1 result, filtered to %2$s	1 resultado, filtrado por %2$s
+Imported 1 value	1 valor importado
+Imported 1 value. The menu can undo it.	1 valor importado. Desfaça pelo menu.
+Sent to %1$d/%2$d chat. It won't get another message today.	Enviado para %1$d/%2$d conversa. Ela não vai receber outra mensagem hoje.
+Sent to %1$d/%2$d chat. It still needs a message.	Enviado para %1$d/%2$d conversa. Ela ainda precisa de uma mensagem.
+Delivery unconfirmed: %1$d/%2$d chat. That chat won't be retried today.	Entrega não confirmada: %1$d/%2$d conversa. Não haverá outra tentativa nessa conversa hoje.
+Delivery unconfirmed: %1$d/%2$d chat. It still needs a message.	Entrega não confirmada: %1$d/%2$d conversa. Ela ainda precisa de uma mensagem.
+Exported %1$s and %2$s	%1$s e %2$s exportados
+1 comment	1 comentário
+%1$d comments	%1$d comentários
+1 reply	1 resposta
+%1$d replies	%1$d respostas
+1 result so far, and more not counted	1 resultado até agora, e mais não contados
+Pick from your message contacts. Chats with a streak come first, then recent ones.	Escolha entre seus contatos de mensagens. As conversas com sequência aparecem primeiro, depois as recentes.
+# context: the one sentence on the account card at the top of Hushfeed's main settings page
+Nobody has reported a ban from Hushfeed, but TikTok can see the switches with a red !, so leave those off to be safe.	Ninguém relatou um banimento por causa do Hushfeed, mas o TikTok consegue ver as chaves com um ! vermelho, então deixe-as desligadas por segurança.
+Smooth progress bar	Barra de progresso suave
+Let the progress bar glide along as the video plays instead of moving in small jumps. It's TikTok's own glide, which most accounts don't get.	Faz a barra de progresso deslizar enquanto o vídeo toca, em vez de andar aos pulinhos. É o deslize do próprio TikTok, que a maioria das contas não recebe.
+Plain names in comments	Nomes sem destaque nos comentários
+An @name in a comment is drawn in the same color as the rest of the comment instead of TikTok's blue. A tap on it still opens the profile.	Um @nome num comentário aparece na mesma cor do resto do comentário, em vez do azul do TikTok. Tocar nele ainda abre o perfil.

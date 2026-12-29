@@ -42,6 +42,7 @@ val patchLogPatch = patch(
     description = "For the developer only: don't select it unless the developer asks you to. Adds a \"Maps log\" " +
         "icon. From it you can turn on a log of what Maps and its patches do (and crashes), view it, and save it to " +
         "the Download folder to check problems.",
+    default = false,
 ) {
     compatibleWith(COMPATIBILITY_MAPS_AUTOMOTIVE)
     extendWith("extensions/extension.mpe")

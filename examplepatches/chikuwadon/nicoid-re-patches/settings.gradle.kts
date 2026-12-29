@@ -112,7 +112,7 @@ gradle.beforeProject {
 }
 
 providers.gradleProperty("nicoidUpstreamRoot").orNull?.let {
-    includeBuild(file("$it/morphe-patcher-2.9.1")) {
+    includeBuild(file("$it/morphe-patcher-2.9.2")) {
         dependencySubstitution { substitute(module("io.github.morpheapp:morphe-patcher")).using(project(":")) }
     }
 }

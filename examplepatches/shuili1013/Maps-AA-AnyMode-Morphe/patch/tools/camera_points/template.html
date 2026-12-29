@@ -136,7 +136,7 @@ const ITEM = { speed: "測速", average: "區間平均速率", red: "闖紅燈",
 const HOW = { text: "依來源文字", km_posts: "由里程推算", destination: "由「往某地」的位置推算", local_list: "依縣市警察局的資料", ends: "由起點往終點的方位" };
 const STATUS = { official: "官方資料", pending: "待確認", confirmed: "已確認", maybe_removed: "可能已移除" };
 const LEVEL = { surface: "平面", elevated: "高架", unknown: "不明" };
-const PLACE = { published: "", minutes_and_seconds: "公布的座標是度分秒寫法，已換算", swapped: "公布的經緯度寫反，已對調", junction: "路口的位置，不是相機的位置", km_posts: "由國道里程樁推算，不是相機的位置", unknown: "" };
+const PLACE = { published: "", approximate: "大概位置，不是桿子的準確位置", minutes_and_seconds: "公布的座標是度分秒寫法，已換算", swapped: "公布的經緯度寫反，已對調", junction: "路口的位置，不是相機的位置", km_posts: "由國道里程樁推算，不是相機的位置", unknown: "" };
 const PROBLEM = {
   no_position: ["位置不明", "公布的座標是錯的，畫不出來"], county_mismatch: ["座標不在寫的縣市", "超出縣市界線 100 公尺以上"],
   km_mismatch: ["座標和里程對不上", "和同一條路其他測速點比較"], shared_position: ["不同地點，座標一樣", "至少有一個是錯的"],
@@ -324,11 +324,12 @@ map.on("mousemove", e => {
 // ---- the card --------------------------------------------------------------------------------------------------
 
 const title = p => p.kind === "enforcement" && p.items.length === 1 ? "科技執法 " + ITEM[p.items[0]] : KIND[p.kind];
+const limits = p => p.limit_slow ? `${p.limit}／慢車道 ${p.limit_slow} km/h` : p.limit + " km/h";
 const where = p => (p.county && !p.address.replace(/臺/g, "台").startsWith(p.county.replace(/臺/g, "台")) ? p.county + " " : "") + p.address;
 const link = (url, text) => /^https:\/\//.test(url) ? make("a", { href: url, target: "_blank", rel: "noopener noreferrer" }, text) : text;
 const close = () => make("button", { id: "close", type: "button", "aria-label": "關閉", onclick: () => choose(null) }, "×");
 const row = p => make("li", null, make("button", { type: "button", onclick: () => goTo(p) }, icon(p.kind), make("span", null, where(p),
-  make("small", null, [title(p), p.limit ? p.limit + " km/h" : null, directionText(p.dir)].filter(Boolean).join(" · ")))));
+  make("small", null, [title(p), p.limit ? limits(p) : null, directionText(p.dir)].filter(Boolean).join(" · ")))));
 
 function directionText(d) {
   if (d.way === "both") return d.to.length === 2 ? (d.to[0] % 180 === 0 ? "南北雙向" : d.to[0] % 180 === 90 ? "東西雙向" : "雙向") : "雙向";
@@ -359,7 +360,7 @@ function choose(p) {
   document.body.classList.remove("open"); mark();
   const list = make("dl"), add = (name, ...value) => list.append(make("dt", null, name), make("dd", null, ...value)), z = p.zone;
   if (p.kind !== "speed") add("取締項目", p.items.map(i => ITEM[i] || i).join("、"));
-  add("速限", p.limit ? p.limit + " km/h" : "不明");
+  add("速限", (p.limit ? limits(p) : "不明") + (p.lane === "fast" ? "，只拍快車道" : p.lane === "slow" ? "，只拍慢車道" : ""));
   add("方向", make("div", { class: "way" }, p.dir.to.length ? dial(p.dir) : null, make("span", null, directionText(p.dir) + (p.dir.way === "one" && p.dir.to.length ? "的車流" : ""), p.dir.how ? make("small", null, HOW[p.dir.how] || p.dir.how) : null)));
   if (z) {
     add("長度", z.length ? (z.length >= 1000 ? (z.length / 1000).toFixed(2).replace(/0$/, "") + " 公里" : Math.round(z.length) + " 公尺") : "不明", make("small", null, z.length ? z.length_how === "official" ? "警察局公布的偵測距離" : "由起訖里程相減" : ""));
@@ -371,16 +372,16 @@ function choose(p) {
   add("地址", where(p), p.town && !p.address.includes(p.town) ? make("small", null, p.town) : null);
   if (p.road) add("道路", p.road.name);
   add("平面或高架", LEVEL[p.level] || "不明");
-  if (p.known) add("座標", `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, PLACE[p.position] ? make("small", null, PLACE[p.position]) : null, make("small", null, link(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`, "在 Google 地圖打開")));
+  if (p.known) add("座標", `${p.lat.toFixed(6)}, ${p.lng.toFixed(6)}`, PLACE[p.position] ? make("small", null, PLACE[p.position] + (p.accuracy ? `，可能差 ${p.accuracy} 公尺左右` : "")) : null, make("small", null, link(`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`, "在 Google 地圖打開")));
   add("來源", make("ul", null, p.sources.map(id => { const s = data.sources[id] || {}; return make("li", null, link(s.url || "", `${s.agency || ""} ${s.title || id}`), make("small", null, s.updated ? `更新 ${s.updated}` : `下載 ${s.fetched}（來源檔沒有附更新日期）`)); })));
   add("更新日期", p.updated || "不明");
   add("狀態", STATUS[p.status] || "不明", p.active ? make("small", null, p.active.suspended ? "暫停使用" : p.active.from ? `${p.active.from} 起才取締` : "") : null);
   add("編號", p.id);
   const problems = p.problems.filter(q => PROBLEM[q.code]).map(q => make("div", { class: "warn" }, make("b", null, PROBLEM[q.code][0]), q.note || PROBLEM[q.code][1], byId.has(q.with) ? [" ", make("button", { type: "button", onclick: () => goTo(byId.get(q.with)) }, "看另一筆")] : null));
   const names = { Address: "地址", direct: "拍攝方向", heading: "方向角度", limit: "速限", kinds: "項目代碼", DeptNm: "管轄警局", BranchNm: "管轄分局", items: "取締項目", Longitude: "經度", Latitude: "緯度" };
-  const raw = make("details", null, make("summary", null, `來源怎麼寫（${p.records.length} 列）`), p.records.map(r => make("div", null, make("b", null, ({ npa: "警政署", earlier: "警政署（查詢網頁的匯出檔）", county: "縣市警察局" })[r.list] || "縣市警察局（整理後）"),
+  const raw = make("details", null, make("summary", null, `來源怎麼寫（${p.records.length} 列）`), p.records.map(r => make("div", null, make("b", null, ({ npa: "警政署", community: "網友回報", earlier: "警政署（查詢網頁的匯出檔）", county: "縣市警察局" })[r.list] || "縣市警察局（整理後）"),
     make("dl", null, Object.entries(names).filter(([k]) => r[k] !== undefined).map(([k, name]) => [make("dt", null, name), make("dd", null, r[k].trim() || "（空白）")])))));
-  card.replaceChildren(make("header", null, icon(p.kind, 30), make("h2", null, title(p) + (p.limit ? ` ${p.limit} km/h` : "")), close()), ...problems, list, raw);
+  card.replaceChildren(make("header", null, icon(p.kind, 30), make("h2", null, title(p) + (p.limit ? " " + limits(p) : "") + (p.layer === "community" ? "（網友回報）" : "")), close()), ...problems, list, raw);
   card.scrollTop = 0;
 }
 function goTo(p) {

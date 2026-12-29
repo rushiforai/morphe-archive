@@ -34,7 +34,7 @@ import java.util.Map;
 @SuppressWarnings("deprecation")
 public class MixFilesPreference extends Preference {
     private static final String TAG = "AyhamMixFiles";
-    private static final String DEFAULT = "Import a mix file (.json, from the PC extension, this phone, or a Spotify mix export), or export your edited pairs to one.";
+    private static final String DEFAULT = "Import a mix file (.json, from the PC extension, this phone, or a Spotify mix export; or a .zip with voice and drum parts), or export your edited pairs to one.";
     private static String last;
     /**
      * The dialogs' theme: the settings screen's own gave the menu a black sheet with dark items,
@@ -457,15 +457,22 @@ public class MixFilesPreference extends Preference {
                 new Thread(() -> {
                     String text = null, why = null;
                     MixFile.Read r = null;
-                    try (InputStream in = cr.openInputStream(uri)) {
-                        text = readCapped(in, MixFile.MAX_BYTES);
+                    int[] parts = {0};
+                    try (java.io.BufferedInputStream in = new java.io.BufferedInputStream(cr.openInputStream(uri))) {
+                        // a .zip: a mix file with its songs' voice and drum parts (MixParts)
+                        in.mark(4);
+                        boolean zip = in.read() == 'P' && in.read() == 'K';
+                        in.reset();
+                        text = zip ? unzipped(a, in, parts) : readCapped(in, MixFile.MAX_BYTES);
                     } catch (Throwable t) {
+                        Log.w(TAG, "import failed", t);
                         why = "Not imported: the file could not be read.";
                     }
                     if (why == null && text == null) why = "Not imported: the file is over 5 MB: not a Vivimusic mix file.";
                     if (why == null) {
                         try {
                             r = MixFile.read(text);
+                            if (parts[0] > 0) r.notes.add("voice and drum parts for " + parts[0] + (parts[0] == 1 ? " mix" : " mixes"));
                         } catch (Throwable t) {
                             Log.w(TAG, "import failed", t);
                             why = "Not imported: the file could not be read.";
@@ -497,6 +504,21 @@ public class MixFilesPreference extends Preference {
             }
         }
 
+    }
+
+    /** The mix file inside a .zip, its parts kept in the app. */
+    private static String unzipped(Context c, InputStream in, int[] parts) throws java.io.IOException {
+        java.io.File f = java.io.File.createTempFile("mix-parts", ".zip", c.getCacheDir());
+        try {
+            try (OutputStream o = new java.io.FileOutputStream(f)) {
+                byte[] buf = new byte[65536];
+                long all = 0;
+                for (int n; (n = in.read(buf)) > 0; o.write(buf, 0, n)) if ((all += n) > MixParts.MAX_FILE) throw new java.io.IOException("the file is too big");
+            }
+            return MixParts.importZip(c.getApplicationContext(), f, parts);
+        } finally {
+            f.delete();
+        }
     }
 
     /** The stream's text, or null past [cap] bytes. */

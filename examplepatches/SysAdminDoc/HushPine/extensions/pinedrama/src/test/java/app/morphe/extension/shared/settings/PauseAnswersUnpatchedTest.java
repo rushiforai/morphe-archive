@@ -64,6 +64,8 @@ public class PauseAnswersUnpatchedTest {
             "hushfeed_debug_capture",
             // Pausing HushPine is no way past App lock.
             "app_lock", "app_lock_timeout",
+            // Stock PineDrama carries the store's certificate and installer, so a pause keeps them (#16).
+            "store_identity", "store_identity_installer",
             "launcher_shortcuts_removed", "feed_navigation_observed_tabs",
             "bottom_navigation_observed_tabs", "down_path", "download_paths_migrated",
             "remembered_speed_v2", "session_budget_state", "block_author_button_position",

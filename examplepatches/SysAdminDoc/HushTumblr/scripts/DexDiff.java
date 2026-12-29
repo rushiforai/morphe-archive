@@ -314,7 +314,7 @@ public class DexDiff {
             Map.entry("blogHeaderImages", 1), Map.entry("forYouTab", 3), Map.entry("dashboardTabRow", 4), Map.entry("replyKeyboard", 2),
             Map.entry("readerName", 2),
             Map.entry("readableTabs", 2), Map.entry("plainPostText", 3), Map.entry("quickTags", 3), Map.entry("postTextSelection", 3),
-            Map.entry("nameBadges", 3), Map.entry("filteredCoverTags", 4));
+            Map.entry("nameBadges", 3), Map.entry("filteredCoverTags", 4), Map.entry("footerLayout", 4));
 
     /**
      * A start-call, next-call, sole-call or once-call line: its method reference, the next-call's
@@ -8944,6 +8944,147 @@ public class DexDiff {
         }
 
         /**
+         * Footer buttons on the right. The footer under posts (its note names
+         * PostFooterSplitNotesCountContent) asks Compose's Arrangement holder once for Start, the
+         * getter whose static field the holder's initializer fills with the one class answering
+         * [start]'s text, and keeps it. Right after, End is read from the same holder into a free
+         * local, both go to [arrange], and its answer is cast back to the arrangement type. Each of
+         * the footer's three weight$default calls (static, (scope, modifier, F, Z, I, Object) to
+         * modifier, the modifier being the footer's second parameter) keeps its answer in a low
+         * register. Right after, the plain modifier it was made from is copied into a free local,
+         * both go to [width], and its answer is cast back to the modifier.
+         */
+        void footerLayout(Contract c) {
+            String arrange = c.strings.get(0), width = c.strings.get(1);
+            Method footer = footerControl(FOOTER_CONTROLS + "PostFooterSplitNotesCountContent");
+            String startType = arrangementClass(c.strings.get(2)), endType = arrangementClass(c.strings.get(3));
+            boolean found = footer != null && startType != null && endType != null;
+            List<Instruction> was = found ? instructions(footer) : List.of();
+            int call = -1;
+            String endGetter = null, horizontal = null;
+            if (found) {
+                List<Integer> starts = new ArrayList<>();
+                for (int k = 0; k < was.size(); k++) {
+                    MethodReference r = called(was.get(k));
+                    if (was.get(k).getOpcode() == Opcode.INVOKE_VIRTUAL && r != null && r.getParameterTypes().isEmpty()
+                            && startType.equals(arrangementMade(r.getDefiningClass(), r.getName(), r.getReturnType()))) starts.add(k);
+                }
+                call = starts.size() == 1 ? starts.get(0) : -1;
+                if (call < 0) { fail("the footer asks for Arrangement.Start " + starts.size() + " times in " + footer); found = false; }
+                else {
+                    MethodReference start = called(was.get(call));
+                    ClassDef holder = clean.classes.get(start.getDefiningClass());
+                    List<String> ends = new ArrayList<>();
+                    for (Method m : holder.getMethods()) if (!isStatic(m) && m.getParameterTypes().isEmpty()
+                            && m.getReturnType().equals(start.getReturnType())
+                            && endType.equals(arrangementMade(holder.getType(), m.getName(), m.getReturnType()))) ends.add(m.toString());
+                    endGetter = ends.size() == 1 ? ends.get(0) : null;
+                    horizontal = start.getReturnType();
+                    if (endGetter == null) { fail("Arrangement.End has " + ends.size() + " getters beside Start in " + holder.getType()); found = false; }
+                }
+            }
+            Method m = found ? actual(footer) : null;
+            if (found) {
+                Instruction moved = get(was, call + 1);
+                int cleanAt = call + 2, holder = arguments(was.get(call)).get(0), start = moved == null ? -1 : firstRegister(moved);
+                List<Integer> sites = calls(m, arrange, 1);
+                List<Instruction> body = instructions(m);
+                int at = sites.size() == 1 ? sites.get(0) : -1;
+                Instruction read = get(body, at - 2), kept = get(body, at - 1), cast = get(body, at + 2);
+                int scratch = kept instanceof OneRegisterInstruction ? firstRegister(kept) : -1;
+                found = moved != null && moved.getOpcode() == Opcode.MOVE_RESULT_OBJECT && at >= 2
+                        && callIs(read, Opcode.INVOKE_VIRTUAL, endGetter, holder) && movesTo(kept, scratch, Opcode.MOVE_RESULT_OBJECT)
+                        && scratch >= 0 && scratch < parameter(m, -1) && scratch != start && scratch != holder && deadAt(footer, cleanAt, scratch)
+                        && callIs(body.get(at), Opcode.INVOKE_STATIC, arrange, start, scratch)
+                        && movesTo(get(body, at + 1), start, Opcode.MOVE_RESULT_OBJECT)
+                        && movesTo(cast, start, Opcode.CHECK_CAST) && horizontal.equals(String.valueOf(reference(cast)));
+                if (!found) fail("the footer doesn't hand its arrangement and End to " + arrange + " in " + m);
+                else {
+                    remove(m, at - 2, at + 3);
+                    anchor(m, at - 2, cleanAt, arrange);
+                    fallthroughOnly(footer, cleanAt, arrange);
+                    vouch(m, at - 2, List.of(holder));
+                    vouch(m, at, List.of(start, scratch));
+                }
+            }
+            if (found) {
+                String modifier = footer.getParameterTypes().size() < 2 ? "" : footer.getParameterTypes().get(1).toString();
+                List<String> shape = List.of(modifier, "F", "Z", "I", "Ljava/lang/Object;");
+                List<Integer> weights = new ArrayList<>();
+                for (int k = 0; k < was.size(); k++) {
+                    MethodReference r = called(was.get(k));
+                    if (was.get(k).getOpcode() != Opcode.INVOKE_STATIC_RANGE || r == null || !r.getReturnType().equals(modifier)
+                            || r.getParameterTypes().size() != 6) continue;
+                    List<String> rest = new ArrayList<>();
+                    for (CharSequence p : r.getParameterTypes().subList(1, 6)) rest.add(p.toString());
+                    if (rest.equals(shape)) weights.add(k);
+                }
+                List<Integer> sites = calls(m, width, 3);
+                List<Instruction> body = instructions(m);
+                if (weights.size() != 3 || sites.size() != 3) {
+                    fail("the footer gives " + weights.size() + " buttons a share of the row instead of 3 in " + footer);
+                    found = false;
+                }
+                for (int n = 0; found && n < 3; n++) {
+                    int weight = weights.get(n), cleanAt = weight + 2, at = sites.get(n);
+                    Instruction kept = get(was, weight + 1), copy = get(body, at - 1), cast = get(body, at + 2);
+                    int result = kept == null ? -1 : firstRegister(kept), plain = arguments(was.get(weight)).get(1);
+                    int scratch = copy instanceof TwoRegisterInstruction t ? t.getRegisterA() : -1;
+                    boolean shaped = movesTo(kept, result, Opcode.MOVE_RESULT_OBJECT) && result != plain
+                            && copy != null && copy.getOpcode() == Opcode.MOVE_OBJECT_FROM16 && ((TwoRegisterInstruction) copy).getRegisterB() == plain
+                            && scratch >= 0 && scratch < parameter(m, -1) && scratch != result && deadAt(footer, cleanAt, scratch)
+                            && callIs(body.get(at), Opcode.INVOKE_STATIC, width, result, scratch)
+                            && movesTo(get(body, at + 1), result, Opcode.MOVE_RESULT_OBJECT)
+                            && movesTo(cast, result, Opcode.CHECK_CAST) && modifier.equals(String.valueOf(reference(cast)));
+                    if (!shaped) { fail("a footer button's share doesn't go to " + width + " with its plain modifier in " + m); found = false; }
+                    else {
+                        remove(m, at - 1, at + 3);
+                        anchor(m, at - 1, cleanAt, width);
+                        fallthroughOnly(footer, cleanAt, width);
+                        vouch(m, at - 1, List.of(plain));
+                        vouch(m, at, List.of(result, scratch));
+                    }
+                }
+            }
+            capability(c.callee, found);
+        }
+
+        /** The one class with a method holding [label], Compose's toString of an arrangement, or null after a failure. */
+        String arrangementClass(String label) {
+            Set<String> owners = new HashSet<>();
+            for (Method m : clean.holding(label)) owners.add(m.getDefiningClass());
+            if (owners.size() != 1) { fail(label + " is answered by " + owners.size() + " classes instead of one"); return null; }
+            return owners.iterator().next();
+        }
+
+        /**
+         * The class [holder]'s getter [name] answers an instance of: the getter reads one static field
+         * and returns it, and the holder's static initializer puts a new instance of that class there.
+         * Null for any other getter.
+         */
+        String arrangementMade(String holder, String name, String returnType) {
+            ClassDef cd = clean.classes.get(holder);
+            if (cd == null) return null;
+            Method getter = null, init = null;
+            for (Method k : cd.getMethods()) {
+                if (k.getImplementation() == null) continue;
+                if (k.getName().equals(name) && k.getParameterTypes().isEmpty() && k.getReturnType().equals(returnType)) getter = k;
+                if (k.getName().equals("<clinit>")) init = k;
+            }
+            if (getter == null || init == null) return null;
+            List<Instruction> steps = instructions(getter);
+            if (steps.size() != 2 || steps.get(0).getOpcode() != Opcode.SGET_OBJECT || steps.get(1).getOpcode() != Opcode.RETURN_OBJECT) return null;
+            String kept = String.valueOf(reference(steps.get(0)));
+            Map<Integer, String> made = new HashMap<>();
+            String answer = null;
+            for (Instruction i : instructions(init)) {
+                if (i.getOpcode() == Opcode.NEW_INSTANCE) made.put(firstRegister(i), String.valueOf(reference(i)));
+                else if (i.getOpcode() == Opcode.SPUT_OBJECT && kept.equals(String.valueOf(reference(i)))) answer = made.get(firstRegister(i));
+            }
+            return answer;
+        }
+
+        /**
          * Show tags on filtered posts. The binder of a filtered post's cover is the one Tumblr method
          * taking (item, [holder], List, I) that fills a [card] with (List, Z). First thing, it reads
          * the item's post (p1's no-argument Timelineable getter, cast), that post's matched tags and
@@ -9588,6 +9729,7 @@ public class DexDiff {
                     case "dashboardTabRow": dashboardTabRow(c); break;
                     case "postTextSelection": postTextSelection(c); break;
                     case "nameBadges": nameBadges(c); break;
+                    case "footerLayout": footerLayout(c); break;
                     case "filteredCoverTags": filteredCoverTags(c); break;
                     case "replyKeyboard": replyKeyboard(c); break;
                     case "storeButtons": storeButtons(c); break;

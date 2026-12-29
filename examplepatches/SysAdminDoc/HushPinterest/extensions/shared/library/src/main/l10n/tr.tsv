@@ -239,6 +239,8 @@ Hide Notifications button	Bildirimler düğmesini gizle
 Hide Search button	Ara düğmesini gizle
 # context: an Interface switch from the Hide navigation buttons patch. It adds a tab named Messages at the end of Pinterest's bottom bar
 Messages tab	Mesajlar sekmesi
+# context: an Interface switch from the Hide navigation buttons patch, right under Messages tab. It removes the text labels under the icons of Pinterest's bottom bar
+Hide bottom bar names	Alt çubuk adlarını gizle
 Hide header buttons	Başlık düğmelerini gizle
 # context: an Interface switch right under Hide header buttons. It takes the Creator Hub button and the board suggestions card off your own profile. Use the Creator Hub name Pinterest shows in your language.
 Hide Creator Hub and board suggestions	İçerik Üretici Merkezi'ni ve pano önerilerini gizle
@@ -414,6 +416,8 @@ Hides Notifications in the bottom bar, and Notifications or Inbox at the top of 
 Hides Search in the bottom bar. The change shows the next time the bar updates.	Alt çubuktaki Ara'yı gizler. Değişiklik çubuk bir sonraki güncellenişinde görünür.
 # context: the summary of the Messages tab switch. Messages is the tab's name, use the word Pinterest uses for it in your language
 Adds Messages to the end of the bottom bar. It opens Pinterest's own list of conversations, with a red dot on it when you have unread messages. The change shows the next time the bar updates.	Alt çubuğun sonuna Mesajlar'ı ekler. Pinterest'in kendi sohbet listesini açar ve okunmamış mesajın varsa kırmızı bir nokta gösterir. Değişiklik çubuk bir sonraki güncellenişinde görünür.
+# context: the summary of the Hide bottom bar names switch. The names are the text labels under the bottom bar's icons; without them the bar is shorter
+Takes the names out from under the icons in the bottom bar, so the bar is icons only and shorter again. Restart Pinterest to see the change.	Alt çubuktaki simgelerin altındaki adları kaldırır, böylece çubuk yeniden yalnızca simgelerden oluşur ve daha kısa olur. Değişikliği görmek için Pinterest'i yeniden başlat.
 Hides the small icon buttons at the end of the top bar. Back, text buttons and account controls stay. The change shows the next time the bar updates.	Üst çubuğun sonundaki küçük simge düğmelerini gizler. Geri, metin düğmeleri ve hesap denetimleri kalır. Değişiklik çubuk bir sonraki güncellenişinde görünür.
 # context: the summary under Hide Creator Hub and board suggestions. The quoted title is the card's own title, so use the one Pinterest shows in your language.
 Takes the Creator Hub button and the "Keep track of what inspires you" board suggestions off your profile. Creator Hub is still in Pinterest's settings. The change shows the next time your profile loads.	İçerik Üretici Merkezi düğmesini ve "Size ilham veren şeyleri takip edin" pano önerilerini profilinden kaldırır. İçerik Üretici Merkezi, Pinterest'in ayarlarında kalır. Değişiklik profilin bir sonraki yüklenişinde görünür.
@@ -1193,8 +1197,6 @@ Media and storage	Medya ve depolama
 Look	Görünüm
 # context: the name over the last group of categories on the settings main page: notifications, updates, Pause and backup, and About
 App	Uygulama
-# context: the line under HushPinterest's name at the top of the settings main page; %1$s is HushPinterest's version, %2$s Pinterest's
-Version %1$s for Pinterest %2$s	Pinterest %2$s için %1$s sürümü
 # context: the title of the notice at the top of the settings main page about what Pinterest can see and the risk to the account
 About your account	Hesabın hakkında
 # context: the text of the About your account notice. The red ! is the mark beside some switches
@@ -1299,3 +1301,7 @@ All, as Pinterest opens Home. Type a board's name to open Home on its tab when y
 %s. Home opens on this board's tab when you start Pinterest from its icon and the opening tab is Home. Clear the name for All.	%s. Pinterest'i simgesinden başlattığında ve açılış sekmesi Ana sayfa olduğunda Ana sayfa bu panonun sekmesinde açılır. Tümü için adı sil.
 Type the board's name the way its tab at the top of Home shows it. Leave it empty for All.	Pano adını, Ana sayfanın üstündeki sekmesinde göründüğü gibi yaz. Tümü için boş bırak.
 Couldn't open the name box. Try again.	Ad kutusu açılamadı. Tekrar dene.
+# context: the one line on the About your account card at the top of the settings main page
+Pinterest can see the switches with a red !, so leave those off if you're worried.	Pinterest kırmızı ! işaretli anahtarları görebilir, endişeleniyorsan onları kapalı bırak.
+# context: a button on the About your account card beside Got it; it lists the switches with a red !
+See them	Göster

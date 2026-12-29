@@ -60,6 +60,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             java.util.Collections.newSetFromMap(new java.util.WeakHashMap<View, Boolean>());
     private View reelPager;
     private final int reelHeaderId;
+    private final int followButtonId;
+    private final int reelHeaderButtonsId;
+    private final FeedFollowChip followChip;
     /** The Reels header whose shade we stretched over the status bar. */
     private View raisedHeader;
     /** Reel overlays (caption, buttons, seek bar) moved up to stay above the bar. */
@@ -141,6 +144,9 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         this.reelVideoId = LiquidGlassNavBar.findId(bar.getContext(), "clips_video_container");
         this.reelFooterId = LiquidGlassNavBar.findId(bar.getContext(), "clips_footer_mask_container");
         this.reelHeaderId = LiquidGlassNavBar.findId(bar.getContext(), "clips_viewer_action_bar");
+        this.reelHeaderButtonsId = LiquidGlassNavBar.findId(bar.getContext(), "clips_action_bar_start_action_buttons");
+        this.followButtonId = LiquidGlassNavBar.findId(bar.getContext(), "inline_follow_button");
+        this.followChip = new FeedFollowChip(0, followButtonId, density);
         this.tabDotId = LiquidGlassNavBar.findId(bar.getContext(), "notification");
         this.sampler = new BackdropSampler(bar, glass::setBackdropLuminance);
         this.snapshots = new SurfaceSnapshots(bar);
@@ -960,7 +966,10 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
             if (reelPager == null || !reelPager.isAttachedToWindow()) {
                 reelPager = bar.getRootView().findViewById(reelPagerId);
             }
-            if (reelPager instanceof ViewGroup) collectOverlays((ViewGroup) reelPager, reelMediaId, current, 0);
+            if (reelPager instanceof ViewGroup) {
+                collectOverlays((ViewGroup) reelPager, reelMediaId, current, 0);
+                if (followButtonId != 0) followChip.applyReels(reelPager);
+            }
         }
         float lift = -(appliedHeight + bottomInset);
         for (View overlay : current) {
@@ -1108,6 +1117,7 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
                 setBackgroundKeepingPadding(raisedHeader,
                         ((RaisedShade) raisedHeader.getBackground()).getDrawable());
             }
+            if (raisedHeader != null) fadeHeader(raisedHeader, 1f);
             raisedHeader = null;
             return;
         }
@@ -1116,11 +1126,34 @@ final class LiquidGlassController implements ViewTreeObserver.OnPreDrawListener 
         }
         if (raisedHeader == null) return;
         Drawable shade = raisedHeader.getBackground();
-        if (shade == null) return;
-        if (!(shade instanceof RaisedShade)) {
+        // The fade below is needed with or without a shade to stretch.
+        if (shade != null && !(shade instanceof RaisedShade)) {
             setBackgroundKeepingPadding(raisedHeader, new RaisedShade(shade, inset));
         }
         unclipToWindowTop(raisedHeader);
+        // Swiping through reels, Instagram slides the header's contents up out of the page.
+        // Unclipped, they would stay on screen over the clock: fade them out on the way, as on
+        // iPhone. It moves each button, not the header, so follow the first of them.
+        View buttons = reelHeaderButtonsId == 0 ? null : raisedHeader.findViewById(reelHeaderButtonsId);
+        View probe = buttons instanceof ViewGroup && ((ViewGroup) buttons).getChildCount() > 0
+                ? ((ViewGroup) buttons).getChildAt(0) : raisedHeader;
+        probe.getLocationInWindow(location);
+        fadeHeader(raisedHeader, headerAlpha(location[1], inset));
+    }
+
+    /**
+     * @param top the header's window y
+     * @param inset where it rests: the status bar's height
+     */
+    static float headerAlpha(int top, int inset) {
+        return Math.max(0f, Math.min(1f, 1f - (inset - top) / (inset * 0.5f)));
+    }
+
+    /** Apart from the view's own alpha, which Instagram animates. */
+    private static void fadeHeader(View header, float alpha) {
+        if (android.os.Build.VERSION.SDK_INT >= 29 && header.getTransitionAlpha() != alpha) {
+            header.setTransitionAlpha(alpha);
+        }
     }
 
     private static void setBackgroundKeepingPadding(View view, Drawable background) {

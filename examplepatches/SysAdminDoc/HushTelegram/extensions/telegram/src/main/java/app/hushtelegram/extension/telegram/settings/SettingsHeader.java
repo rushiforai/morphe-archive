@@ -12,105 +12,66 @@
 package app.hushtelegram.extension.telegram.settings;
 
 import android.content.Context;
-import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.util.TypedValue;
-import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import app.hushtelegram.extension.shared.L10n;
 import app.hushtelegram.extension.shared.Logger;
-import app.hushtelegram.extension.shared.Utils;
-import app.hushtelegram.extension.shared.ui.ShimmerTitle;
 
 /**
- * The top of the main settings page: HushTelegram's logo at the start, with its name in the logo's
- * blues and the version line beside it, over the notice, the search and the rows. Nothing on it
- * can be tapped. HushGram's is a row of its list; this list's rows are counted and placed by
- * position, so the row goes straight into the page's {@link HeaderColumn}, which slides it up
- * under the bar as the list scrolls.
+ * The main settings page's name in the bar beside Back (the 2026-12-28 redesign): HushTelegram's
+ * logo before the bar's title, which reads "HushTelegram" there. Back sat alone on a bar over a
+ * header row of its own with a version line, and the two took about 100 dp before the first
+ * setting. The version and build sit under About.
  */
 final class SettingsHeader {
-    /** Tags of its parts, for the tests. */
+    /** The logo's tag, for the tests. */
     static final String ICON = "hushtelegram-header-icon";
-    static final String NAME = "hushtelegram-header-name";
-    static final String VERSION = "hushtelegram-header-version";
     /** HushTelegram's own launcher icon, which the Icon style patch adds as a mipmap. */
     static final String LOGO = "hush_launcher";
 
     private SettingsHeader() {
     }
 
-    /** The row holding all three. */
-    static final String ROW = "hushtelegram-header";
     /** The logo's size, and the room between it and the name. */
-    static final int LOGO_DP = 44;
-    static final int LOGO_GAP_DP = 12;
+    static final int LOGO_DP = 26;
+    static final int LOGO_GAP_DP = 10;
+    /** The name's size in the bar, the same on the main page and a category's. */
+    static final int NAME_SP = 20;
 
     /**
-     * Adds the header to [column], in [colors]: the logo at the start, with the name and the version
-     * line beside it, so the page's rows start higher up. Returns the row.
+     * The logo for the bar, in [colors], with its gap before the name. Past 130% the name needs the
+     * logo's room to stay whole between Back and the search button, so it's gone there.
      */
-    static LinearLayout addTo(LinearLayout column, ScreenColors colors) {
-        Context context = column.getContext();
+    static ImageView logo(Context context, ScreenColors colors) {
         float density = context.getResources().getDisplayMetrics().density;
-        int side = Math.round((ScreenColors.CARD_INSET + 14) * density);
-
-        LinearLayout row = new LinearLayout(context);
-        row.setTag(ROW);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPaddingRelative(side, Math.round(12 * density), side, Math.round(8 * density));
-
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
         icon.setImageDrawable(icon(context, colors));
         icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         // The name beside it says the same.
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = Math.round(LOGO_DP * density);
-        LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(size, size);
-        iconSpace.setMarginEnd(Math.round(LOGO_GAP_DP * density));
-        row.addView(icon, iconSpace);
+        icon.setPaddingRelative(Math.round(4 * density), 0, 0, 0);
+        if (bigText(context)) icon.setVisibility(View.GONE);
+        return icon;
+    }
 
-        LinearLayout text = new LinearLayout(context);
-        text.setOrientation(LinearLayout.VERTICAL);
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+    /** Whether the text is set past 130%, where the logo gives the name its room. */
+    static boolean bigText(Context context) {
+        return context.getResources().getConfiguration().fontScale > 1.3f;
+    }
 
-        TextView name = new TextView(context);
-        name.setTag(NAME);
-        name.setText("HushTelegram");
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        name.setAccessibilityHeading(true);
-        ShimmerTitle.wear(name);
-        text.addView(name, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView version = new TextView(context);
-        version.setTag(VERSION);
-        version.setText(L10n.f("Version %1$s for Telegram %2$s",
-                L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
-        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        version.setTextColor(colors.summary);
-        version.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        versionSpace.topMargin = Math.round(2 * density);
-        text.addView(version, versionSpace);
-
-        column.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        return row;
+    /**
+     * One line that shrinks to fit rather than cut a word off, for a long translated page name at a
+     * large font size: the bar has no room for a second line.
+     */
+    static void fitName(TextView name) {
+        name.setMaxLines(1);
+        name.setAutoSizeTextTypeUniformWithConfiguration(12, NAME_SP, 1, TypedValue.COMPLEX_UNIT_SP);
     }
 
     /**

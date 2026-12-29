@@ -39,10 +39,22 @@ import dev.materialtidal.extension.tidal.cache.DynamicCacheConfig;
 import dev.materialtidal.extension.tidal.cache.DynamicCacheRegistry;
 import dev.materialtidal.extension.tidal.crossfade.CrossfadeBottomSheet;
 import dev.materialtidal.extension.tidal.crossfade.CrossfadeTidalBridge;
+import dev.materialtidal.extension.tidal.featureflags.FeatureFlagsBridge;
+import dev.materialtidal.extension.tidal.featureflags.FeatureFlagsConfig;
 import dev.materialtidal.extension.tidal.gestures.TrackSwipeConfig;
+import dev.materialtidal.extension.tidal.jam.JamBottomSheet;
+import dev.materialtidal.extension.tidal.jam.JamConfig;
+import dev.materialtidal.extension.tidal.jam.JamSessionManager;
 import dev.materialtidal.extension.tidal.linn.LinnConfig;
+import dev.materialtidal.extension.tidal.smartdj.SmartDjConfig;
+import dev.materialtidal.extension.tidal.smartdj.SmartDjRuntime;
 import dev.materialtidal.extension.tidal.navbar.ExpressiveScaffoldBridge;
 import dev.materialtidal.extension.tidal.player.ExpressivePlayerBridge;
+import dev.materialtidal.extension.tidal.scrobble.LastFmClient;
+import dev.materialtidal.extension.tidal.scrobble.ListenBrainzClient;
+import dev.materialtidal.extension.tidal.scrobble.ScrobbleConfig;
+import dev.materialtidal.extension.tidal.scrobble.ScrobbleEngine;
+import dev.materialtidal.extension.tidal.scrobble.ScrobblePrefs;
 import dev.materialtidal.extension.tidal.settings.PatchSettingsWidgets.Choice;
 import dev.materialtidal.extension.tidal.settings.PatchSettingsWidgets.ExpressiveChipWrapLayout;
 import dev.materialtidal.extension.tidal.settings.PatchSettingsWidgets.ExpressiveSegmentedControl;
@@ -75,6 +87,7 @@ public final class PatchSettingsBottomSheet {
     private static final int PAGE_PLAYER_NOW = 201;
     private static final int PAGE_PLAYER_WAVEFORM = 202;
     private static final int PAGE_PLAYER_LYRICS = 203;
+    private static final int PAGE_SMART_DJ = 204;
     private static final int PAGE_NAV_DOCK = 301;
     private static final int PAGE_NAV_SWIPE = 302;
     private static final int PAGE_SCREEN_HOME = 401;
@@ -85,6 +98,9 @@ public final class PatchSettingsBottomSheet {
     private static final int PAGE_SCREEN_WIDGETS = 406;
     private static final int PAGE_LINN = 501;
     private static final int PAGE_PERFORMANCE_CACHE = 502;
+    private static final int PAGE_JAM = 503;
+    private static final int PAGE_FEATURE_FLAGS = 504;
+    private static final int PAGE_SCROBBLE = 505;
 
     private static final int RELOAD_NONE = 0;
     private static final int RELOAD_ACTIVITY = 1;
@@ -97,7 +113,10 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_EXPRESSIVE_SHAPES,
             PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SHAPES,
             PatchSettingsPrefs.OPT_EXPRESSIVE_COVER_SPIN,
-        PatchSettingsPrefs.OPT_EXPRESSIVE_LOADING_INDICATORS,
+            PatchSettingsPrefs.OPT_EXPRESSIVE_LOADING_INDICATORS,
+            PatchSettingsPrefs.OPT_FONT_FAMILY,
+            PatchSettingsPrefs.OPT_CUSTOM_FONT_PATH,
+            PatchSettingsPrefs.OPT_FONT_PRESERVE_MONOSPACE,
     };
     private static final int[] OPT_IDS_THEME_GLASS = {
             PatchSettingsPrefs.OPT_EXPRESSIVE_GLASS_BLUR,
@@ -120,6 +139,18 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_SYLLABLE_LYRICS_ENABLED,
             PatchSettingsPrefs.OPT_LYRICS_PROGRESSIVE_BLUR,
             PatchSettingsPrefs.OPT_LYRICS_BLUR_STRENGTH,
+    };
+    private static final int[] OPT_IDS_SMART_DJ = {
+            PatchSettingsPrefs.OPT_SMART_DJ_ENABLED,
+            PatchSettingsPrefs.OPT_SMART_DJ_STYLE,
+            PatchSettingsPrefs.OPT_SMART_DJ_DURATION,
+            PatchSettingsPrefs.OPT_SMART_DJ_BASS_SWAP,
+            PatchSettingsPrefs.OPT_SMART_DJ_SILENCE_TRIM,
+            PatchSettingsPrefs.OPT_SMART_DJ_GAPLESS_ALBUMS,
+            PatchSettingsPrefs.OPT_SMART_DJ_BEAT_KEY,
+            PatchSettingsPrefs.OPT_SMART_DJ_TEMPO_SYNC,
+            PatchSettingsPrefs.OPT_SMART_DJ_STEM_MODE,
+            PatchSettingsPrefs.OPT_SMART_DJ_STEM_URL,
     };
     private static final int[] OPT_IDS_NAV_DOCK = {
             PatchSettingsPrefs.OPT_NAVBAR_COLOR_STYLE,
@@ -186,6 +217,28 @@ public final class PatchSettingsBottomSheet {
             PatchSettingsPrefs.OPT_CACHE_PALETTE,
             PatchSettingsPrefs.OPT_CACHE_IMAGE_TUNING,
             PatchSettingsPrefs.OPT_CACHE_LYRICS_DISK,
+    };
+    private static final int[] OPT_IDS_JAM = {
+            PatchSettingsPrefs.OPT_JAM_HOST_NAME,
+            PatchSettingsPrefs.OPT_JAM_GUEST_PLAYBACK_CONTROL,
+            PatchSettingsPrefs.OPT_JAM_GUEST_PLAY_NEXT,
+            PatchSettingsPrefs.OPT_JAM_GUEST_QUEUE_EDIT,
+            PatchSettingsPrefs.OPT_JAM_ROUTE_SWIPES,
+            PatchSettingsPrefs.OPT_JAM_RELAY_URL,
+    };
+    private static final int[] OPT_IDS_FEATURE_FLAGS = {
+            PatchSettingsPrefs.OPT_FF_FLOAT_OUTPUT,
+            PatchSettingsPrefs.OPT_FF_DEBUG_MENU,
+            PatchSettingsPrefs.OPT_FF_EXPORT_LOGS,
+            PatchSettingsPrefs.OPT_FF_BLOCK_DATADOG,
+    };
+    private static final int[] OPT_IDS_SCROBBLE = {
+            PatchSettingsPrefs.OPT_SCROBBLE_ENABLED,
+            PatchSettingsPrefs.OPT_SCROBBLE_NOW_PLAYING,
+            PatchSettingsPrefs.OPT_SCROBBLE_THRESHOLD_PERCENT,
+            PatchSettingsPrefs.OPT_SCROBBLE_LASTFM_ENABLED,
+            PatchSettingsPrefs.OPT_SCROBBLE_LISTENBRAINZ_ENABLED,
+            PatchSettingsPrefs.OPT_SCROBBLE_LISTENBRAINZ_URL,
     };
 
     private static WeakReference<Dialog> activeDialogRef = new WeakReference<>(null);
@@ -479,6 +532,9 @@ public final class PatchSettingsBottomSheet {
                 case PAGE_PLAYER_LYRICS:
                     populatePlayerLyricsPage();
                     break;
+                case PAGE_SMART_DJ:
+                    populateSmartDjPage();
+                    break;
                 case PAGE_NAV_DOCK:
                     populateNavDockPage();
                     break;
@@ -505,6 +561,15 @@ public final class PatchSettingsBottomSheet {
                     break;
                 case PAGE_LINN:
                     populateLinnPage();
+                    break;
+                case PAGE_JAM:
+                    populateJamPage();
+                    break;
+                case PAGE_FEATURE_FLAGS:
+                    populateFeatureFlagsPage();
+                    break;
+                case PAGE_SCROBBLE:
+                    populateScrobblePage();
                     break;
                 case PAGE_PERFORMANCE_CACHE:
                     populatePerformanceCachePage();
@@ -549,7 +614,9 @@ public final class PatchSettingsBottomSheet {
 
             // 2. Darstellung / Appearance
             List<View> themeRows = new ArrayList<>();
-            if (MaterialYouConfig.isSystemThemeModeEnabled() || MaterialYouConfig.isMaterialYouPatchInstalled()) {
+            if (MaterialYouConfig.isSystemThemeModeEnabled()
+                    || MaterialYouConfig.isMaterialYouPatchInstalled()
+                    || MaterialYouConfig.isCustomFontPatchInstalled()) {
                 themeRows.add(createNavigationRow(
                         PatchSettingsIcons.ICON_PALETTE,
                         de ? "Design & Monet" : "Theme & Monet",
@@ -601,16 +668,31 @@ public final class PatchSettingsBottomSheet {
                         () -> openSubPage(PAGE_PLAYER_LYRICS)
                 ));
             }
+            if (MaterialYouConfig.isSmartDjPatchInstalled()) {
+                playerRows.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_DJ_DECK,
+                        "Smart DJ (AutoMix)",
+                        de ? "EQ Bass-Swap, Filter & dynamische Blends" : "EQ bass-swap, filters & dynamic blends",
+                        getSummaryForPage(PAGE_SMART_DJ),
+                        () -> openSubPage(PAGE_SMART_DJ)
+                ));
+            }
             if (MaterialYouConfig.isCrossfadePatchInstalled()) {
                 String badge = "Crossfade";
                 try {
                     badge = CrossfadeTidalBridge.readDurationSeconds() + " s";
                 } catch (Throwable ignored) {
                 }
+                String cfTitle = MaterialYouConfig.isSmartDjPatchInstalled()
+                        ? "Crossfade (Legacy)"
+                        : "Crossfade";
+                String cfSub = SmartDjConfig.isSmartDjActive()
+                        ? (de ? "Von Smart DJ übersteuert" : "Superseded by Smart DJ")
+                        : null;
                 playerRows.add(createNavigationRow(
                         PatchSettingsIcons.ICON_CROSSFADE,
-                        "Crossfade",
-                        null,
+                        cfTitle,
+                        cfSub,
                         badge,
                         () -> {
                             try {
@@ -711,32 +793,67 @@ public final class PatchSettingsBottomSheet {
                 addGroupedSection(screenRows);
             }
 
-            // 6. Audio-Geräte
-            if (MaterialYouConfig.isLinnDsmPatchInstalled()) {
-                addSectionHeader(de ? "Audio-Geräte" : "Audio Devices");
-                List<View> linnRows = new ArrayList<>();
-                linnRows.add(createNavigationRow(
-                        PatchSettingsIcons.ICON_SPEAKER_WIFI,
-                        "Linn Majik DSM",
-                        null,
-                        getSummaryForPage(PAGE_LINN),
-                        () -> openSubPage(PAGE_LINN)
-                ));
-                addGroupedSection(linnRows);
+            // 6. Audio-Geräte & Jam
+            if (MaterialYouConfig.isLinnDsmPatchInstalled() || MaterialYouConfig.isJamSessionPatchInstalled()) {
+                addSectionHeader(de ? "Audio-Geräte & Jam" : "Audio Devices & Jam");
+                List<View> audioDevRows = new ArrayList<>();
+                if (MaterialYouConfig.isJamSessionPatchInstalled()) {
+                    audioDevRows.add(createNavigationRow(
+                            PatchSettingsIcons.ICON_JAM,
+                            "Jam Session",
+                            de ? "Gemeinsame Warteschlange (QR, WLAN & App)" : "Shared queue (QR, Wi-Fi & App-to-App)",
+                            getSummaryForPage(PAGE_JAM),
+                            () -> openSubPage(PAGE_JAM)
+                    ));
+                }
+                if (MaterialYouConfig.isLinnDsmPatchInstalled()) {
+                    audioDevRows.add(createNavigationRow(
+                            PatchSettingsIcons.ICON_SPEAKER_WIFI,
+                            "Linn Majik DSM",
+                            null,
+                            getSummaryForPage(PAGE_LINN),
+                            () -> openSubPage(PAGE_LINN)
+                    ));
+                }
+                addGroupedSection(audioDevRows);
             }
 
-            // 7. Leistung & Caching
-            if (DynamicCacheConfig.isDynamicCacheInstalled()) {
-                addSectionHeader(de ? "Leistung & Caching" : "Performance & Caching");
-                List<View> cacheRows = new ArrayList<>();
-                cacheRows.add(createNavigationRow(
-                        PatchSettingsIcons.ICON_BOLT,
-                        de ? "Dynamisches Smart-Caching" : "Dynamic Smart Caching",
-                        null,
-                        getSummaryForPage(PAGE_PERFORMANCE_CACHE),
-                        () -> openSubPage(PAGE_PERFORMANCE_CACHE)
+            // 7. Scrobbling, Leistung & Entwickler
+            if (ScrobbleConfig.isPatchInstalled()) {
+                addSectionHeader("Scrobbling");
+                List<View> scrobbleRows = new ArrayList<>();
+                scrobbleRows.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_PULSE,
+                        "Last.fm & ListenBrainz",
+                        de ? "Direkt-Scrobbling, Now Playing & Offline-Queue" : "Direct scrobbling, Now Playing & offline queue",
+                        getSummaryForPage(PAGE_SCROBBLE),
+                        () -> openSubPage(PAGE_SCROBBLE)
                 ));
-                addGroupedSection(cacheRows);
+                addGroupedSection(scrobbleRows);
+            }
+
+            if (DynamicCacheConfig.isDynamicCacheInstalled() || FeatureFlagsConfig.isPatchInstalled()) {
+                addSectionHeader(de ? "Leistung & Entwickler" : "Performance & Developer");
+                List<View> sysRows = new ArrayList<>();
+                if (DynamicCacheConfig.isDynamicCacheInstalled()) {
+                    sysRows.add(createNavigationRow(
+                            PatchSettingsIcons.ICON_BOLT,
+                            de ? "Dynamisches Smart-Caching" : "Dynamic Smart Caching",
+                            null,
+                            getSummaryForPage(PAGE_PERFORMANCE_CACHE),
+                            () -> openSubPage(PAGE_PERFORMANCE_CACHE)
+                    ));
+                }
+                if (FeatureFlagsConfig.isPatchInstalled()) {
+                    sysRows.add(createNavigationRow(
+                            PatchSettingsIcons.ICON_POWER,
+                            de ? "Entwickler & Datenschutz" : "Developer & Privacy",
+                            de ? "Feature Flags, Debug-Menü & Datadog-Blocker" : "Feature flags, Debug Menu & Datadog blocker",
+                            getSummaryForPage(PAGE_FEATURE_FLAGS),
+                            () -> openSubPage(PAGE_FEATURE_FLAGS)
+                    ));
+                }
+                addGroupedSection(sysRows);
             }
 
             if (contentContainer.getChildCount() == 0) {
@@ -822,6 +939,149 @@ public final class PatchSettingsBottomSheet {
                 ));
                 addGroupedSection(monetGroup);
             }
+            if (MaterialYouConfig.isCustomFontPatchInstalled()) {
+                addSectionHeader(de ? "Schriftart" : "Typography");
+                List<View> fontGroup = new ArrayList<>();
+                fontGroup.add(createChoiceRow(
+                        PatchSettingsIcons.ICON_SHAPES,
+                        de ? "App-Schriftart" : "Font family",
+                        de ? "Neustart nötig, um alle Texte neu zu laden"
+                                : "Restart needed to reload all typography",
+                        new Choice[]{
+                                new Choice(MaterialYouConfig.FONT_SYSTEM, "System"),
+                                new Choice(MaterialYouConfig.FONT_SANS_SERIF, "Roboto"),
+                                new Choice(MaterialYouConfig.FONT_SERIF, "Serif"),
+                                new Choice(MaterialYouConfig.FONT_MONOSPACE, "Mono"),
+                                new Choice(MaterialYouConfig.FONT_CUSTOM_FILE, de ? "Datei" : "Custom"),
+                                new Choice(MaterialYouConfig.FONT_TIDAL_DEFAULT, "TIDAL"),
+                        },
+                        MaterialYouConfig::getFontFamily,
+                        v -> {
+                            PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_FONT_FAMILY, v);
+                            dev.materialtidal.extension.tidal.theme.ExpressiveFontEngine.clearCaches();
+                        },
+                        RELOAD_APP_RESTART,
+                        true
+                ));
+                if (MaterialYouConfig.getFontFamily() == MaterialYouConfig.FONT_CUSTOM_FILE) {
+                    String curPath = MaterialYouConfig.getCustomFontPath();
+                    boolean valid = dev.materialtidal.extension.tidal.theme.ExpressiveFontEngine.isCustomFontPathValid(curPath);
+                    String pathHint;
+                    if (curPath == null || curPath.trim().isEmpty()) {
+                        pathHint = de ? "Tippen, um .ttf/.otf-Pfad einzugeben" : "Tap to set .ttf/.otf file path";
+                    } else if (valid) {
+                        pathHint = curPath.trim();
+                    } else {
+                        pathHint = (de ? "Nicht lesbar: " : "Unreadable: ") + curPath.trim();
+                    }
+                    String fontBadge = (curPath == null || curPath.trim().isEmpty())
+                            ? (de ? "Wählen" : "Choose")
+                            : (valid ? "OK" : (de ? "Fehler" : "Invalid"));
+                    fontGroup.add(createNavigationRow(
+                            PatchSettingsIcons.ICON_SLIDER,
+                            de ? "Eigene Schriftdatei" : "Custom font file",
+                            pathHint,
+                            fontBadge,
+                            this::showCustomFontPathDialog
+                    ));
+                }
+                fontGroup.add(createToggleRow(
+                        PatchSettingsIcons.ICON_SHAPES,
+                        de ? "Monospace beibehalten" : "Preserve monospace font",
+                        de ? "Technische Labels & Zeitstempel bleiben monospace"
+                                : "Keep monospace styling for technical labels & timers",
+                        MaterialYouConfig::isFontPreserveMonospace,
+                        v -> {
+                            PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_FONT_PRESERVE_MONOSPACE, v);
+                            dev.materialtidal.extension.tidal.theme.ExpressiveFontEngine.clearCaches();
+                        },
+                        RELOAD_APP_RESTART,
+                        false,
+                        null
+                ));
+                addGroupedSection(fontGroup);
+            }
+        }
+
+        private void showCustomFontPathDialog() {
+            Context ctx = activity;
+            final Dialog fontDialog = new Dialog(ctx);
+            fontDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(density, 22f), dp(density, 20f), dp(density, 22f), dp(density, 18f));
+            box.setBackground(createRoundedDrawable(palette.surfaceContainer, 0, dpf(density, 28f), 0f));
+
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(de ? "Eigene Schriftdatei (.ttf / .otf)" : "Custom font file (.ttf / .otf)");
+            titleTv.setTextColor(palette.onSurface);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            box.addView(titleTv);
+
+            TextView hintTv = new TextView(ctx);
+            hintTv.setText(de
+                    ? "Absoluter Pfad zu einer lesbaren .ttf- oder .otf-Datei (z. B. /sdcard/Download/Inter.ttf)."
+                    : "Absolute path to a readable .ttf or .otf file (e.g. /sdcard/Download/Inter.ttf).");
+            hintTv.setTextColor(palette.onSurfaceVar);
+            hintTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            hintTv.setPadding(0, dp(density, 6f), 0, dp(density, 12f));
+            box.addView(hintTv);
+
+            final EditText input = new EditText(ctx);
+            input.setText(MaterialYouConfig.getCustomFontPath());
+            input.setHint("/sdcard/Download/Inter.ttf");
+            input.setSingleLine(true);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+            input.setTextColor(palette.onSurface);
+            input.setHintTextColor(withAlpha(palette.onSurfaceVar, 0x80));
+            input.setPadding(dp(density, 14f), dp(density, 10f), dp(density, 14f), dp(density, 10f));
+            input.setBackground(createRoundedDrawable(palette.surfaceHigh, 0, dpf(density, 14f), 0f));
+            box.addView(input, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+
+            LinearLayout btnRow = new LinearLayout(ctx);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.END);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            rowLp.topMargin = dp(density, 16f);
+
+            TextView cancelBtn = createDialogActionButton(ctx, de ? "Abbrechen" : "Cancel", palette.surfaceHigh, palette.onSurfaceVar, palette.primary);
+            cancelBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            cancelBtn.setOnClickListener(v -> fontDialog.dismiss());
+            btnRow.addView(cancelBtn);
+
+            TextView saveBtn = createDialogActionButton(ctx, de ? "Speichern" : "Save", palette.primary, palette.onPrimary, palette.onPrimary);
+            saveBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            saveLp.setMarginStart(dp(density, 8f));
+            saveBtn.setOnClickListener(v -> {
+                String trimmed = input.getText() != null ? input.getText().toString().trim() : "";
+                PatchSettingsPrefs.setString(PatchSettingsPrefs.OPT_CUSTOM_FONT_PATH, trimmed);
+                dev.materialtidal.extension.tidal.theme.ExpressiveFontEngine.clearCaches();
+                fontDialog.dismiss();
+                onPaletteOrResetChanged(RELOAD_APP_RESTART, false);
+            });
+            btnRow.addView(saveBtn, saveLp);
+
+            box.addView(btnRow, rowLp);
+            fontDialog.setContentView(box);
+            Window w = fontDialog.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                int widthPx = Math.min(ctx.getResources().getDisplayMetrics().widthPixels - dp(density, 40f), dp(density, 420f));
+                w.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            fontDialog.show();
         }
 
         private void populateThemeGlassPage() {
@@ -1497,6 +1757,255 @@ public final class PatchSettingsBottomSheet {
             );
         }
 
+        private void populateSmartDjPage() {
+            String lastSummary = SmartDjRuntime.getLastTransitionSummary();
+            String infoBody = (lastSummary != null && !lastSummary.isEmpty())
+                    ? ((de ? "Letzter Übergang: " : "Last transition: ") + lastSummary)
+                    : (de
+                        ? "Stufe 1 läuft lokal mit 0 MB Zusatzgröße (Echtzeit-DSP pro Deck). Stufe 2 & 3 sind optional."
+                        : "Stage 1 runs locally with 0 MB overhead (real-time per-deck DSP). Stages 2 & 3 are optional.");
+            addSingleInfoCard(
+                    PatchSettingsIcons.ICON_DJ_DECK,
+                    "Smart DJ · AutoMix",
+                    infoBody
+            );
+
+            List<View> masterGroup = new ArrayList<>();
+            masterGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_POWER,
+                    de ? "Smart DJ (AutoMix) aktiv" : "Enable Smart DJ (AutoMix)",
+                    de ? "Ersetzt klassische Crossfade-Kurven durch DJ-Blends"
+                            : "Replaces classic volume crossfade curves with DJ blends",
+                    SmartDjConfig::isSmartDjEnabled,
+                    v -> {
+                        PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SMART_DJ_ENABLED, v);
+                        if (v) {
+                            try {
+                                if (CrossfadeTidalBridge.readDurationSeconds() <= 0) {
+                                    CrossfadeTidalBridge.writeDurationSeconds(SmartDjConfig.getBaseDurationSeconds());
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    },
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            addGroupedSection(masterGroup);
+
+            addSectionHeader(de ? "Stufe 1 · Kern-DJ-DSP (Empfohlen)" : "Stage 1 · Core DJ DSP (Recommended)");
+            List<View> stage1Group = new ArrayList<>();
+            stage1Group.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_DJ_DECK,
+                    de ? "Mix-Stil" : "Mix style",
+                    de ? "Auto wählt Bass-Swap, Filter-Sweep oder Echo-Out"
+                            : "Auto picks Bass-Swap, Filter Sweep, or Echo-Out",
+                    new Choice[]{
+                            new Choice(SmartDjConfig.STYLE_AUTO, "Auto"),
+                            new Choice(SmartDjConfig.STYLE_BASS_SWAP, "Bass-Swap"),
+                            new Choice(SmartDjConfig.STYLE_FILTER_SWEEP, "Filter"),
+                            new Choice(SmartDjConfig.STYLE_ECHO_OUT, "Echo-Out"),
+                    },
+                    SmartDjConfig::getMixStyle,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_SMART_DJ_STYLE, v),
+                    RELOAD_NONE,
+                    false
+            ));
+            stage1Group.add(createSliderRow(
+                    PatchSettingsIcons.ICON_SLIDER,
+                    de ? "Basis-Übergangsdauer" : "Base transition duration",
+                    SmartDjConfig.MIN_DURATION_SECONDS,
+                    SmartDjConfig.MAX_DURATION_SECONDS,
+                    1,
+                    " s",
+                    SmartDjConfig::getBaseDurationSeconds,
+                    v -> {
+                        PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_SMART_DJ_DURATION, v);
+                        try {
+                            CrossfadeTidalBridge.writeDurationSeconds(v);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+            ));
+            stage1Group.add(createToggleRow(
+                    PatchSettingsIcons.ICON_WAVEFORM,
+                    de ? "EQ Bass-Swap & Filter-DSP" : "EQ bass-swap & filter DSP",
+                    de ? "Echtzeit-Bass-Trennung, HPF/LPF-Sweep, Echo-Out & Limiter"
+                            : "Real-time bass crossover, HPF/LPF sweeps, Echo-Out & limiter",
+                    SmartDjConfig::isBassSwapDspEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SMART_DJ_BASS_SWAP, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            stage1Group.add(createToggleRow(
+                    PatchSettingsIcons.ICON_BOLT,
+                    de ? "Stille- & Outro/Intro-Trimming" : "Silence & outro/intro trimming",
+                    de ? "Überspringt leise Intros und mischt lange Fade-outs enger"
+                            : "Skips quiet intros and overlaps trailing fade-outs tightly",
+                    SmartDjConfig::isSilenceTrimEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SMART_DJ_SILENCE_TRIM, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            stage1Group.add(createToggleRow(
+                    PatchSettingsIcons.ICON_PLAYLIST,
+                    de ? "Alben nahtlos abspielen" : "Keep albums gapless",
+                    de ? "Aufeinanderfolgende Album-Tracks ohne DJ-Effekte"
+                            : "Play consecutive album tracks without DJ effects",
+                    SmartDjConfig::isPreserveGaplessAlbums,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SMART_DJ_GAPLESS_ALBUMS, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            addGroupedSection(stage1Group);
+
+            addSectionHeader(de ? "Stufe 2 · Beat, BPM & Tonart (Optional)" : "Stage 2 · Beat, BPM & key (Optional)");
+            List<View> stage2Group = new ArrayList<>();
+            stage2Group.add(createToggleRow(
+                    PatchSettingsIcons.ICON_PULSE,
+                    de ? "BPM- & Camelot-Key-Analyse" : "BPM & Camelot Key analysis",
+                    de ? "Lokale Pure-Java-Analyse der ersten/letzten 22 s"
+                            : "On-device pure-Java analysis of intro/outro 22 s windows",
+                    SmartDjConfig::isBeatKeyEngineEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SMART_DJ_BEAT_KEY, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            stage2Group.add(createToggleRow(
+                    PatchSettingsIcons.ICON_REFRESH,
+                    de ? "Sanftes Tempo-Sync (±6%)" : "Smooth Tempo-Sync (±6%)",
+                    de ? "Gleicht Tempo beim Blend mit Pitch-Erhalt an (benötigt Analyse)"
+                            : "Pitch-preserving BPM match during overlap (needs analysis)",
+                    SmartDjConfig::isTempoSyncEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SMART_DJ_TEMPO_SYNC, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            addGroupedSection(stage2Group);
+
+            addSectionHeader(de ? "Stufe 3 · Vocals & Stems (Optional)" : "Stage 3 · Vocals & stems (Optional)");
+            List<View> stage3Group = new ArrayList<>();
+            stage3Group.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_LYRICS,
+                    de ? "Vocal- & Stem-Blending" : "Vocal & stem blending",
+                    de ? "DSP Mid/Side braucht 0 MB; Local AI nutzt optional HTTP-Fallback"
+                            : "DSP Mid/Side needs 0 MB; Local AI uses optional HTTP + fallback",
+                    new Choice[]{
+                            new Choice(SmartDjConfig.STEM_MODE_OFF, de ? "Aus" : "Off"),
+                            new Choice(SmartDjConfig.STEM_MODE_DSP_VOCAL, "DSP Vocal"),
+                            new Choice(SmartDjConfig.STEM_MODE_LOCAL_AI, "Local AI"),
+                    },
+                    SmartDjConfig::getStemIsolationMode,
+                    v -> {
+                        PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_SMART_DJ_STEM_MODE, v);
+                        rebuildContent();
+                    },
+                    RELOAD_NONE,
+                    false
+            ));
+            if (SmartDjConfig.getStemIsolationMode() == SmartDjConfig.STEM_MODE_LOCAL_AI) {
+                String curUrl = SmartDjConfig.getLocalStemServerUrl();
+                stage3Group.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_NETWORK,
+                        de ? "Local AI Stem-Server URL" : "Local AI stem server URL",
+                        de ? "Optionaler HTTP-Endpoint (Fallback: DSP Vocal)"
+                                : "Optional HTTP endpoint (falls back to DSP Vocal)",
+                        curUrl.isEmpty() ? (de ? "Nicht gesetzt" : "Not set") : curUrl,
+                        this::showSmartDjStemUrlDialog
+                ));
+            }
+            addGroupedSection(stage3Group);
+        }
+
+        private void showSmartDjStemUrlDialog() {
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            final Dialog urlDialog = new Dialog(activity);
+            urlDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            Context ctx = urlDialog.getContext();
+
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(density, 20f), dp(density, 18f), dp(density, 20f), dp(density, 16f));
+            box.setBackground(createRoundedDrawable(palette.surfaceContainer, 0, dpf(density, 24f), 0f));
+
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(de ? "Local AI Stem-Server URL" : "Local AI stem server URL");
+            titleTv.setTextColor(palette.onSurface);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            box.addView(titleTv);
+
+            TextView hintTv = new TextView(ctx);
+            hintTv.setText(de
+                    ? "Optionaler lokaler HTTP-Server (z. B. http://127.0.0.1:8787 oder LAN-IP). Bei Nichterreichbarkeit greift automatisch DSP Vocal Isolation."
+                    : "Optional local HTTP server (e.g. http://127.0.0.1:8787 or LAN IP). Automatically falls back to DSP Vocal Isolation if unreachable.");
+            hintTv.setTextColor(palette.onSurfaceVar);
+            hintTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            hintTv.setPadding(0, dp(density, 6f), 0, dp(density, 12f));
+            box.addView(hintTv);
+
+            final EditText input = new EditText(ctx);
+            input.setText(SmartDjConfig.getLocalStemServerUrl());
+            input.setHint("http://127.0.0.1:8787");
+            input.setSingleLine(true);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+            input.setTextColor(palette.onSurface);
+            input.setHintTextColor(withAlpha(palette.onSurfaceVar, 0x80));
+            input.setPadding(dp(density, 14f), dp(density, 10f), dp(density, 14f), dp(density, 10f));
+            input.setBackground(createRoundedDrawable(palette.surfaceHigh, 0, dpf(density, 14f), 0f));
+            box.addView(input, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+
+            LinearLayout btnRow = new LinearLayout(ctx);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.END);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            rowLp.topMargin = dp(density, 16f);
+
+            TextView cancelBtn = createDialogActionButton(ctx, de ? "Abbrechen" : "Cancel", palette.surfaceHigh, palette.onSurfaceVar, palette.primary);
+            cancelBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            cancelBtn.setOnClickListener(v -> urlDialog.dismiss());
+            btnRow.addView(cancelBtn);
+
+            TextView saveBtn = createDialogActionButton(ctx, de ? "Speichern" : "Save", palette.primary, palette.onPrimary, palette.onPrimary);
+            saveBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            saveLp.setMarginStart(dp(density, 8f));
+            saveBtn.setOnClickListener(v -> {
+                String val = input.getText() != null ? input.getText().toString().trim() : "";
+                PatchSettingsPrefs.setString(PatchSettingsPrefs.OPT_SMART_DJ_STEM_URL, val);
+                urlDialog.dismiss();
+                onPaletteOrResetChanged(RELOAD_NONE, false);
+            });
+            btnRow.addView(saveBtn, saveLp);
+            box.addView(btnRow, rowLp);
+
+            urlDialog.setContentView(box);
+            Window w = urlDialog.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                w.setLayout((int) (activity.getResources().getDisplayMetrics().widthPixels * 0.90f),
+                        ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            urlDialog.show();
+        }
+
         private void populateLinnPage() {
             addSectionHeader(de ? "Audio & Streaming" : "Audio & streaming");
             List<View> audioGroup = new ArrayList<>();
@@ -1554,6 +2063,660 @@ public final class PatchSettingsBottomSheet {
                     this::showLinnIpInputDialog
             ));
             addGroupedSection(deviceGroup);
+        }
+
+        private void populateJamPage() {
+            addSectionHeader(de ? "Session" : "Session");
+            List<View> openGroup = new ArrayList<>();
+            openGroup.add(createNavigationRow(
+                    PatchSettingsIcons.ICON_JAM,
+                    de ? "Jam Session öffnen" : "Open Jam Session",
+                    de ? "QR-Code starten, WLAN-Jams finden oder beitreten"
+                            : "Start with QR code, discover Wi-Fi Jams, or join",
+                    getSummaryForPage(PAGE_JAM),
+                    () -> JamBottomSheet.show(activity)
+            ));
+            String curName = JamConfig.getHostDisplayName();
+            openGroup.add(createNavigationRow(
+                    PatchSettingsIcons.ICON_ARTIST,
+                    de ? "Anzeigename" : "Display name",
+                    de ? "Wird Gästen & im Host-Titel angezeigt" : "Shown to guests and in host title",
+                    (curName != null && !curName.isEmpty()) ? curName : JamSessionManager.getEffectiveDisplayName(),
+                    () -> showJamTextInputDialog(
+                            de ? "Anzeigename" : "Display name",
+                            de ? "Name für deine Jam-Session (leer = Gerätemodell)."
+                                    : "Name for your Jam session (leave empty for device model).",
+                            JamConfig.getHostDisplayName(),
+                            "Pixel 8",
+                            PatchSettingsPrefs.OPT_JAM_HOST_NAME
+                    )
+            ));
+            addGroupedSection(openGroup);
+
+            addSectionHeader(de ? "Gäste-Berechtigungen (Host)" : "Guest permissions (Host)");
+            List<View> permGroup = new ArrayList<>();
+            permGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_PLAYER,
+                    de ? "Wiedergabe steuern" : "Control playback",
+                    de ? "Play, Pause, Skip & Titel direkt starten" : "Play, pause, skip & jump to tracks",
+                    JamConfig::isAllowGuestPlaybackControl,
+                    v -> {
+                        PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_JAM_GUEST_PLAYBACK_CONTROL, v);
+                        JamSessionManager.updateHostPermissions();
+                    },
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            permGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_QUEUE,
+                    de ? "„Als Nächstes“ erlauben" : "Allow Play Next",
+                    de ? "Gäste dürfen Songs ganz nach vorn setzen" : "Guests can queue tracks to play next",
+                    JamConfig::isAllowGuestPlayNext,
+                    v -> {
+                        PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_JAM_GUEST_PLAY_NEXT, v);
+                        JamSessionManager.updateHostPermissions();
+                    },
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            permGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_SHEETS,
+                    de ? "Alle Songs entfernen" : "Edit any queue item",
+                    de ? "Sonst dürfen Gäste nur eigene Songs entfernen" : "Otherwise guests can only remove their own",
+                    JamConfig::isAllowGuestQueueEdit,
+                    v -> {
+                        PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_JAM_GUEST_QUEUE_EDIT, v);
+                        JamSessionManager.updateHostPermissions();
+                    },
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            addGroupedSection(permGroup);
+
+            addSectionHeader(de ? "App-zu-App (Gast & Internet)" : "App-to-App (Guest & Internet)");
+            List<View> appGroup = new ArrayList<>();
+            appGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_SWIPE,
+                    de ? "Wischgesten in Jam umleiten" : "Route track swipes to Jam",
+                    de ? "Als Gast sendet Swipe-Queue Songs direkt an den Host"
+                            : "While joined as guest, swipe queue actions send to host",
+                    JamConfig::isRouteSwipesToJamEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_JAM_ROUTE_SWIPES, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            String relayUrl = JamConfig.getRelayServerUrl();
+            appGroup.add(createNavigationRow(
+                    PatchSettingsIcons.ICON_NETWORK,
+                    de ? "Internet-Relay (optional)" : "Internet relay (optional)",
+                    de ? "wss:// URL für Jam über Mobilfunk / Internet" : "wss:// URL for Jams over the Internet",
+                    (relayUrl != null && !relayUrl.isEmpty()) ? relayUrl : (de ? "Nur WLAN" : "Wi-Fi only"),
+                    () -> showJamTextInputDialog(
+                            de ? "Internet-Relay-URL" : "Internet relay URL",
+                            de ? "Optionales WebSocket-Relay (z. B. wss://jam.example.com/ws). Leer = nur lokales WLAN."
+                                    : "Optional WebSocket relay (e.g. wss://jam.example.com/ws). Leave empty for Wi-Fi only.",
+                            JamConfig.getRelayServerUrl(),
+                            "wss://jam.example.com/ws",
+                            PatchSettingsPrefs.OPT_JAM_RELAY_URL
+                    )
+            ));
+            addGroupedSection(appGroup);
+        }
+
+        private void showJamTextInputDialog(String title, String hint, String currentVal, String placeholder, int optId) {
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) {
+                return;
+            }
+            final Dialog dlg = new Dialog(activity);
+            dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            Context ctx = dlg.getContext();
+
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(density, 20f), dp(density, 18f), dp(density, 20f), dp(density, 16f));
+            box.setBackground(createRoundedDrawable(palette.surfaceContainer, 0, dpf(density, 24f), 0f));
+
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(title);
+            titleTv.setTextColor(palette.onSurface);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            box.addView(titleTv);
+
+            TextView hintTv = new TextView(ctx);
+            hintTv.setText(hint);
+            hintTv.setTextColor(palette.onSurfaceVar);
+            hintTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            hintTv.setPadding(0, dp(density, 6f), 0, dp(density, 12f));
+            box.addView(hintTv);
+
+            final EditText input = new EditText(ctx);
+            input.setText(currentVal != null ? currentVal : "");
+            input.setHint(placeholder);
+            input.setSingleLine(true);
+            input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+            input.setTextColor(palette.onSurface);
+            input.setHintTextColor(withAlpha(palette.onSurfaceVar, 0x80));
+            input.setPadding(dp(density, 14f), dp(density, 10f), dp(density, 14f), dp(density, 10f));
+            input.setBackground(createRoundedDrawable(palette.surfaceHigh, 0, dpf(density, 14f), 0f));
+            box.addView(input, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            ));
+
+            LinearLayout btnRow = new LinearLayout(ctx);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.END);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            rowLp.topMargin = dp(density, 16f);
+
+            TextView cancelBtn = createDialogActionButton(ctx, de ? "Abbrechen" : "Cancel", palette.surfaceHigh, palette.onSurfaceVar, palette.primary);
+            cancelBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            cancelBtn.setOnClickListener(v -> dlg.dismiss());
+            btnRow.addView(cancelBtn);
+
+            TextView saveBtn = createDialogActionButton(ctx, de ? "Speichern" : "Save", palette.primary, palette.onPrimary, palette.onPrimary);
+            saveBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+            );
+            saveLp.setMarginStart(dp(density, 8f));
+            saveBtn.setOnClickListener(v -> {
+                String trimmed = input.getText() != null ? input.getText().toString().trim() : "";
+                PatchSettingsPrefs.setString(optId, trimmed);
+                dlg.dismiss();
+                onPaletteOrResetChanged(RELOAD_NONE, false);
+            });
+            btnRow.addView(saveBtn, saveLp);
+
+            box.addView(btnRow, rowLp);
+            dlg.setContentView(box);
+            Window w = dlg.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                int widthPx = Math.min(ctx.getResources().getDisplayMetrics().widthPixels - dp(density, 40f), dp(density, 420f));
+                w.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            dlg.show();
+        }
+
+        private void populateFeatureFlagsPage() {
+            addSectionHeader(de ? "Audio & Power-User" : "Audio & Power-User");
+            List<View> flagGroup = new ArrayList<>();
+            flagGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_WAVEFORM,
+                    de ? "32-Bit-Float-Audioausgabe" : "32-bit float audio output",
+                    "android-player-float-output",
+                    FeatureFlagsConfig::isFloatOutputEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_FF_FLOAT_OUTPUT, v),
+                    RELOAD_APP_RESTART,
+                    false,
+                    null
+            ));
+            flagGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_SLIDER,
+                    de ? "Debug-Menü freischalten" : "Unlock Debug Menu",
+                    "debug-menu (DebugMenuActivity)",
+                    FeatureFlagsConfig::isDebugMenuEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_FF_DEBUG_MENU, v),
+                    RELOAD_APP_RESTART,
+                    false,
+                    null
+            ));
+            flagGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_SHEETS,
+                    de ? "Logs exportieren" : "Export logs setting",
+                    "export-logs",
+                    FeatureFlagsConfig::isExportLogsEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_FF_EXPORT_LOGS, v),
+                    RELOAD_APP_RESTART,
+                    false,
+                    null
+            ));
+            addGroupedSection(flagGroup);
+
+            addSectionHeader(de ? "Datenschutz & Telemetrie" : "Privacy & Telemetry");
+            List<View> privacyGroup = new ArrayList<>();
+            privacyGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_EYE_OFF,
+                    de ? "Datadog-Telemetrie blockieren" : "Block Datadog telemetry",
+                    de ? "Deaktiviert mobile-use-datadog & DatadogInterceptor"
+                            : "Disables mobile-use-datadog & DatadogInterceptor",
+                    FeatureFlagsConfig::isBlockDatadogTelemetryEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_FF_BLOCK_DATADOG, v),
+                    RELOAD_APP_RESTART,
+                    false,
+                    null
+            ));
+            addGroupedSection(privacyGroup);
+
+            addSectionHeader(de ? "Aktionen" : "Actions");
+            List<View> actionGroup = new ArrayList<>();
+            actionGroup.add(createNavigationRow(
+                    PatchSettingsIcons.ICON_BOLT,
+                    de ? "TIDAL Debug-Menü öffnen" : "Open TIDAL Debug Menu",
+                    "com.tidal.android.debugmenu.DebugMenuActivity",
+                    null,
+                    () -> FeatureFlagsBridge.launchDebugMenu(activity)
+            ));
+            addGroupedSection(actionGroup);
+        }
+
+        private void populateScrobblePage() {
+            ScrobblePrefs.ensureInitialized(activity);
+            ScrobbleEngine.getInstance().init(activity);
+
+            addSectionHeader(de ? "Allgemein" : "General");
+            List<View> genGroup = new ArrayList<>();
+            genGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_PULSE,
+                    de ? "Scrobbling aktivieren" : "Enable scrobbling",
+                    de ? "Direkt in der App ohne Extra-Scrobbler-App"
+                            : "Built-in scrobbling without an external app",
+                    ScrobbleConfig::isScrobbleEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_ENABLED, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            genGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_PLAYER,
+                    de ? "„Now Playing“-Updates senden" : "Send Now Playing updates",
+                    de ? "Zeigt den aktuellen Song live im Profil an"
+                            : "Updates your live Now Playing status when tracks start",
+                    ScrobbleConfig::isNowPlayingEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_NOW_PLAYING, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            genGroup.add(createChoiceRow(
+                    PatchSettingsIcons.ICON_SLIDER,
+                    de ? "Scrobble-Schwelle" : "Scrobble threshold",
+                    de ? "Mind. 30 s Tracklänge, max. 4 Minuten" : "Min 30s track length, max 4 minutes",
+                    new Choice[]{
+                            new Choice(50, "50%"),
+                            new Choice(75, "75%"),
+                            new Choice(90, "90%"),
+                    },
+                    ScrobbleConfig::getThresholdPercent,
+                    v -> PatchSettingsPrefs.setInt(PatchSettingsPrefs.OPT_SCROBBLE_THRESHOLD_PERCENT, v),
+                    RELOAD_NONE,
+                    false
+            ));
+            addGroupedSection(genGroup);
+
+            addSectionHeader("Last.fm");
+            List<View> lfmGroup = new ArrayList<>();
+            boolean lfmSignedIn = ScrobblePrefs.isLastFmSignedIn();
+            String lfmUser = ScrobblePrefs.getLastFmUsername();
+            lfmGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_HEART,
+                    de ? "Last.fm aktivieren" : "Enable Last.fm",
+                    lfmSignedIn ? ("@" + lfmUser) : (de ? "Nicht angemeldet" : "Not signed in"),
+                    ScrobbleConfig::isLastFmEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_LASTFM_ENABLED, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            lfmGroup.add(createNavigationRow(
+                    PatchSettingsIcons.ICON_NETWORK,
+                    lfmSignedIn ? (de ? "Last.fm-Konto aktualisieren" : "Update Last.fm account")
+                            : (de ? "Bei Last.fm anmelden" : "Sign in to Last.fm"),
+                    lfmSignedIn ? (de ? "Sitzungsschlüssel gespeichert" : "Session key saved")
+                            : (de ? "API Key, Secret, Benutzername & Passwort" : "API Key, Secret, Username & Password"),
+                    lfmSignedIn ? ("@" + lfmUser) : null,
+                    this::showLastFmLoginDialog
+            ));
+            if (lfmSignedIn) {
+                lfmGroup.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_POWER,
+                        de ? "Last.fm trennen" : "Disconnect Last.fm",
+                        de ? "Löscht den gespeicherten Sitzungsschlüssel" : "Clears saved session key",
+                        null,
+                        () -> {
+                            ScrobblePrefs.clearLastFmSession();
+                            PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_LASTFM_ENABLED, false);
+                            onPaletteOrResetChanged(RELOAD_NONE, false);
+                        }
+                ));
+            }
+            addGroupedSection(lfmGroup);
+
+            addSectionHeader("ListenBrainz");
+            List<View> lbGroup = new ArrayList<>();
+            boolean lbConfigured = ScrobblePrefs.isListenBrainzConfigured();
+            String lbUser = ScrobblePrefs.getListenBrainzUsername();
+            lbGroup.add(createToggleRow(
+                    PatchSettingsIcons.ICON_SPARKLE,
+                    de ? "ListenBrainz aktivieren" : "Enable ListenBrainz",
+                    lbConfigured ? (lbUser.isEmpty() ? (de ? "Token gespeichert" : "Token saved") : ("@" + lbUser))
+                            : (de ? "Nicht konfiguriert" : "Not configured"),
+                    ScrobbleConfig::isListenBrainzEnabled,
+                    v -> PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_LISTENBRAINZ_ENABLED, v),
+                    RELOAD_NONE,
+                    false,
+                    null
+            ));
+            lbGroup.add(createNavigationRow(
+                    PatchSettingsIcons.ICON_NETWORK,
+                    lbConfigured ? (de ? "ListenBrainz bearbeiten" : "Configure ListenBrainz")
+                            : (de ? "ListenBrainz verbinden" : "Connect ListenBrainz"),
+                    ScrobbleConfig.getListenBrainzUrl(),
+                    lbConfigured ? (lbUser.isEmpty() ? "OK" : ("@" + lbUser)) : null,
+                    this::showListenBrainzDialog
+            ));
+            if (lbConfigured) {
+                lbGroup.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_POWER,
+                        de ? "ListenBrainz trennen" : "Disconnect ListenBrainz",
+                        de ? "Löscht das gespeicherte Token" : "Clears saved user token",
+                        null,
+                        () -> {
+                            ScrobblePrefs.clearListenBrainzAuth();
+                            PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_LISTENBRAINZ_ENABLED, false);
+                            onPaletteOrResetChanged(RELOAD_NONE, false);
+                        }
+                ));
+            }
+            addGroupedSection(lbGroup);
+
+            addSectionHeader(de ? "Offline-Queue" : "Offline Queue");
+            List<View> queueGroup = new ArrayList<>();
+            int pending = ScrobbleEngine.getInstance().getPendingQueueCount();
+            int total = ScrobblePrefs.getTotalScrobbledCount();
+            String lastTrack = ScrobblePrefs.getLastScrobbleSummary();
+            String lastStatus = ScrobblePrefs.getLastStatusText();
+            String statusSub = (pending + (de ? " wartend · " : " pending · ")
+                    + total + (de ? " gescrobbelt" : " scrobbled")
+                    + (lastStatus.isEmpty() ? "" : (" · " + lastStatus)));
+            queueGroup.add(createNavigationRow(
+                    PatchSettingsIcons.ICON_REFRESH,
+                    de ? "Queue jetzt synchronisieren" : "Sync queue now",
+                    statusSub,
+                    pending > 0 ? String.valueOf(pending) : null,
+                    () -> {
+                        ScrobbleEngine.getInstance().flushQueueAsync(true);
+                        if (contentContainer != null) {
+                            contentContainer.postDelayed(() -> onPaletteOrResetChanged(RELOAD_NONE, false), 900L);
+                        }
+                    }
+            ));
+            if (!lastTrack.isEmpty()) {
+                queueGroup.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_LYRICS,
+                        de ? "Zuletzt gescrobbelt" : "Last scrobbled",
+                        lastTrack,
+                        null,
+                        () -> { }
+                ));
+            }
+            if (pending > 0) {
+                queueGroup.add(createNavigationRow(
+                        PatchSettingsIcons.ICON_RESET,
+                        de ? "Warteschlange leeren" : "Clear queue",
+                        de ? "Entfernt alle nicht gesendeten Scrobbles" : "Deletes all unsent offline scrobbles",
+                        null,
+                        () -> {
+                            ScrobbleEngine.getInstance().clearQueue();
+                            onPaletteOrResetChanged(RELOAD_NONE, false);
+                        }
+                ));
+            }
+            addGroupedSection(queueGroup);
+        }
+
+        private EditText createDialogInput(Context ctx, String initial, String hint, int inputType) {
+            EditText et = new EditText(ctx);
+            et.setText(initial != null ? initial : "");
+            et.setHint(hint);
+            et.setSingleLine(true);
+            et.setInputType(inputType);
+            et.setTextColor(palette.onSurface);
+            et.setHintTextColor(withAlpha(palette.onSurfaceVar, 0x80));
+            et.setPadding(dp(density, 14f), dp(density, 10f), dp(density, 14f), dp(density, 10f));
+            et.setBackground(createRoundedDrawable(palette.surfaceHigh, 0, dpf(density, 14f), 0f));
+            return et;
+        }
+
+        private void showLastFmLoginDialog() {
+            Context ctx = activity;
+            final Dialog dlg = new Dialog(ctx);
+            dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(density, 20f), dp(density, 18f), dp(density, 20f), dp(density, 16f));
+            box.setBackground(createRoundedDrawable(palette.surfaceContainer, 0, dpf(density, 24f), 0f));
+
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(de ? "Bei Last.fm anmelden" : "Sign in to Last.fm");
+            titleTv.setTextColor(palette.onSurface);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            box.addView(titleTv);
+
+            final TextView statusTv = new TextView(ctx);
+            statusTv.setText(de
+                    ? "Dein Passwort wird nur einmal zum Abrufen des Session-Keys genutzt und nicht gespeichert."
+                    : "Your password is used once to fetch a session key and is never stored.");
+            statusTv.setTextColor(palette.onSurfaceVar);
+            statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            statusTv.setPadding(0, dp(density, 6f), 0, dp(density, 10f));
+            box.addView(statusTv);
+
+            LinearLayout.LayoutParams fieldLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fieldLp.topMargin = dp(density, 8f);
+
+            final EditText apiKeyEt = createDialogInput(ctx, ScrobblePrefs.getLastFmApiKey(), "API Key",
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            final EditText apiSecretEt = createDialogInput(ctx, ScrobblePrefs.getLastFmApiSecret(), "Shared Secret",
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            final EditText userEt = createDialogInput(ctx, ScrobblePrefs.getLastFmUsername(),
+                    de ? "Benutzername" : "Username",
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            final EditText passEt = createDialogInput(ctx, "",
+                    de ? "Passwort" : "Password",
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+
+            box.addView(apiKeyEt, fieldLp);
+            box.addView(apiSecretEt, fieldLp);
+            box.addView(userEt, fieldLp);
+            box.addView(passEt, fieldLp);
+
+            TextView linkTv = new TextView(ctx);
+            linkTv.setText(de ? "Last.fm API-Key erstellen ↗" : "Create Last.fm API key ↗");
+            linkTv.setTextColor(palette.primary);
+            linkTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            linkTv.setPadding(0, dp(density, 10f), 0, dp(density, 4f));
+            linkTv.setOnClickListener(v -> {
+                try {
+                    ctx.startActivity(new Intent(Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://www.last.fm/api/account/create")));
+                } catch (Throwable ignored) {
+                }
+            });
+            box.addView(linkTv);
+
+            LinearLayout btnRow = new LinearLayout(ctx);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.END);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.topMargin = dp(density, 14f);
+
+            TextView cancelBtn = createDialogActionButton(ctx, de ? "Abbrechen" : "Cancel",
+                    palette.surfaceHigh, palette.onSurfaceVar, palette.primary);
+            cancelBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            cancelBtn.setOnClickListener(v -> dlg.dismiss());
+            btnRow.addView(cancelBtn);
+
+            final TextView loginBtn = createDialogActionButton(ctx, de ? "Anmelden" : "Sign in",
+                    palette.primary, palette.onPrimary, palette.onPrimary);
+            loginBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            saveLp.setMarginStart(dp(density, 8f));
+            loginBtn.setOnClickListener(v -> {
+                final String apiKey = apiKeyEt.getText() != null ? apiKeyEt.getText().toString().trim() : "";
+                final String apiSecret = apiSecretEt.getText() != null ? apiSecretEt.getText().toString().trim() : "";
+                final String user = userEt.getText() != null ? userEt.getText().toString().trim() : "";
+                final String pass = passEt.getText() != null ? passEt.getText().toString() : "";
+                if (apiKey.isEmpty() || apiSecret.isEmpty() || user.isEmpty() || pass.isEmpty()) {
+                    statusTv.setText(de ? "Bitte alle Felder ausfüllen." : "Please fill in all fields.");
+                    return;
+                }
+                loginBtn.setEnabled(false);
+                statusTv.setText(de ? "Anmeldung läuft…" : "Signing in…");
+                new Thread(() -> {
+                    final LastFmClient.AuthResult res = LastFmClient.getMobileSession(apiKey, apiSecret, user, pass);
+                    activity.runOnUiThread(() -> {
+                        if (res.ok) {
+                            ScrobblePrefs.saveLastFmSession(apiKey, apiSecret, res.sessionKey, res.username);
+                            PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_LASTFM_ENABLED, true);
+                            ScrobblePrefs.setLastStatusText("Last.fm signed in as @" + res.username);
+                            dlg.dismiss();
+                            onPaletteOrResetChanged(RELOAD_NONE, false);
+                        } else {
+                            loginBtn.setEnabled(true);
+                            statusTv.setText((de ? "Fehler: " : "Error: ") + res.error);
+                        }
+                    });
+                }, "LastFm-Auth").start();
+            });
+            btnRow.addView(loginBtn, saveLp);
+
+            box.addView(btnRow, rowLp);
+            dlg.setContentView(box);
+            Window w = dlg.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                int widthPx = Math.min(ctx.getResources().getDisplayMetrics().widthPixels - dp(density, 40f), dp(density, 420f));
+                w.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            dlg.show();
+        }
+
+        private void showListenBrainzDialog() {
+            Context ctx = activity;
+            final Dialog dlg = new Dialog(ctx);
+            dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+            LinearLayout box = new LinearLayout(ctx);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setPadding(dp(density, 20f), dp(density, 18f), dp(density, 20f), dp(density, 16f));
+            box.setBackground(createRoundedDrawable(palette.surfaceContainer, 0, dpf(density, 24f), 0f));
+
+            TextView titleTv = new TextView(ctx);
+            titleTv.setText(de ? "ListenBrainz verbinden" : "Configure ListenBrainz");
+            titleTv.setTextColor(palette.onSurface);
+            titleTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f);
+            titleTv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+            box.addView(titleTv);
+
+            final TextView statusTv = new TextView(ctx);
+            statusTv.setText(de
+                    ? "Gib dein ListenBrainz User-Token (und optional eine eigene Server-URL) ein."
+                    : "Enter your ListenBrainz user token (and optional self-hosted server URL).");
+            statusTv.setTextColor(palette.onSurfaceVar);
+            statusTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f);
+            statusTv.setPadding(0, dp(density, 6f), 0, dp(density, 10f));
+            box.addView(statusTv);
+
+            LinearLayout.LayoutParams fieldLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            fieldLp.topMargin = dp(density, 8f);
+
+            final EditText tokenEt = createDialogInput(ctx, ScrobblePrefs.getListenBrainzToken(),
+                    "User Token", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            final EditText urlEt = createDialogInput(ctx, ScrobbleConfig.getListenBrainzUrl(),
+                    ScrobbleConfig.DEFAULT_LISTENBRAINZ_URL,
+                    InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+
+            box.addView(tokenEt, fieldLp);
+            box.addView(urlEt, fieldLp);
+
+            TextView linkTv = new TextView(ctx);
+            linkTv.setText(de ? "ListenBrainz Token anzeigen ↗" : "Open ListenBrainz settings ↗");
+            linkTv.setTextColor(palette.primary);
+            linkTv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f);
+            linkTv.setPadding(0, dp(density, 10f), 0, dp(density, 4f));
+            linkTv.setOnClickListener(v -> {
+                try {
+                    ctx.startActivity(new Intent(Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://listenbrainz.org/settings/")));
+                } catch (Throwable ignored) {
+                }
+            });
+            box.addView(linkTv);
+
+            LinearLayout btnRow = new LinearLayout(ctx);
+            btnRow.setOrientation(LinearLayout.HORIZONTAL);
+            btnRow.setGravity(Gravity.END);
+            LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            rowLp.topMargin = dp(density, 14f);
+
+            TextView cancelBtn = createDialogActionButton(ctx, de ? "Abbrechen" : "Cancel",
+                    palette.surfaceHigh, palette.onSurfaceVar, palette.primary);
+            cancelBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            cancelBtn.setOnClickListener(v -> dlg.dismiss());
+            btnRow.addView(cancelBtn);
+
+            final TextView saveBtn = createDialogActionButton(ctx, de ? "Prüfen & Speichern" : "Verify & Save",
+                    palette.primary, palette.onPrimary, palette.onPrimary);
+            saveBtn.setPadding(dp(density, 16f), dp(density, 9f), dp(density, 16f), dp(density, 9f));
+            LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            saveLp.setMarginStart(dp(density, 8f));
+            saveBtn.setOnClickListener(v -> {
+                final String token = tokenEt.getText() != null ? tokenEt.getText().toString().trim() : "";
+                final String url = urlEt.getText() != null ? urlEt.getText().toString().trim() : "";
+                if (token.isEmpty()) {
+                    statusTv.setText(de ? "Bitte ein Token eingeben." : "Please enter a user token.");
+                    return;
+                }
+                final String effectiveUrl = url.isEmpty() ? ScrobbleConfig.DEFAULT_LISTENBRAINZ_URL : url;
+                saveBtn.setEnabled(false);
+                statusTv.setText(de ? "Token wird geprüft…" : "Validating token…");
+                new Thread(() -> {
+                    final ListenBrainzClient.ValidationResult res = ListenBrainzClient.validateToken(effectiveUrl, token);
+                    activity.runOnUiThread(() -> {
+                        if (res.valid) {
+                            PatchSettingsPrefs.setString(PatchSettingsPrefs.OPT_SCROBBLE_LISTENBRAINZ_URL, effectiveUrl);
+                            ScrobblePrefs.saveListenBrainzAuth(token, res.userName);
+                            PatchSettingsPrefs.setBoolean(PatchSettingsPrefs.OPT_SCROBBLE_LISTENBRAINZ_ENABLED, true);
+                            ScrobblePrefs.setLastStatusText("ListenBrainz linked as @" + res.userName);
+                            dlg.dismiss();
+                            onPaletteOrResetChanged(RELOAD_NONE, false);
+                        } else {
+                            saveBtn.setEnabled(true);
+                            statusTv.setText((de ? "Ungültig: " : "Invalid: ") + res.error);
+                        }
+                    });
+                }, "ListenBrainz-Auth").start();
+            });
+            btnRow.addView(saveBtn, saveLp);
+
+            box.addView(btnRow, rowLp);
+            dlg.setContentView(box);
+            Window w = dlg.getWindow();
+            if (w != null) {
+                w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+                int widthPx = Math.min(ctx.getResources().getDisplayMetrics().widthPixels - dp(density, 40f), dp(density, 420f));
+                w.setLayout(widthPx, ViewGroup.LayoutParams.WRAP_CONTENT);
+            }
+            dlg.show();
         }
 
         private void populatePerformanceCachePage() {
@@ -2390,6 +3553,8 @@ public final class PatchSettingsBottomSheet {
                     return de ? "Song-Waveform" : "Song Waveform";
                 case PAGE_PLAYER_LYRICS:
                     return de ? "Karaoke-Lyrics" : "Karaoke Lyrics";
+                case PAGE_SMART_DJ:
+                    return "Smart DJ (AutoMix)";
                 case PAGE_NAV_DOCK:
                     return de ? "Navbar & Mini-Player" : "Navbar & Mini-Player";
                 case PAGE_NAV_SWIPE:
@@ -2408,10 +3573,28 @@ public final class PatchSettingsBottomSheet {
                     return de ? "Homescreen-Widgets" : "Homescreen Widgets";
                 case PAGE_LINN:
                     return "Linn Majik DSM";
+                case PAGE_JAM:
+                    return "Jam Session";
+                case PAGE_FEATURE_FLAGS:
+                    return de ? "Entwickler & Datenschutz" : "Developer & Privacy";
+                case PAGE_SCROBBLE:
+                    return "Scrobbling";
                 case PAGE_PERFORMANCE_CACHE:
                     return de ? "Leistung & Caching" : "Performance & Caching";
                 default:
                     return "MaterialTidal";
+            }
+        }
+
+        private String fontSummaryLabel() {
+            int f = MaterialYouConfig.getFontFamily();
+            switch (f) {
+                case MaterialYouConfig.FONT_SANS_SERIF: return "Roboto";
+                case MaterialYouConfig.FONT_SERIF: return "Serif";
+                case MaterialYouConfig.FONT_MONOSPACE: return "Mono";
+                case MaterialYouConfig.FONT_CUSTOM_FILE: return de ? "Datei" : "Custom";
+                case MaterialYouConfig.FONT_TIDAL_DEFAULT: return "TIDAL";
+                default: return "System";
             }
         }
 
@@ -2427,11 +3610,17 @@ public final class PatchSettingsBottomSheet {
                         mode = de ? "Dunkel" : "Dark";
                     }
                     if (!MaterialYouConfig.isMaterialYouPatchInstalled()) {
+                        if (MaterialYouConfig.isCustomFontPatchInstalled()) {
+                            return mode + " · " + fontSummaryLabel();
+                        }
                         return mode;
                     }
                     int s = MaterialYouConfig.getMonetPaletteStyle();
                     String style = s == MaterialYouConfig.MONET_STYLE_VIBRANT ? (de ? "Kräftig" : "Vibrant")
                             : (s == MaterialYouConfig.MONET_STYLE_SUBTLE ? (de ? "Dezent" : "Subtle") : (de ? "Expressiv" : "Expressive"));
+                    if (MaterialYouConfig.isCustomFontPatchInstalled()) {
+                        return mode + " · " + style + " · " + fontSummaryLabel();
+                    }
                     return mode + " · " + style;
                 }
                 case PAGE_THEME_GLASS:
@@ -2445,6 +3634,10 @@ public final class PatchSettingsBottomSheet {
                     return MaterialYouConfig.isPlayerWaveformSeekbarEnabled() ? (de ? "An" : "On") : (de ? "Aus" : "Off");
                 case PAGE_PLAYER_LYRICS:
                     return MaterialYouConfig.isSyllableLyricsEnabled() ? (de ? "An" : "On") : (de ? "Aus" : "Off");
+                case PAGE_SMART_DJ:
+                    return SmartDjConfig.isSmartDjActive()
+                            ? SmartDjConfig.getStyleLabel(SmartDjConfig.getMixStyle(), de)
+                            : (de ? "Aus" : "Off");
                 case PAGE_NAV_DOCK: {
                     int s = MaterialYouConfig.getNavbarColorStyle();
                     return s == MaterialYouConfig.STYLE_PASTEL_SCREENSHOT ? (de ? "Pastell" : "Pastel")
@@ -2485,6 +3678,34 @@ public final class PatchSettingsBottomSheet {
                     return q == LinnConfig.QUALITY_HI_RES ? "Hi-Res"
                             : (q == LinnConfig.QUALITY_LOSSLESS ? "Lossless" : "High");
                 }
+                case PAGE_JAM: {
+                    if (JamSessionManager.isHosting()) {
+                        return "Live · " + JamSessionManager.getParticipantCount();
+                    }
+                    if (JamSessionManager.isGuestMode()) {
+                        return de ? "Verbunden" : "Joined";
+                    }
+                    return de ? "Aus" : "Off";
+                }
+                case PAGE_FEATURE_FLAGS: {
+                    int on = 0;
+                    if (FeatureFlagsConfig.isFloatOutputEnabled()) on++;
+                    if (FeatureFlagsConfig.isDebugMenuEnabled()) on++;
+                    if (FeatureFlagsConfig.isExportLogsEnabled()) on++;
+                    if (FeatureFlagsConfig.isBlockDatadogTelemetryEnabled()) on++;
+                    return on + "/4";
+                }
+                case PAGE_SCROBBLE: {
+                    if (!ScrobbleConfig.isScrobbleEnabled()) {
+                        return de ? "Aus" : "Off";
+                    }
+                    boolean lfm = ScrobbleConfig.isLastFmEnabled() && ScrobblePrefs.isLastFmSignedIn();
+                    boolean lb = ScrobbleConfig.isListenBrainzEnabled() && ScrobblePrefs.isListenBrainzConfigured();
+                    if (lfm && lb) return "Last.fm + LB";
+                    if (lfm) return "Last.fm";
+                    if (lb) return "ListenBrainz";
+                    return de ? "Bereit" : "Ready";
+                }
                 case PAGE_PERFORMANCE_CACHE: {
                     if (!DynamicCacheConfig.isDynamicCacheEnabled()) {
                         return de ? "Aus" : "Off";
@@ -2506,6 +3727,7 @@ public final class PatchSettingsBottomSheet {
                 case PAGE_PLAYER_NOW: return OPT_IDS_PLAYER_NOW;
                 case PAGE_PLAYER_WAVEFORM: return OPT_IDS_PLAYER_WAVEFORM;
                 case PAGE_PLAYER_LYRICS: return OPT_IDS_PLAYER_LYRICS;
+                case PAGE_SMART_DJ: return OPT_IDS_SMART_DJ;
                 case PAGE_NAV_DOCK: return OPT_IDS_NAV_DOCK;
                 case PAGE_NAV_SWIPE: return OPT_IDS_NAV_SWIPE;
                 case PAGE_SCREEN_HOME: return OPT_IDS_SCREEN_HOME;
@@ -2515,6 +3737,9 @@ public final class PatchSettingsBottomSheet {
                 case PAGE_SCREEN_SHEETS: return OPT_IDS_SCREEN_SHEETS;
                 case PAGE_SCREEN_WIDGETS: return OPT_IDS_SCREEN_WIDGETS;
                 case PAGE_LINN: return OPT_IDS_LINN;
+                case PAGE_JAM: return OPT_IDS_JAM;
+                case PAGE_FEATURE_FLAGS: return OPT_IDS_FEATURE_FLAGS;
+                case PAGE_SCROBBLE: return OPT_IDS_SCROBBLE;
                 case PAGE_PERFORMANCE_CACHE: return OPT_IDS_CACHE;
                 default: return new int[0];
             }
@@ -2533,6 +3758,15 @@ public final class PatchSettingsBottomSheet {
                         if (MaterialYouConfig.isExpressiveCoverShapesEnabled() != MaterialYouConfig.defaultExpressiveCoverShapesEnabled()) c++;
                         if (MaterialYouConfig.isExpressiveCoverSpinEnabled() != MaterialYouConfig.defaultExpressiveCoverSpinEnabled()) c++;
                         if (MaterialYouConfig.isExpressiveLoadingIndicatorsEnabled() != MaterialYouConfig.defaultExpressiveLoadingIndicatorsEnabled()) c++;
+                    }
+                    if (MaterialYouConfig.isCustomFontPatchInstalled()) {
+                        if (MaterialYouConfig.getFontFamily() != MaterialYouConfig.defaultFontFamily()) c++;
+                        if (MaterialYouConfig.isFontPreserveMonospace() != MaterialYouConfig.defaultFontPreserveMonospace()) c++;
+                        String defFp = MaterialYouConfig.defaultCustomFontPath();
+                        String curFp = MaterialYouConfig.getCustomFontPath();
+                        if (curFp == null) curFp = "";
+                        if (defFp == null) defFp = "";
+                        if (!curFp.equals(defFp)) c++;
                     }
                     return c;
                 }
@@ -2571,6 +3805,26 @@ public final class PatchSettingsBottomSheet {
                         if (MaterialYouConfig.isSyllableLyricsEnabled() != MaterialYouConfig.defaultSyllableLyricsEnabled()) c++;
                         if (MaterialYouConfig.isLyricsProgressiveBlurEnabled() != MaterialYouConfig.defaultLyricsProgressiveBlurEnabled()) c++;
                         if (MaterialYouConfig.getLyricsBlurStrength() != MaterialYouConfig.defaultLyricsBlurStrength()) c++;
+                    }
+                    return c;
+                }
+                case PAGE_SMART_DJ: {
+                    int c = 0;
+                    if (MaterialYouConfig.isSmartDjPatchInstalled()) {
+                        if (SmartDjConfig.isSmartDjEnabled() != SmartDjConfig.defaultSmartDjEnabled()) c++;
+                        if (SmartDjConfig.getMixStyle() != SmartDjConfig.defaultMixStyle()) c++;
+                        if (SmartDjConfig.getBaseDurationSeconds() != SmartDjConfig.defaultBaseDurationSeconds()) c++;
+                        if (SmartDjConfig.isBassSwapDspEnabled() != SmartDjConfig.defaultBassSwapDspEnabled()) c++;
+                        if (SmartDjConfig.isSilenceTrimEnabled() != SmartDjConfig.defaultSilenceTrimEnabled()) c++;
+                        if (SmartDjConfig.isPreserveGaplessAlbums() != SmartDjConfig.defaultPreserveGaplessAlbums()) c++;
+                        if (SmartDjConfig.isBeatKeyEngineEnabled() != SmartDjConfig.defaultBeatKeyEngineEnabled()) c++;
+                        if (SmartDjConfig.isTempoSyncEnabled() != SmartDjConfig.defaultTempoSyncEnabled()) c++;
+                        if (SmartDjConfig.getStemIsolationMode() != SmartDjConfig.defaultStemIsolationMode()) c++;
+                        String defUrl = SmartDjConfig.defaultLocalStemServerUrl();
+                        String curUrl = SmartDjConfig.getLocalStemServerUrl();
+                        if (defUrl == null) defUrl = "";
+                        if (curUrl == null) curUrl = "";
+                        if (!curUrl.equals(defUrl)) c++;
                     }
                     return c;
                 }
@@ -2668,6 +3922,52 @@ public final class PatchSettingsBottomSheet {
                         if (curIp == null) curIp = "";
                         if (defIp == null) defIp = "";
                         if (!curIp.equals(defIp)) c++;
+                    }
+                    return c;
+                }
+                case PAGE_JAM: {
+                    int c = 0;
+                    if (MaterialYouConfig.isJamSessionPatchInstalled()) {
+                        String defHost = JamConfig.defaultHostDisplayName();
+                        String curHost = JamConfig.getHostDisplayName();
+                        if (curHost == null) curHost = "";
+                        if (defHost == null) defHost = "";
+                        if (!curHost.equals(defHost)) c++;
+                        if (JamConfig.isAllowGuestPlaybackControl() != JamConfig.defaultAllowGuestPlaybackControl()) c++;
+                        if (JamConfig.isAllowGuestQueueEdit() != JamConfig.defaultAllowGuestQueueEdit()) c++;
+                        if (JamConfig.isAllowGuestPlayNext() != JamConfig.defaultAllowGuestPlayNext()) c++;
+                        if (JamConfig.isRouteSwipesToJamEnabled() != JamConfig.defaultRouteSwipesToJam()) c++;
+                        String defRelay = JamConfig.defaultRelayServerUrl();
+                        String curRelay = JamConfig.getRelayServerUrl();
+                        if (curRelay == null) curRelay = "";
+                        if (defRelay == null) defRelay = "";
+                        if (!curRelay.equals(defRelay)) c++;
+                    }
+                    return c;
+                }
+                case PAGE_FEATURE_FLAGS: {
+                    int c = 0;
+                    if (FeatureFlagsConfig.isPatchInstalled()) {
+                        if (FeatureFlagsConfig.isFloatOutputEnabled() != FeatureFlagsConfig.defaultFloatOutputEnabled()) c++;
+                        if (FeatureFlagsConfig.isDebugMenuEnabled() != FeatureFlagsConfig.defaultDebugMenuEnabled()) c++;
+                        if (FeatureFlagsConfig.isExportLogsEnabled() != FeatureFlagsConfig.defaultExportLogsEnabled()) c++;
+                        if (FeatureFlagsConfig.isBlockDatadogTelemetryEnabled() != FeatureFlagsConfig.defaultBlockDatadogTelemetry()) c++;
+                    }
+                    return c;
+                }
+                case PAGE_SCROBBLE: {
+                    int c = 0;
+                    if (ScrobbleConfig.isPatchInstalled()) {
+                        if (ScrobbleConfig.isScrobbleEnabled() != ScrobbleConfig.defaultScrobbleEnabled()) c++;
+                        if (ScrobbleConfig.isNowPlayingEnabled() != ScrobbleConfig.defaultNowPlayingEnabled()) c++;
+                        if (ScrobbleConfig.getThresholdPercent() != ScrobbleConfig.defaultThresholdPercent()) c++;
+                        if (ScrobbleConfig.isLastFmEnabled() != ScrobbleConfig.defaultLastFmEnabled()) c++;
+                        if (ScrobbleConfig.isListenBrainzEnabled() != ScrobbleConfig.defaultListenBrainzEnabled()) c++;
+                        String defLb = ScrobbleConfig.defaultListenBrainzUrl();
+                        String curLb = ScrobbleConfig.getListenBrainzUrl();
+                        if (defLb == null) defLb = "";
+                        if (curLb == null) curLb = "";
+                        if (!curLb.equals(defLb)) c++;
                     }
                     return c;
                 }

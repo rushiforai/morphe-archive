@@ -1638,4 +1638,12 @@
     <string name="gboard_patches_custom_gemini_action_1_summary">Prompt for selected or edited text. Use --- to separate text from the instruction.</string>
     <string name="gboard_patches_custom_gemini_action_2_title">Action 2 prompt (Q)</string>
     <string name="gboard_patches_custom_gemini_action_2_summary">Prompt for a reply from clipboard or edited text.</string>
+    <string name="gboard_patches_quick_insert_title">Quick Insert</string>
+    <string name="gboard_patches_quick_insert_error_title">Quick Insert setting unavailable</string>
+    <string name="gboard_patches_quick_insert_error_summary">The Quick Insert settings screen failed to load. Reopen Gboard settings and try again.</string>
+    <string name="gboard_patches_quick_insert_section_feature">Feature</string>
+    <string name="gboard_patches_access_points_menu_title">Access Points menu style</string>
+    <string name="gboard_patches_access_points_menu_toggle_title">Enable new Access Points menu style</string>
+    <string name="gboard_patches_access_points_preview_legacy">Legacy Access Points menu</string>
+    <string name="gboard_patches_access_points_preview_redesigned">Redesigned Access Points menu</string>
 </resources>

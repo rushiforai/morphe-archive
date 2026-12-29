@@ -117,7 +117,7 @@ public final class PhotosLibrary {
                 (write ? SQLiteDatabase.OPEN_READWRITE : SQLiteDatabase.OPEN_READONLY) | SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING);
     }
 
-    private static Set<String> columns(SQLiteDatabase db, String table) {
+    static Set<String> columns(SQLiteDatabase db, String table) {
         Set<String> out = new HashSet<>();
         try (Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null)) {
             int name = c.getColumnIndex("name");
@@ -500,6 +500,28 @@ public final class PhotosLibrary {
         return changed;
     }
 
+    /** One item back to pending, the same reset as {@link #retry}; the caller asks for the upload. */
+    static void requeue(Context context, int account, String key) {
+        try (SQLiteDatabase sql = open(context.getDatabasePath("gphotos" + account + ".db"), true)) {
+            Set<String> status = columns(sql, "backup_item_status");
+            ContentValues values = new ContentValues();
+            values.put("state", STATE_PENDING);
+            for (String column : new String[]{"permanent_failure_reason", "logged_upload_started", "next_attempt_timestamp",
+                    "upload_attempt_count"}) {
+                if (status.contains(column)) values.put(column, 0L);
+            }
+            sql.update("backup_item_status", values, "dedup_key = ? AND state = " + STATE_FAILED
+                    + (status.contains("in_locked_folder") ? " AND in_locked_folder = 0" : ""), new String[]{key});
+            if (columns(sql, "local_media").contains("has_upload_permanently_failed")) {
+                ContentValues flag = new ContentValues();
+                flag.put("has_upload_permanently_failed", 0);
+                sql.update("local_media", flag, "dedup_key = ?", new String[]{key});
+            }
+        } catch (Throwable error) {
+            LokiLog.note("photos: could not reset the upload: " + error);
+        }
+    }
+
     /** Photos' own Backup screen (its "Back up now" lives there). */
     public static Intent backupScreen(Context context, int account) {
         return new Intent().setClassName(context, "com.google.android.apps.photos.backup.overview.impl.BackupOverviewActivity")
@@ -592,6 +614,8 @@ public final class PhotosLibrary {
         Uri uri;
         String mediaKey;
         String mime;
+        /** The file name Google has for it. */
+        String name;
     }
 
     public static Audit audit(Context context) {
@@ -627,7 +651,8 @@ public final class PhotosLibrary {
                             + (remote.contains("quota_charged_bytes") ? "quota_charged_bytes" : "0") + ", 0)), MAX("
                             + (remote.contains("mime_type") ? "mime_type" : "''") + "), MAX("
                             + (remote.contains("media_key") ? "media_key" : "NULL") + "), MAX("
-                            + (remote.contains("type") ? "type" : "NULL") + ") FROM remote_media" + where
+                            + (remote.contains("type") ? "type" : "NULL") + "), MAX("
+                            + (remote.contains("filename") ? "filename" : "NULL") + ") FROM remote_media" + where
                             + " GROUP BY dedup_key", null)) {
                         while (c.moveToNext()) {
                             Raw raw = new Raw();
@@ -638,6 +663,7 @@ public final class PhotosLibrary {
                             String mime = c.isNull(3) ? "" : c.getString(3);
                             raw.video = isVideo(c.isNull(5) ? null : c.getString(5), mime);
                             raw.mime = mime;
+                            raw.name = c.isNull(6) ? null : c.getString(6);
                             raw.mediaKey = c.isNull(4) ? null : c.getString(4);
                             String[] here = onPhone.get(raw.dedup);
                             if (here != null) {
@@ -705,6 +731,7 @@ public final class PhotosLibrary {
                     item.mediaKey = raw.mediaKey;
                     item.mime = raw.mime;
                     item.name = here && raw.local.name != null ? raw.local.name
+                            : raw.name != null && raw.name.lastIndexOf('.') > 0 ? raw.name
                             : (raw.video ? "VID_" : "IMG_") + new java.text.SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT)
                             .format(new java.util.Date(raw.time)) + extension(raw.mime, raw.video);
                     charged.add(item);

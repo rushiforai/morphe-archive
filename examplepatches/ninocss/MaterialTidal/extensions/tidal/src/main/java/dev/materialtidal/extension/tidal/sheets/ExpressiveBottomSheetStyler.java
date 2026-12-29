@@ -205,7 +205,7 @@ final class ExpressiveBottomSheetStyler {
      *       #000000 while keeping option cards clearly brighter.</li>
      * </ul>
      */
-    static int resolveSheetBackgroundColor(boolean lightMode) {
+    public static int resolveSheetBackgroundColor(boolean lightMode) {
         if (lightMode) {
             return MaterialYouColorEngine.blendRgb(
                     MaterialYouColorEngine.getSurfaceContainer(),
@@ -230,7 +230,7 @@ final class ExpressiveBottomSheetStyler {
      *       {@code surfaceContainerHighest} so option cards read unmistakably lighter.</li>
      * </ul>
      */
-    private static int resolveOptionCardColor(boolean lightMode) {
+    public static int resolveOptionCardColor(boolean lightMode) {
         if (lightMode) {
             return MaterialYouColorEngine.getSurfaceBase();
         }

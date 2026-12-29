@@ -173,6 +173,8 @@ public final class SettingsStatus {
     public static boolean shareButton() { return false; }
     public static boolean hideSaveButton() { return false; }
     public static boolean saveButton() { return false; }
+    public static boolean footerButtonsRight() { return false; }
+    public static boolean footerLayout() { return false; }
     public static boolean hideUnreadDots() { return false; }
     public static boolean unreadDots() { return false; }
     public static boolean hideReblogs() { return false; }
@@ -197,6 +199,8 @@ public final class SettingsStatus {
     public static boolean photoPosts() { return false; }
     public static boolean hideTextPosts() { return false; }
     public static boolean textPosts() { return false; }
+    public static boolean hideAsks() { return false; }
+    public static boolean askPosts() { return false; }
     public static boolean hidePostsWithWords() { return false; }
     public static boolean postWords() { return false; }
     public static boolean tagPress() { return false; }

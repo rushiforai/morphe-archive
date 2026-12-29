@@ -480,6 +480,22 @@ public class EntryStoryVideoSettings extends BaseSettings {
             new StringSetting("hushgram_story_priority_accounts", "", parent(STORY_PRIORITY));
 
     /**
+     * A new post from an account on {@link #POST_PRIORITY_ACCOUNTS} moves to the top of the page of Home it
+     * comes in, in the list's order ({@link app.hushgram.extension.instagram.feed.PostPriority}). New means
+     * posted within the last day, not liked and not moved up before. Off to start (#1279).
+     */
+    public static final BooleanSetting POST_PRIORITY =
+            new BooleanSetting("hushgram_post_priority", FALSE);
+
+    /**
+     * The usernames {@link #POST_PRIORITY} puts first, typed the way {@link #STORY_PRIORITY_ACCOUNTS} is: one per
+     * line, the first line first, or by the number from 1 to 10 after a name. A value control, not a switch.
+     * Empty to start.
+     */
+    public static final StringSetting POST_PRIORITY_ACCOUNTS =
+            new StringSetting("hushgram_post_priority_accounts", "", parent(POST_PRIORITY));
+
+    /**
      * Stories open with their sound on, through Instagram's own audio state, when the phone's ringer
      * is on and its volume is up ({@link app.hushgram.extension.instagram.stories.StorySound}). Off
      * to start.
@@ -494,6 +510,14 @@ public class EntryStoryVideoSettings extends BaseSettings {
      */
     public static final BooleanSetting START_STORIES_ON_SILENT =
             new BooleanSetting("hushgram_start_stories_on_silent", FALSE, parent(START_STORIES_WITH_SOUND));
+
+    /**
+     * A speaker button on each story that mutes or unmutes the story playing (discussion #1278)
+     * ({@link app.hushgram.extension.instagram.stories.StorySoundButton}). Read at each story's bind
+     * and tap. Off to start.
+     */
+    public static final BooleanSetting SOUND_BUTTON_ON_STORIES =
+            new BooleanSetting("hushgram_sound_button_on_stories", FALSE);
 
     /**
      * A swipe up on someone's story leaves the reply box closed
@@ -1066,6 +1090,16 @@ public class EntryStoryVideoSettings extends BaseSettings {
      */
     public static final EnumSetting<app.hushgram.extension.instagram.feed.CornerSize> ROUNDED_CORNER_SIZE =
             new EnumSetting<>("hushgram_rounded_corner_size", app.hushgram.extension.instagram.feed.CornerSize.SMALL,
+                    parentsAny(ROUNDED_POST_CORNERS, ROUNDED_REEL_CORNERS, ROUNDED_STORY_CORNERS));
+
+    /**
+     * Under the three rounded corners switches: each rounded post, reel and story is drawn a little smaller
+     * about its middle, with a gap as wide as the corner on its left and right, so the rounded shape sits
+     * centered rather than against the screen's sides ({@link app.hushgram.extension.instagram.feed.InsetFrames},
+     * #1003). Off to start.
+     */
+    public static final BooleanSetting INSET_ROUNDED_MEDIA =
+            new BooleanSetting("hushgram_inset_rounded_media", FALSE,
                     parentsAny(ROUNDED_POST_CORNERS, ROUNDED_REEL_CORNERS, ROUNDED_STORY_CORNERS));
 
     /**

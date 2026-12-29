@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	피드에서 감정 
 The feed will hide posts with more than %1$s reactions.	피드에서 감정 표현이 %1$s개를 넘는 게시물을 숨겨요.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	이미 본 게시물 숨기기
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	스크롤하며 지나간 게시물은 피드를 다시 불러올 때 표시되지 않아요. 목록은 이 휴대폰에만 저장돼요. 이 스위치를 끄면 목록이 비워져요.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	스크롤하며 지나간 게시물이나 반응을 남긴 게시물은 피드를 다시 불러올 때 표시되지 않아요. 목록은 이 휴대폰에만 저장돼요. 이 스위치를 끄면 목록이 비워져요.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	본 게시물 숨김 기간
 Turn on %1$s to use this.	사용하려면 "%1$s" 스위치를 켜세요.
@@ -1971,7 +1971,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	상단 바 숨기기
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	홈의 상단 바 전체를 차지하던 공간까지 없애서 피드가 화면 맨 위에서 시작돼요. 바에 있던 것도 함께 사라지고, 탭이 위에 있으면 탭은 남아요. 바에 "메뉴"가 있으면 바는 그대로 남아요. Hushfacebook 설정은 Facebook 앱 아이콘의 바로가기에서 계속 열 수 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	홈의 상단 바 전체를 차지하던 공간까지 없애서 피드가 화면 맨 위에서 시작돼요. 바에 있던 것도 함께 사라지고, 탭이 위에 있으면 탭은 남아요. "메뉴"도 함께 사라지지만, 다른 탭에서는 모두 맨 위에 그대로 있어요. Hushfacebook 설정은 Facebook 앱 아이콘의 바로가기에서 계속 열 수 있어요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Hide the Create button	만들기 버튼 숨기기
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	상단 바에서 게시물, 릴스, 스토리를 만드는 + 버튼을 없애요. 변경 사항을 보려면 Facebook을 다시 시작하세요.
 Hide the search button	검색 버튼 숨기기
@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	아직 확인된 유형이 없어요. 홈을 스크롤한 다음 다시 오세요.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	숨길 피드 유형 목록이 비게 돼요.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	모든 감정 표현이 미리보기에 표시됩니다.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	미리보기에서 %1$s 항목이 제외됩니다.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	숨길 피드 유형 목록에 유형 %1$d개가 들어가요.
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2804,6 +2808,8 @@ Block	차단
 Couldn't open Block for this comment.	이 댓글의 차단을 열지 못했어요.
 Block button on reaction lists	감정 표현 목록의 차단 버튼
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	게시물에 감정 표현을 남긴 사람 목록에서 각 줄의 친구 추가나 메시지 같은 버튼이 차단으로 바뀌어요. 한 번 탭하면 Facebook 자체 차단 화면이 열려요.
+Hold a profile picture to see it bigger	프로필 사진을 길게 눌러 크게 보기
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	게시물에 감정 표현을 남긴 사람 목록에서 사람의 사진을 길게 누르면 크게 보여요. 탭하거나 뒤로를 누르면 닫히고, 그냥 탭하면 여전히 프로필이 열려요. 이 기능이 켜져 있는 동안 목록은 더 큰 사진을 불러와요.
 Couldn't open Block for this person.	이 사람의 차단을 열지 못했어요.
 this person	이 사람
 Most viewed on profile Reels	프로필 릴스 조회수 많은 순
@@ -2902,7 +2908,6 @@ Open in Facebook from the share menu	공유 메뉴에서 Facebook으로 열기
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	메신저 브라우저나 다른 앱에서 Facebook 링크를 공유하고 "Facebook에서 열기"를 선택하면 여기에서 열려요.
 GmsCore support	GmsCore 지원
 Clone install under another package name	다른 패키지 이름으로 복제 설치
-Version %1$s for Facebook %2$s	Facebook %2$s용 버전 %1$s
 Show all settings as a list	모든 설정을 목록으로 보기
 Show settings by category	카테고리별로 설정 보기
 Story play button	스토리 재생 버튼
@@ -3592,8 +3597,8 @@ Sections as tiles	섹션을 타일로 보기
 Descriptions behind an info button	정보 버튼 뒤에 설명 숨기기
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	계정 안내
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook은 수정된 버전의 앱을 허용하지 않아요. 지금까지 이 패치를 사용해서 Facebook 계정이 정지됐다는 신고는 보지 못했어요. 빨간색 !가 붙은 스위치는 앱이 Meta에 알리는 내용을 바꾸기 때문에, 켜져 있으면 Meta가 알 수 있어요. 알리고 싶지 않다면 꺼 두세요.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	지금까지 Facebook 계정 정지 신고는 없었지만, 빨간색 !가 붙은 스위치가 켜져 있으면 Meta가 알 수 있어요.
 # context: button that closes the notice under the settings header for good
 Got it	확인
 Show About your account	계정 안내 다시 보기
@@ -3783,7 +3788,7 @@ Upload photos in HD	사진 HD 업로드
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	피드에 올리는 사진이 Facebook 자체 HD 업로드로 올라가며, 긴 쪽이 2048 대신 최대 6144픽셀까지 유지됩니다. 다음에 올리는 사진부터 적용됩니다.
 Appear offline	오프라인으로 표시
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Facebook을 쓰는 동안 친구에게 활동 중으로 보이지 않고, 누가 활동 중인지는 계속 보입니다. 다음에 Facebook이 백그라운드로 가거나 돌아올 때 적용됩니다.
-Show them	보기
+See them	보기
 Turn them all off	모두 끄기
 None of them are on.	켜진 스위치가 없습니다.
 Switches Meta can see are off.	Meta가 볼 수 있는 스위치를 껐습니다.
@@ -4047,6 +4052,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	이미 본 릴스 숨기기
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	몇 초 이상 재생한 릴스는 릴스 탭과 홈에서 연 릴스 다음에 불러오는 릴스에 다시 나오지 않아요. 연 릴스와 지금 재생 중인 릴스는 그대로 남아요.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	넘긴 릴스도 본 것으로 치기
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	화면에서 1초쯤 재생된 릴스도 본 것으로 쳐서, 잠깐 보고 넘긴 릴스도 다시 나오지 않아요.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	릴스에 다시 나오지 않게 하려면 뉴스피드에서 "%1$s" 스위치를 켜세요.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4120,3 +4129,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	저장 %1$s회
 %1$s saves	저장 %1$s회
+Run Reels behind the tab bar	탭 바 뒤까지 릴스 표시
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	반투명 바나 둥근 탭 바가 켜져 있고 탭이 하단에 있으면 릴스가 화면 아래쪽 가장자리에 붙어 탭 바 뒤까지 이어지고, Facebook의 검은 띠는 설명 아래가 아니라 릴스 위로 옮겨집니다. 탭을 기다리는 릴스는 재생될 때까지 Facebook이 정한 위치에 커버를 표시합니다. "릴스로 화면 채우기"가 켜져 있으면 화면을 채우는 릴스는 이미 탭 바 뒤까지 표시되므로, 이 설정은 화면을 채우지 않는 릴스만 옮깁니다.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	미리보기에서 뺄 감정 표현
+None picked. Every reaction shows in the previews.	선택한 항목이 없습니다. 모든 감정 표현이 미리보기에 표시됩니다.
+Left out: %s	제외됨: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	먼저 "%1$s" 스위치를 켜세요.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	감정 표현 아이콘 크기
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	게시물 아래, 댓글 위쪽, 댓글에 있는 감정 표현 아이콘의 크기예요. Facebook 크기의 퍼센트로 %1$s부터 %2$s까지예요. %3$s로 두려면 비워 두세요. 변경 사항은 이후에 표시되는 게시물부터 적용돼요.
+Reaction faces show at %1$s percent of Facebook's size.	감정 표현 아이콘이 Facebook 크기의 %1$s퍼센트로 보여요.

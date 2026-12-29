@@ -16,6 +16,7 @@ import java.util.Arrays;
 
 public final class ModChangelogSplash {
     public static final String REPO_URL = "https://github.com/NaxonM/morphe-jumpjump-patches";
+    public static final String TELEGRAM_URL = "https://t.me/naxworks";
     public static final String ACTION_SHOW_MOD_INFO = "app.jumpjump.action.SHOW_MOD_INFO";
     private static final String PREFS_NAME = "morphe_mod_splash";
     private static final String KEY_HIDE = "hide_splash_v365";
@@ -24,7 +25,6 @@ public final class ModChangelogSplash {
     private static final String VERSION = PatchUpdateChecker.PATCH_VERSION;
     private final Activity activity;
     private final SharedPreferences prefs;
-    private final ModCopy copy;
     private final HomeBadge badge;
     private Dialog dialog;
     private boolean checking;
@@ -35,8 +35,7 @@ public final class ModChangelogSplash {
     private ModChangelogSplash(Activity activity) {
         this.activity = activity;
         prefs = activity.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        copy = new ModCopy(activity);
-        badge = new HomeBadge(activity, copy, this::open);
+        badge = new HomeBadge(activity, new ModCopy(activity), this::open);
         badge.setTag(this);
     }
 
@@ -83,7 +82,8 @@ public final class ModChangelogSplash {
 
     private void open() {
         if (activity.isFinishing() || activity.isDestroyed() || dialog != null) return;
-        panel = new ModDialog(activity, copy);
+        registerShortcuts(activity);
+        panel = new ModDialog(activity, new ModCopy(activity));
         dialog = panel.build(!hidden(), enabled -> prefs.edit().putBoolean(KEY_HIDE, !enabled).apply(),
                 () -> {
                     if (available) PatchUpdateChecker.openMorpheOrReleases(activity, url);
@@ -113,8 +113,10 @@ public final class ModChangelogSplash {
     }
 
     private void refresh() {
-        badge.render(available, unread());
-        if (panel != null) panel.status(checking, available, latest, "up_to_date".equals(status));
+        badge.render(new ModCopy(activity), available, unread());
+        if (panel != null) {
+            panel.status(checking, available, latest, "up_to_date".equals(status), "error".equals(status));
+        }
     }
 
     static int dp(Context context, int amount) {
@@ -140,6 +142,14 @@ public final class ModChangelogSplash {
                     .setIntent(infoIntent)
                     .build();
 
+            Intent tgIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(TELEGRAM_URL));
+            ShortcutInfo tgShortcut = new ShortcutInfo.Builder(activity, "telegram_channel")
+                    .setShortLabel(copy.text("telegram_short"))
+                    .setLongLabel(copy.text("telegram"))
+                    .setIcon(Icon.createWithResource(activity, android.R.drawable.ic_menu_send))
+                    .setIntent(tgIntent)
+                    .build();
+
             Intent repoIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(REPO_URL));
             ShortcutInfo repoShortcut = new ShortcutInfo.Builder(activity, "patch_repo")
                     .setShortLabel(copy.text("repo"))
@@ -147,7 +157,7 @@ public final class ModChangelogSplash {
                     .setIntent(repoIntent)
                     .build();
 
-            sm.setDynamicShortcuts(Arrays.asList(infoShortcut, repoShortcut));
+            sm.setDynamicShortcuts(Arrays.asList(infoShortcut, tgShortcut, repoShortcut));
         } catch (Throwable t) {
             Log.e("JJ_SPLASH", "registerShortcuts error", t);
         }

@@ -30,6 +30,42 @@ private const val PROVIDER_METHOD = "get_accounts"
  *  Measured on XR 1.91.10: the farthest live site (klz) consumes it 16 instructions later. */
 private const val FLOW_WINDOW = 64
 
+/*
+ * Exact-name anchors, keyed per verified XR build (docs/FINGERPRINTS.md § XR). R8 reassigns these
+ * names on every release, so each pair below is measured against that build's stock dex — a name
+ * not listed for the running build makes the anchor's `require` fail the run, never a silent miss.
+ * 1.91.10 is the decode under work/base-smali; 1.94.08 was derived 2026-12-28 by dexdump-shape
+ * comparison against the 1.91.10 originals (identical bodies and call-site counts at every site).
+ */
+
+/** The session-manager sign-in enumeration, `<cls>.<name>()[Landroid/accounts/Account;` (gyh.l / gvc.g). */
+private val SIGNIN_ENUMERATORS = mapOf("Lgyh;" to "l", "Lgvc;" to "g")
+
+/** Holder of the legacy-client account-type allow-list array, `<cls>->b:[Ljava/lang/String;` (gwk / hbz). */
+private val LEGACY_ALLOW_LIST_CLASSES = setOf("Lgwk;", "Lhbz;")
+
+/** The NEW GoogleAuthClient type the legacy-fetch gate switches on: static Z (String, <type>, Context) (gwz / hcn). */
+private val NEW_AUTH_CLIENT_TYPES = setOf("Lgwz;", "Lhcn;")
+
+/** The account-map constructor, class → (first param type, return type), method always `f`
+ *  (gpn.f(Llsp;)Llsq; / gbr.f(Llua;)Llub;). */
+private val ACCOUNT_MAP_BUILDERS = mapOf(
+    "Lgpn;" to ("Llsp;" to "Llsq;"),
+    "Lgbr;" to ("Llua;" to "Llub;"),
+)
+
+/** The deadlock telemetry methods to neutralize, `<cls>.<name>(I)V` (lug.q + lud.v / lvl.q + lvi.v). */
+private val DEADLOCK_TELEMETRY = mapOf("Llug;" to "q", "Llud;" to "v", "Llvl;" to "q", "Llvi;" to "v")
+
+/** The InnerTube request builder: class → name of its cached-headers `Ljava/util/Map;` field (oiw.v / omu.w). */
+private val HEADERS_BUILDERS = mapOf("Loiw;" to "v", "Lomu;" to "w")
+
+/** The protobuf request type the context hook's single-arg `a(…)` method takes (wlf / xfd). */
+private val CONTEXT_METHOD_PARAMS = setOf("Lwlf;", "Lxfd;")
+
+/** The serializer interface whose `a` the context hook anchors on, invoked as a(Object, Object) (mvq / mxa). */
+private val SERIALIZER_IFACES = setOf("Lmvq;", "Lmxa;")
+
 /**
  * Rewrites the Google **account type** literal to the renamed one the device's microG fork
  * registered — measured against `dumpsys account`, not guessed.
@@ -344,7 +380,7 @@ val microGAccountsPatch = bytecodePatch(
                     val reference =
                         (instruction as? ReferenceInstruction)?.reference as? MethodReference
                             ?: continue
-                    if (reference.definingClass != "Lgyh;" || reference.name != "l" ||
+                    if (SIGNIN_ENUMERATORS[reference.definingClass] != reference.name ||
                         reference.returnType != "[Landroid/accounts/Account;" ||
                         reference.parameterTypes.isNotEmpty()
                     ) {
@@ -377,9 +413,10 @@ val microGAccountsPatch = bytecodePatch(
             }
         }
         require(signinRedirects == 3) {
-            "redirected $signinRedirects gyh.l() call sites (stock 1.91.10: exactly 3 — lwk.x2 " +
-                "and lst) — the account enumeration would silently keep dead-ending in the " +
-                "unimplemented GoogleAuthClient; refusing"
+            "redirected $signinRedirects sign-in-enumeration call sites (gyh.l in 1.91.10, gvc.g " +
+                "in 1.94.08; stock: exactly 3 — lwk x2 and lst / lxo x2 and lud) — the account " +
+                "enumeration would silently keep dead-ending in the unimplemented GoogleAuthClient; " +
+                "refusing"
         }
 
         // Account-type guard in the token plumbing (xr.24): huu.g(Account) — called by the
@@ -488,7 +525,7 @@ val microGAccountsPatch = bytecodePatch(
         // filled-new-array consumes, whose result is stored to Lgwk;->b:.
         var legacyTypeLists = 0
         classDefForEach { classDef ->
-            if (classDef.type != "Lgwk;") return@classDefForEach
+            if (classDef.type !in LEGACY_ALLOW_LIST_CLASSES) return@classDefForEach
             val mutable = mutableClassDefBy(classDef)
             for (method in mutable.methods) {
                 if (method.name != "<clinit>" || method.accessFlags and 0x0008 == 0) continue
@@ -515,7 +552,7 @@ val microGAccountsPatch = bytecodePatch(
                         ).any { inner ->
                             inner.opcode.name == "sput-object" && inner is ReferenceInstruction &&
                                 (inner.reference as? FieldReference)?.let {
-                                    it.definingClass == "Lgwk;" && it.name == "b" &&
+                                    it.definingClass == classDef.type && it.name == "b" &&
                                         it.type == "[Ljava/lang/String;"
                                 } == true
                         }
@@ -558,8 +595,11 @@ val microGAccountsPatch = bytecodePatch(
                 val implementation = method.implementation ?: continue
                 if (method.accessFlags and 0x0008 == 0) continue // ACC_STATIC
                 if (method.returnType != "Z") continue
-                if (method.parameters.map { it.type } !=
-                    listOf("Ljava/lang/String;", "Lgwz;", "Landroid/content/Context;")
+                val gateParams = method.parameters.map { it.type }
+                if (gateParams.size != 3) continue
+                if (gateParams[0] != "Ljava/lang/String;" ||
+                    gateParams[1] !in NEW_AUTH_CLIENT_TYPES ||
+                    gateParams[2] != "Landroid/content/Context;"
                 ) {
                     continue
                 }
@@ -585,12 +625,12 @@ val microGAccountsPatch = bytecodePatch(
         // Hook gpn.f entry to populate the map with the primordial AccountIdentity if empty.
         var gpnRedirects = 0
         classDefForEach { classDef ->
-            if (classDef.type != "Lgpn;") return@classDefForEach
+            val mapBuilder = ACCOUNT_MAP_BUILDERS[classDef.type] ?: return@classDefForEach
             val mutable = mutableClassDefBy(classDef)
             for (method in mutable.methods) {
-                if (method.name != "f" || method.returnType != "Llsq;") continue
+                if (method.name != "f" || method.returnType != mapBuilder.second) continue
                 val params = method.parameters.map { it.type }
-                if (params != listOf("Llsp;", "Ljava/util/Map;")) continue
+                if (params != listOf(mapBuilder.first, "Ljava/util/Map;")) continue
                 // locals 6, p0=v6 (this), p1=v7, p2=v8 (Map). Register v8 <= v15 is safe.
                 method.addInstructions(
                     0,
@@ -617,10 +657,9 @@ val microGAccountsPatch = bytecodePatch(
         // Neutralize both methods by inserting return-void at entry 0.
         var deadlockPatched = 0
         classDefForEach { classDef ->
-            if (classDef.type != "Llug;" && classDef.type != "Llud;") return@classDefForEach
+            val targetName = DEADLOCK_TELEMETRY[classDef.type] ?: return@classDefForEach
             val mutable = mutableClassDefBy(classDef)
             for (method in mutable.methods) {
-                val targetName = if (classDef.type == "Llug;") "q" else "v"
                 if (method.name != targetName || method.returnType != "V") continue
                 val params = method.parameters.map { it.type }
                 if (params != listOf("I")) continue
@@ -648,7 +687,7 @@ val microGAccountsPatch = bytecodePatch(
         var headersHooked = 0
         var contextHooked = 0
         classDefForEach { classDef ->
-            if (classDef.type != "Loiw;") return@classDefForEach
+            val headersField = HEADERS_BUILDERS[classDef.type] ?: return@classDefForEach
             val mutable = mutableClassDefBy(classDef)
             for (method in mutable.methods) {
                 if (method.name == "m" && method.returnType == "Ljava/util/Map;" && method.parameters.isEmpty()) {
@@ -657,7 +696,7 @@ val microGAccountsPatch = bytecodePatch(
                         val inst = instructions[i]
                         if (inst.opcode == Opcode.IPUT_OBJECT && inst is ReferenceInstruction) {
                             val ref = inst.reference as? FieldReference ?: continue
-                            if (ref.definingClass == "Loiw;" && ref.name == "v") {
+                            if (ref.definingClass == classDef.type && ref.name == headersField) {
                                 val mapReg = (inst as TwoRegisterInstruction).registerA
                                 method.addInstructions(
                                     i + 1,
@@ -670,14 +709,14 @@ val microGAccountsPatch = bytecodePatch(
                         }
                     }
                 } else if (method.name == "a" && method.returnType == "Lcom/google/protobuf/MessageLite;" &&
-                    method.parameters.map { it.type } == listOf("Lwlf;")
+                    method.parameters.singleOrNull()?.type in CONTEXT_METHOD_PARAMS
                 ) {
                     val instructions = method.implementation?.instructions ?: continue
                     for (i in instructions.indices) {
                         val inst = instructions[i]
                         if (inst.opcode == Opcode.INVOKE_INTERFACE && inst is ReferenceInstruction) {
                             val ref = inst.reference as? MethodReference ?: continue
-                            if (ref.definingClass == "Lmvq;" && ref.name == "a") {
+                            if (ref.definingClass in SERIALIZER_IFACES && ref.name == "a") {
                                 val builderReg = (inst as Instruction35c).registerE
                                 method.addInstructions(
                                     i,

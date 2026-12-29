@@ -53,7 +53,6 @@ public final class AaSpeedo {
     private static volatile SurfaceState surface =
             new SurfaceState(0, 0, 160, 0, null, null);
     /** elapsedRealtime of the last Android Auto surface teardown (0 = never). */
-    private static volatile long surfaceDestroyedAtMs;
     private static volatile Context appContext;
     private static volatile SharedPreferences sharedPreferences;
     // GL-thread-only state.
@@ -148,7 +147,6 @@ public final class AaSpeedo {
     public static synchronized void onSurfaceDestroyed() {
         SurfaceState old = surface;
         surface = new SurfaceState(0, 0, old.dpi, old.generation + 1, null, null);
-        surfaceDestroyedAtMs = SystemClock.elapsedRealtime();
         dragArmedUntilMs = 0L;
         draggedLeft = draggedTop = Integer.MIN_VALUE;
     }
@@ -193,12 +191,6 @@ public final class AaSpeedo {
     static boolean isSurfaceActive() {
         SurfaceState state = surface;
         return state.width > 0 && state.height > 0;
-    }
-
-    /** True when the Android Auto surface went away within the last {@code windowMs}. */
-    static boolean surfaceEndedWithin(long windowMs) {
-        long at = surfaceDestroyedAtMs;
-        return at > 0 && !isSurfaceActive() && SystemClock.elapsedRealtime() - at <= windowMs;
     }
 
     public static synchronized void onStableArea(Rect area) {

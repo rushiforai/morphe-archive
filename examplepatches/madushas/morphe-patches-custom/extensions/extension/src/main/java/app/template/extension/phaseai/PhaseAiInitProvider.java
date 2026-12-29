@@ -19,10 +19,12 @@ import java.util.Map;
  */
 public final class PhaseAiInitProvider extends ContentProvider {
     /**
-     * Apps whose UI has no native settings row seam get the shared Morphe FAB controller
-     * targeting their own Phase AI settings activity (Compose/React Native hosts).
+     * Hosts that rely on the shared Morphe menu controller. The controller shows no FAB
+     * on main/home screens; it attaches only on a host native settings Activity or an
+     * explicitly route-gated settings surface (Sider's profile/settings tab). Hosts with
+     * their own page-scoped hooks (DeepSeek, Kimi, MiniMax) are intentionally absent.
      */
-    private static final Map<String, String> FLOATING_ENTRY_TARGETS = new HashMap<>();
+    private static final Map<String, String> SHARED_MENU_CONTROLLER_TARGETS = new HashMap<>();
     private static final Map<String, String> SHORTCUT_TARGETS = new HashMap<>();
     static {
         SHORTCUT_TARGETS.put("com.deepseek.chat",
@@ -43,20 +45,23 @@ public final class PhaseAiInitProvider extends ContentProvider {
                 "app.template.extension.phaseai.copilot.CopilotSettingsActivity");
         SHORTCUT_TARGETS.put("com.google.android.apps.privacy.wildlife",
                 "app.template.extension.phaseai.wildlife.WildlifeSettingsActivity");
-        FLOATING_ENTRY_TARGETS.put("ai.x.grok",
+        SHARED_MENU_CONTROLLER_TARGETS.put("ai.x.grok",
                 "app.template.extension.phaseai.grok.GrokSettingsActivity");
-        FLOATING_ENTRY_TARGETS.put("com.getliner.liner",
+        SHARED_MENU_CONTROLLER_TARGETS.put("com.getliner.liner",
                 "app.template.extension.phaseai.liner.LinerSettingsActivity");
-        FLOATING_ENTRY_TARGETS.put("ai.sider.ChatGPT.android",
+        SHARED_MENU_CONTROLLER_TARGETS.put("ai.sider.ChatGPT.android",
                 "app.template.extension.phaseai.sider.SiderSettingsActivity");
-        FLOATING_ENTRY_TARGETS.put("com.google.android.apps.pixel.creativeassistant",
+        SHARED_MENU_CONTROLLER_TARGETS.put("com.google.android.apps.pixel.creativeassistant",
                 "app.template.extension.phaseai.pixelstudio.PixelStudioSettingsActivity");
-        FLOATING_ENTRY_TARGETS.put("com.moonshot.kimichat",
-                "app.template.extension.phaseai.kimi.KimiSettingsActivity");
-        FLOATING_ENTRY_TARGETS.put("com.microsoft.office.officehubrow",
+        SHARED_MENU_CONTROLLER_TARGETS.put("com.microsoft.office.officehubrow",
                 "app.template.extension.phaseai.copilot.CopilotSettingsActivity");
-        FLOATING_ENTRY_TARGETS.put("com.google.android.apps.privacy.wildlife",
+        SHARED_MENU_CONTROLLER_TARGETS.put("com.google.android.apps.privacy.wildlife",
                 "app.template.extension.phaseai.wildlife.WildlifeSettingsActivity");
+    }
+
+    /** Target settings Activity for hosts that use the shared menu controller, or null. */
+    static String sharedMenuControllerTarget(String packageName) {
+        return packageName == null ? null : SHARED_MENU_CONTROLLER_TARGETS.get(packageName);
     }
 
     @Override
@@ -116,7 +121,7 @@ public final class PhaseAiInitProvider extends ContentProvider {
                     // Fail open: the per-activity hook is still installed where available.
                 }
                 try {
-                    String target = FLOATING_ENTRY_TARGETS.get(context.getPackageName());
+                    String target = SHARED_MENU_CONTROLLER_TARGETS.get(context.getPackageName());
                     if (target != null) {
                         MorpheShortcut.ensure(context, target);
                         MorpheMenuController.install(context, target);

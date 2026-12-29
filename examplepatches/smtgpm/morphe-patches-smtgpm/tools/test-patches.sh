@@ -12,6 +12,7 @@ if [[ -z "${LUA:-}" ]]; then
     done
 fi
 : "${LUA:?Install Lua 5.4 or set LUA to your interpreter}"
+python3 tools/check_readme_icons.py
 export LUA
 python3 -m unittest discover -s tools/pokermon
 (cd tools/pokermon && "$LUA" tests.lua)

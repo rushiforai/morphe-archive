@@ -16,7 +16,8 @@ import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.ZoneId
 
-data class PointsState(val count: Int, val pending: Int, val made: String, val taken: Boolean) {
+/** [count] is of all that Maps announces, [reported] how many of them only users reported. */
+data class PointsState(val count: Int, val reported: Int, val pending: Int, val made: String, val taken: Boolean) {
     /** Where the points are, wherever the phone is. */
     fun day(): String = Instant.parse(made).atZone(ZoneId.of("Asia/Taipei")).toLocalDate().toString()
 }
@@ -26,6 +27,8 @@ class PointStore(private val context: Context) {
     private val saved = context.getSharedPreferences("points", Context.MODE_PRIVATE)
     private val later = File(context.filesDir, "points/official.points")
     private var file: PointFile? = null
+    /** Those users reported, as they came with the app. Null if they are damaged, which changes nothing about the others. */
+    val community: PointFile? by lazy { read("users", PointsContract.LAYER_COMMUNITY) { context.assets.open(COMMUNITY).use { it.upTo(PointFile.MAX_BYTES) } } }
     private val current = MutableStateFlow<PointsState?>(null)
     /** Null until [held] was called. */
     val state: StateFlow<PointsState?> = current.asStateFlow()
@@ -45,8 +48,8 @@ class PointStore(private val context: Context) {
         return file
     }
 
-    private fun read(from: String, bytes: () -> ByteArray): PointFile? = try {
-        PointFile.read(bytes())
+    private fun read(from: String, layer: String = PointsContract.LAYER_OFFICIAL, bytes: () -> ByteArray): PointFile? = try {
+        PointFile.read(bytes(), layer)
     } catch (e: IOException) {
         Log.w(TAG, "points of $from are not usable: ${e.message}")
         null
@@ -78,13 +81,16 @@ class PointStore(private val context: Context) {
     }
 
     private fun show() {
-        current.value = file?.let { PointsState(it.count, it.pending, it.made, it.hash == saved.getString(TAKEN, "")) }
+        val reported = community?.count ?: 0
+        // Date and taken are those of the official ones, by which an older Maps can be told as well.
+        current.value = file?.let { PointsState(it.count + reported, reported, it.pending, it.made, it.hash == saved.getString(TAKEN, "")) }
     }
 
     companion object {
         const val TAG = "PamogugPoints"
         /** Packed by the task bundlePatches. */
         const val ASSET = "official.points"
+        const val COMMUNITY = "community.points"
         private const val TAKEN = "taken"
     }
 }

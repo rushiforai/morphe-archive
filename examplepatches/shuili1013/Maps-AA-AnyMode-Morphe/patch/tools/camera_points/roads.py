@@ -55,6 +55,28 @@ COMPASS = {"北": 0, "東": 90, "南": 180, "西": 270, "東北": 45, "北東": 
            "南西": 225, "西北": 315, "北西": 315, "南北": ANY, "北南": ANY, "東西": ANY, "西東": ANY}
 
 
+LANES = compile(r"快車道\D{0,3}(\d{2,3})\D*?慢車道\D{0,3}(\d{2,3})")
+PAIR = compile(r"(\d{2,3})(?:[/／](\d{2,3})|[(（](\d{2,3})[)）])")
+SLOW_LANE = compile("[慢側][)）]?車道")
+SLOW_IN_PLACE = compile(r"慢車道[速限]{2}(\d{2,3})")
+
+
+def lane_limits(limit, place, by_lane=False):
+    """The limits of the fast and of the slow lane where a row gives both, or None. Two numbers alone may as well be
+    those of cars and of lorries, so the place has to name the slow lane, or the list be one that means the lanes."""
+    limit = re.sub(r"\s", "", limit)
+    both, pair, aside = LANES.search(limit), PAIR.fullmatch(limit), SLOW_IN_PLACE.search(place)
+    if both:
+        fast, slow = both[1], both[2]
+    elif pair and (by_lane or SLOW_LANE.search(place)):
+        fast, slow = pair[1], pair[2] or pair[3]
+    elif aside and limit.isdecimal():
+        fast, slow = limit, aside[1]
+    else:
+        return None
+    return (int(fast), int(slow)) if 10 <= int(slow) < int(fast) <= 130 else None
+
+
 def without_notes(direct):
     return re.sub(r"[(（].*?[)）]", " ", direct).strip()
 

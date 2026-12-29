@@ -13,8 +13,10 @@
 const h = require("./harness.js");
 const { fs, path, chromium, buildSite, serve } = h;
 const ONLY = (() => { const i = process.argv.indexOf("--only"); return i > 0 ? process.argv[i + 1] : ""; })();
-// --shard i/n: this process runs every n-th check from the i-th (1-based), so tools/run-parallel.js can
-// spread the checks over several processes
+// --shard i/n: this process runs the i-th of n parts (1-based) that take about as long, so tools/run-parallel.js can
+// spread the checks over several processes. times.json holds the seconds of the long ones, as GitHub took (Dec 28); any other
+// counts as SHORT. (Every n-th check: the parts took 6 to 11 minutes, and a run is as long as its longest part)
+const SHORT = 6, TIMES = require("./times.json");
 const [SHARD, SHARDS] = (() => { const i = process.argv.indexOf("--shard"); return (i > 0 ? process.argv[i + 1] : "1/1").split("/").map(Number); })();
 
 // ---- the checks: checks/NN.js, in the order they were written (tools/regress/split.js moved them there) ----
@@ -25,7 +27,9 @@ const CHECKS = fs.readdirSync(path.join(__dirname, "checks")).filter(f => /^\d+\
   h.BASE = `http://localhost:${srv.address().port}/`;
   h.browser = await chromium.launch({ args: require("../fonts.js").PHONE_TEXT });
   let fails = 0;
-  const picked = CHECKS.filter((c, i) => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && i % SHARDS === SHARD - 1);
+  const load = Array(SHARDS).fill(0), part = new Map(), secs = c => TIMES[c.name] || SHORT;
+  for (const c of [...CHECKS].sort((a, b) => secs(b) - secs(a))) { const i = load.indexOf(Math.min(...load)); load[i] += secs(c); part.set(c, i + 1); }
+  const picked = CHECKS.filter(c => (!ONLY || ONLY.split(",").some(o => c.name.includes(o))) && part.get(c) === SHARD);
   // (a mistyped --only or --shard ran nothing and said "all checks passed")
   if (!picked.length) { console.log("no check matches --only / --shard"); process.exit(1); }
   for (const c of picked) {

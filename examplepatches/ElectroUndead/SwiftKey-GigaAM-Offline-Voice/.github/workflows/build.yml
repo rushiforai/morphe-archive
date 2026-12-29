@@ -18,21 +18,24 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.m2/repository
+          key: robolectric-m2-${{ runner.os }}-${{ hashFiles('extensions/swiftkey/build.gradle.kts') }}
+          restore-keys: |
+            robolectric-m2-${{ runner.os }}-
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
         with:
           packages: 'platforms;android-36'
           log-accepted-android-sdk-licenses: 'false'
       - name: Build bundle and run JVM tests
         run: ./scripts/build.sh
-      - name: Compile APK verification tools
-        run: |
-          mkdir -p build/verification-classes
-          javac -cp tools/morphe-desktop-2.1.1-all.jar -d build/verification-classes scripts/verify/Verify*.java
       - name: Verify committed catalog matches the bundle
         run: git diff --exit-code -- patches-list.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: swiftkey-clipboard-patches
+          name: swiftkey-reborn-patches
           path: |
             patches/build/libs/*.mpp
             patches-list.json

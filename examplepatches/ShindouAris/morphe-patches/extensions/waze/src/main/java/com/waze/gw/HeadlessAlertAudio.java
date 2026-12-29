@@ -364,10 +364,10 @@ public final class HeadlessAlertAudio {
         Object dispatcher = field.get(manager);
         Method method = enqueue;
         if (!isMethodCachedFor(method, dispatcher.getClass())) {
-            method = dispatcher.getClass().getMethod("e", Runnable.class, Runnable.class, long.class);
+            method = dispatcher.getClass().getMethod("e", Runnable.class, long.class);
             enqueue = method;
         }
-        method.invoke(dispatcher, task, null, 0L);
+        method.invoke(dispatcher, task, 0L);
     }
 
     private static byte[] serializeId(Object alertId) throws ReflectiveOperationException {

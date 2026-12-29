@@ -50,7 +50,8 @@ module.exports = [{
       const out = {}, gh = "morphe_ghost_play_enabled";
       await tat("ghost", gh); ttap(gh); await tdrawn(); out.open = tframeH(); await twait(1300); out.opened = tframeH();
       stopScenario(); await tdrawn(); out.shut = tframeH(); await twait(900); out.gone = tframeH();
-      const k = "morphe_feed_glass_badges"; await tat("new", k); ttap(k); await tdrawn(); await tdrawn(); out.tab = tframeH(); await twait(900); out.tabbed = tframeH();
+      const k = "morphe_feed_glass_badges"; CAT.newSince.keys.push(k); (CAT.newSince.added ||= {})[k] = new Date().toISOString().slice(0, 10); newOf = null; buildMembers(); // (reviewed Dec 28: New again for this check)
+      await tat("new", k); ttap(k); await tdrawn(); await tdrawn(); out.tab = tframeH(); await twait(900); out.tabbed = tframeH();
       return out;
     });
     ok(r.opened > 300 && r.tabbed > 300 && r.gone === 0, `setup: the preview did not open and close: ${JSON.stringify(r)}`);

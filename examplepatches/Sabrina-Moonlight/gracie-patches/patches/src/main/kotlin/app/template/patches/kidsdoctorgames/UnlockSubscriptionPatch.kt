@@ -5,7 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.ApkFileType
 import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
-import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.rawResourcePatch
 import app.morphe.patcher.util.returnEarly
@@ -22,7 +21,7 @@ internal val KIDS_DOCTOR_GAMES = Compatibility(
     apkFileType = ApkFileType.APKS,
     appIconColor = 0x2196F3,
     targets = listOf(
-        AppTarget(version = "1.12", versionCode = 466, minSdk = 32),
+        AppTarget(version = "1.15", versionCode = 674, minSdk = 32),
     ),
 )
 
@@ -40,13 +39,38 @@ private data class KidsIl2CppGate(
     val replacement: ByteArray = RETURN_TRUE,
 )
 
+/**
+ * IL2CPP gates for 1.15 / 674.
+ * Soft-fail: missing pattern only logs a warning (Java SharedSub + helper still unlock).
+ * Confirmed present in this libil2cpp.so: get_HasNonServerAccessGrant,
+ * get_HasNonServerPassGrant, get_IsFullAccess.
+ */
 private val IL2CPP_GATES = listOf(
-    KidsIl2CppGate("HasThisAppPurchase", hexBytes("fe 0f 1e f8 f4 4f 01 a9 d4 92 01 d0 53 79 01 b0")),
-    KidsIl2CppGate("IsOwnedSharedActive", hexBytes("fe 0f 1e f8 f4 4f 01 a9 94 92 01 b0 f3 03 00 aa")),
-    KidsIl2CppGate("IsActive", hexBytes("ff c3 00 d1 fe 57 01 a9 f4 4f 02 a9 94 92 01 d0")),
-    KidsIl2CppGate("get_HasNonServerAccessGrant", hexBytes("08 a0 40 39 68 00 00 34 20 00 80 52 c0 03 5f d6")),
-    KidsIl2CppGate("get_HasNonServerPassGrant", hexBytes("08 a0 40 39 68 00 00 35 08 e0 40 39 68 00 00 34")),
-    KidsIl2CppGate("get_IsFullAccess", hexBytes("00 20 40 f9 01 00 00 14 fe 57 be a9 f4 4f 01 a9")),
+    KidsIl2CppGate(
+        "get_HasNonServerAccessGrant",
+        hexBytes("08 a0 40 39 68 00 00 34 20 00 80 52 c0 03 5f d6"),
+    ),
+    KidsIl2CppGate(
+        "get_HasNonServerPassGrant",
+        hexBytes("08 a0 40 39 68 00 00 35 08 e0 40 39 68 00 00 34"),
+    ),
+    KidsIl2CppGate(
+        "get_IsFullAccess",
+        hexBytes("00 20 40 f9 01 00 00 14 fe 57 be a9 f4 4f 01 a9"),
+    ),
+    // 1.12-era prologues — soft-fail if absent on 1.15+
+    KidsIl2CppGate(
+        "HasThisAppPurchase",
+        hexBytes("fe 0f 1e f8 f4 4f 01 a9 d4 92 01 d0 53 79 01 b0"),
+    ),
+    KidsIl2CppGate(
+        "IsOwnedSharedActive",
+        hexBytes("fe 0f 1e f8 f4 4f 01 a9 94 92 01 b0 f3 03 00 aa"),
+    ),
+    KidsIl2CppGate(
+        "IsActive",
+        hexBytes("ff c3 00 d1 fe 57 01 a9 f4 4f 02 a9 94 92 01 d0"),
+    ),
     KidsIl2CppGate(
         "ResolveAccessState",
         hexBytes("fe 0f 1f f8 78 fb ff 97 c0 00 00 36 0b 00 00 94"),
@@ -54,28 +78,29 @@ private val IL2CPP_GATES = listOf(
     ),
 )
 
-private object PairipInitializeLicenseFingerprint : Fingerprint(
+// PairIP optional — not present on 1.15; kept for older APKS, always soft-matched
+private object KidsDoctorPairipInitializeLicenseFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
     name = "initializeLicenseCheck",
     returnType = "V",
     parameters = emptyList(),
 )
 
-private object PairipCheckLicenseFingerprint : Fingerprint(
+private object KidsDoctorPairipCheckLicenseFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
     name = "checkLicense",
     returnType = "V",
     parameters = listOf("Landroid/content/Context;"),
 )
 
-private object PairipScheduleShutdownFingerprint : Fingerprint(
+private object KidsDoctorPairipScheduleShutdownFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/licensecheck/LicenseClient;",
     name = "scheduleAppShutdown",
     returnType = "V",
     parameters = emptyList(),
 )
 
-private object PairipVerifyIntegrityFingerprint : Fingerprint(
+private object KidsDoctorPairipVerifyIntegrityFingerprint : Fingerprint(
     definingClass = "Lcom/pairip/SignatureCheck;",
     name = "verifyIntegrity",
     returnType = "V",
@@ -87,24 +112,30 @@ private val unlockIl2CppNativeInternalPatch = rawResourcePatch {
         val logger = Logger.getLogger("kidsdoctorgames.il2cpp")
         val target = get(LIB, true)
         if (!target.exists()) {
-            throw PatchException(
-                "Native library not found: $LIB. Open the full APKS (arm64), not only base.apk.",
+            logger.warning(
+                "Native library not found: $LIB. Open the full APKS (arm64), not only base.apk. " +
+                    "Skipping IL2CPP gates; Java SharedSub + helper still apply.",
             )
+            return@execute
         }
         RandomAccessFile(target, "rw").use { raf ->
+            var applied = 0
             for (gate in IL2CPP_GATES) {
                 val offset = indexOfPattern(raf, gate.pattern)
                 if (offset < 0L) {
-                    throw PatchException(
-                        "IL2CPP pattern not found for ${gate.label}: " +
+                    logger.warning(
+                        "IL2CPP pattern not found for ${gate.label} (soft-fail): " +
                             gate.pattern.joinToString(" ") { "%02x".format(it) },
                     )
+                    continue
                 }
                 val pad = (gate.pattern.size - gate.replacement.size).coerceAtLeast(0)
                 raf.seek(offset)
                 raf.write(gate.replacement + ByteArray(pad))
+                applied++
                 logger.info("IL2CPP ${gate.label} @ 0x${offset.toString(16)}")
             }
+            logger.info("IL2CPP gates applied: $applied / ${IL2CPP_GATES.size}")
         }
     }
 }
@@ -126,10 +157,10 @@ val unlockSubscriptionPatch = bytecodePatch(
     extendWith("extensions/extension.mpe")
 
     execute {
-        runCatching { PairipInitializeLicenseFingerprint.method.returnEarly() }
-        runCatching { PairipCheckLicenseFingerprint.method.returnEarly() }
-        runCatching { PairipScheduleShutdownFingerprint.method.returnEarly() }
-        runCatching { PairipVerifyIntegrityFingerprint.method.returnEarly() }
+        runCatching { KidsDoctorPairipInitializeLicenseFingerprint.method.returnEarly() }
+        runCatching { KidsDoctorPairipCheckLicenseFingerprint.method.returnEarly() }
+        runCatching { KidsDoctorPairipScheduleShutdownFingerprint.method.returnEarly() }
+        runCatching { KidsDoctorPairipVerifyIntegrityFingerprint.method.returnEarly() }
 
         HasTrustedActiveSharedSubscriptionFingerprint.method.returnEarly(true)
         QueryPackageFingerprint.method.returnEarly(true)

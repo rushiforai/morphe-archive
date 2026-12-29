@@ -149,6 +149,8 @@ final class LocketExtraMediaSections {
                 LocketStrings.t("locket.full_res_avatar_viewer_save"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.APPEARANCE,
                 "profile picture long press download", null);
 
+        LocketExtraLocalFeatureSections.buildTheme(self, host, card);
+
         self.search.registerSection(content, LocketStrings.t("locket.gold_appearance"), card);
     }
 
@@ -434,6 +436,9 @@ final class LocketExtraMediaSections {
                         LocketExtraSearch.turnOff(host, LocketSettings.MOTION_PHOTO_VIDEO, motionRows[0]);
                     }
                 });
+        self.search.addFeatureToggle(host, card, LocketSettings.HOLD_SHUTTER_VIDEO, "ic_videocam", false,
+                LocketStrings.t("locket.hold_shutter_video"), ToggleMode.LIVE, LocketExtraDialog.FilterCategory.CAMERA,
+                "hold shutter record video release photo", null);
         self.search.addFeatureToggle(
                 host,
                 card,
@@ -543,8 +548,11 @@ final class LocketExtraMediaSections {
     // Section 5: Captions & Chat
     // ------------------------------------------------------------------
 
-    void buildCaptionsAndChatSection(Activity host, LinearLayout content) {
+        void buildCaptionsAndChatSection(Activity host, LinearLayout content) {
         LinearLayout card = self.ui.buildCard();
+        self.search.addFeatureToggle(host, card, LocketSettings.MUSIC_CAPTION, "ic_music_note", false,
+                LocketStrings.t("locket.music_caption_title"), ToggleMode.RESTART,
+                LocketExtraDialog.FilterCategory.CAPTIONS, "now playing music caption card", null);
 
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ALL_OVERLAYS, "ic_music_note", true,
                 LocketStrings.t("locket.unlock_all_caption_overlays"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAPTIONS,

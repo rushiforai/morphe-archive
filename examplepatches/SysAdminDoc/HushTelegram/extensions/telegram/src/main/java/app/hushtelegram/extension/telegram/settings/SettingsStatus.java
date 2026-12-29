@@ -124,6 +124,7 @@ public final class SettingsStatus {
     public static boolean videoOnlyFromButton() { return false; }
     public static boolean videoStartsSilent() { return false; }
     public static boolean videoTracks() { return false; }
+    public static boolean videoMuteButton() { return false; }
     public static boolean externalPlayer() { return false; }
     public static boolean videoSeek() { return false; }
     public static boolean videoFiles() { return false; }
@@ -135,6 +136,7 @@ public final class SettingsStatus {
     public static boolean allowChatBlur() { return false; }
     public static boolean slowerPhone() { return false; }
     public static boolean limit60Hz() { return false; }
+    public static boolean phoneLayout() { return false; }
     public static boolean voiceOneAtATime() { return false; }
     public static boolean lockedVoice() { return false; }
     public static boolean voiceChanger() { return false; }
@@ -169,6 +171,7 @@ public final class SettingsStatus {
     public static boolean alsoDeleteChecked() { return false; }
     public static boolean bookmarks() { return false; }
     public static boolean remindMe() { return false; }
+    public static boolean messageHistory() { return false; }
     public static boolean photoEdit() { return false; }
     public static boolean readAsText() { return false; }
     public static boolean linkPreviewPhoto() { return false; }

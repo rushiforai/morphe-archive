@@ -32,7 +32,6 @@ res/skins/default/bigpin_speed_limit_world_120@2x.png
 res/skins/default/bigpin_speed_limit_world_120@3x.png
 res/skins/default/cars/motorbike_model.obj
 res/skins/default/cars/motorbike_texture_red.png
-res/sound/common/waze_to_goal.mp3
 settings_demo/AA_OverSpeed_Effect_High.png
 settings_demo/AA_OverSpeed_Effect_None.png
 settings_demo/bubble_bs.png
@@ -215,11 +214,6 @@ wz_pins/bigpin_traffic_4.png
 wz_pins/bigpin_traffic_light.png
 wz_pins/cam_oto.png
 wz_pins/cam_xe_may.png
-wz_pins/disabled_turns/no_left_and_u_turn.png
-wz_pins/disabled_turns/no_left_turn.png
-wz_pins/disabled_turns/no_right_and_u_turn.png
-wz_pins/disabled_turns/no_right_turn.png
-wz_pins/disabled_turns/no_u_turn.png
 wz_pins/end_of_previous_prohibitions.png
 wz_pins/left_and_u_turn_restriction_removed.png
 wz_pins/left_turn_restriction_removed.png

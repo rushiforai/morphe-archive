@@ -238,8 +238,9 @@ export function defaultModelOf(
  * asked for it, and otherwise the connection's default, or its first model when it lacks that too.
  * A model gives way when the provider lists it and the connection's account cannot call it, as
  * between two sign-ins. A name the connection does not list is taken as typed and stays, unless it
- * was chosen under another provider (`from`), whose model it then is. An empty model, and any model
- * for a connection that is gone, stay as they are.
+ * was chosen under another provider (`from`), whose model it then is, or under one that is not known
+ * any more (null) while this connection lists models. An empty model, and any model for a connection
+ * that is gone, stay as they are.
  */
 export function offeredModel(
   connections: ReadonlyArray<AiConnection>,
@@ -247,14 +248,15 @@ export function offeredModel(
   operation: AiOperation,
   id: string,
   model: string,
-  from?: Provider,
+  from?: Provider | null,
 ): string {
   const connection = connections.find((each) => each.id === id);
   if (!connection || !model) {
     return model;
   }
   const described = modelOf(connections, customModels, operation, { connection: id }, model);
-  if (described?.available && (described.listed || !from || from === connection.provider)) {
+  const typed = from === undefined || from === connection.provider;
+  if (described?.available && (described.listed || typed)) {
     return model;
   }
   const offered = modelsOf(connections, customModels, operation, { connection: id });

@@ -227,19 +227,19 @@ internal object AppCompatibilities {
         targets = listOf(AppTarget("25.9.2.0"), AppTarget("26.1.2.0")),
     )
 
-    /** Target: TikTok 46.7.3 global package. */
+    /** Stable global builds, newest first for clients that preserve target order. */
     fun tiktok4673(): Array<Compatibility> = arrayOf(
         Compatibility(
             name = "TikTok",
             packageName = "com.zhiliaoapp.musically",
             appIconColor = TIKTOK_COLOR,
-            targets = listOf(AppTarget("46.7.3")),
+            targets = listOf(AppTarget("48.4.2"), AppTarget("46.7.3")),
         ),
     )
 
     /**
      * Transitional alias while 46.4.3-specific patch files are migrated and revalidated.
-     * Metadata still targets only TikTok 46.7.3.
+     * Both aliases must expose the same set of candidates.
      */
     fun tiktok4643(): Array<Compatibility> = tiktok4673()
 }

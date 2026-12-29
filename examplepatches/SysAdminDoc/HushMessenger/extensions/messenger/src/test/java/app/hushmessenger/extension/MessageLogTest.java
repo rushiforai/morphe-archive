@@ -1153,6 +1153,34 @@ public class MessageLogTest {
         assertNull(MessageLogMedia.file(context, "../" + MessageLog.FILE));
     }
 
+    /** #427: two writers of one file shared its .tmp, and the later move found it gone (NoSuchFileException). */
+    @Test public void writersOfTheSameFileAtOnceAllSucceed() throws Exception {
+        File dir = Settings.appContext.getFilesDir();
+        List<Throwable> failures = java.util.Collections.synchronizedList(new ArrayList<>());
+        java.util.concurrent.CountDownLatch go = new java.util.concurrent.CountDownLatch(1);
+        List<Thread> writers = new ArrayList<>();
+        for (int w = 0; w < 6; w++) {
+            byte[] mine = {(byte) w};
+            Thread writer = new Thread(() -> {
+                try {
+                    go.await();
+                    for (int i = 0; i < 40; i++) MessageLog.sealInto(dir, "race.bin", mine);
+                } catch (Throwable failure) {
+                    failures.add(failure);
+                }
+            });
+            writers.add(writer);
+            writer.start();
+        }
+        go.countDown();
+        for (Thread writer : writers) writer.join(60_000);
+        assertEquals("writes that failed: " + failures, 0, failures.size());
+        byte[] back = MessageLog.open(new File(dir, "race.bin"), 1024, MessageLog.vault());
+        assertNotNull(back);
+        assertEquals(1, back.length);
+        assertFalse("no temporary file left", new File(dir, "race.bin.tmp").exists());
+    }
+
     @Test public void aChatsPickedNameIsSealedAndComesBackWithUndo() throws Exception {
         MessageLog.storeNow("hi", "GROUP:7");
         assertEquals("one line, trimmed", "Climbing crew", MessageLog.cleanName("  Climbing\tcrew \n"));

@@ -1,0 +1,66 @@
+# Builds the patches when a release is published on GitHub, and attaches the .mpp to it.
+# The version comes from the release's tag: v1.5.0 makes version 1.5.0.
+# Morphe Manager finds the newest version in patches-bundle.json, so that is updated last.
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: ${{ !github.event.release.prerelease }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
+      TAG: ${{ github.event.release.tag_name }}
+      BRANCH: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set the version
+        run: |
+          VERSION="${TAG#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The tag must look like v1.5.0, but it is $TAG"
+            exit 1
+          fi
+          sed -i "s/^version = .*/version = $VERSION/" gradle.properties
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "FILE=yairs-morphe-patches-$VERSION.mpp" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: bash ./gradlew :patches:generatePatchesList :patches:buildAndroid --no-daemon
+
+      - name: Attach the patches to the release
+        run: |
+          cp "patches/build/libs/patches-$VERSION.mpp" "$FILE"
+          gh release upload "$TAG" "$FILE" --clobber
+
+      - name: Tell Morphe Manager about the new version
+        run: |
+          jq -n \
+            --arg created "$(date -u +%Y-%m-%dT%H:%M:%S)" \
+            --arg url "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$FILE" \
+            --arg version "$VERSION" \
+            '{created_at: $created, description: "My Morphe patches for the apps I use.", download_url: $url, signature_download_url: "", version: $version}' \
+            > patches-bundle.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gradle.properties patches-list.json patches-bundle.json
+          git diff --cached --quiet || git commit -m "Release $VERSION"
+          git push origin "HEAD:$BRANCH"

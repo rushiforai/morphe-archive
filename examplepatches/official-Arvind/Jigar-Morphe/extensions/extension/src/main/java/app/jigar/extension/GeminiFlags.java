@@ -41,6 +41,7 @@ public final class GeminiFlags {
     public static final String GROUP_MEDIA = "gemini_media_gen";
     public static final String GROUP_MODE_PICKER = "gemini_mode_picker";
     public static final String GROUP_CLEAN = "gemini_ui_clean";
+    public static final String GROUP_THINKING = "gemini_thinking_levels";
 
     /** Return value meaning "do not override; let Gemini's own server value run". */
     public static final int PASS_THROUGH = -1;
@@ -289,6 +290,10 @@ public final class GeminiFlags {
 
     public static boolean hideDisclaimers() {
         return isGroupEnabled(GROUP_CLEAN);
+    }
+
+    public static boolean thinkingLevelsEnabled() {
+        return isGroupEnabled(GROUP_THINKING);
     }
 
     public static int unlockedCount() {

@@ -214,6 +214,17 @@ export function providerModel(call: ModelCall): ProviderModel | AiError {
           if (!isRecord(body)) {
             throw new Error('not an object');
           }
+          // OpenRouter says so when a provider fails after the request was accepted.
+          const { error } = body;
+          if (
+            format === 'chat' &&
+            isRecord(error) &&
+            typeof error.code === 'number' &&
+            !('choices' in body)
+          ) {
+            warn(`The provider failed: ${logged(response.text)}`);
+            return refused(error.code);
+          }
           return { answer: protocol.read(body), body, status };
         } catch (error) {
           warn(`The answer cannot be read: ${logged(String(error))}`);

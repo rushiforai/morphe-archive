@@ -1419,6 +1419,26 @@
    "dataset": "156415"
   }
  ],
+ "lanes": [
+  {
+   "of": [
+    "120.5492",
+    "22.870377",
+    "復興街一段480號前"
+   ],
+   "dataset": "176549",
+   "cells": {
+    "CityName": "高雄市",
+    "RegionName": "美濃",
+    "Address": "美濃區復興街一段480號前",
+    "Longitude": "120.5492",
+    "Latitude": "22.870377",
+    "direct": "北向南",
+    "limit": "50",
+    "limit_slow": "40"
+   }
+  }
+ ],
  "delisted": [
   {
    "address": "中正路1段與大同路口（往復興路）",

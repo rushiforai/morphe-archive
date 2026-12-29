@@ -426,3 +426,40 @@ moves any of them fails the patch run loudly instead of half-applying.
 | legacy-client allow-list (xr.27) | `gwk.b:[Ljava/lang/String;` built in `Lgwk;.<clinit>` (`filled-new-array {com.google, com.google.work, cn.google}` + `sput-object`; measured order +2/+4). Private guard `gwk.i(Account)` throws `IllegalArgumentException("Account type not supported")` for types outside it, at `gwk.b:242` and `gwk.g:1156` — i.e. BEFORE the GetToken binder call; the exact-literal rewrite cannot see array elements (only the whole-const `"com.google"` matched, and `gwk`'s account const never is that), so every rewritten account threw and `ltx` swallowed it: **the** cause of the token-path silence (zero binds, zero microG logs) after both xr.25 probes fired. Rewrite ONLY the com.google element → `app.revanced` (work/cn consts stay). Phone-parity RPC (research, 2026-11-20): `GmsAuthProvider: get_accounts` + `GmsAuthManagerSvc: getToken` via `IAuthManagerService` txn FIRST+4 — now observed identical on device. `gwk.e`→`haj.c` availability check = patched SUCCESS (fine); `hge` `"cn.google"` is a `hasSystemFeature` probe, NOT a guard — leave it |
 | 0-account add path | works via the ALREADY-rewritten `gfj.b()` (`addAccount("app.revanced")` → microG authenticator → `LoginActivity`, exported, manifest line≈650; device-proven via START from clone uid); no AOSP picker exists on this OS and none is needed |
 | package visibility | stock `<queries>` lacks microG → the manifest patch appends `<package android:name="app.revanced.android.gms"/>` |
+
+## XR 1.94.08 re-anchoring (measured 2026-12-28, on-device Puck)
+
+Google shipped 1.94.08 (versionCode 19408000) to the Puck and it rotated *every* name-bound XR
+anchor. Each pair below was mined from the device-pulled stock APK (`work/splits194/`) by the same
+structural walk that found the 1.91 original, and each is now listed in a per-version name table in
+the patch source: a running build whose version has no table entry fails loudly, never silently.
+
+| anchor | XR 1.91.10 | XR 1.94.08 |
+|---|---|---|
+| sign-in enumerator | `Lgyh;.l()[Account` (3 sites: `lxo.b`×2, `lud.a`) | `Lgvc;.g()[Account` — still exactly 3 `invoke-virtual` 35c sites, same holders |
+| legacy-client allow-list | `Lgwk;` field `b` | `Lhbz;` field `b` |
+| legacy-fetch gate / new-auth client | `Lhuu;.d` / `Lgwz;` | `Liap;.d` / `Lhcn;` (type guard `Liaq;.g`) |
+| account map builder | `Lgpn;.f(Llsp;…)Llsq;` | `Lgbr;.f(Llua;…)Llub;` (access 0x1051 PUBLIC FINAL BRIDGE SYNTHETIC — no flag check in the patch) |
+| telemetry deadlock pair | `Llug;.q(I)` + `Llud;.v(I)` | `Llvl;.q(I)` + `Llvi;.v(I)` |
+| headers builder | `Loiw;.v` | `Lomu;.w` |
+| InnerTube context param | `Lwlf;` | `Lxfd;` |
+| serializer iface | `Lmvq;` | `Lmxa;` |
+| settings-base inflate | `Lccf;.o(I)V` | `Lcal;.o(I)V` |
+| ad-slot accessor pair | `Llvc;.c/d(Lywk;)Lvbw;` | `Llwh;.g(Lzrr;)Lvva;` + `Llwh;.h(Lzrr;List)Lvva;` (renderer `Lmkc;.a(Lojv;)`, singleton holder `Lvyn;.a:Lvva;`) |
+| seek-bar controller | `Lgrx;` `<init>` arity 8 | `Lgrx;` `<init>` arity 7 (R8 folded an `Optional` away) — the patch accepts arity `in 7..8` |
+| seek-bar id set | `0x7f0b0a1b…` family | all ids shifted +0x8c: `0x7f0b0aa7/aa8/aa9/aaa/aad/aae` (dexdump prints them as `#float … // #7f0b0aa7` — grep the hex comment) |
+
+Not rotated (measured identical): **every `R.xml` id** (settings_prefs `0x7f180012`, panel2
+`0x7f180010`, developer `0x7f180007`, environments `0x7f180008`); the dead-XML environments-screen
+fragment is still `Lfsc;` calling `Lcal;.o` from `aD()V`.
+
+**The `Application.onCreate` frame trap (this is what ate a release candidate).**
+`YouTubeVrTikTokRoot_Application.onCreate` keeps its *non-obfuscated* name across versions but not
+its shape: R8 left a ≥9-register frame on 1.91.10 and a `registers: 2` frame on 1.94.08. The smali
+assembler does NOT grow a method's register window for injected code, so a bake block that writes
+raw `v2`–`v6` passes on 1.91 and throws `VerifyError: register index out of range (2 >= 2)` at class
+load on 1.94 (device crash, first cold start). Every injected `onCreate` block must therefore touch
+only `v0` and the instance register; `SponsorBlockSettings.bakeAll(String)` exists to carry the six
+seek-bar ids + api + categories through one `const-string` instead of seven registers. Static gate:
+`work/regcheck.py` (sandbox) flags any method whose operands exceed its `registers:` count — stock
+and patched dex must both scan 0 before anything is installed.

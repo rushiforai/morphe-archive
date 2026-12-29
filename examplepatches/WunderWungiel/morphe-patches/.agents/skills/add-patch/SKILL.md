@@ -36,6 +36,6 @@ Add tests for the patch's name, description, default and compatibility, and with
 
 - Analysis: how the patch works, what to check under "Updating" and what is open under "Not tested".
 - `docs/patch-notes.md`: only setup steps, limits the user would notice and data that leaves the phone. Keep the README short, without per-app details; its patch table and the catalog files are generated.
-- If asked to commit, use `feat(<app>): <what it does>`.
+- If asked to commit, use `feat(<app>): <what it does>`, with the app name from `Compatibility` as `<app>`. For a change to one existing patch, use `<app> - <patch>` as AGENTS.md describes.
 
 Finish by telling the user what to test on the phone.

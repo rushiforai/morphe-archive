@@ -11,7 +11,7 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 /**
- * fctv33 3.0.324 — make the launch-time self-signature check pass on a re-signed build.
+ * fctv33 3.0.325 — make the launch-time self-signature check pass on a re-signed build.
  *
  * `SplashActivity.onCreate` opens with
  *
@@ -87,7 +87,7 @@ val fctv33SignatureCheckPatch = bytecodePatch(
 
         // ---- guard 2: nothing else in the app reads the certificate -----------------------------
         //
-        // Measured baseline on 3.0.324: `SIGNATURE` is read twice (once in `getSignature`, once in
+        // Measured baseline on 3.0.325: `SIGNATURE` is read twice (once in `getSignature`, once in
         // the uncalled `getSIGNATURE`), written once in `<clinit>`, and `getSIGNATURE()` is called
         // zero times. A reader beyond that is a new consumer — a licence gate, a feature flag — and
         // blanket-approving `getSignature` would hand it an unconditional "valid".

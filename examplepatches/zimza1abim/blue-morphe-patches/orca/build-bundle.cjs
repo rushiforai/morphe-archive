@@ -37,12 +37,15 @@ function propertyValue(entries, key) {
 
 const original = execFileSync('unzip', ['-p', apk, 'assets/index.android.bundle'], { maxBuffer: 128 * 1024 * 1024 })
 const originalSha256 = sha256(original)
-// A new version starts from its identity alone; this script fills in every checksum below.
-if (!fs.existsSync(propertiesFile))
-  throw Error(`Register the ${version} identity in ${path.basename(propertiesFile)} first:\n` +
-    [`version=${version}`, `sourceTag=android-v${version}`, 'source=<the release asset URL>',
-      `originalSha256=${originalSha256}`, ''].join('\n'))
-const properties = readProperties(propertiesFile)
+if (original.includes(Buffer.from('dev.orca.app.morphe.fonts'))) throw Error('The APK is already patched')
+// A registered version may only be rebuilt from the APK it was registered with. For a new one
+// the caller supplies the official APK; scripts/compat/adapter.py checks its release digest.
+const properties = fs.existsSync(propertiesFile) ? readProperties(propertiesFile) : [
+  ['version', version],
+  ['sourceTag', `android-v${version}`],
+  ['source', `https://github.com/stablyai/orca/releases/download/android-v${version}/app-release.apk`],
+  ['originalSha256', originalSha256]
+]
 if (propertyValue(properties, 'originalSha256') !== originalSha256)
   throw Error(`APK bundle differs from the ${version} bundle registered in ${path.basename(propertiesFile)}`)
 
@@ -129,9 +132,8 @@ if (fs.readdirSync(overlay).length > 0) {
 }
 const deltaSha256 = adapter.writeDelta(original, patched, path.join(adapters, version))
 
-// Keep the registered identity keys; only the adapter's own checksums and the bundled
-// faces' are ours to write. The faces are the same for every version, so a new version's
-// identity file needs only version, sourceTag, source and originalSha256.
+// Keep the identity keys (version, sourceTag, source, originalSha256); only the adapter's own
+// checksums and the bundled faces' are written here. The faces are the same for every version.
 const fonts = path.resolve(__dirname, '..', 'patches', 'src', 'main', 'resources', 'orca', 'fonts')
 const updates = {
   regularSha256: sha256(fs.readFileSync(path.join(fonts, 'Pretendard-Regular.ttf'))),

@@ -68,10 +68,17 @@ internal object Catalog {
             default = true,
         )
 
+    val RANDOM =
+        CatalogPatch(
+            name = "Fix Random",
+            description = "Fixes Random failing to load, by opening a random popular subreddit. Reddit retired its own random pick.",
+            default = true,
+        )
+
     val REDGIFS =
         CatalogPatch(
             name = "Fix Redgifs",
-            description = "Fixes Redgifs videos not loading.",
+            description = "Fixes Redgifs videos not loading, and plays those with sound like Reddit videos.",
             default = true,
         )
 
@@ -86,6 +93,13 @@ internal object Catalog {
         CatalogPatch(
             name = "Keep typed text in view",
             description = "Keeps the line being typed in view when writing a long reply.",
+            default = true,
+        )
+
+    val COMMENTIMAGES =
+        CatalogPatch(
+            name = "Show images in comments",
+            description = "Shows still images uploaded to Reddit in comments, where their links were, when the thumbnails setting allows it.",
             default = true,
         )
 

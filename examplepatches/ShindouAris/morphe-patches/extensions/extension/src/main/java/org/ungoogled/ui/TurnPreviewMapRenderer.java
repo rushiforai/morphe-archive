@@ -422,19 +422,18 @@ final class TurnPreviewMapRenderer {
         return qy <= yClip && (distFromApexM <= 20f || Math.abs(shiftedX - cx) <= maxDx);
     }
 
-    static void nudgeBadgeOffRoute(float bx, float by, float[] dispX, float[] dispY, int dispCount,
-            float minClearance, float maxNudge, float left, float top, float right, float bottom,
-            float[] outXY) {
+    private static float minDistSqToPolyline(float x, float y, float[] dispX, float[] dispY,
+            int dispCount, float[] outNearXY) {
         float bestD2 = Float.MAX_VALUE;
-        float nearX = bx;
-        float nearY = by;
+        float nearX = x;
+        float nearY = y;
         for (int i = 1; i < dispCount; i++) {
             float ax = dispX[i - 1], ay = dispY[i - 1];
             float vx = dispX[i] - ax, vy = dispY[i] - ay;
             float len2 = vx * vx + vy * vy;
-            float t = len2 > 1e-9f ? clampF(((bx - ax) * vx + (by - ay) * vy) / len2, 0f, 1f) : 0f;
+            float t = len2 > 1e-9f ? clampF(((x - ax) * vx + (y - ay) * vy) / len2, 0f, 1f) : 0f;
             float px = ax + vx * t, py = ay + vy * t;
-            float dx = bx - px, dy = by - py;
+            float dx = x - px, dy = y - py;
             float d2 = dx * dx + dy * dy;
             if (d2 < bestD2) {
                 bestD2 = d2;
@@ -442,12 +441,54 @@ final class TurnPreviewMapRenderer {
                 nearY = py;
             }
         }
+        if (outNearXY != null) {
+            outNearXY[0] = nearX;
+            outNearXY[1] = nearY;
+        }
+        return bestD2;
+    }
+
+    static void nudgeBadgeOffRoute(float bx, float by, float[] dispX, float[] dispY, int dispCount,
+            float minClearance, float maxNudge, float left, float top, float right, float bottom,
+            float[] outXY) {
+        float bestD2 = minDistSqToPolyline(bx, by, dispX, dispY, dispCount, outXY);
+        float nearX = outXY[0];
+        float nearY = outXY[1];
         float bx2 = bx, by2 = by;
         float d = (float) Math.sqrt(bestD2);
         if (dispCount >= 2 && d < minClearance && d > 1e-3f) {
-            float push = Math.min(maxNudge, minClearance - d);
-            bx2 = bx + (bx - nearX) / d * push;
-            by2 = by + (by - nearY) / d * push;
+            float toNearX = (nearX - bx) / d;
+            float toNearY = (nearY - by) / d;
+            float searchR2 = (minClearance * 2.2f) * (minClearance * 2.2f);
+            boolean wrapped = false;
+            // Don't push a badge centered inside a curved roundabout ring toward an opposite arc gap.
+            for (int i = 1; i < dispCount; i++) {
+                float ax = dispX[i - 1], ay = dispY[i - 1];
+                float vx = dispX[i] - ax, vy = dispY[i] - ay;
+                float len2 = vx * vx + vy * vy;
+                float t = len2 > 1e-9f ? clampF(((bx - ax) * vx + (by - ay) * vy) / len2, 0f, 1f) : 0f;
+                float rx = (ax + vx * t) - bx;
+                float ry = (ay + vy * t) - by;
+                float r2 = rx * rx + ry * ry;
+                if (r2 > 1e-6f && r2 <= searchR2) {
+                    float r = (float) Math.sqrt(r2);
+                    float dot = (rx / r) * toNearX + (ry / r) * toNearY;
+                    if (dot <= -0.35f) {
+                        wrapped = true;
+                        break;
+                    }
+                }
+            }
+            if (!wrapped) {
+                float push = Math.min(maxNudge, minClearance - d);
+                float candX = bx - toNearX * push;
+                float candY = by - toNearY * push;
+                float candD2 = minDistSqToPolyline(candX, candY, dispX, dispY, dispCount, null);
+                if ((float) Math.sqrt(candD2) > d + 0.5f) {
+                    bx2 = candX;
+                    by2 = candY;
+                }
+            }
         }
         if (right > left) bx2 = clampF(bx2, left, right);
         if (bottom > top) by2 = clampF(by2, top, bottom);
@@ -1212,13 +1253,20 @@ final class TurnPreviewMapRenderer {
         float badgeY = focusSy;
         if (hasBadge) {
             float badgeR0 = dp(11f) * s;
-            nudgeBadgeOffRoute(focusSx, focusSy, dispX, dispY, dispCount,
-                    badgeR0 + dispFillW * 0.35f, dp(14f) * s,
-                    mapRect.left + badgeR0 + dp(2f) * s, mapRect.top + badgeR0 + dp(2f) * s,
-                    mapRect.right - badgeR0 - dp(2f) * s, mapRect.bottom - badgeR0 - dp(2f) * s,
-                    ptC);
-            badgeX = ptC[0];
-            badgeY = ptC[1];
+            float bLeft = mapRect.left + badgeR0 + dp(2f) * s;
+            float bTop = mapRect.top + badgeR0 + dp(2f) * s;
+            float bRight = mapRect.right - badgeR0 - dp(2f) * s;
+            float bBottom = mapRect.bottom - badgeR0 - dp(2f) * s;
+            if (map.roundaboutCenterResolved) {
+                badgeX = bRight > bLeft ? clampF(focusSx, bLeft, bRight) : focusSx;
+                badgeY = bBottom > bTop ? clampF(focusSy, bTop, bBottom) : focusSy;
+            } else {
+                nudgeBadgeOffRoute(focusSx, focusSy, dispX, dispY, dispCount,
+                        badgeR0 + dispFillW * 0.35f, dp(14f) * s,
+                        bLeft, bTop, bRight, bBottom, ptC);
+                badgeX = ptC[0];
+                badgeY = ptC[1];
+            }
         }
 
         int routeFill = mapNight ? ROUTE_NIGHT : ROUTE_DAY;

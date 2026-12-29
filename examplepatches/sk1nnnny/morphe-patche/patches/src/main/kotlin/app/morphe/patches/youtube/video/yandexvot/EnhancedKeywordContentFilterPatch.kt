@@ -76,6 +76,35 @@ private val enhancedKeywordContentFilterBytecodePatch = bytecodePatch {
     finalize {
         registerAddOn("$ENHANCED_KEYWORD_FILTER_CLASS->registerAddOn()V")
 
+        // 0. Hook RecyclerView.onLayout to filter native fullscreen related videos overlay items
+        listOf(
+            "Landroid/support/v7/widget/RecyclerView;",
+            "Landroidx/recyclerview/widget/RecyclerView;"
+        ).forEach { rvClassName ->
+            mutableClassDefByOrNull(rvClassName)?.methods
+                ?.firstOrNull {
+                    it.name == "onLayout" &&
+                            it.returnType == "V" &&
+                            it.parameters.size == 5 &&
+                            it.parameters[0].type == "Z" &&
+                            it.parameters[1].type == "I" &&
+                            it.parameters[2].type == "I" &&
+                            it.parameters[3].type == "I" &&
+                            it.parameters[4].type == "I"
+                }?.apply {
+                    val returnIndices = implementation!!.instructions.withIndex()
+                        .filter { it.value.opcode == Opcode.RETURN_VOID }
+                        .map { it.index }
+                        .reversed()
+                    returnIndices.forEach { index ->
+                        addInstruction(
+                            index,
+                            "invoke-static { p0 }, $ENHANCED_KEYWORD_FILTER_CLASS->onRecyclerViewLayout(Landroid/view/ViewGroup;)V"
+                        )
+                    }
+                }
+        }
+
         // 1. Replace stock KeywordContentFilter with EnhancedKeywordContentFilter in LithoFilterPatch
         mutableClassDefByOrNull(LITHO_FILTER_PATCH_CLASS)?.methods
             ?.firstOrNull { it.name == "<clinit>" }
@@ -139,6 +168,21 @@ private val enhancedKeywordContentFilterBytecodePatch = bytecodePatch {
             }?.addInstruction(
                 0,
                 "invoke-static {}, $ENHANCED_KEYWORD_FILTER_CLASS->clearBrowseId()V"
+            )
+
+            // Also hook LayoutComponentsFilter.modifyVideoMetadataText (invoked via
+            // SpannableStringBuilder / hookSpannableStringResult) so onLithoTextLoaded runs
+            // on all YouTube versions including those with useNewLithoTextCreation enabled.
+            layoutFilterClass.methods.firstOrNull {
+                it.name == "modifyVideoMetadataText" &&
+                        it.returnType == "Ljava/lang/CharSequence;" &&
+                        it.parameters.size == 2
+            }?.addInstructions(
+                0,
+                """
+                    invoke-static { p0, p1 }, $ENHANCED_KEYWORD_FILTER_CLASS->onLithoTextLoaded(${CONTEXT_INTERFACE_DESCRIPTOR}Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                    move-result-object p1
+                """.trimIndent()
             )
 
             listOf("hideChaptersTimelineButton", "hideChapterTitle").forEach { methodName ->
@@ -220,7 +264,8 @@ private val enhancedKeywordContentFilterResourcePatch = resourcePatch {
             switchPreference("morphe_hide_keyword_content_use_and_operator", summary = true),
             switchPreference("morphe_hide_keyword_content_use_regex", summary = true),
             switchPreference("morphe_hide_keyword_content_case_sensitive", summary = true),
-            listPreference("morphe_hide_keyword_content_log_retention"),
+            switchPreference("morphe_hide_keyword_content_log_enabled", summary = true),
+            switchPreference("morphe_hide_keyword_content_log_persist", summary = true),
             switchPreference("morphe_hide_keyword_content_debug", summary = true),
             afterKey = "morphe_hide_keyword_content_subscriptions",
             screenKey = "morphe_hide_keyword_content_screen",

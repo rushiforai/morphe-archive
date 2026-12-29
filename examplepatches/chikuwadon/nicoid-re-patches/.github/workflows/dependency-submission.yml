@@ -6,12 +6,33 @@ on:
   push:
     branches: [main, dev]
     paths:
+      # Release verification requires all four push checks on the exact main SHA.
+      - 'porting/patcher-compat/ci/**'
+      - 'porting/current-build.json'
+      - 'porting/canonical/**'
+      - '.github/workflows/verify-main.yml'
+      - '.github/workflows/verify-release-mpp.yml'
+      - '.github/workflows/codeql-advanced.yml'
+      - '.github/workflows/dependency-submission.yml'
+      - '.github/workflows/release.yml'
+      # Release-audit-only fixes must also obtain the dependency push
+      # receipt required by the exact-main-SHA publication preflight.
+      - 'porting/revisions/v1.11.1/release-readiness-audit.py'
+      - 'porting/tests/VerifyReleaseBaseline.py'
+      - 'porting/tests/VerifyGithubActionsSecurity.py'
+      - '.github/scripts/require-current-main-ci.py'
+      - '.github/scripts/verify-release-mpp.py'
       - '**/*.gradle'
       - '**/*.gradle.kts'
       - 'gradle/**'
       - 'gradlew'
+      - 'gradlew.bat'
       - 'gradle.properties'
-      - '.github/workflows/dependency-submission.yml'
+      - '**/gradle.lockfile'
+      - 'buildSrc/**'
+      - 'build-logic/**'
+      - '.github/scripts/verify-java25-cspu.py'
+      - '.github/scripts/toolchain-graph.init.gradle'
       - '.github/workflows/actions.lock'
       - '.github/scripts/report-junit-dependencies.py'
       - '.github/scripts/audit_maven_versions.py'
@@ -52,30 +73,43 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 2
-      - name: Select native host checks only for JNA changes
+      - name: Select configuration inventory and native host checks
         id: jna
-        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         shell: bash
         env:
+          EVENT: ${{ github.event_name }}
           PREVIOUS_SHA: ${{ github.event.before }}
         run: |
           set -euo pipefail
-          changed=false
-          if [[ ! "$PREVIOUS_SHA" =~ ^[a-f0-9]{40}$ || "$PREVIOUS_SHA" =~ ^0+$ ]]; then
-            changed=true
-          elif ! git cat-file -e "$PREVIOUS_SHA^{commit}" 2>/dev/null &&
-               ! git fetch --no-tags --depth=1 origin "$PREVIOUS_SHA"; then
-            changed=true
-          else
-            # Avoid paid matrix time for unrelated Gradle, docs or version changes.
-            if ! git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- .github/scripts/host-jna; then
-              changed=true
+          full=false
+          native=false
+          if [[ "$EVENT" == workflow_dispatch || "$EVENT" == schedule ]]; then
+            full=true
+          elif [[ "$EVENT" == push ]]; then
+            if [[ ! "$PREVIOUS_SHA" =~ ^[a-f0-9]{40}$ || "$PREVIOUS_SHA" =~ ^0+$ ]] ||
+               { ! git cat-file -e "$PREVIOUS_SHA^{commit}" 2>/dev/null &&
+                 ! git fetch --no-tags --depth=1 origin "$PREVIOUS_SHA"; }; then
+              full=true
+              native=true
             else
-              settings=$(git diff --no-ext-diff --unified=0 "$PREVIOUS_SHA" "$GITHUB_SHA" -- settings.gradle.kts)
-              if grep -Eq '^[-+][^+-].*net[.]java[.]dev[.]jna:' <<< "$settings"; then changed=true; fi
+              if ! git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- \
+                  ':(glob)**/*.gradle' ':(glob)**/*.gradle.kts' ':(glob)**/gradle.lockfile' \
+                  gradle gradlew gradlew.bat gradle.properties buildSrc build-logic \
+                  .github/workflows/dependency-submission.yml .github/workflows/actions.lock \
+                  .github/scripts/toolchain-graph.init.gradle .github/scripts/audit_maven_versions.py \
+                  .github/scripts/test_audit_maven_versions.py .github/scripts/verify-java25-cspu.py \
+                  .github/scripts/report-junit-dependencies.py .github/scripts/host-jna \
+                  ':(glob)porting/revisions/**/registry_asm.py'; then full=true; fi
+              if ! git diff --quiet "$PREVIOUS_SHA" "$GITHUB_SHA" -- .github/scripts/host-jna; then
+                native=true
+              else
+                settings=$(git diff --no-ext-diff --unified=0 "$PREVIOUS_SHA" "$GITHUB_SHA" -- settings.gradle.kts)
+                if grep -Eq '^[-+][^+-].*net[.]java[.]dev[.]jna:' <<< "$settings"; then native=true; fi
+              fi
             fi
           fi
-          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_REF" != refs/heads/dev ]]; then native=false; fi
+          printf 'changed=%s\nfull=%s\n' "$native" "$full" >> "$GITHUB_OUTPUT"
       - name: Set up Java 25
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -95,9 +129,10 @@ jobs:
           cache-provider: basic
           dependency-graph: generate-and-submit
           dependency-graph-continue-on-failure: false
-          # Only observe the configurations this graph run already resolves.
+          # One Gradle invocation. Cached resolutions are shared with the submission plugin.
           additional-arguments: >-
             --no-daemon
+            ${{ steps.jna.outputs.full == 'true' && '--no-configuration-cache -I .github/scripts/toolchain-graph.init.gradle :v263DependencyAudit' || '' }}
             ${{ steps.jna.outputs.changed == 'true' && '-I .github/scripts/host-jna/observe.init.gradle' || '' }}
 
       - name: Report resolved JUnit dependencies
@@ -131,12 +166,18 @@ jobs:
       - name: Compare resolved graph with official Maven registries
         run: |
           python3 -B .github/scripts/test_audit_maven_versions.py
-          python3 -B .github/scripts/audit_maven_versions.py
+          if [[ "${{ steps.jna.outputs.full }}" == true ]]; then
+            python3 -B .github/scripts/audit_maven_versions.py dependency-graph-reports build/toolchain-audit/gradle-graph.json
+          else
+            python3 -B .github/scripts/audit_maven_versions.py
+          fi
       - name: Save Maven version audit
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: maven-version-audit
-          path: dependency-graph-reports/maven-version-audit.csv
+          path: |
+            dependency-graph-reports/maven-version-audit.csv
+            dependency-graph-reports/configuration-versions.csv
           if-no-files-found: error
           retention-days: 3
 

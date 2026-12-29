@@ -5,6 +5,7 @@ import android.app.Application;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -33,7 +34,8 @@ import java.lang.ref.WeakReference;
  * One small pill at a corner away from Maps' cards, the bottom one by default (bottom left on a right-hand-drive car),
  * just above Maps' logo and speed limit sign, or the top one (the dialog's choice): the display speed in
  * km/h as the dashboard shows it (BYD SDK, twice a second; none in P) and the battery as the dashboard shows it (BYD
- * battery's reading, every 10 s), drawn as the horizontal battery with the number inside, colored by level. Only on
+ * battery's reading, every 10 s), drawn as the horizontal battery with the number inside, colored by level; on a hybrid
+ * also the fuel level behind a pump ({@link BydHybrid}). Only on
  * MapsActivity on the car's main display, full screen or a split-screen pane at least 35% of the display wide (Quick
  * Controls' smaller pane has 40%). Maps' cards and buttons take about 620 px of a pane, so below 45% the turn card covers
  * the top corner and the pill is at the bottom one whatever the choice, above the trip card where that leaves no room
@@ -94,7 +96,7 @@ final class MapChip {
     // For the report.
     private static volatile String gearStatus = "not read", hidden = "not started";
     private static volatile boolean shown;
-    private static volatile int shows, hung, lastSpeed = -1, lastPercent = -1, maxSpeed = -1;
+    private static volatile int shows, hung, lastSpeed = -1, lastPercent = -1, lastFuel = -1, maxSpeed = -1;
 
     private MapChip() {
     }
@@ -168,7 +170,7 @@ final class MapChip {
 
     private static void start() {
         if (ticking) return;
-        if (!BydBatteryPatch.isActive()) {
+        if (!BydBatteryPatch.reads()) {
             hide("BYD battery off");
             return;
         }
@@ -205,7 +207,7 @@ final class MapChip {
                         hung++;
                         ReportLog.w(TAG, "speed read did not come back within " + HUNG_MS + " ms, battery only");
                     }
-                    show(Double.NaN, BydGear.UNKNOWN, BydBatteryPatch.shownPercent());
+                    show(Double.NaN, BydGear.UNKNOWN, BydBatteryPatch.shownPercent(), BydBatteryPatch.shownFuel());
                 }
                 return;
             }
@@ -214,11 +216,11 @@ final class MapChip {
             reads().post(() -> {
                 double speed = readSpeed();
                 int gearRead = readGear();
-                int percent = BydBatteryPatch.shownPercent();
+                int percent = BydBatteryPatch.shownPercent(), fuel = BydBatteryPatch.shownFuel();
                 main.post(() -> {
                     reading = false;
                     hungLogged = false;
-                    show(speed, gearRead, percent);
+                    show(speed, gearRead, percent, fuel);
                 });
             });
         } catch (Throwable error) {
@@ -240,7 +242,7 @@ final class MapChip {
     private static String hideReason(Activity activity) {
         if (!BatteryIcon.mapOn(activity)) return "switched off";
         if (!SafeMode.on(activity, SafeMode.BATTERY_ICON)) return "safe mode";
-        if (BydBatteryPatch.shownPercent() < 0) return "no battery reading";
+        if (BydBatteryPatch.shownPercent() < 0 && BydBatteryPatch.shownFuel() < 0) return "no battery reading";
         Display display = activity.getWindowManager().getDefaultDisplay();
         if (display == null || display.getDisplayId() != Display.DEFAULT_DISPLAY) return "other display";
         if (activity.isInPictureInPictureMode()) return "picture in picture";
@@ -294,11 +296,11 @@ final class MapChip {
     }
 
     // Main thread.
-    private static void show(double speed, int gearRead, int percent) {
+    private static void show(double speed, int gearRead, int percent, int fuel) {
         Activity activity = front.get();
         if (!ticking || activity == null) return;
         try {
-            if (percent < 0) {
+            if (percent < 0 && fuel < 0) {
                 hide("no battery reading");
                 return;
             }
@@ -314,12 +316,13 @@ final class MapChip {
             }
             int kmh = Double.isNaN(speed) || gearRead == BydGear.PARK ? -1 : (int) Math.round(speed);
             boolean miles = MapsUnits.miles();
-            view.set(kmh >= 0 && miles ? (int) Math.round(speed / MapsUnits.KM_PER_MILE) : kmh, percent, night(activity),
+            view.set(kmh >= 0 && miles ? (int) Math.round(speed / MapsUnits.KM_PER_MILE) : kmh, percent, fuel, night(activity),
                     MapsUnits.shown(UiDensityPatch.isThai(activity)));
             place(activity, view);
             if (view.getVisibility() != View.VISIBLE) view.setVisibility(View.VISIBLE);
             lastSpeed = kmh;
             lastPercent = percent;
+            lastFuel = fuel;
             if (kmh > maxSpeed) maxSpeed = kmh;
             if (!shown) {
                 shown = true;
@@ -546,7 +549,7 @@ final class MapChip {
     /** For the problem report (main process). */
     static JSONObject report(Context context) throws JSONException {
         String reason = hidden;
-        int speed = lastSpeed, percent = lastPercent, max = maxSpeed;
+        int speed = lastSpeed, percent = lastPercent, fuel = lastFuel, max = maxSpeed;
         return new JSONObject()
                 .put("on", BatteryIcon.mapOn(context))
                 .put("installed", installed)
@@ -557,6 +560,7 @@ final class MapChip {
                 .put("speed_kmh", speed >= 0 ? speed : JSONObject.NULL)
                 .put("max_speed_kmh", max >= 0 ? max : JSONObject.NULL)
                 .put("percent", percent >= 0 ? percent : JSONObject.NULL)
+                .put("fuel_percent", fuel >= 0 ? fuel : JSONObject.NULL)
                 .put("gear", gearStatus)
                 .put("layer", layer != null ? layer : JSONObject.NULL)
                 .put("place", BatteryIcon.mapAtTop(context) ? "top" : "bottom")
@@ -565,20 +569,24 @@ final class MapChip {
 
     /**
      * The pill: the speed (bold) and "km/h" (or "mph", as Maps), a divider, then the battery with the number inside; only the battery while
-     * the speed is unknown or in P. Maps' card colors, night or day, with a 1 dp edge; 44 dp high, with a soft shadow only on
- * top of Maps' content.
+     * the speed is unknown or in P. On a hybrid a pump and the fuel level follow. Maps' card colors, night or day, with a
+     * 1 dp edge; 44 dp high, with a soft shadow only on top of Maps' content.
      */
     static final class Chip extends View {
         private static final int NIGHT_FILL = 0xF2131314, NIGHT_TEXT = 0xFFE3E3E3, NIGHT_UNIT = 0xFF9AA0A6, NIGHT_LINE = 0xFF444746;
         private static final int DAY_FILL = 0xFFFFFFFF, DAY_TEXT = 0xFF1F1F1F, DAY_UNIT = 0xFF5F6368, DAY_LINE = 0xFFDADCE0;
         private String unit = "km/h";
+        /** The pump is drawn in this square, scaled to {@link #pumpSize}. */
+        private static final float PUMP_BOX = 24;
         private final Paint speedPaint = new Paint(Paint.ANTI_ALIAS_FLAG), unitPaint = new Paint(Paint.ANTI_ALIAS_FLAG),
-                numberPaint = new Paint(Paint.ANTI_ALIAS_FLAG), linePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                numberPaint = new Paint(Paint.ANTI_ALIAS_FLAG), linePaint = new Paint(Paint.ANTI_ALIAS_FLAG),
+                fuelPaint = new Paint(Paint.ANTI_ALIAS_FLAG), pumpPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path pump = pump();
         private final GradientDrawable pill = new GradientDrawable();
-        private final float height, pad, gap, lineMargin, lineWidth, lineHeight;
-        private int speed = Integer.MIN_VALUE, percent = -1;
+        private final float height, pad, gap, lineMargin, lineWidth, lineHeight, pumpSize;
+        private int speed = Integer.MIN_VALUE, percent = -1, fuel = -1;
         private Boolean night;
-        private String speedText = "", batteryText = "";
+        private String speedText = "", batteryText = "", fuelText = "";
         private BatteryIcon.Battery battery;
 
         Chip(Activity activity) {
@@ -593,6 +601,13 @@ final class MapChip {
             speedPaint.setTextSize(sp(26));
             unitPaint.setTextSize(sp(14));
             numberPaint.setTextSize(sp(21));
+            fuelPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            fuelPaint.setTextSize(sp(17));
+            pumpSize = dp(21);
+            pumpPaint.setStyle(Paint.Style.STROKE);
+            pumpPaint.setStrokeCap(Paint.Cap.ROUND);
+            pumpPaint.setStrokeJoin(Paint.Join.ROUND);
+            pumpPaint.setStrokeWidth(2);
             pill.setCornerRadius(height / 2f);
             setBackground(pill);
             setElevation(dp(3));
@@ -608,19 +623,24 @@ final class MapChip {
             return TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, value, getResources().getDisplayMetrics());
         }
 
-        /** [now] the speed in [units], -1 for none. Redraws on a change; measures again only when the speed appears or goes. */
-        void set(int now, int level, boolean isNight, MapsUnits.Shown units) {
+        /**
+         * [now] the speed in [units], [level] the battery and [tank] the fuel in percent, -1 for none. Redraws on a change;
+         * measures again only when the speed appears or goes, or a level changes.
+         */
+        void set(int now, int level, int tank, boolean isNight, MapsUnits.Shown units) {
             boolean colors = night == null || night != isNight;
             boolean newUnit = !unit.equals(units.miles ? "mph" : "km/h");
-            if (now == speed && level == percent && !colors && !newUnit) return;
+            if (now == speed && level == percent && tank == fuel && !colors && !newUnit) return;
             // The width changes only when the speed appears or goes (P, or no reading); digits and levels keep it.
-            boolean resize = (now < 0) != (speed < 0) || speed == Integer.MIN_VALUE || level != percent || newUnit;
+            boolean resize = (now < 0) != (speed < 0) || speed == Integer.MIN_VALUE || level != percent || tank != fuel || newUnit;
             if (newUnit) unit = units.miles ? "mph" : "km/h";
             if (level != percent) {
-                battery = new BatteryIcon.Battery(level);
-                batteryText = level + "%";
+                battery = level >= 0 ? new BatteryIcon.Battery(level) : null;
+                batteryText = level >= 0 ? level + "%" : "";
                 percent = level;
             }
+            fuel = tank;
+            fuelText = tank >= 0 ? tank + "%" : "";
             speed = now;
             speedText = now >= 0 ? Integer.toString(now) : "";
             if (colors) {
@@ -630,16 +650,46 @@ final class MapChip {
                 pill.setStroke(Math.max(1, dp(1)), isNight ? NIGHT_LINE : DAY_LINE);
                 speedPaint.setColor(isNight ? NIGHT_TEXT : DAY_TEXT);
                 numberPaint.setColor(isNight ? NIGHT_TEXT : DAY_TEXT);
+                fuelPaint.setColor(isNight ? NIGHT_TEXT : DAY_TEXT);
                 unitPaint.setColor(isNight ? NIGHT_UNIT : DAY_UNIT);
+                pumpPaint.setColor(isNight ? NIGHT_UNIT : DAY_UNIT);
                 linePaint.setColor(isNight ? NIGHT_LINE : DAY_LINE);
             }
-            boolean thai = units.thai;
-            setContentDescription(now >= 0
-                    ? (thai ? "ความเร็ว " + now + " " + units.speed + " แบต " + level + "%"
-                    : "Speed " + now + " " + units.speed + ", battery " + level + "%")
-                    : (thai ? "แบต " + level + "%" : "Battery " + level + "%"));
+            setContentDescription(description(now, level, tank, units));
             if (resize) requestLayout();
             invalidate();
+        }
+
+        // "Speed 62 km/h, battery 78%", then ", fuel 45%" on a hybrid; without a speed from "Battery" on.
+        private static String description(int speed, int battery, int fuel, MapsUnits.Shown units) {
+            boolean thai = units.thai;
+            String text = speed >= 0 ? (thai ? "ความเร็ว " : "Speed ") + speed + " " + units.speed : "";
+            if (battery >= 0) text += (text.isEmpty() ? thai ? "แบต " : "Battery " : thai ? " แบต " : ", battery ") + battery + "%";
+            if (fuel >= 0) text += (text.isEmpty() ? thai ? "น้ำมัน " : "Fuel " : thai ? " น้ำมัน " : ", fuel ") + fuel + "%";
+            return text;
+        }
+
+        // A pump from the side: its case with the display, the foot, and the hose with the nozzle.
+        private static Path pump() {
+            Path path = new Path();
+            path.moveTo(4, 21);
+            path.lineTo(4, 5);
+            path.quadTo(4, 3, 6, 3);
+            path.lineTo(11, 3);
+            path.quadTo(13, 3, 13, 5);
+            path.lineTo(13, 21);
+            path.moveTo(2, 21);
+            path.lineTo(15, 21);
+            path.moveTo(4, 10);
+            path.lineTo(13, 10);
+            path.moveTo(13, 13);
+            path.lineTo(14.5f, 13);
+            path.quadTo(16.5f, 13, 16.5f, 15);
+            path.lineTo(16.5f, 16.5f);
+            path.cubicTo(16.5f, 19.5f, 21, 19.5f, 21, 16.5f);
+            path.lineTo(21, 9);
+            path.lineTo(17.5f, 5.5f);
+            return path;
         }
 
         // The speed's room: three digits (the SDK's speed stops at 282), the number right-aligned in it, so the pill keeps
@@ -652,13 +702,20 @@ final class MapChip {
             return battery != null ? battery.getSize(numberPaint, batteryText, 0, batteryText.length(), null) : 0;
         }
 
+        // 0 without a fuel level; two digits' room at least, so 9% and 10% keep one width.
+        private float fuelWidth() {
+            if (fuel < 0) return 0;
+            return (battery != null ? lineMargin : 0) + pumpSize + gap
+                    + Math.max(fuelPaint.measureText(fuelText), fuelPaint.measureText("00%"));
+        }
+
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
             setMeasuredDimension(width(speed >= 0), (int) Math.ceil(height));
         }
 
         private int width(boolean withSpeed) {
-            float width = pad + batteryWidth() + pad;
+            float width = pad + batteryWidth() + fuelWidth() + pad;
             if (withSpeed) width += speedWidth() + gap + unitPaint.measureText(unit) + 2 * lineMargin + lineWidth;
             return (int) Math.ceil(width);
         }
@@ -684,6 +741,15 @@ final class MapChip {
             if (battery != null) {
                 float y = height / 2f - (numberPaint.ascent() + numberPaint.descent()) / 2f;
                 battery.draw(canvas, batteryText, 0, batteryText.length(), x, 0, Math.round(y), (int) height, numberPaint);
+                x += batteryWidth() + lineMargin;
+            }
+            if (fuel >= 0) {
+                canvas.save();
+                canvas.translate(x, (height - pumpSize) / 2f);
+                canvas.scale(pumpSize / PUMP_BOX, pumpSize / PUMP_BOX);
+                canvas.drawPath(pump, pumpPaint);
+                canvas.restore();
+                canvas.drawText(fuelText, x + pumpSize + gap, height / 2f - (fuelPaint.ascent() + fuelPaint.descent()) / 2f, fuelPaint);
             }
         }
     }

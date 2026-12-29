@@ -201,10 +201,12 @@ public class SettingsNavigationTest {
                 {Settings.HIDE_UNJOINED_COMMUNITY_POSTS, "Feed"},
                 {Settings.TEXT_POSTS_ONLY_FOLLOWED, "Feed"},
                 {Settings.HIDE_COMMUNITY_TEXT_POSTS, "Feed"},
+                {Settings.HIDE_ASKS, "Feed"},
                 {Settings.UNFOLD_LONG_TEXT, "Posts"},
                 {Settings.SELECT_POST_TEXT, "Posts"},
                 {Settings.HIDE_JOIN_BUTTONS, "Posts"},
                 {Settings.ONE_NOTES_COUNT, "Posts"},
+                {Settings.FOOTER_BUTTONS_RIGHT, "Posts"},
                 {Settings.HIDE_SIDE_MENU, "Interface"},
                 {Settings.HIDE_NAME_BADGES, "Interface"},
                 {Settings.SHOW_FILTERED_POST_TAGS, "Feed"},
@@ -1272,7 +1274,7 @@ public class SettingsNavigationTest {
         }
     }
 
-    /** Asked to open on a page, as after that restart, the screen starts there with its name under Search. */
+    /** Asked to open on a page, as after that restart, the screen starts there with its name in the bar. */
     @Test public void aScreenAskedToStartOnAPageOpensThere() {
         dialog.dismissAllowingStateLoss();
         ShadowLooper.idleMainLooper();
@@ -1283,7 +1285,9 @@ public class SettingsNavigationTest {
         page = page(dialog);
         assertTrue(contains(HushTumblrPreferenceFragment.SUPPORTED_LINKS));
         assertEquals("the page's name, its rows and Reset", categoryCount("Links") + 2, list().getCount());
-        assertEquals(View.VISIBLE, ((View) findSearch(dialog.getView()).getParent()).getVisibility());
+        // Its search folded behind the bar's button, as every page opens.
+        assertTrue(dialog.searchFolded());
+        assertTrue(dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON).isShown());
         assertEquals("", findSearch(dialog.getView()).getText().toString());
         assertTrue(page.navigation.back());
         assertTrue("Back from Links goes home, where Links has its own row",
@@ -1544,7 +1548,9 @@ public class SettingsNavigationTest {
     /**
      * On every page, scrolled to its end, the lowest switch in view is flipped and flipped back with
      * its save finishing after layout. No row in view moves, the backup rows that say "Saving
-     * changes" meanwhile included.
+     * changes" meanwhile included. On a page that fits whole, the switch's own result line coming
+     * or going ("Restart Tumblr to apply this change.") moves the rows under it by that much, and
+     * only those.
      */
     @Test @Config(sdk = 33) @GraphicsMode(GraphicsMode.Mode.NATIVE)
     public void noRowMovesWhileTheLowestSwitchOnAPageSaves() {
@@ -1572,6 +1578,8 @@ public class SettingsNavigationTest {
                 for (int tap = 0; tap < 2; tap++) {
                     Map<String, Integer> before = tops();
                     String shown = children();
+                    boolean lineBefore = resultLineShown(key);
+                    int heightBefore = rowOf(key).getHeight();
                     fingerTap(key);
                     layout(dialog.getView());
                     for (int i = 0; i < 10 && !writes.isEmpty(); i++) {
@@ -1580,6 +1588,15 @@ public class SettingsNavigationTest {
                         layout(dialog.getView());
                     }
                     Map<String, Integer> after = tops();
+                    boolean wholePage = list().getFirstVisiblePosition() == 0
+                            && list().getChildAt(0).getTop() >= list().getPaddingTop();
+                    if (wholePage && resultLineShown(key) != lineBefore) {
+                        int moved = rowOf(key).getHeight() - heightBefore;
+                        int at = before.get(key);
+                        for (Map.Entry<String, Integer> row : before.entrySet()) {
+                            if (row.getValue() > at) row.setValue(row.getValue() + moved);
+                        }
+                    }
                     after.keySet().retainAll(before.keySet());
                     before.keySet().retainAll(after.keySet());
                     assertEquals(name + ": rows moved while " + key + " saved\nbefore " + shown + "\nafter  " + children(),
@@ -1625,6 +1642,19 @@ public class SettingsNavigationTest {
                     .append('+').append(list().getChildAt(i).getHeight()).append(']');
         }
         return out.toString();
+    }
+
+    /** [key]'s row in view, which fails when it's off screen. */
+    private View rowOf(String key) {
+        View row = list().getChildAt(position(key) - list().getFirstVisiblePosition());
+        assertNotNull(key + " is off screen", row);
+        return row;
+    }
+
+    /** Whether [key]'s row shows a result line under it, such as the restart a change waits for. */
+    private boolean resultLineShown(String key) {
+        View line = rowOf(key).findViewWithTag(SettingsFeedback.REGION_TAG);
+        return line != null && line.getVisibility() == View.VISIBLE;
     }
 
     /** Where [key]'s row starts in the list, which fails when the row isn't on screen. */
@@ -3238,6 +3268,54 @@ public class SettingsNavigationTest {
         boolean took = list().getOnItemLongClickListener().onItemLongClick(list(), row, at, list().getAdapter().getItemId(at));
         ShadowLooper.idleMainLooper();
         return took;
+    }
+
+    /**
+     * Report a problem, Export and Import at the bottom of the main page are their names alone,
+     * with what each does behind its "?". A line put there later shows under the title.
+     */
+    @Test public void theRowsUnderTheCategoriesKeepWhatTheyreForBehindTheirMark() {
+        for (String key : new String[] {SettingsNavigation.REPORT, "action_export_settings", "action_import_settings"}) {
+            int at = position(key);
+            assertTrue(key + " isn't on the main page", at >= 0);
+            View view = drawnAt(at);
+            assertEquals(key + ": a line under the title", View.GONE, view.findViewById(android.R.id.summary).getVisibility());
+            TextView title = view.findViewById(android.R.id.title);
+            assertTrue(key + ": what it's for isn't behind a ?",
+                    title.getCompoundDrawablesRelative()[2] instanceof DescriptionInfo.Mark);
+        }
+        Preference report = (Preference) list().getItemAtPosition(position(SettingsNavigation.REPORT));
+        report.setSummary("Opened in your browser");
+        View result = drawnAt(position(SettingsNavigation.REPORT));
+        assertEquals("a later line doesn't show", View.VISIBLE, result.findViewById(android.R.id.summary).getVisibility());
+    }
+
+    /** A plain line a card would hold alone is a grey note on the page; a row a tap opens keeps its card. */
+    @Test public void aLoneLineIsANoteOnThePageNotACard() {
+        android.content.Context context = controller.get();
+        android.preference.PreferenceScreen screen = page.getPreferenceManager().createPreferenceScreen(context);
+        PreferenceCategory group = new PreferenceCategory(context);
+        screen.addPreference(group);
+        HushTumblrPreferenceFragment.Row line = new HushTumblrPreferenceFragment.Row(context);
+        line.setTitle("Mutual markers aren't in this build");
+        line.setSummary("Pick Show mutual markers the next time you patch.");
+        line.setSelectable(false);
+        line.setPersistent(false);
+        group.addPreference(line);
+        View note = line.getView(null, new android.widget.FrameLayout(context));
+        assertNull("a card round it", note.getBackground());
+        assertEquals("its name isn't in the labels' grey", Integer.toHexString(ScreenColors.DEFAULT.summary),
+                Integer.toHexString(((TextView) note.findViewById(android.R.id.title)).getCurrentTextColor()));
+        line.setSelectable(true);
+        assertNotNull("a row a tap opens lost its card", line.getView(null, new android.widget.FrameLayout(context)).getBackground());
+    }
+
+    private View drawnAt(int position) {
+        View view = list().getAdapter().getView(position, null, list());
+        view.measure(View.MeasureSpec.makeMeasureSpec(780, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+        view.layout(0, 0, 780, view.getMeasuredHeight());
+        return view;
     }
 
     private void tap(String key) {

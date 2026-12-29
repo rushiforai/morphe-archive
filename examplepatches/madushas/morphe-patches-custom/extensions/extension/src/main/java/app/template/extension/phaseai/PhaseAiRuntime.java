@@ -8,6 +8,7 @@ import android.content.Context;
  */
 public final class PhaseAiRuntime {
     private static boolean initialized;
+    private static Context applicationContext;
 
     private PhaseAiRuntime() {}
 
@@ -16,6 +17,7 @@ public final class PhaseAiRuntime {
         try {
             Context app = context.getApplicationContext();
             if (app == null) app = context;
+            applicationContext = app;
             PhaseAiSettings.init(new SharedPreferencesStore(app));
             initialized = true;
             PhaseAiPause.onProcessStart(app);
@@ -24,7 +26,13 @@ public final class PhaseAiRuntime {
         }
     }
 
+    /** Application context captured by the startup provider; null in plain JVM tests. */
+    public static Context applicationContext() {
+        return applicationContext;
+    }
+
     static void resetForTests() {
         initialized = false;
+        applicationContext = null;
     }
 }

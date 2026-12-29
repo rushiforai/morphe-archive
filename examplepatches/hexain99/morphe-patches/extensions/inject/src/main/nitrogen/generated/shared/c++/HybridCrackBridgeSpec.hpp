@@ -15,6 +15,8 @@
 
 // Forward declaration of `BridgeInfo` to properly resolve imports.
 namespace margelo::nitro::palace { struct BridgeInfo; }
+// Forward declaration of `SavedFile` to properly resolve imports.
+namespace margelo::nitro::palace { struct SavedFile; }
 // Forward declaration of `PluginStatus` to properly resolve imports.
 namespace margelo::nitro::palace { struct PluginStatus; }
 // Forward declaration of `SqlRows` to properly resolve imports.
@@ -29,6 +31,7 @@ namespace margelo::nitro::palace { struct EmbedProgress; }
 #include <NitroModules/Promise.hpp>
 #include <vector>
 #include <optional>
+#include "SavedFile.hpp"
 #include "PluginStatus.hpp"
 #include <NitroModules/ArrayBuffer.hpp>
 #include "SqlRows.hpp"
@@ -74,9 +77,13 @@ namespace margelo::nitro::palace {
       virtual std::shared_ptr<Promise<bool>> fileExists(const std::string& path) = 0;
       virtual std::shared_ptr<Promise<std::string>> readFile(const std::string& path) = 0;
       virtual std::shared_ptr<Promise<void>> writeFile(const std::string& path, const std::string& text) = 0;
+      virtual std::shared_ptr<Promise<void>> appendFile(const std::string& path, const std::string& text) = 0;
       virtual std::shared_ptr<Promise<bool>> deleteFile(const std::string& path) = 0;
       virtual std::shared_ptr<Promise<std::optional<std::vector<std::string>>>> listFiles(const std::string& path) = 0;
       virtual std::shared_ptr<Promise<std::string>> saveTextToDownloads(const std::string& name, const std::string& text, const std::optional<std::string>& mimeType) = 0;
+      virtual std::shared_ptr<Promise<SavedFile>> moveFileToDownloads(const std::string& path, const std::string& name, const std::string& mimeType) = 0;
+      virtual std::shared_ptr<Promise<void>> openFile(const std::string& uri, const std::string& mimeType) = 0;
+      virtual std::shared_ptr<Promise<void>> shareFile(const std::string& uri, const std::string& mimeType) = 0;
       virtual std::shared_ptr<Promise<PluginStatus>> pluginStatus() = 0;
       virtual std::shared_ptr<Promise<double>> downloadPlugin(const std::string& url, const std::string& sha256, const std::string& id) = 0;
       virtual std::shared_ptr<Promise<void>> runPlugin(const std::string& id) = 0;

@@ -1,8 +1,9 @@
 # Monet individual Nuvio catalog rows
 
-Latest supported input: **Monet 1.1.2** (136), retaining existing 1.1.1/1.1.0/1.0.97
-support. See [the 1.1.2 contracts and verification](Monet112.md) and [the 1.1.1 contracts
-and startup investigation](Monet111.md). Unversioned verification tasks select 1.1.2.
+Latest supported input: **Monet 1.1.10** (144), retaining existing 1.1.2/1.1.1/1.1.0/1.0.97
+support. See [the 1.1.10 contracts and verification](Monet1110.md), [the 1.1.2 contracts](Monet112.md)
+and [the 1.1.1 contracts and startup investigation](Monet111.md). Unversioned verification tasks
+select 1.1.10.
 The version-specific sections below record historical evidence.
 
 Select **Monet - Individual Nuvio catalog rows** for original Monet

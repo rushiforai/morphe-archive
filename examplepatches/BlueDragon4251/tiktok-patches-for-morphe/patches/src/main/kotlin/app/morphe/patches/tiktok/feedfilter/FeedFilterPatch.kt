@@ -155,19 +155,11 @@ val feedFilterPatch = bytecodePatch(
         // TikTok applies further response processors/client-side insertions after network,
         // cache and final commit acquisition. Re-filter whenever an already marked FYP list
         // is read again. Non-feed lists remain untouched by the identity guard.
-        FeedItemListGetItemsFingerprint.method.let { method ->
-            val returnIndices = method.implementation!!.instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-                .map { it.index }
-                .toList()
-
-            returnIndices.asReversed().forEach { returnIndex ->
-                method.addInstructions(
-                    returnIndex,
-                    "invoke-static/range {p0 .. p0}, $FOR_YOU_GUARD_CLASS_DESCRIPTOR->filterIfMarked($FEED_ITEM_LIST_DESCRIPTOR)V",
-                )
-            }
-        }
+        // Read the backing field only after filters have replaced any fixed-size batch.
+        FeedItemListGetItemsFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $FOR_YOU_GUARD_CLASS_DESCRIPTOR->filterIfMarked($FEED_ITEM_LIST_DESCRIPTOR)V",
+        )
 
         FollowFeedFingerprint.method.let { method ->
             val returnIndices =
@@ -191,18 +183,11 @@ val feedFilterPatch = bytecodePatch(
             }
         }
 
-        FollowFeedListGetItemsFingerprint.method.let { method ->
-            val returnIndices = method.implementation!!.instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-                .map { it.index }
-
-            returnIndices.asReversed().forEach { returnIndex ->
-                method.addInstructions(
-                    returnIndex,
-                    "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;)V",
-                )
-            }
-        }
+        // Read the backing field only after filters have replaced any fixed-size batch.
+        FollowFeedListGetItemsFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $EXTENSION_CLASS_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;)V",
+        )
 
         FollowFeedPresenterPostProcessFingerprint.method.let { method ->
             val returnIndices = method.implementation!!.instructions.withIndex()

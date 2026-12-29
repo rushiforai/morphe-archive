@@ -193,20 +193,51 @@ public final class SessionSyncManager {
         explicitDismissPending = true;
     }
 
-    /** Hooked before return of PlaybackSessionPatch.update(PlaybackSessionSnapshot). */
-    public static void onSessionUpdated(Object snapshot) {
+    /**
+     * Hooked at index 0 of PlaybackSessionPatch.update(PlaybackSessionSnapshot).
+     * Returns true to block Morphe's local overwrite/clear (e.g. when Ignore Shorts
+     * is enabled so opening a Short preserves the active video and queue).
+     */
+    public static boolean shouldBlockSessionUpdate(Object snapshot) {
         boolean flush = nextSaveIsFlush;
         nextSaveIsFlush = false;
         boolean dismissed = explicitDismissPending;
         explicitDismissPending = false;
 
         try {
-            if (applyingRemote) return;
+            if (applyingRemote) return false;
             Context ctx = appContext;
             if (ctx == null) {
                 ctx = SessionSyncBridge.getAppContextFallback();
                 if (ctx != null) appContext = ctx;
             }
+
+            if (ctx != null && SessionSyncConfig.isIgnoreShortsEnabled(ctx)) {
+                if (snapshot != null && "SHORT".equals(SessionSyncBridge.getSnapshotKind(snapshot))) {
+                    String shortId = SessionSyncBridge.getSnapshotVideoId(snapshot);
+                    Log.i(TAG, "Ignoring Short session update (keeping saved video/queue): " + shortId);
+                    return true;
+                }
+                if (snapshot == null && !dismissed && SessionSyncBridge.isCurrentVideoShort()) {
+                    Log.i(TAG, "Blocking Short-triggered session clear (keeping saved video/queue)");
+                    return true;
+                }
+            }
+
+            handleSessionUpdated(ctx, snapshot, flush, dismissed);
+        } catch (Throwable t) {
+            Log.e(TAG, "shouldBlockSessionUpdate failure", t);
+        }
+        return false;
+    }
+
+    /** Backwards-compatible entry point (unused when shouldBlockSessionUpdate is hooked). */
+    public static void onSessionUpdated(Object snapshot) {
+        shouldBlockSessionUpdate(snapshot);
+    }
+
+    private static void handleSessionUpdated(Context ctx, Object snapshot, boolean flush, boolean dismissed) {
+        try {
             if (ctx == null || !SessionSyncConfig.isConfigured(ctx)) return;
 
             long now = System.currentTimeMillis();
@@ -309,6 +340,14 @@ public final class SessionSyncManager {
                 long pos = remote.optLong("position", 0L);
                 if (vid.length() != 11) {
                     SessionSyncConfig.setLastPullStatus(ctx, "invalid remote video");
+                    finishInitialFetch(activity, warmResume, false);
+                    return;
+                }
+
+                String kind = remote.optString("kind", "VIDEO");
+                if (SessionSyncConfig.isIgnoreShortsEnabled(ctx) && "SHORT".equals(kind)) {
+                    Log.i(TAG, "Remote GET (" + (warmResume ? "warm" : "cold") + "): ignoring remote Short " + vid);
+                    SessionSyncConfig.setLastPullStatus(ctx, "ignored remote Short (" + vid + ")");
                     finishInitialFetch(activity, warmResume, false);
                     return;
                 }

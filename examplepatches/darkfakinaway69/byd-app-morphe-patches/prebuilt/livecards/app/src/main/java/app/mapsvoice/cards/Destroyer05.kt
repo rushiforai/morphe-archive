@@ -111,11 +111,13 @@ private fun path(data: String): Path = PathParser().parsePathString(data).toPath
 
 // Measured on the car's own top view (its instrument cluster). What is on both sides is the left one; the right is mirrored.
 private val BODY = path("M70 0 C82 0 91 1.4 97.5 5.2 C107 10.8 114 22 116.6 36 C118.2 46 118.2 62 118.6 78 C119 100 119.4 116 119.6 136 C119.8 156 120 172 121 186 C121.8 202 120.6 220 117 234 C114.6 243 110.5 247.6 103 249.6 C93 252.2 82 253.4 70 253.4 C58 253.4 47 252.2 37 249.6 C29.5 247.6 25.4 243 23 234 C19.4 220 18.2 202 19 186 C20 172 20.2 156 20.4 136 C20.6 116 21 100 21.4 78 C21.8 62 21.8 46 23.4 36 C26 22 33 10.8 42.5 5.2 C49 1.4 58 0 70 0Z")
-private val HOOD_SHINE = path("M47 12 C41 24 38 40 37.5 55 C42 53.4 46 52.4 50 51.8 C50 38 51.5 24 55 10.5 C52 10.4 49.5 11 47 12Z")
-/** On the left; what a glossy car reflects on its trunk. */
-private val TRUNK_GLOSS = path("M38 236 C47 238.4 58 239.6 70 239.6 V242.4 C58 242.4 47.6 241.4 39.4 239Z")
+/** The hood's individual creases (inner, mid, outer) for soft sculpted ridge shading, plus the trunk edge. */
+private val HOOD_RIDGE_INNER = path("M56.5 7 C54.6 22 53.6 37 53.4 52.6")
+private val HOOD_RIDGE_MID = path("M45.5 13 C41.5 25 39 39 38.2 54.5")
+private val HOOD_RIDGE_OUTER = path("M31.5 24 C28.8 34 27.8 47 27.8 61")
 /** The hood's creases and, at its sides, the edge of the fender and of the trunk. */
 private val CREASES = path("M56.5 7 C54.6 22 53.6 37 53.4 52.6 M45.5 13 C41.5 25 39 39 38.2 54.5 M31.5 24 C28.8 34 27.8 47 27.8 61 M31.6 233 C31.6 238 32.4 243 34 247")
+private val TRUNK_CREASE = path("M31.6 233 C31.6 238 32.4 243 34 247")
 private val WINDSHIELD = path("M30.8 64.3 C42 57.6 55 55 70 55 C85 55 98 57.6 109.2 64.3 L104.2 106.1 C93 103.8 82 103 70 103 C58 103 47 103.8 35.8 106.1Z")
 private val WINDSHIELD_SHADE = path("M102.4 61 C101 78 96 94 88.6 103.8 C94 104.3 99 105 104.2 106.1 L109.2 64.3 C107 63 104.8 62 102.4 61Z")
 private val WINDSHIELD_SHINE = path("M42 70 C49 65.5 57 63.4 65 62.8 L55 95 C51 95.2 48 95.5 45.5 96Z")
@@ -268,15 +270,19 @@ internal fun DrawScope.destroyer05(colour: String?, sunroof: Boolean, dark: Bool
         }
         drawPath(BODY, body)
         if (outline != null) drawPath(BODY, outline, style = Stroke(1.2f))
-        for (side in 0..if (paint.gloss) 1 else 0) side(side) {
-            drawPath(HOOD_SHINE, Brush.verticalGradient(
-                listOf(paint.shine.copy(alpha = paint.shineAlpha), paint.shine.copy(alpha = paint.shineAlpha * 0.12f)), 10f, 56f,
-            ))
+        // Soft ridges: layered subtle shading along the real hood creases (no thick flat band, no harsh white lines).
+        val ridgeTint = if (paint.gloss) Color(0xFF78869E) else line
+        for (side in 0..1) side(side) {
+            drawPath(HOOD_RIDGE_INNER, ridgeTint, alpha = if (paint.gloss) 0.045f else 0.03f, style = Stroke(8.5f, cap = StrokeCap.Round))
+            drawPath(HOOD_RIDGE_INNER, ridgeTint, alpha = if (paint.gloss) 0.06f else 0.04f, style = Stroke(4.2f, cap = StrokeCap.Round))
+            drawPath(HOOD_RIDGE_INNER, ridgeTint, alpha = if (paint.gloss) 0.16f else 0.22f, style = Stroke(0.85f, cap = StrokeCap.Round))
+            drawPath(HOOD_RIDGE_MID, ridgeTint, alpha = if (paint.gloss) 0.038f else 0.025f, style = Stroke(7.2f, cap = StrokeCap.Round))
+            drawPath(HOOD_RIDGE_MID, ridgeTint, alpha = if (paint.gloss) 0.05f else 0.035f, style = Stroke(3.6f, cap = StrokeCap.Round))
+            drawPath(HOOD_RIDGE_MID, ridgeTint, alpha = if (paint.gloss) 0.14f else 0.20f, style = Stroke(0.8f, cap = StrokeCap.Round))
+            drawPath(HOOD_RIDGE_OUTER, ridgeTint, alpha = if (paint.gloss) 0.03f else 0.02f, style = Stroke(6.0f, cap = StrokeCap.Round))
+            drawPath(HOOD_RIDGE_OUTER, ridgeTint, alpha = if (paint.gloss) 0.12f else 0.18f, style = Stroke(0.75f, cap = StrokeCap.Round))
+            drawPath(TRUNK_CREASE, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round))
         }
-        if (paint.gloss) for (side in 0..1) side(side) {
-            drawPath(TRUNK_GLOSS, Brush.verticalGradient(listOf(paint.shine.copy(alpha = 0.2f), paint.shine.copy(alpha = 0.06f)), 236f, 242f))
-        }
-        for (side in 0..1) side(side) { drawPath(CREASES, line, alpha = 0.6f, style = Stroke(0.8f, cap = StrokeCap.Round)) }
         lid(HOOD, edge = 4f, hinge = 56f, state.open[4], body)
         lid(TRUNK, edge = 249f, hinge = 234f, state.open[5], body)
         drawPath(WINDSHIELD, glass(55f, 106f))

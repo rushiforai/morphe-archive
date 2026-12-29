@@ -89,7 +89,10 @@ public final class TwoThumbMode {
     private static final long COMMIT_WAIT_MS = 150;
     /** A backspace re-decodes the rest of the word, so it may take longer than a commit. */
     private static final long BACKSPACE_WAIT_MS = 400;
-    private static final float DENSITY = Resources.getSystem().getDisplayMetrics().density;
+    private static float density() {
+        Resources res = Resources.getSystem();
+        return (res != null && res.getDisplayMetrics() != null) ? res.getDisplayMetrics().density : 1f;
+    }
 
     // ---- UI thread ----
     private static final int[] owner = new int[MAX_POINTERS];
@@ -356,7 +359,7 @@ public final class TwoThumbMode {
         lastPressure[id] = pressure;
         lastSize[id] = size;
         if (press != null) press.moved(id, x, y);
-        if (kind == 1 && maxMove[id] > 6 * DENSITY) TouchTrail.add(view, id, x, y, false);
+        if (kind == 1 && maxMove[id] > 6 * density()) TouchTrail.add(view, id, x, y, false);
     }
 
     private static void logTouch(int id) {
@@ -364,7 +367,7 @@ public final class TwoThumbMode {
         String where = owner[id] == ENGINE ? "Nintype" : owner[id] == SWIFTKEY ? "SwiftKey"
                 : owner[id] == SWALLOWED ? "swallowed" : owner[id] == BACKSPACE ? "Nintype backspace" : "nobody";
         Log.i(TAG, String.format(Locale.US, "two-thumb: touch p%d on \"%s\" -> %s, %d samples, moved %.0f dp, %d ms",
-                id, downLabel[id], where, samples[id], maxMove[id] / DENSITY, SystemClock.uptimeMillis() - downTime[id]));
+                id, downLabel[id], where, samples[id], maxMove[id] / density(), SystemClock.uptimeMillis() - downTime[id]));
     }
 
     /** [event] with SwiftKey's pointers only (actions renumbered), the event itself when all are

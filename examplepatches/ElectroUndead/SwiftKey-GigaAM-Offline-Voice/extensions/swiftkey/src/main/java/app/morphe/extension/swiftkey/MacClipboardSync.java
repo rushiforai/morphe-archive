@@ -1,5 +1,7 @@
 package app.morphe.extension.swiftkey;
 
+import app.morphe.extension.swiftkey.mods.settings.ModJournal;
+
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -142,11 +144,14 @@ public final class MacClipboardSync {
         }
         try {
             mac.send(pendingText);
+            ModJournal.record(ModJournal.Event.CLIPBOARD_SYNC);
             pendingText = null;
         } catch (MacClipboardClient.RejectedException error) {
-            Log.w(TAG, "The Mac rejected a copy: " + error.getMessage());
+            ModJournal.record(ModJournal.Event.CLIPBOARD_ERROR);
+            Log.w(TAG, "The Mac rejected a copy");
             pendingText = null;
         } catch (IOException error) {
+            ModJournal.record(ModJournal.Event.CLIPBOARD_ERROR);
             if (!retryScheduled) {
                 retryScheduled = true;
                 worker.schedule(MacClipboardSync::retry, RETRY_MILLIS, TimeUnit.MILLISECONDS);

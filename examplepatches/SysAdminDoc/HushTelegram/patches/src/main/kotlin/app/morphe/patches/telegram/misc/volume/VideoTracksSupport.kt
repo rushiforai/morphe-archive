@@ -413,7 +413,7 @@ private fun qualityRefs(owner: String, method: Method): QualityRefs? {
 }
 
 /** Where the viewer adds Loop video to its video menu: the call, the menu field it's made on, and the row's field. */
-private class LoopRow(
+internal class LoopRow(
     val at: Int,
     val viewer: Int,
     val menu: FieldReference,
@@ -426,7 +426,7 @@ private class LoopRow(
  * `menu.addSubItem(22, R.drawable.menu_video_loop, text)` in [method], its row kept in a viewer
  * field; the extension's rows go in right after that store.
  */
-private fun loopRow(method: Method): LoopRow? {
+internal fun loopRow(method: Method): LoopRow? {
     val body = method.controlBody()
     val rows = body.indices.mapNotNull { i ->
         val call = (body[i] as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapNotNull null

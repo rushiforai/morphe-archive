@@ -16,8 +16,8 @@ import org.w3c.dom.Element
 val copilotMorpheSettingsPatch = patch(
     name = "Morphe settings",
     description = "Adds a Morphe settings menu with recovery, backup/restore and the Telegram " +
-        "updates link, opened from the launcher icon long-press shortcut and a bottom-right " +
-        "Morphe 'M' FAB on the app's settings screen.",
+        "updates link, opened from the launcher icon long-press shortcut, plus a bottom-right " +
+        "Morphe 'M' FAB on native settings screens.",
     default = true,
 ) {
     category("Settings")

@@ -1691,8 +1691,8 @@ The feed won't hide posts for how many reactions they have.	ฟีดจะไ�
 The feed will hide posts with more than %1$s reactions.	ฟีดจะซ่อนโพสต์ที่มีความรู้สึกมากกว่า %1$s รายการ
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	ซ่อนโพสต์ที่คุณดูไปแล้ว
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	โพสต์ที่คุณเลื่อนผ่านไปแล้วจะไม่แสดงในฟีดเมื่อโหลดใหม่อีกครั้ง รายการนี้จะเก็บไว้ในโทรศัพท์เครื่องนี้ และการปิดตัวเลือกนี้จะล้างรายการทั้งหมด
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	โพสต์ที่คุณเลื่อนผ่านไปแล้วหรือแสดงความรู้สึกแล้วจะไม่แสดงในฟีดเมื่อโหลดใหม่อีกครั้ง รายการนี้จะเก็บไว้ในโทรศัพท์เครื่องนี้ และการปิดตัวเลือกนี้จะล้างรายการทั้งหมด
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	ซ่อนโพสต์ที่ดูแล้วต่อไปเป็นเวลา
 Turn on %1$s to use this.	เปิด %1$s เพื่อใช้งานสิ่งนี้
@@ -1971,7 +1971,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	ซ่อนแถบด้านบน
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	นำแถบด้านบนทั้งหมดของหน้าหลักออกไปพร้อมพื้นที่ที่แถบใช้ ฟีดจึงเริ่มที่ด้านบนสุดของหน้าจอ ทุกอย่างในแถบจะหายไปด้วย ส่วนแท็บจะยังอยู่หากอยู่ด้านบน แถบจะยังอยู่หากมี "เมนู" อยู่ในแถบ การตั้งค่า Hushfacebook ยังเปิดได้จากทางลัดที่ไอคอนแอป Facebook รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	นำแถบด้านบนทั้งหมดของหน้าหลักออกไปพร้อมพื้นที่ที่แถบใช้ ฟีดจึงเริ่มที่ด้านบนสุดของหน้าจอ ทุกอย่างในแถบจะหายไปด้วย ส่วนแท็บจะยังอยู่หากอยู่ด้านบน "เมนู" จะหายไปด้วย แต่ยังอยู่ด้านบนของแท็บอื่นทุกแท็บ การตั้งค่า Hushfacebook ยังเปิดได้จากทางลัดที่ไอคอนแอป Facebook รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
 Hide the Create button	ซ่อนปุ่มสร้าง
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	นำปุ่ม + สำหรับสร้างโพสต์, Reel หรือสตอรี่ออกจากแถบด้านบน รีสตาร์ท Facebook เพื่อดูการเปลี่ยนแปลง
 Hide the search button	ซ่อนปุ่มค้นหา
@@ -2577,6 +2577,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	ยังไม่พบประเภทใดๆ เลื่อนดูหน้าหลักแล้วกลับมาใหม่
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	รายการประเภทฟีดที่จะซ่อนของคุณจะว่างเปล่า
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	ความรู้สึกทั้งหมดจะแสดงในตัวอย่าง
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	ตัวอย่างจะไม่แสดง %1$s
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	รายการประเภทฟีดที่จะซ่อนของคุณจะมี %1$d ประเภท
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2804,6 +2808,8 @@ Block	บล็อก
 Couldn't open Block for this comment.	ไม่สามารถเปิดหน้าจอบล็อกสำหรับความคิดเห็นนี้ได้
 Block button on reaction lists	ปุ่มบล็อกในรายการผู้แสดงความรู้สึก
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ปุ่มในแต่ละแถว เช่น "เพิ่มเพื่อน" หรือ "ส่งข้อความ" จะเปลี่ยนเป็น "บล็อก" แตะหนึ่งครั้งจะเปิดหน้าจอบล็อกของ Facebook
+Hold a profile picture to see it bigger	กดค้างที่รูปโปรไฟล์เพื่อดูให้ใหญ่ขึ้น
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	ในรายการผู้ที่แสดงความรู้สึกต่อโพสต์ ให้กดค้างที่รูปของคนนั้นเพื่อดูรูปขนาดใหญ่ แตะหรือกดย้อนกลับเพื่อปิด และการแตะตามปกติยังเปิดโปรไฟล์ของเขาเหมือนเดิม ระหว่างที่เปิดตัวเลือกนี้ รายการจะโหลดรูปที่ใหญ่ขึ้น
 Couldn't open Block for this person.	ไม่สามารถเปิดหน้าจอบล็อกสำหรับบุคคลนี้ได้
 this person	บุคคลนี้
 Most viewed on profile Reels	ยอดรับชมสูงสุดใน Reels ของโปรไฟล์
@@ -2902,7 +2908,6 @@ Open in Facebook from the share menu	"Open in Facebook" ในเมนูแช
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	แชร์ลิงก์ Facebook จากเบราว์เซอร์ของ Messenger หรือแอปอื่น แล้วเลือก "Open in Facebook" ลิงก์จะเปิดขึ้นที่นี่
 GmsCore support	การสนับสนุน GmsCore
 Clone install under another package name	ติดตั้งแอปโคลนภายใต้ชื่อแพ็กเกจอื่น
-Version %1$s for Facebook %2$s	เวอร์ชัน %1$s สำหรับ Facebook %2$s
 Show all settings as a list	แสดงการตั้งค่าทั้งหมดเป็นรายการ
 Show settings by category	แสดงการตั้งค่าตามหมวดหมู่
 Story play button	ปุ่มเล่นในสตอรี่
@@ -3592,8 +3597,8 @@ Sections as tiles	แสดงส่วนต่างๆ เป็นไทล�
 Descriptions behind an info button	ซ่อนคำอธิบายไว้หลังปุ่มข้อมูล
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	เกี่ยวกับบัญชีของคุณ
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook ไม่อนุญาตให้ใช้แอปเวอร์ชันที่ดัดแปลง จนถึงตอนนี้เรายังไม่เห็นรายงานว่ามีบัญชี Facebook ถูกแบนเพราะใช้แพตช์เหล่านี้ สวิตช์ที่มีเครื่องหมาย ! สีแดงจะเปลี่ยนสิ่งที่แอปแจ้งให้ Meta ทราบ Meta จึงเห็นได้เมื่อเปิดอยู่ ปิดไว้หากคุณต้องการเก็บเรื่องนี้เป็นส่วนตัว
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	จนถึงตอนนี้ยังไม่มีรายงานว่าบัญชี Facebook ถูกแบน แต่ Meta มองเห็นสวิตช์ที่มีเครื่องหมาย ! สีแดงได้เมื่อเปิดอยู่
 # context: button that closes the notice under the settings header for good
 Got it	เข้าใจแล้ว
 Show About your account	แสดง “เกี่ยวกับบัญชีของคุณ”
@@ -3783,7 +3788,7 @@ Upload photos in HD	อัปโหลดรูปภาพในรูปแบ
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	รูปภาพที่คุณโพสต์ลงฟีดจะอัปโหลดผ่านการอัปโหลด HD ของ Facebook เอง ด้านยาวได้สูงสุด 6144 พิกเซลแทน 2048 มีผลกับรูปภาพถัดไปที่คุณโพสต์
 Appear offline	แสดงว่าออฟไลน์
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	เพื่อนจะไม่เห็นว่าคุณกำลังใช้งานอยู่ขณะที่คุณใช้ Facebook และคุณยังเห็นว่าใครกำลังใช้งานอยู่ มีผลเมื่อ Facebook ไปอยู่เบื้องหลังหรือกลับมาครั้งถัดไป
-Show them	แสดง
+See them	ดูรายการ
 Turn them all off	ปิดทั้งหมด
 None of them are on.	ไม่มีสวิตช์ไหนเปิดอยู่
 Switches Meta can see are off.	ปิดสวิตช์ที่ Meta มองเห็นได้แล้ว
@@ -4047,6 +4052,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	ซ่อน Reels ที่คุณดูไปแล้ว
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reels ที่คุณเล่นไปแล้วสองสามวินาทีจะไม่แสดงใน Reels ที่โหลดต่อจากนั้น ทั้งในแท็บ Reels และหลัง reel ที่คุณเปิดจากหน้าหลัก reel ที่คุณเปิดและ reel ที่กำลังเล่นอยู่จะยังคงอยู่
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	นับ Reels ที่คุณปัดผ่าน
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	reel ที่เล่นบนหน้าจอประมาณหนึ่งวินาทีจะนับว่าดูแล้วด้วย reel ที่คุณปัดผ่านหลังจากดูแวบหนึ่งจึงไม่แสดงอีกเช่นกัน
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	เปิด %1$s ในฟีดข่าวเพื่อไม่ให้แสดงใน Reels อีก
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4120,3 +4129,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 # context: text on the Save button under a post, the way Facebook writes "12 likes" on Like; %1$s is the number, already written in the phone's digits
 %1$s save	บันทึก %1$s ครั้ง
 %1$s saves	บันทึก %1$s ครั้ง
+Run Reels behind the tab bar	Reels ด้านหลังแถบแท็บ
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	เมื่อเปิดแถบแบบโปร่งใสหรือแถบแท็บแบบโค้งมนและแท็บอยู่ด้านล่าง Reels จะชิดขอบล่างของหน้าจอ อยู่ด้านหลังแถบแท็บ และแถบสีดำของ Facebook จะย้ายไปอยู่ด้านบนแทนที่จะอยู่ใต้คำบรรยาย Reels ที่รอการแตะจะแสดงภาพปกในตำแหน่งที่ Facebook วางไว้จนกว่าจะเริ่มเล่น เมื่อเปิด "ให้ Reels เต็มหน้าจอ" Reels ที่เต็มหน้าจออยู่ด้านหลังแถบแท็บอยู่แล้ว ตัวเลือกนี้จึงย้ายเฉพาะ Reels ที่ไม่เต็มหน้าจอ
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	ความรู้สึกที่ไม่แสดงในตัวอย่าง
+None picked. Every reaction shows in the previews.	ยังไม่ได้เลือก ความรู้สึกทั้งหมดแสดงในตัวอย่าง
+Left out: %s	ไม่แสดง: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	เปิด %1$s ก่อน
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	ขนาดไอคอนความรู้สึก
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	ขนาดของไอคอนความรู้สึกใต้โพสต์ ด้านบนของความคิดเห็น และบนความคิดเห็น เป็นเปอร์เซ็นต์ของขนาดของ Facebook ตั้งแต่ %1$s ถึง %2$s เว้นว่างไว้เพื่อใช้ %3$s การเปลี่ยนแปลงจะเห็นได้ในโพสต์ที่แสดงหลังจากนั้น
+Reaction faces show at %1$s percent of Facebook's size.	ไอคอนความรู้สึกแสดงที่ %1$s เปอร์เซ็นต์ของขนาดของ Facebook

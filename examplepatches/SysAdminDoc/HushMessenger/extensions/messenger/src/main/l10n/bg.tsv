@@ -699,7 +699,6 @@ theme_cleared	Отново с цветовете на тапета
 theme_change	промяната на темата
 theme_file_help	Темата е кратък текст като {"name": "Sunset", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true}. Accent оцветява сините тонове на Messenger, а neutral оцветява сивите. И двата запазват яркостта на Messenger, така че текстът остава лесен за четене. Копиране на темата ви дава текущите цветове, за да ги редактирате или споделите. Запазване на темата във файл я пази като файл .json, а Отваряне на файл с тема използва такъв.
 about	За HushMessenger
-version	Версия
 installed	Инсталирани функции
 screen_art_blurry	Това изтегляне на Messenger има икони само за екрани с %1$s dpi, а екранът на този телефон е %2$s dpi, затова изглеждат размазани. За да го поправите, приложете корекциите към версия от APKMirror с отбелязка nodpi или към такава за вашия екран.
 copy	Копиране на конфигурацията
@@ -1574,3 +1573,7 @@ forward_several_go	Препрати
 forward_several_step	Съобщение %1$d от %2$d
 # context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
 forward_several_stopped	Спряно на %1$d от %2$d
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta вижда превключвателите с червен !, така че ги оставете изключени, ако се притеснявате.
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	Покажи ги

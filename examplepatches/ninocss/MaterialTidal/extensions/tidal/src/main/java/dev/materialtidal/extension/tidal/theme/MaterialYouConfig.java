@@ -81,6 +81,13 @@ public final class MaterialYouConfig {
     public static final int WIDGET_CORNER_PILL = 0;
     public static final int WIDGET_CORNER_ROUNDED = 1;
 
+    public static final int FONT_TIDAL_DEFAULT = 0;
+    public static final int FONT_SYSTEM = 1;
+    public static final int FONT_SANS_SERIF = 2;
+    public static final int FONT_SERIF = 3;
+    public static final int FONT_MONOSPACE = 4;
+    public static final int FONT_CUSTOM_FILE = 5;
+
     private MaterialYouConfig() {
     }
 
@@ -91,6 +98,10 @@ public final class MaterialYouConfig {
     }
 
     public static boolean isMaterialYouPatchInstalled() {
+        return false;
+    }
+
+    public static boolean isCustomFontPatchInstalled() {
         return false;
     }
 
@@ -142,7 +153,15 @@ public final class MaterialYouConfig {
         return false;
     }
 
+    public static boolean isSmartDjPatchInstalled() {
+        return false;
+    }
+
     public static boolean isLinnDsmPatchInstalled() {
+        return false;
+    }
+
+    public static boolean isJamSessionPatchInstalled() {
         return false;
     }
 
@@ -224,6 +243,33 @@ public final class MaterialYouConfig {
     public static boolean isExpressiveLoadingIndicatorsEnabled() {
         return PatchSettingsPrefs.getBoolean(
                 PatchSettingsPrefs.OPT_EXPRESSIVE_LOADING_INDICATORS, defaultExpressiveLoadingIndicatorsEnabled());
+    }
+
+    // ---- Custom & System Font ----
+
+    public static int defaultFontFamily() {
+        return FONT_TIDAL_DEFAULT;
+    }
+
+    public static int getFontFamily() {
+        return PatchSettingsPrefs.getInt(PatchSettingsPrefs.OPT_FONT_FAMILY, defaultFontFamily());
+    }
+
+    public static String defaultCustomFontPath() {
+        return "";
+    }
+
+    public static String getCustomFontPath() {
+        return PatchSettingsPrefs.getString(PatchSettingsPrefs.OPT_CUSTOM_FONT_PATH, defaultCustomFontPath());
+    }
+
+    public static boolean defaultFontPreserveMonospace() {
+        return true;
+    }
+
+    public static boolean isFontPreserveMonospace() {
+        return PatchSettingsPrefs.getBoolean(
+                PatchSettingsPrefs.OPT_FONT_PRESERVE_MONOSPACE, defaultFontPreserveMonospace());
     }
 
     public static boolean defaultExpressiveBlurEnabled() {

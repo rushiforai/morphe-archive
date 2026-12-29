@@ -1191,6 +1191,30 @@ public class HushfacebookPreferenceFragmentTest {
     }
 
     /**
+     * An import that clears Reactions to leave out of previews redoes the row's summary, which no
+     * setting stands behind (#721): the S22 showed "Left out: Haha" after a file had emptied it.
+     */
+    @Test
+    public void anImportRedoesTheLeftOutReactionsSummary() {
+        PatchFamily.inBuildForTests = EnumSet.of(PatchFamily.POST_PROMPTS);
+        Settings.PREVIEW_LEFT_OUT_REACTIONS.save("haha");
+        try (ActivityController<Activity> controller = Robolectric.buildActivity(Activity.class).setup()) {
+            HushfacebookPreferenceFragment fragment = new HushfacebookPreferenceFragment();
+            controller.get().getFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
+            List<Preference> rows = new ArrayList<>();
+            collect(fragment.getPreferenceScreen(), rows);
+            Preference row = rows.get(indexOfKey(rows, FeedPages.LEFT_OUT_REACTIONS_ROW));
+            assertEquals("Left out: Haha", plain(row.getSummary()));
+            Settings.PREVIEW_LEFT_OUT_REACTIONS.save("");
+            fragment.updateUIToSettingValues();
+            assertEquals("None picked. Every reaction shows in the previews.", String.valueOf(row.getSummary()));
+        } finally {
+            Settings.PREVIEW_LEFT_OUT_REACTIONS.resetToDefault();
+            PatchFamily.inBuildForTests = null;
+        }
+    }
+
+    /**
      * 3-dot menu items to hide sits on News feed only in a build with Post menu items. Its list
      * offers the common rows by their names, Save keeps the ticks and the summary names them, and
      * the list closes with the page like the share sheet's.
@@ -2281,15 +2305,26 @@ public class HushfacebookPreferenceFragmentTest {
             Preference reels = rows.get(switchAt + 2);
             assertEquals(Settings.SEEN_POSTS_IN_REELS.key, reels.getKey());
             assertEquals("Hide reels you've already watched", String.valueOf(reels.getTitle()));
-            assertEquals(Settings.SEEN_POSTS_KEEP.key, rows.get(switchAt + 3).getKey());
+            // Count reels you swipe past sits under it, greyed out until both are on.
+            Preference swiped = rows.get(switchAt + 3);
+            assertEquals(Settings.SEEN_POSTS_SWIPED_REELS.key, swiped.getKey());
+            assertEquals("Count reels you swipe past", String.valueOf(swiped.getTitle()));
+            assertEquals(Settings.SEEN_POSTS_KEEP.key, rows.get(switchAt + 4).getKey());
             assertFalse("the Reels switch is open with Hide seen posts off", reels.isEnabled());
+            assertFalse("the swiped reels switch is open with Hide seen posts off", swiped.isEnabled());
             String greyed = String.valueOf(reels.getSummary());
             assertTrue("the greyed Reels switch doesn't say why: " + greyed,
                     greyed.contains("Turn on") && greyed.contains(SwitchLabels.title(Settings.HIDE_SEEN_POSTS)));
             assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, true));
             assertTrue(reels.isEnabled());
+            assertFalse("the swiped reels switch is open with its parent off", swiped.isEnabled());
+            Settings.SEEN_POSTS_IN_REELS.save(true);
+            assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, true));
+            assertTrue(swiped.isEnabled());
             assertTrue(seen.getOnPreferenceChangeListener().onPreferenceChange(seen, false));
             assertFalse(reels.isEnabled());
+            assertFalse(swiped.isEnabled());
+            Settings.SEEN_POSTS_IN_REELS.resetToDefault();
 
             Preference history = rows.get(indexOfKey(rows, Settings.DONT_SEND_REEL_WATCH_HISTORY.key));
             String said = String.valueOf(history.getSummary());

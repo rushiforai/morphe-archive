@@ -187,9 +187,13 @@ private fun forceEntrypointGate() {
     method.addInstructions(
         0,
         """
-        invoke-static {}, $HOOK_FLAGS_DESCRIPTOR->localPlusEnabled()Z
+        invoke-static/range { p0 .. p0 }, $HOOK_FLAGS_DESCRIPTOR->auraGate(Ljava/lang/Object;)I
         move-result v0
         if-eqz v0, :original
+        if-gtz v0, :open
+        const/4 v0, 0x0
+        return v0
+        :open
         const/4 v0, 0x1
         return v0
         """.trimIndent(),

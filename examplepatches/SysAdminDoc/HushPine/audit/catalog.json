@@ -5452,6 +5452,32 @@
     "notes": "The patch makes PineDrama's 'Google auth available' check return false early so the app uses its web flow. It matters only at sign-in with Google; the account here is already signed in, and signing in is a credentials step the audit does not perform. Owed natural check: Sign in with Google on a fresh install completes instead of failing."
   },
   {
+    "name": "Fix notifications on OPPO, OnePlus and realme",
+    "category": "Inbox",
+    "default": true,
+    "kind": "infrastructure",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/misc/inbox/OppoPushPatch.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/inbox/OppoPush.java"
+    ],
+    "settings": [],
+    "surface": "app-start",
+    "checks": [
+      {
+        "id": "registered",
+        "what": "The patch applied: it registered itself with the build details.",
+        "steps": [
+          {
+            "probe": "report",
+            "expect": "registered_switches:[^\\n]*\\boppoPushFix\\b"
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Only a phone with OPPO's HeyTap push (OPPO, OnePlus, realme) takes a different path: the adapter answers that HeyTap is missing and registers nothing, so Google's push carries the notifications. The S22 and S25 already answer no to HeyTap's own check, so the audit can only see the patch register. Owed natural check: on an OPPO, OnePlus or realme phone, a PineDrama notification arrives with the app closed."
+  },
+  {
     "name": "Fix search tab names",
     "category": "Search",
     "default": true,
@@ -15505,6 +15531,46 @@
       }
     ],
     "notes": "There is no log line or state to read, since Android plays the slide, not PineDrama's views. slide-gone films it instead: the runner's record step (screenrecord, then ffmpeg shrinks each frame to 54x116 grey) measures each frame against the last and counts the ones part way between the first screen and the last. A synthetic 0.3 s slide counted 14, a jump 0; the check wants 6 or more with the switch off (else inconclusive) and 3 or fewer with it on. The filmed step is the tap on HushPine's row in Settings and privacy, one screen of PineDrama's opening another, which is the case the patch covers; the probe's settings action starts the page from the application context as a new task instead, and that launch faded the same way with the switch on and off (17 and 18 frames in between, 2026-10-16), so it isn't filmed. The setting is read each time a screen is created or paused, so no restart is needed. Swipes inside one screen follow the finger and are not touched. A phone with its animation scales at 0 (the S22's baseline) slides nothing, so the check turns them on first with an animations step and the runner puts the phone's values back afterwards; with them at 0 the switch-off half found no frames in between (2026-10-16)."
+  },
+  {
+    "name": "UI scale",
+    "category": "Interface",
+    "default": true,
+    "kind": "runtime",
+    "source": [
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/uiscale/UiScalePatch.kt",
+      "patches/src/main/kotlin/app/morphe/patches/pinedrama/interaction/uiscale/DensityFactorReads.kt",
+      "extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/font/UiScale.java"
+    ],
+    "settings": [
+      {
+        "key": "ui_scale_percent",
+        "default": 100,
+        "type": "int",
+        "row": "UI size",
+        "restart": true
+      }
+    ],
+    "surface": "other",
+    "checks": [
+      {
+        "id": "patch-applied",
+        "what": "SettingsStatus.uiScaleEnabled is true, so every density rewrite was found and the extension loaded it.",
+        "steps": [
+          {
+            "probe": "fields",
+            "extras": {
+              "class": "app.morphe.extension.pinedrama.settings.SettingsStatus",
+              "names": "uiScaleEnabled"
+            },
+            "expect": "\\buiScaleEnabled=true\\b",
+            "waitMs": 1500
+          }
+        ],
+        "auto": true
+      }
+    ],
+    "notes": "Hushfeed #477, inxomnyaa's pull request there. PineDrama keeps TikTok's text size manager (X.0XM3 on 48.3.4): its startup rewrite LIZLLL(Context) from TuxInitTask, X.0XM7's configuration change rewrite and the activity context wrapper read the text size factor from LIZ()F and divide the screen width by it. UiScale multiplies that factor by ui_scale_percent / 100 right after each read, so 80 makes the whole interface a fifth smaller; 100 changes nothing. Check on a phone: set UI size to 80, restart, and the feed's buttons and text are smaller; set 100 and restart, and they're back."
   },
   {
     "name": "Use non-personalized search",

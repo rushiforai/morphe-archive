@@ -131,6 +131,14 @@ public final class MonetCatalogChannels {
 
     public static String selection(Object row) {
         try {
+            if (NativeLayout.bound()) {
+                // Only rows Monet itself ties to an app have a selection; then return the untranslated saved id.
+                if (row.getClass().getMethod(NativeLayout.member("rowSelection", null)).invoke(row) == null) return null;
+                List<?> saved = (List<?>) row.getClass().getField(NativeLayout.member("rowPackages", null)).get(row);
+                return saved.isEmpty() ? null : (String) saved.get(0);
+            }
+            // 1.1.10's own selection method decides which media rows have an app (Seerr, Trakt, add-ons do not).
+            if (NativeLayout.v1110 && row.getClass().getMethod("e").invoke(row) == null) return null;
             // 1.1.2's native selection is null for Seerr media rows; keep that.
             if (NativeLayout.v112 && "SEERR".equals(String.valueOf(row.getClass().getField("v").get(row)))) return null;
             List<?> packages = (List<?>) row.getClass().getField("g").get(row);
@@ -150,6 +158,27 @@ public final class MonetCatalogChannels {
         if (!(selected instanceof String) || !((String) selected).startsWith(PREFIX)) return original;
         Channel channel = snapshot.channels.get(selected);
         return new ArrayList<>(channel == null ? Collections.emptyList() : channel.items);
+    }
+
+    /** 1.1.10 iterates either a Kotlin list or its own ArrayList here; ordinary rows get the same object back. */
+    public static Iterable<?> rowItems1110(Iterable<?> original, Object selected) {
+        if (!(selected instanceof String) || !((String) selected).startsWith(PREFIX)) return original;
+        Channel channel = snapshot.channels.get(selected);
+        return new ArrayList<>(channel == null ? Collections.emptyList() : channel.items);
+    }
+
+    /** 1.1.10 skips rows whose app is not in the restricted profile; judge a catalog by its real app. */
+    public static boolean allowed(Map<?, ?> apps, Object selected) {
+        return apps.containsKey(selected instanceof String ? owner((String) selected) : selected);
+    }
+
+    /** 1.1.10 merges the shared hidden items and the row's own ones in a single native call. */
+    public static LinkedHashSet<?> hidden1110(Set<?> shared, Iterable<?> own, Object row) {
+        LinkedHashSet<Object> result = new LinkedHashSet<>();
+        String selected = selection(row);
+        if (selected == null || !selected.startsWith(PREFIX)) result.addAll(shared);
+        for (Object key : own) result.add(key);
+        return result;
     }
 
     public static LinkedHashSet<?> hidden(Set<?> original, Object row) {
@@ -228,13 +257,50 @@ public final class MonetCatalogChannels {
             false, null, onSelect, dismiss, composer, defaults);
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    /** 1.1.10's generic picker (t1) has no subtitle, and its second action follows the two sets. */
+    @SuppressWarnings({"rawtypes"})
+    public static void contentPicker1110(String title, List options, Object selected, Object label,
+            boolean enabled, Object secondary, Object first, Set checked, Set disabled, Object second,
+            Object onSelect, Object dismiss, Object composer, int changed, int changed1, int defaults) {
+        modernPicker(title, null, options, selected, label, enabled, secondary, first, second, checked, disabled,
+            false, null, onSelect, dismiss, composer, defaults);
+    }
+
+    /**
+     * Any-version entry: the patch adds a caller with the native picker's exact parameters, boxed here in order.
+     * Bound roles: options, selected, label, section label, list key, select callback. Other arguments pass through.
+     */
+    @SuppressWarnings({"rawtypes"})
+    public static void contentPickerAny(Object[] args) {
+        int[] role = NativeLayout.numbers("pickerRoles");
+        modernPicker(null, null, (List) args[role[0]], args[role[1]], args[role[2]], true, args[role[3]], args[role[4]], null, null, null,
+            false, null, args[role[5]], null, null, 0, args);
+    }
+    /** Call the native picker with the bound signature after replacing the adapted roles. */
+    private static void nativePicker(Object[] args, Object... adapted) throws ReflectiveOperationException {
+        int[] role = NativeLayout.numbers("pickerRoles"); Object[] values = args.clone();
+        for (int n = 0; n < role.length; n++) values[role[n]] = adapted[n];
+        // Compose "changed" bits describe the original arguments; zero makes it compare the new ones.
+        for (int n : NativeLayout.numbers("pickerFlags")) values[n] = 0;
+        String[] names = NativeLayout.value("genericTypes").split(","); Class<?>[] types = new Class<?>[names.length];
+        for (int n = 0; n < names.length; n++) types[n] = names[n].equals("int") ? int.class : names[n].equals("boolean") ? boolean.class : Class.forName(names[n]);
+        NativeLayout.owner("generic").getMethod(NativeLayout.member("generic", null), types).invoke(null, values);
+    }
+
     private static void modernPicker(String title, String subtitle, List options, Object selected, Object label,
             boolean enabled, Object secondary, Object first, Object second, Set checked, Set disabled,
             boolean hasPredicate, Object predicate, Object onSelect, Object dismiss, Object composer, int defaults) {
+        modernPicker(title, subtitle, options, selected, label, enabled, secondary, first, second, checked, disabled,
+            hasPredicate, predicate, onSelect, dismiss, composer, defaults, null);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void modernPicker(String title, String subtitle, List options, Object selected, Object label,
+            boolean enabled, Object secondary, Object first, Object second, Set checked, Set disabled,
+            boolean hasPredicate, Object predicate, Object onSelect, Object dismiss, Object composer, int defaults, Object[] bound) {
         Object row = PICKER_ROW.get(); PICKER_ROW.remove();
         try {
-            Class<?> labels = Class.forName(NativeLayout.type("a.lv1")), action = Class.forName(NativeLayout.type("a.wu1")), click = Class.forName(NativeLayout.type("a.uu1"));
+            Class<?> labels = Class.forName(NativeLayout.type("a.lv1")), action = Class.forName(NativeLayout.type("a.wu1"));
             Class<?> mode = Class.forName(NativeLayout.type("a.vv0")), wrapper = Class.forName(NativeLayout.type("a.wr4")), channelOption = Class.forName(NativeLayout.type("a.vr4"));
             Object recommendations = wrapper.getConstructor(mode).newInstance(mode.getField("RECOMMENDATIONS").get(null));
             String saved = row == null ? null : selection(row), app = owner(saved);
@@ -245,8 +311,8 @@ public final class MonetCatalogChannels {
             for (Object option : options) {
                 Channel mapped = null;
                 if (channelOption.isInstance(option)) {
-                    Object nativeChannel = channelOption.getField("a").get(option);
-                    long id = nativeChannel.getClass().getField("c").getLong(nativeChannel);
+                    Object nativeChannel = channelOption.getField(NativeLayout.member("optionChannel", "a")).get(option);
+                    long id = nativeChannel.getClass().getField(NativeLayout.member("channelId", "c")).getLong(nativeChannel);
                     mapped = owned.get(id);
                 }
                 if (mapped == null) choices.add(option);
@@ -282,20 +348,25 @@ public final class MonetCatalogChannels {
                 Object choice = args[0];
                 Object result = method.invoke(onSelect, choice instanceof String ? recommendations : choice);
                 if (choice instanceof String || saved != null && saved.startsWith(PREFIX)) {
-                    Object actions = onSelect.getClass().getField("l").get(onSelect);
-                    String rowId = (String)onSelect.getClass().getField("m").get(onSelect);
-                    Method update = Class.forName(NativeLayout.type("a.kv1")).getMethod("f",Object.class,Object.class);
-                    if (choice instanceof String) update.invoke(actions.getClass().getField(NativeLayout.v112 ? "H" : "F").get(actions),rowId,null);
-                    update.invoke(actions.getClass().getField(NativeLayout.v112 ? "P" : "M").get(actions),rowId,
+                    Object actions = onSelect.getClass().getField(NativeLayout.member("callbackActions", "l")).get(onSelect);
+                    String rowId = (String)onSelect.getClass().getField(NativeLayout.member("callbackRow", "m")).get(onSelect);
+                    Method update = Class.forName(NativeLayout.type("a.kv1")).getMethod(NativeLayout.member("functionInvoke", NativeLayout.v1110 ? "j" : "f"),Object.class,Object.class);
+                    if (choice instanceof String) update.invoke(actions.getClass().getField(NativeLayout.member("actionChannel", NativeLayout.v112 || NativeLayout.v1110 ? "H" : "F")).get(actions),rowId,null);
+                    update.invoke(actions.getClass().getField(NativeLayout.member("actionPackages", NativeLayout.v112 || NativeLayout.v1110 ? "P" : "M")).get(actions),rowId,
                         Collections.singletonList(choice instanceof String ? choice : app));
                 }
                 return result;
             });
             Object firstAction = pickerAction(first,action,recommendations,true), secondAction = pickerAction(second,action,recommendations,false);
-            Class<?> picker = Class.forName(NativeLayout.type("a.f24")), composerType = Class.forName(NativeLayout.type("a.jw1"));
+            if (bound != null) { nativePicker(bound, choices, selected, primary, secondaryLabels, firstAction, callback); return; }
+            Class<?> picker = Class.forName(NativeLayout.type("a.f24")), composerType = Class.forName(NativeLayout.type("a.jw1")), click = Class.forName(NativeLayout.type("a.uu1"));
             if (hasPredicate) picker.getMethod(NativeLayout.v111 ? "E1" : "D1",String.class,String.class,List.class,Object.class,labels,boolean.class,
                 labels,action,action,Set.class,Set.class,Class.forName(NativeLayout.type("a.nv1")),action,click,composerType,int.class,int.class,int.class)
                 .invoke(null,title,subtitle,choices,selected,primary,enabled,secondaryLabels,firstAction,secondAction,checked,disabled,predicate,
+                    callback,dismiss,composer,0,0,defaults);
+            else if (NativeLayout.v1110) picker.getMethod("t1",String.class,List.class,Object.class,labels,boolean.class,
+                labels,action,Set.class,Set.class,action,action,click,composerType,int.class,int.class,int.class)
+                .invoke(null,title,choices,selected,primary,enabled,secondaryLabels,firstAction,checked,disabled,secondAction,
                     callback,dismiss,composer,0,0,defaults);
             else picker.getMethod("H1",String.class,String.class,List.class,Object.class,labels,boolean.class,
                 labels,action,action,Set.class,Set.class,action,click,composerType,int.class,int.class,int.class)
@@ -326,14 +397,17 @@ public final class MonetCatalogChannels {
      * Native aggregate contents remain unchanged; revisions also invalidate equal-item projections. */
     public static synchronized Object wrap(Object nativeFlow) {
         try {
-            boolean modern = NativeLayout.modern;
+            boolean modern = NativeLayout.modern || NativeLayout.bound();
             Class<?> flow = Class.forName(NativeLayout.type(modern ? "a.in1" : "a.nj1")), transform = Class.forName(NativeLayout.type(modern ? "a.mv1" : "a.ar1"));
-            if (revisionFlow == null) revisionFlow = Class.forName(NativeLayout.type(modern ? "a.k88" : "a.sx")).getMethod(modern ? (NativeLayout.v112 ? "a" : "g") : "a", Object.class).invoke(null, revision);
+            if (revisionFlow == null && NativeLayout.bound()) revisionFlow = NativeLayout.owner("stateFlow").getMethod(NativeLayout.member("stateFlow", null), Object.class).invoke(null, revision);
+            if (revisionFlow == null) revisionFlow = Class.forName(NativeLayout.type(modern ? "a.k88" : "a.sx")).getMethod(modern ? (NativeLayout.v1110 ? "A" : NativeLayout.v112 ? "a" : "g") : "a", Object.class).invoke(null, revision);
             Object callback = Proxy.newProxyInstance(transform.getClassLoader(), new Class<?>[]{transform}, (proxy, method, args) -> {
                 if (method.getDeclaringClass() == Object.class) return proxyObject(proxy, method, args);
                 return new CatalogList((List<?>) args[0], Math.max(((Number) args[1]).longValue(), ((Number) args[2]).longValue()));
             });
-            return Class.forName(NativeLayout.type(modern ? "a.p35" : "a.yg2")).getMethod(modern ? (NativeLayout.v112 ? "z" : NativeLayout.v111 ? "q" : "s") : "o", flow, flow, flow, transform)
+            if (NativeLayout.bound()) return NativeLayout.owner("combine").getMethod(NativeLayout.member("combine", null), flow, flow, flow, transform)
+                .invoke(null, nativeFlow, revisionFlow, revisionFlow, callback);
+            return Class.forName(NativeLayout.type(modern ? "a.p35" : "a.yg2")).getMethod(modern ? (NativeLayout.v1110 ? "y" : NativeLayout.v112 ? "z" : NativeLayout.v111 ? "q" : "s") : "o", flow, flow, flow, transform)
                 .invoke(null, nativeFlow, revisionFlow, revisionFlow, callback);
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Monet catalog flow contract changed", failure); }
     }
@@ -353,10 +427,11 @@ public final class MonetCatalogChannels {
     static Object channel(Context context, String owner, String provider, String title, long id) throws ReflectiveOperationException {
         Channel channel = new Channel(owner, provider, title, id);
         boolean modern = NativeLayout.modern;
-        Object result = Class.forName(NativeLayout.type(modern ? "a.vt5" : "a.fi5")).getMethod(modern ? (NativeLayout.v112 ? "m" : "l") : "k", Context.class, Uri.class, int.class, Long.class)
+        Class<?> readerType = NativeLayout.bound() ? NativeLayout.owner("reader") : Class.forName(NativeLayout.type(modern ? "a.vt5" : "a.fi5"));
+        Object result = readerType.getMethod(NativeLayout.member("reader", modern ? (NativeLayout.v112 || NativeLayout.v1110 ? "m" : "l") : "k"), Context.class, Uri.class, int.class, Long.class)
             .invoke(null, context, Uri.parse("content://android.media.tv/preview_program?channel=" + id), 101, id);
         if (result == null) throw new IllegalStateException("Catalog program query returned null");
-        List<?> raw = (List<?>) result.getClass().getField("a").get(result);
+        List<?> raw = (List<?>) result.getClass().getField(NativeLayout.member("readerItems", "a")).get(result);
         Bridge nativeApi = api(); Object labels = nativeApi.labels.newInstance(context);
         for (Object program : raw) {
             if (channel.items.size() >= 100) break;
@@ -379,8 +454,8 @@ public final class MonetCatalogChannels {
         snapshot = new Snapshot(mapped);
         int itemCount = 0;
         for (Channel channel : mapped.values()) itemCount += channel.items.size();
-        Log.i("SantodanMonet", (NativeLayout.v112 ? "Catalog content 1.1.2" : NativeLayout.v111 ? "Catalog content 1.1.1" : NativeLayout.modern ? "Catalog content 1.1.0" : "Catalog content v2") + ": published " + mapped.size() + " channels / " + itemCount + " entries");
-        if (revisionFlow != null) revisionFlow.getClass().getMethod(NativeLayout.v111 || NativeLayout.v112 ? "j" : "k", Object.class).invoke(revisionFlow, ++revision);
+        Log.i("SantodanMonet", NativeLayout.label() + ": published " + mapped.size() + " channels / " + itemCount + " entries");
+        if (revisionFlow != null) (NativeLayout.bound() ? NativeLayout.owner("stateFlowSet") : revisionFlow.getClass()).getMethod(NativeLayout.member("stateFlowSet", NativeLayout.v111 || NativeLayout.v112 || NativeLayout.v1110 ? "j" : "k"), Object.class).invoke(revisionFlow, ++revision);
     }
 
     /** Preserve normal app matching; catalog selections use the unmerged membership snapshot. */
@@ -400,7 +475,7 @@ public final class MonetCatalogChannels {
     /** Preserve 1.1.0's additional native channel filter while resolving only catalog ownership. */
     public static boolean matches110(Object item, String selected, Object filter) {
         try {
-            boolean nativeMatch = (boolean)Class.forName(NativeLayout.type("a.yp7")).getMethod(NativeLayout.v112 ? "D" : NativeLayout.v111 ? "d0" : "M",Class.forName(NativeLayout.type("a.vs0")),String.class,Class.forName(NativeLayout.type("a.ip4")))
+            boolean nativeMatch = (boolean)(NativeLayout.bound() ? NativeLayout.owner("nativeFilter") : Class.forName(NativeLayout.type("a.yp7"))).getMethod(NativeLayout.member("nativeFilter", NativeLayout.v112 || NativeLayout.v1110 ? "D" : NativeLayout.v111 ? "d0" : "M"),Class.forName(NativeLayout.type("a.vs0")),String.class,Class.forName(NativeLayout.type("a.ip4")))
                 .invoke(null,item,owner(selected),filter);
             return nativeMatch && (!selected.startsWith(PREFIX) || matches(item,selected));
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Monet native channel filter contract changed",failure); }
@@ -438,20 +513,22 @@ public final class MonetCatalogChannels {
         final Method convert, sources;
         final Field channel, artwork, programOwner, key, owner, optionId;
         Bridge() throws ReflectiveOperationException {
-            boolean modern = NativeLayout.modern;
+            boolean modern = NativeLayout.modern || NativeLayout.bound();
             Class<?> raw = Class.forName(NativeLayout.type(modern ? "a.pt5" : "a.ai5")), label = Class.forName(NativeLayout.type(modern ? "a.do4" : "a.te4")), item = Class.forName(NativeLayout.type(modern ? "a.vs0" : "a.zo0"));
             labels = label.getConstructor(Context.class);
             Class<?> optionType = Class.forName(NativeLayout.type(modern ? "a.gt4" : "a.sj4"));
             option = optionType.getConstructor(int.class, String.class, String.class, boolean.class);
-            optionId = optionType.getField("a");
-            convert = modern ? Class.forName(NativeLayout.type("a.vt5")).getMethod(NativeLayout.v112 ? "n" : "m",raw,label,List.class,long.class,Map.class)
+            optionId = optionType.getField(NativeLayout.member("optionId", "a"));
+            convert = NativeLayout.bound() ? NativeLayout.owner("converter").getMethod(NativeLayout.member("converter", null),raw,label,List.class,long.class,Map.class)
+                : modern ? Class.forName(NativeLayout.type("a.vt5")).getMethod(NativeLayout.v112 || NativeLayout.v1110 ? "n" : "m",raw,label,List.class,long.class,Map.class)
                 : Class.forName(NativeLayout.type("a.fi5")).getMethod("l", raw, label, List.class, long.class);
-            sources = Class.forName(NativeLayout.type(modern ? "a.c32" : "a.rx3")).getMethod(modern ? (NativeLayout.v112 ? "z" : NativeLayout.v111 ? "n" : "q") : "i", List.class, LinkedHashMap.class, Set.class, Locale.class);
-            channel = raw.getField("c"); artwork = raw.getField("f"); programOwner = raw.getField("b");
-            key = item.getField(modern ? (NativeLayout.v112 ? "o" : "n") : "k"); owner = item.getField("b");
+            sources = (NativeLayout.bound() ? NativeLayout.owner("sources") : Class.forName(NativeLayout.type(modern ? "a.c32" : "a.rx3")))
+                .getMethod(NativeLayout.member("sources", modern ? (NativeLayout.v1110 ? "s" : NativeLayout.v112 ? "z" : NativeLayout.v111 ? "n" : "q") : "i"), List.class, LinkedHashMap.class, Set.class, Locale.class);
+            channel = raw.getField(NativeLayout.member("programChannel", "c")); artwork = raw.getField(NativeLayout.member("programArtwork", "f")); programOwner = raw.getField(NativeLayout.member("programOwner", "b"));
+            key = item.getField(NativeLayout.member("itemKey", modern ? (NativeLayout.v1110 ? "y" : NativeLayout.v112 ? "o" : "n") : "k")); owner = item.getField(NativeLayout.member("itemOwner", "b"));
         }
         Object convert(Object program, Object labels, Channel source) throws ReflectiveOperationException {
-            return NativeLayout.modern ? convert.invoke(null,program,labels,artwork.get(program),0L,
+            return NativeLayout.modern || NativeLayout.bound() ? convert.invoke(null,program,labels,artwork.get(program),0L,
                 Collections.singletonMap(channel.getLong(program),source.name))
                 : convert.invoke(null,program,labels,artwork.get(program),0L);
         }

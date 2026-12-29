@@ -416,6 +416,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
         bug.setKey(REPORT_ROW_KEY);
         bug.setTitle(L10n.t("Report a problem"));
         bug.setSummary(L10n.t("Opens a GitHub report with your versions and settings filled in. Add what happened."));
+        bug.explained = bug.getSummary();
         bug.setPersistent(false);
         // Closing the last category's card, over the bottom rows and If your account gets suspended.
         bug.setOrder(REPORT_ORDER);
@@ -496,6 +497,7 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                 if (Settings.TAB_ORDER.key.equals(key)) {
                     aliases.append(' ').append(L10n.t("Show and reorder tabs")).append(" reorder rearrange move");
                 }
+                if (Settings.HIDDEN_TAB_BADGES.key.equals(key)) aliases.append(" badge badges dot dots count notification");
                 // A build without Hide the Reels tab says where Tab order and Activity on the bar come from (#971).
                 if (TabBarCategory.TABS_HINT_ROW.equals(key)) {
                     aliases.append(' ').append(L10n.t("Tab order")).append(' ').append(L10n.t("Show the Activity tab"))
@@ -509,6 +511,11 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                 }
                 if (Settings.REMOVE_BUILD_EXPIRED_POPUP.key.equals(key)) aliases.append(' ').append(L10n.t("Updates"));
                 if (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)) aliases.append(" haptic haptics feedback");
+                if (Settings.DOWNLOAD_PROGRESS_RING.key.equals(key)) aliases.append(" ring circle spinner percent");
+                // The log's Saving now tab is the download queue (#792).
+                if (DOWNLOAD_LOG_ROW.equals(key)) {
+                    aliases.append(' ').append(L10n.t("Saving now")).append(" queue waiting running cancel history");
+                }
                 if (Settings.DOWNLOAD_QUIET.key.equals(key)) aliases.append(" toast toasts popup popups silent message messages");
                 // The line under names and what's on it (#771).
                 if (Settings.HIDE_FEED_HEADER_LINE.key.equals(key) || Settings.HIDE_REEL_HEADER_LINE.key.equals(key)
@@ -557,7 +564,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                     belongs |= family == PatchFamily.STORY_RING && (Settings.STORY_RING_SCALE.key.equals(key)
                             || Settings.STORY_RING_COLOR.key.equals(key) || Settings.STORY_RING_THICKNESS.key.equals(key)
                             || Settings.STORY_RING_CUSTOM.key.equals(key) || Settings.STORY_RING_CUSTOM_END.key.equals(key));
-                    belongs |= family == PatchFamily.ROUNDED_POST_CORNERS && Settings.ROUNDED_CORNER_SIZE.key.equals(key);
+                    belongs |= family == PatchFamily.ROUNDED_POST_CORNERS && (Settings.ROUNDED_CORNER_SIZE.key.equals(key)
+                            || Settings.INSET_ROUNDED_MEDIA.key.equals(key));
                     belongs |= family == PatchFamily.EXPLORE_GRID && (Settings.SEARCH_DATE_FROM.key.equals(key)
                             || Settings.SEARCH_DATE_TO.key.equals(key));
                     belongs |= family == PatchFamily.AMBIENT_LIGHT && (Settings.AMBIENT_LIGHT_SPREAD.key.equals(key)
@@ -687,7 +695,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                     belongs |= family == PatchFamily.REELS_TAB
                             && (Settings.START_TAB.key.equals(key) || Settings.TAB_ORDER.key.equals(key)
                             || Settings.TAB_ICON_SIZE.key.equals(key)
-                            || Settings.HOME_HEADER_BUTTONS_SIDE.key.equals(key));
+                            || Settings.HOME_HEADER_BUTTONS_SIDE.key.equals(key)
+                            || Settings.HIDDEN_TAB_BADGES.key.equals(key));
                     belongs |= family == PatchFamily.TAB_BAR_LAYOUT && Settings.TAB_BAR_LAYOUT.key.equals(key);
                     belongs |= family == PatchFamily.SWIPE_TO_CREATE && Settings.HOME_SWIPE_OPENS.key.equals(key);
                     belongs |= family == PatchFamily.LIKE_ANIMATION && Settings.LIKE_ANIMATION.key.equals(key);
@@ -712,6 +721,9 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                             || Settings.UPLOAD_FRAME_RATE.key.equals(key) || Settings.UPLOAD_PHOTO_QUALITY.key.equals(key)
                             || Settings.UPLOAD_PHOTO_SIZE.key.equals(key));
                     belongs |= family == PatchFamily.STORY_PRIORITY && Settings.STORY_PRIORITY_ACCOUNTS.key.equals(key);
+                    belongs |= family == PatchFamily.POST_PRIORITY && Settings.POST_PRIORITY_ACCOUNTS.key.equals(key);
+                    belongs |= family == PatchFamily.SWITCHER_ACCOUNTS
+                            && (Settings.SWITCHER_HIDDEN_ACCOUNTS.key.equals(key) || SHOW_HIDDEN_ACCOUNTS_ROW.equals(key));
                     belongs |= family == PatchFamily.CALL_BLOCKER
                             && (Settings.CALL_BLOCK_MODE.key.equals(key) || Settings.CALL_BLOCK_ACCOUNTS.key.equals(key)
                             || Settings.CALL_BLOCK_DECLINE.key.equals(key));
@@ -737,7 +749,8 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD)
                             && (Settings.DOWNLOAD_SKIP_SAVED.key.equals(key) || CLEAR_DOWNLOAD_HISTORY.equals(key));
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD
-                            || family == PatchFamily.VIDEO_DOWNLOAD) && Settings.DOWNLOAD_BUTTON_TICK.key.equals(key);
+                            || family == PatchFamily.VIDEO_DOWNLOAD) && (Settings.DOWNLOAD_BUTTON_TICK.key.equals(key)
+                            || Settings.DOWNLOAD_PROGRESS_RING.key.equals(key));
                     // The feed post's Download icon takes the dot too (#792).
                     belongs |= (family == PatchFamily.REEL_DOWNLOAD || family == PatchFamily.STORY_DOWNLOAD
                             || family == PatchFamily.VIDEO_DOWNLOAD) && Settings.DOWNLOAD_SAVED_MARK.key.equals(key);

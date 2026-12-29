@@ -8,6 +8,7 @@ import android.util.Log;
 import java.util.ArrayList;
 import java.util.List;
 
+import app.mapsvoice.extension.settings.RestartPrompt;
 import app.mapsvoice.extension.settings.SettingsPage;
 
 /**
@@ -28,6 +29,10 @@ public final class VehicleIcon {
     private static final String MAPS_PREFS = "settings_preference";
     private static final String MAPS_MODEL = "custom_chevron_model_name", MAPS_COLOUR = "custom_chevron_model_color_id",
             MAPS_OPT_IN = "custom_chevron_opt_in";
+    /** Maps' newer place for the same choice: copied once from the keys above, which it then no longer reads. */
+    private static final String MAPS_COPY = "custom_chevron_config";
+    /** The choice last written for Maps. */
+    private static final String KEY_WRITTEN = "written";
     /** The choices: Maps' arrow, then Google's models by their names in its manifest. */
     private static final String[] LABELS = {"Arrow", "Car", "Truck", "SUV"};
     private static final String[] MODELS = {"", "car", "truck", "SUV"};
@@ -52,7 +57,7 @@ public final class VehicleIcon {
     }
 
     /**
-     * Maps' switch for its vehicle icons, each time it asks (as navigation starts): on with a model chosen here, which is
+     * Maps' switch for its vehicle icons, each time it asks (as its screen opens, not as navigation starts): on with a model chosen here, which is
      * then written where Maps reads the choice; Maps' own answer with the arrow.
      */
     public static boolean enabled(boolean google) {
@@ -69,18 +74,21 @@ public final class VehicleIcon {
         }
     }
 
-    /** The choice, where Maps keeps the phone's: the model's name, its colour (Google's first) and that it was chosen. */
+    /**
+     * The choice, where Maps keeps the phone's: the model's name, its colour (Google's first) and that it was chosen. A
+     * changed choice also removes Maps' own copy, so Maps copies it again. Saved at once: Maps may restart right after.
+     */
     private static void write(Context c, int i) {
-        SharedPreferences maps = c.getSharedPreferences(MAPS_PREFS, Context.MODE_PRIVATE);
-        String now = maps.getString(MAPS_MODEL, "");
-        if (i == 0) {
-            if (maps.contains(MAPS_MODEL) || maps.contains(MAPS_OPT_IN)) {
-                maps.edit().remove(MAPS_MODEL).remove(MAPS_COLOUR).remove(MAPS_OPT_IN).apply();
-            }
-            return;
-        }
-        if (MODELS[i].equals(now) && maps.getInt(MAPS_OPT_IN, 0) != 0) return;
-        maps.edit().putString(MAPS_MODEL, MODELS[i]).putInt(MAPS_COLOUR, 0).putInt(MAPS_OPT_IN, 1).apply();
+        SharedPreferences maps = c.getSharedPreferences(MAPS_PREFS, Context.MODE_PRIVATE), own = prefs(c);
+        boolean changed = own.getInt(KEY_WRITTEN, 0) != i;
+        boolean there = i == 0 ? !maps.contains(MAPS_MODEL) && !maps.contains(MAPS_OPT_IN)
+                : MODELS[i].equals(maps.getString(MAPS_MODEL, "")) && maps.getInt(MAPS_OPT_IN, 0) != 0;
+        if (there && !changed) return;
+        SharedPreferences.Editor edit = maps.edit();
+        if (i == 0) edit.remove(MAPS_MODEL).remove(MAPS_COLOUR).remove(MAPS_OPT_IN);
+        else edit.putString(MAPS_MODEL, MODELS[i]).putInt(MAPS_COLOUR, 0).putInt(MAPS_OPT_IN, 1);
+        if (changed) edit.remove(MAPS_COPY);
+        if (edit.commit() && changed) own.edit().putInt(KEY_WRITTEN, i).commit();
     }
 
     private static void log(String text) {
@@ -101,14 +109,18 @@ public final class VehicleIcon {
             rows.add(SettingsPage.Row.segmented("While navigating", i == 0 ? "Maps' blue arrow"
                     : "Google's 3D " + LABELS[i].toLowerCase(java.util.Locale.ROOT) + " instead of the arrow", LABELS, i,
                     n -> {
-                        if (p != null) p.edit().putInt(KEY, n).apply();
+                        if (p == null || n == choice(host)) return;
+                        p.edit().putInt(KEY, n).commit();
                         try {
                             write(host, n);
-                        } catch (Throwable ignored) {
+                        } catch (Throwable t) {
+                            Log.w(TAG, "vehicle icon not saved for Maps", t);
                         }
+                        RestartPrompt.ask(host, TITLE, "Maps shows the " + (n == 0 ? "arrow" : LABELS[n].equals("SUV") ? "SUV"
+                                : LABELS[n].toLowerCase(java.util.Locale.ROOT)) + " after it restarts.");
                     }));
             rows.add(SettingsPage.Row.note("Google's own models, the ones phone Maps offers. Maps downloads the chosen one "
-                    + "from Google once (it needs the internet) and shows it the next time navigation starts."));
+                    + "from Google once (it needs the internet) and shows it while navigating, after Maps restarts."));
             return rows;
         });
     }

@@ -165,8 +165,8 @@ internal object IncludedFeatures {
 
 @Suppress("unused")
 val automotiveMicroGPatch = bytecodePatch(
-    name = "Google Maps Automotive for MicroG-RE",
-    description = "Runs Google Maps for Android Automotive on Android 10 with Morphe MicroG 8.0.0, named " +
+    name = "Google Maps Automotive for MicroG",
+    description = "Runs Google Maps for Android Automotive on Android 10 with Morphe MicroG 8.0.1, named " +
         "\"$DEFAULT_APP_NAME\" unless the App name option says otherwise. Adds display size, language, driver side and day/night color settings, " +
         "a problem report, an update check and a safe mode. The cluster map uses the main map's colors and satellite layer.",
     default = true,
@@ -204,6 +204,7 @@ val automotiveMicroGPatch = bytecodePatch(
         useGlyphOutlinesWithoutTextShaper()
         replaceAccessibilityEventConstructors()
         guardCarCreation()
+        guardCarPower()
         skipSystemUserExit()
         applyUiDensity()
         useDriverSide()
@@ -211,6 +212,7 @@ val automotiveMicroGPatch = bytecodePatch(
         useCarColorsOnCluster()
         useCarSatelliteOnCluster()
         recordGoogleFlags()
+        keepOlderRenderer()
     }
 
     finalize {

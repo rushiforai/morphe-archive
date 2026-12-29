@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.8.0",
+  "version": "0.9.1",
   "patches": [
     {
       "name": "Anytype custom font",
@@ -726,6 +726,46 @@
       "options": []
     },
     {
+      "name": "Hide fullscreen exit notice",
+      "description": "Hides the fullscreen exit instruction snackbar.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "io.github.jqssun.helium",
+          "name": "Titanium Browser",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": null,
+          "targets": [
+            {
+              "version": "159.0.8154.58",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "159.0.8154.107",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "159.0.8154.112",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Hide tab close undo snackbar",
       "description": "Hides the Undo bar after closing a tab. Closed tabs stay in Recent tabs.",
       "default": false,
@@ -939,21 +979,21 @@
           "signatures": null,
           "targets": [
             {
-              "version": "0.0.82",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
-              "version": "0.0.83",
-              "versionCodes": null,
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            },
-            {
               "version": "0.0.84",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "0.0.85",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "0.0.86",
               "versionCodes": null,
               "isExperimental": false,
               "minSdk": null,

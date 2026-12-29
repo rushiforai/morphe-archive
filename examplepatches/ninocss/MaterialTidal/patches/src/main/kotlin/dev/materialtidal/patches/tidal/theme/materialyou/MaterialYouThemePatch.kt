@@ -102,10 +102,11 @@ private fun MutableMethod.interceptAllStaticCalls(
 
 @Suppress("unused")
 val materialYouThemePatch = patch(
-    name = "Material You dynamic theme",
-    description = "Applies your Android wallpaper's Material You Monet colors, rounder M3 shapes, and smooth frosted-glass blur across TIDAL's surfaces, accents, and cards. Options can also be adjusted live in Settings → MaterialTidal.",
+    name = "Material You theme",
+    description = "Applies wallpaper Material You colors, rounded M3 shapes, and frosted-glass blur across TIDAL.",
     default = true,
 ) {
+    category("Theme")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -114,7 +115,7 @@ val materialYouThemePatch = patch(
         key = "amoledPureBlack",
         default = false,
         title = "AMOLED pure black background",
-        description = "Uses a pure #000000 Dark Mode background instead of a tinted dark surface while keeping Monet accents and elevated cards (also adjustable live in Settings → MaterialTidal).",
+        description = "Pure #000000 dark background while keeping Monet accents and elevated cards.",
         required = true,
     )
 
@@ -123,7 +124,7 @@ val materialYouThemePatch = patch(
         default = "expressive",
         values = MONET_PALETTE_CHOICES,
         title = "Monet palette intensity",
-        description = "Controls how strongly your wallpaper's Monet colors tint app surfaces and cards (also adjustable live in Settings → MaterialTidal).",
+        description = "How strongly wallpaper Monet colors tint app surfaces and cards.",
         required = true,
     )
 
@@ -131,7 +132,7 @@ val materialYouThemePatch = patch(
         key = "expressiveShapes",
         default = true,
         title = "M3 rounded shapes",
-        description = "Upgrades button, card, and container corners across TIDAL to rounder M3 squircle and pill shapes (can also be toggled in Settings → MaterialTidal; restart recommended).",
+        description = "Rounder M3 squircle and pill corners for buttons, cards, and containers (restart recommended).",
         required = true,
     )
 
@@ -139,7 +140,7 @@ val materialYouThemePatch = patch(
         key = "expressiveGlassBlur",
         default = true,
         title = "Expressive frosted-glass blur",
-        description = "Enables smooth hardware-accelerated blur on hero artwork fades, sticky toolbars, floating bars, menus, and sheets (also adjustable live in Settings → MaterialTidal).",
+        description = "Hardware-accelerated blur on hero artwork, toolbars, menus, and sheets.",
         required = true,
     )
 
@@ -147,7 +148,7 @@ val materialYouThemePatch = patch(
         key = "expressiveLoadingIndicators",
         default = true,
         title = "M3 shape-morphing loading indicators",
-        description = "Replaces TIDAL's spinning loading circles (including Compose CircularProgressIndicator) with the Material 3 Expressive shape-morphing indicator (also adjustable live in Settings → MaterialTidal → Theme & Shapes).",
+        description = "Replaces TIDAL's spinners with the Material 3 Expressive shape-morphing indicator.",
         required = true,
     )
 
@@ -155,16 +156,20 @@ val materialYouThemePatch = patch(
         default = "balanced",
         values = BLUR_INTENSITY_CHOICES,
         title = "Blur intensity",
-        description = "Controls the strength of progressive blur fades and frosted glass surfaces (also adjustable live in Settings → MaterialTidal).",
+        description = "Strength of progressive blur fades and frosted-glass surfaces.",
         required = true,
     )
 
     execute {
+        val amoledPureBlack = amoledPureBlackOption ?: false
+        lastAmoledPureBlackOption = amoledPureBlack
+        applyMaterialYouSplashResources(amoledPureBlack = amoledPureBlack, themeMode = "dark")
+
         val configClass = mutableClassDefBy(MATERIAL_YOU_CONFIG_CLASS)
         configClass.methods.single { it.name == "isMaterialYouPatchInstalled" }.returnEarly(true)
         configClass.methods.single { it.name == "isMaterialYouEnabled" }.returnEarly(true)
         configClass.methods.single { it.name == "defaultAmoledPureBlack" }
-            .returnEarly(amoledPureBlackOption ?: false)
+            .returnEarly(amoledPureBlack)
         configClass.methods.single { it.name == "defaultMonetPaletteStyle" }
             .returnEarly(monetStyleToCode(monetPaletteStyleOption))
         configClass.methods.single { it.name == "defaultExpressiveShapesEnabled" }
@@ -434,37 +439,255 @@ val materialYouThemePatch = patch(
             )
         }
 
-        // 1g2. Replace Material3 CircularProgressIndicator's indeterminate drawing with the
-        //     shape-morphing loading indicator, rendered straight into the Compose DrawScope
-        //     canvas. The extension returns false when the live setting is off, so the original
-        //     arc drawing then runs unchanged.
-        ComposeIndeterminateCircularIndicatorFingerprint.matchSingle().method.let { m ->
-            // static (DrawScope, F, F, F, J, Stroke): p0, p1, p2, p3, p4+p5, p6 = 8 register slots
-            val paramRegisters = 8
-            val locals = (m.implementation?.registerCount ?: 0) - paramRegisters
-            if (locals < 4) {
-                throw PatchException("Need >= 4 local registers in ${m.definingClass}.${m.name}, found $locals")
+        // 1g2. Replace Material3 & Material2 CircularProgressIndicator indeterminate drawing
+        //     and all Compose + View Pull-to-Refresh indicators with the M3 Expressive
+        //     shape-morphing indicator. Returning false when the live setting is off leaves
+        //     the original drawing unchanged.
+        for (indFp in listOf(
+            ComposeIndeterminateCircularIndicatorFingerprint,
+            ComposeM2IndeterminateCircularIndicatorFingerprint,
+        )) {
+            indFp.matchSingle().method.let { m ->
+                // static (DrawScope, F, F, F, J, Stroke): p0, p1, p2, p3, p4+p5, p6 = 8 register slots
+                val paramRegisters = 8
+                val locals = (m.implementation?.registerCount ?: 0) - paramRegisters
+                if (locals < 4) {
+                    throw PatchException("Need >= 4 local registers in ${m.definingClass}.${m.name}, found $locals")
+                }
+                m.addInstructionsWithLabels(
+                    0,
+                    """
+                        invoke-interface { p0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                        move-result-object v0
+                        invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
+                        move-result-object v0
+                        invoke-static { v0 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
+                        move-result-object v0
+                        invoke-interface { p0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                        move-result-wide v1
+                        invoke-static { p4, p5 }, Landroidx/compose/ui/graphics/ColorKt;->toArgb-8_81llA(J)I
+                        move-result v3
+                        invoke-static { v0, v1, v2, v3 }, $LOADING_INDICATOR_CLASS->drawCompose(Landroid/graphics/Canvas;JI)Z
+                        move-result v0
+                        if-eqz v0, :mt_skip_morph_indicator
+                        return-void
+                        :mt_skip_morph_indicator
+                        nop
+                    """,
+                )
+            }
+        }
+
+        // 1g3. Material3 PullToRefreshDefaults container & indicator color tokens (primaryContainer / onPrimaryContainer).
+        for ((fp, helperName) in listOf(
+            ComposeM3PullToRefreshContainerColorFingerprint to "resolvePullRefreshContainerColorCompose",
+            ComposeM3PullToRefreshIndicatorColorFingerprint to "resolvePullRefreshIndicatorColorCompose",
+        )) {
+            fp.matchSingle().method.let { m ->
+                val retIdx = m.instructions.indexOfLast { it.opcode == Opcode.RETURN_WIDE }
+                if (retIdx < 0) {
+                    throw PatchException("Missing return-wide in ${m.definingClass}.${m.name}")
+                }
+                val reg = (m.getInstruction(retIdx) as OneRegisterInstruction).registerA
+                val regHi = reg + 1
+                m.addInstructions(
+                    retIdx,
+                    """
+                        invoke-static/range { v$reg .. v$regHi }, $LOADING_INDICATOR_CLASS->$helperName(J)J
+                        move-result-wide v$reg
+                    """.trimIndent(),
+                )
+            }
+        }
+
+        // 1g4. Material3 PullToRefreshKt$CircularArrowProgressIndicator$2$1.invoke(DrawScope)
+        ComposeM3PullToRefreshArrowDrawFingerprint.matchSingle().let { match ->
+            val m = match.method
+            val cls = match.classDef
+            val progressField = cls.fields.firstOrNull { it.name == "\$progress" }
+                ?: throw PatchException("Missing \$progress field in ${cls.type}")
+            val alphaField = cls.fields.firstOrNull { it.name == "\$alphaState" }
+                ?: throw PatchException("Missing \$alphaState field in ${cls.type}")
+            val colorField = cls.fields.firstOrNull { it.name == "\$color" && it.type == "J" }
+                ?: throw PatchException("Missing \$color field in ${cls.type}")
+            val p0 = m.p0Register
+            val p1 = p0 + 1
+            if (p0 < 6) {
+                throw PatchException("Need >= 6 local registers in ${cls.type}.${m.name}, got p0=$p0")
             }
             m.addInstructionsWithLabels(
                 0,
                 """
-                    invoke-interface { p0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                    iget-object v0, v$p0, ${cls.type}->${progressField.name}:${progressField.type}
+                    invoke-interface { v0 }, ${progressField.type}->invoke()Ljava/lang/Object;
+                    move-result-object v0
+                    check-cast v0, Ljava/lang/Number;
+                    invoke-virtual { v0 }, Ljava/lang/Number;->floatValue()F
+                    move-result v3
+                    iget-object v0, v$p0, ${cls.type}->${alphaField.name}:${alphaField.type}
+                    invoke-interface { v0 }, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
+                    move-result-object v0
+                    check-cast v0, Ljava/lang/Number;
+                    invoke-virtual { v0 }, Ljava/lang/Number;->floatValue()F
+                    move-result v4
+                    iget-wide v0, v$p0, ${cls.type}->${colorField.name}:J
+                    invoke-static { v0, v1 }, Landroidx/compose/ui/graphics/ColorKt;->toArgb-8_81llA(J)I
+                    move-result v5
+                    invoke-interface { v$p1 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
                     move-result-object v0
                     invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
                     move-result-object v0
                     invoke-static { v0 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
                     move-result-object v0
-                    invoke-interface { p0 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                    invoke-interface { v$p1 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
                     move-result-wide v1
-                    invoke-static { p4, p5 }, Landroidx/compose/ui/graphics/ColorKt;->toArgb-8_81llA(J)I
-                    move-result v3
-                    invoke-static { v0, v1, v2, v3 }, $LOADING_INDICATOR_CLASS->drawCompose(Landroid/graphics/Canvas;JI)Z
+                    invoke-static/range { v0 .. v5 }, $LOADING_INDICATOR_CLASS->drawComposePullProgress(Landroid/graphics/Canvas;JFFI)Z
                     move-result v0
-                    if-eqz v0, :mt_skip_morph_indicator
+                    if-eqz v0, :mt_orig_m3_ptr
                     return-void
-                    :mt_skip_morph_indicator
+                    :mt_orig_m3_ptr
                     nop
-                """,
+                """.trimIndent(),
+            )
+        }
+
+        // 1g5. Material2 PullRefreshIndicatorKt$CircularArrowIndicator$2$1.invoke(DrawScope)
+        ComposeM2PullRefreshArrowDrawFingerprint.matchSingle().let { match ->
+            val m = match.method
+            val cls = match.classDef
+            val stateField = cls.fields.firstOrNull { it.name == "\$state" }
+                ?: throw PatchException("Missing \$state field in ${cls.type}")
+            val alphaField = cls.fields.firstOrNull { it.name == "\$alphaState" }
+                ?: throw PatchException("Missing \$alphaState field in ${cls.type}")
+            val colorField = cls.fields.firstOrNull { it.name == "\$color" && it.type == "J" }
+                ?: throw PatchException("Missing \$color field in ${cls.type}")
+            val p0 = m.p0Register
+            val p1 = p0 + 1
+            if (p0 < 6) {
+                throw PatchException("Need >= 6 local registers in ${cls.type}.${m.name}, got p0=$p0")
+            }
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    iget-object v0, v$p0, ${cls.type}->${stateField.name}:${stateField.type}
+                    invoke-virtual { v0 }, ${stateField.type}->getProgress()F
+                    move-result v3
+                    iget-object v0, v$p0, ${cls.type}->${alphaField.name}:${alphaField.type}
+                    invoke-interface { v0 }, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
+                    move-result-object v0
+                    check-cast v0, Ljava/lang/Number;
+                    invoke-virtual { v0 }, Ljava/lang/Number;->floatValue()F
+                    move-result v4
+                    iget-wide v0, v$p0, ${cls.type}->${colorField.name}:J
+                    invoke-static { v0, v1 }, Landroidx/compose/ui/graphics/ColorKt;->toArgb-8_81llA(J)I
+                    move-result v5
+                    invoke-interface { v$p1 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                    move-result-object v0
+                    invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
+                    move-result-object v0
+                    invoke-static { v0 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
+                    move-result-object v0
+                    invoke-interface { v$p1 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                    move-result-wide v1
+                    invoke-static/range { v0 .. v5 }, $LOADING_INDICATOR_CLASS->drawComposePullProgress(Landroid/graphics/Canvas;JFFI)Z
+                    move-result v0
+                    if-eqz v0, :mt_orig_m2_ptr
+                    return-void
+                    :mt_orig_m2_ptr
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // 1g6. Square Market MarketPullRefreshIndicatorKt$CircularArrowIndicator$2$1.invoke(DrawScope)
+        MarketPullRefreshArrowDrawFingerprint.matchSingle().let { match ->
+            val m = match.method
+            val cls = match.classDef
+            val stateField = cls.fields.firstOrNull {
+                it.type == "Lcom/squareup/ui/market/components/pullrefresh/MarketPullRefreshState;"
+            } ?: throw PatchException("Missing MarketPullRefreshState field in ${cls.type}")
+            val alphaField = cls.fields.firstOrNull { it.type == "Landroidx/compose/runtime/State;" }
+                ?: throw PatchException("Missing State alpha field in ${cls.type}")
+            val colorField = cls.fields.firstOrNull { it.type == "J" }
+                ?: throw PatchException("Missing color J field in ${cls.type}")
+            val progressCallRef = m.instructions.firstNotNullOfOrNull { insn ->
+                if (insn.opcode == Opcode.INVOKE_VIRTUAL) {
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.takeIf {
+                        it.definingClass == stateField.type &&
+                            it.parameterTypes.isEmpty() &&
+                            it.returnType == "F"
+                    }
+                } else null
+            } ?: throw PatchException("Missing MarketPullRefreshState progress ()F call in ${cls.type}.${m.name}")
+
+            val p0 = m.p0Register
+            val p1 = p0 + 1
+            if (p0 < 7) {
+                throw PatchException("Need >= 7 local registers in ${cls.type}.${m.name}, got p0=$p0")
+            }
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    move-object/from16 v6, v$p0
+                    iget-object v0, v6, ${cls.type}->${stateField.name}:${stateField.type}
+                    invoke-virtual { v0 }, $progressCallRef
+                    move-result v3
+                    iget-object v0, v6, ${cls.type}->${alphaField.name}:${alphaField.type}
+                    invoke-interface { v0 }, Landroidx/compose/runtime/State;->getValue()Ljava/lang/Object;
+                    move-result-object v0
+                    check-cast v0, Ljava/lang/Number;
+                    invoke-virtual { v0 }, Ljava/lang/Number;->floatValue()F
+                    move-result v4
+                    iget-wide v0, v6, ${cls.type}->${colorField.name}:J
+                    invoke-static { v0, v1 }, Landroidx/compose/ui/graphics/ColorKt;->toArgb-8_81llA(J)I
+                    move-result v5
+                    move-object/from16 v6, v$p1
+                    invoke-interface { v6 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getDrawContext()Landroidx/compose/ui/graphics/drawscope/DrawContext;
+                    move-result-object v0
+                    invoke-interface { v0 }, Landroidx/compose/ui/graphics/drawscope/DrawContext;->getCanvas()Landroidx/compose/ui/graphics/Canvas;
+                    move-result-object v0
+                    invoke-static { v0 }, Landroidx/compose/ui/graphics/AndroidCanvas_androidKt;->getNativeCanvas(Landroidx/compose/ui/graphics/Canvas;)Landroid/graphics/Canvas;
+                    move-result-object v0
+                    invoke-interface { v6 }, Landroidx/compose/ui/graphics/drawscope/DrawScope;->getSize-NH-jbRc()J
+                    move-result-wide v1
+                    invoke-static/range { v0 .. v5 }, $LOADING_INDICATOR_CLASS->drawComposePullProgress(Landroid/graphics/Canvas;JFFI)Z
+                    move-result v0
+                    if-eqz v0, :mt_orig_market_ptr
+                    return-void
+                    :mt_orig_market_ptr
+                    nop
+                """.trimIndent(),
+            )
+        }
+
+        // 1g7. Android View SwipeRefreshLayout & CircularProgressDrawable
+        SwipeRefreshCircularProgressDrawFingerprint.matchSingle().method.let { m ->
+            val p0 = m.p0Register
+            val p1 = p0 + 1
+            if (p0 < 1) {
+                throw PatchException("Need >= 1 local register in ${m.definingClass}.${m.name}")
+            }
+            m.addInstructionsWithLabels(
+                0,
+                """
+                    invoke-static/range { v$p0 .. v$p1 }, $LOADING_INDICATOR_CLASS->drawSwipeRefresh(Landroid/graphics/drawable/Drawable;Landroid/graphics/Canvas;)Z
+                    move-result v0
+                    if-eqz v0, :mt_orig_swipe_draw
+                    return-void
+                    :mt_orig_swipe_draw
+                    nop
+                """.trimIndent(),
+            )
+        }
+        SwipeRefreshLayoutCreateProgressViewFingerprint.matchSingle().method.let { m ->
+            val retIdx = m.instructions.indexOfLast { it.opcode == Opcode.RETURN_VOID }
+            if (retIdx < 0) {
+                throw PatchException("Missing return-void in ${m.definingClass}.${m.name}")
+            }
+            val p0 = m.p0Register
+            m.addInstructions(
+                retIdx,
+                "invoke-static/range { v$p0 .. v$p0 }, $LOADING_INDICATOR_CLASS->styleSwipeRefreshLayout(Ljava/lang/Object;)V",
             )
         }
 
@@ -852,6 +1075,25 @@ val materialYouThemePatch = patch(
             for ((idx, smali) in edits.sortedByDescending { it.first }) {
                 m.addInstructions(idx, smali)
             }
+        }
+
+        // 4b. Hook LauncherActivity.onCreate right after setContentView(...) so the Material You
+        //     splash screen matches live Light / Dark / AMOLED / Monet colors and exit animation.
+        LauncherActivityOnCreateFingerprint.matchSingle().method.let { m ->
+            val p0 = m.p0Register
+            val setContentIdx = m.instructions.indexOfFirst { insn ->
+                (insn.opcode == Opcode.INVOKE_VIRTUAL || insn.opcode == Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.let {
+                        it.name == "setContentView" && it.parameterTypes == listOf("I")
+                    } == true
+            }
+            if (setContentIdx < 0) {
+                throw PatchException("Missing setContentView(I) in LauncherActivity.onCreate")
+            }
+            m.addInstructions(
+                setContentIdx + 1,
+                "invoke-static/range { v$p0 .. v$p0 }, $MATERIAL_YOU_ENGINE_CLASS->applySplashTheme(Landroid/app/Activity;)V",
+            )
         }
 
         // 5. Hook ShapeableImageView.onDraw(Canvas) to render Material 3 Expressive scalloped

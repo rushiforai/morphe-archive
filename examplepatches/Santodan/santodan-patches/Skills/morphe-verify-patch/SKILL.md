@@ -32,18 +32,28 @@ after a fix.
   bundle check (including `verifyNuvio111Bundle`, which applies standalone and
   combined selections). Delivered-APK audits are separate:
   `verifyNuvio111Apk`, `verifyNuvioLabelsApk`, `-Pnuvio111TransitionApk=<apk>`.
-- Monet 1.1.2: `verifyMonet`, `verifyMonetBundle` (`verifyMonet111` retained),
-  `verifyMonetDisplayedCards112`/`verifyMonetCatalog112` (+`Runtime`/`Bundle`/`Apk`; the
-  unversioned card/catalog tasks run these). Retained 1.1.1: `verifyMonetDisplayedCards111`
-  and `verifyMonetCatalog111` (+`Runtime`/`Bundle`/`Apk`).
-- Pillo 0.6.30/0.6.27: `verifyPillo630Bundle`, `verifyPillo627Bundle` (same verifier, version arg;
-  all seven patches), `verifyPillo627Runtime`; 0.6.20 feature `*Bundle` tasks.
-- Car Scanner 2.2.52: `verifyCarScanner252`, `verifyCarScanner252Bundle` (both alternatives),
+- Monet 1.1.10 cards/catalog: `verifyMonetDisplayedCards1110`/`verifyMonetCatalog1110`
+  (+`Bundle`/`Apk`, catalog also `Runtime`; the unversioned card/catalog tasks run these).
+  Retained `112`/`111` equivalents. Premium is 1.1.10: `verifyMonet`, `verifyMonetBundle`,
+  `verifyMonetApk` (`verifyMonet112`/`verifyMonet111` retained).
+- Pillo 0.6.31/0.6.30/0.6.27: `verifyPillo631Bundle`, `verifyPillo630Bundle`,
+  `verifyPillo627Bundle` (same verifier, version arg; all seven patches), `verifyPillo627Runtime`; 0.6.20 feature
+  `*Bundle` tasks; any-version resolution via `verifyPilloAnyVersion`.
+- Car Scanner 2.2.64: `verifyCarScanner264`, `verifyCarScanner264Bundle` (both alternatives),
   `verifyCarScannerGeneric` (the experimental structural fallback must reproduce the exact
-  2.2.52 output byte for byte and fail safe on malformed input). Retained 2.2.42:
+  2.2.52 and 2.2.64 output byte for byte and fail safe on malformed input). Retained
+  2.2.52: `verifyCarScanner252`, `verifyCarScanner252Bundle`; 2.2.42:
   `verifyCarScanner242`, `verifyCarScanner242Bundle`. `verifyCarScanner221Bundle` needs
   `Car_Scanner-2.2.21.apk`, which is not in the workspace.
-- Fylo 2.9: `verifyFylo`, `verifyFyloBundle`, `verifyFyloApk`. TFD: `verifyFirstDescendant*`.
+- Reddit 2026.52.0: `verifyRedditContentFilter`, `verifyRedditPostBatch`, `verifyRedditGuestMode`
+  (`verifyRedditGuestMode37` retained), `verifyRedditHiddenActivity`, `verifyRedditBlockedComments`; unpinned:
+  `verifyRedditAnyVersion`, `verifyRedditGuestAnyVersion`. A CLI run also needs `-f` and an official Reddit patch.
+- Peafowl GMS_28.0.4: `verifyPeafowl`, `verifyPeafowlSignature`, `verifyPeafowlPremium`
+  (XAPK extraction, DEX-level checks); retained GMS_27.5.2 regression:
+  `verifyPeafowl2752`, `verifyPeafowlSignature2752`.
+- Fylo 3.3: `verifyFylo`, `verifyFyloBundle`, `verifyFyloApk`. TFD: `verifyFirstDescendant*`.
+- Simple Weight Tracker 4.3.1: `verifySwtAnyVersion`. The premium patch has no verify task;
+  apply the bundle and re-read the patched DEX.
 - Release: `verifyAndroidBundle`. `verifyMorpheDesktopImport` uses the newest
   `E:\Morphe\morphe-desktop-*-all.jar` (logged as `Morphe Desktop JAR: ...`);
   `-PmorpheDesktopJar=<jar>` overrides it. Report the Desktop version used.

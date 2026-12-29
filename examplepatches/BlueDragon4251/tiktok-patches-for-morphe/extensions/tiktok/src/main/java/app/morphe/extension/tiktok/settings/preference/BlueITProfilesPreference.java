@@ -24,11 +24,11 @@ public final class BlueITProfilesPreference extends Preference {
         setTitle("BlueIT profiles");
         setSummary("Apply a curated group of BlueIT settings in one step.");
         setOnPreferenceClickListener(preference -> {
-            new AlertDialog.Builder(context)
+            SettingsUi.styleStandardAlertDialog(new AlertDialog.Builder(context)
                     .setTitle("BlueIT profiles")
                     .setItems(PROFILE_NAMES, (dialog, which) -> applyProfile(context, which))
                     .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                    .show());
             return true;
         });
     }
@@ -58,12 +58,12 @@ public final class BlueITProfilesPreference extends Preference {
         }
 
         String name = PROFILE_NAMES[profile];
-        new AlertDialog.Builder(context)
+        SettingsUi.styleStandardAlertDialog(new AlertDialog.Builder(context)
                 .setTitle(name + " applied")
                 .setMessage("The profile was saved. Restart TikTok so every reboot-required patch setting is applied consistently.")
                 .setNegativeButton("Later", null)
                 .setPositiveButton("Restart", (dialog, which) -> app.morphe.extension.shared.Utils.restartApp(context))
-                .show();
+                .show());
     }
 
     private static void applyCleanTikTok() {

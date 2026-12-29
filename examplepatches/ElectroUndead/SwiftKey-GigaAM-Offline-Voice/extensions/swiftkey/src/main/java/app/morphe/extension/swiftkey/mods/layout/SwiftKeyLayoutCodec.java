@@ -49,6 +49,15 @@ public final class SwiftKeyLayoutCodec {
             }
             return new Layout(Arrays.copyOf(header, header.length), copiedRows, Arrays.copyOf(footer, footer.length));
         }
+
+        /** Sets the same clamped row height multiplier (0.50x–1.60x) on every row. */
+        public int setAllRowHeights(double height) {
+            double clamped = Math.max(0.50, Math.min(1.60, height));
+            for (Row row : rows) {
+                row.height = clamped;
+            }
+            return rows.size();
+        }
     }
 
     public static final class Row {
@@ -233,6 +242,20 @@ public final class SwiftKeyLayoutCodec {
         return new Layout(header, rows, footer);
     }
 
+    // Older Kirhe layouts mark the full top digit row as mandatory (0).
+    // Flag 3 lets SwiftKey itself decide whether to display it. Never edit the source file.
+    public static boolean optionalizeNumberRow(Layout layout) {
+        if (layout.rows.size() < 4) return false;
+        Row top = layout.rows.get(0);
+        if (top.flags != 0 || top.keys.size() < 10) return false;
+        for (int i = 0; i < 10; i++) {
+            if (!Integer.toString((i + 1) % 10).equals(top.keys.get(i).label)) return false;
+        }
+        for (Row row : layout.rows) if (row.flags == 3) return false;
+        top.flags = 3;
+        return true;
+    }
+
     public static byte[] serializeRaw(Layout layout) throws IOException {
         if (layout == null) {
             throw new IOException("Layout is null");
@@ -320,6 +343,9 @@ public final class SwiftKeyLayoutCodec {
     public static String keyDisplayText(Key key) {
         if (key == null) return "";
         if (key.isSpacebar()) return "␣";
+        if (key.action != null && key.action.startsWith("mod:") && key.label != null && !key.label.isEmpty()) {
+            return key.label;
+        }
         String lbl = key.label != null ? key.label : "";
         String mapped = mapSystemToken(lbl);
         if (mapped != null) return mapped;

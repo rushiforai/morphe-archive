@@ -131,7 +131,6 @@ Check now	Kiểm tra ngay
 Asks GitHub for the newest release right now, even with the switch above off.	Hỏi GitHub về bản phát hành mới nhất ngay bây giờ, kể cả khi công tắc phía trên đang tắt.
 Checking GitHub now.	Đang kiểm tra GitHub.
 HushThreads %1$s is out. Update it in Morphe Manager.	Đã có HushThreads %1$s. Hãy cập nhật trong Morphe Manager.
-Version %1$s for Threads %2$s	Phiên bản %1$s cho Threads %2$s
 You have the newest HushThreads release.	Bạn đang dùng bản phát hành HushThreads mới nhất.
 The newest HushThreads release is %1$s.	Bản phát hành HushThreads mới nhất là %1$s.
 Couldn't reach GitHub. Try again later.	Không thể kết nối GitHub. Hãy thử lại sau.
@@ -537,3 +536,9 @@ Post links you copy or share open on %1$s instead of Threads.	Liên kết bài v
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Nhập một trang web có thể hiển thị bài viết Threads, và liên kết bài viết bạn sao chép hoặc chia sẻ sẽ mở ở đó. Trang web đó thấy mọi bài viết được mở qua nó. Đặt lại threads.com vào liên kết để có liên kết gốc. Liên kết trong đoạn chat Threads, trên Instagram và trong trạng thái WhatsApp của bạn vẫn ở Threads. Để trống nếu muốn giữ địa chỉ của Threads ở mọi nơi.
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	Đó không phải là địa chỉ trang web.
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	Hãy bật %s trước.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta có thể thấy các công tắc có dấu ! màu đỏ, nên hãy để chúng tắt nếu bạn lo lắng.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Xem

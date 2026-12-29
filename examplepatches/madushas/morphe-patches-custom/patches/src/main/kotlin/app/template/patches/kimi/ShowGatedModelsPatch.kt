@@ -4,7 +4,8 @@ import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.KIMI_COMPATIBILITY
 import app.template.patches.shared.conditionalReturnTrue
 
-/** Optional UI-only experiment; does not change membership, balances or server quotas. */
+/** Optional UI-only experiment; does not change membership, balances or server quotas.
+ *  3.2.6 anchors the model availability predicate at Ljq/t6;.n. */
 @Suppress("unused")
 val kimiShowGatedModelsPatch = patch(
     name = "Show gated models (UI only)",

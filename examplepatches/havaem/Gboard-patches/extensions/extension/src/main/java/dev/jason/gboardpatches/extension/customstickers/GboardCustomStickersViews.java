@@ -230,6 +230,58 @@ final class GboardCustomStickersViews {
         return grid;
     }
 
+    interface ImageClick {
+        void onClick(File image);
+    }
+
+    /** Square tiles, four per row, with a check mark on each picked image. */
+    static View createImagePicker(Context context, List<File> files, java.util.Set<File> picked,
+            String itemLabel, String selectedLabel, ImageClick click) {
+        float density = density(context);
+        int gap = px(density, 4);
+        int accent = resolveColor(context, android.R.attr.colorAccent, 0xFF1A73E8);
+        GridLayout grid = new GridLayout(context);
+        grid.setColumnCount(COLUMNS);
+        grid.setPadding(gap, gap, gap, gap);
+        List<ImageView> images = new ArrayList<>();
+        // An incomplete last row still needs its columns to keep their width.
+        int cells = (files.size() + COLUMNS - 1) / COLUMNS * COLUMNS;
+        for (int i = 0; i < cells; i++) {
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                    GridLayout.spec(i / COLUMNS), GridLayout.spec(i % COLUMNS, 1f));
+            params.width = 0;
+            params.setMargins(gap, gap, gap, gap);
+            if (i >= files.size()) {
+                grid.addView(new View(context), params);
+                continue;
+            }
+            File file = files.get(i);
+            boolean isPicked = picked.contains(file);
+            FrameLayout cell = new SquareFrame(context);
+            cell.setBackground(tile(density, isPicked ? px(density, 3) : 0, accent));
+            cell.setPadding(gap * 2, gap * 2, gap * 2, gap * 2);
+            String label = String.format(Locale.ROOT, itemLabel, i + 1);
+            cell.setContentDescription(isPicked ? label + ", " + selectedLabel : label);
+            int ripple = selectableBackground(context);
+            if (ripple != 0) cell.setForeground(context.getDrawable(ripple));
+            cell.setFocusable(true);
+            cell.setOnClickListener(view -> click.onClick(file));
+            ImageView image = new ImageView(context);
+            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cell.addView(image, new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+            cell.addView(badge(context, density, isPicked ? "✓" : " ",
+                            isPicked ? accent : 0x66000000),
+                    new FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT,
+                            FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.END));
+            grid.addView(cell, params);
+            images.add(image);
+        }
+        loadThumbnails(images, files, null);
+        return grid;
+    }
+
     /** One row per sticker: its picture and its tags, or {@code noTags}. Tap to edit. */
     static View createTagList(Context context, GboardCustomStickersStore.Pack pack,
             String noTags, StickerClick click) {

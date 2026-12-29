@@ -49,7 +49,11 @@ Limits:
 The Shizuku API 13.1.5 is packed into the runtime. Its provider needs `rikka.sui` at startup; without it Niagara crashes. A test checks that the runtime brings every class it uses.
 
 ## Unlock premium
-The account state has three flags: Pro, account access and trial. The patch sets the first two in the constructor. The account token, stored data and billing stay as they are.
+The account state has three flags: Pro, account access and trial. The patch sets the first two in the constructor. The account token and billing stay as they are.
+
+Niagara's copy protection notices when the first flag says Pro but the stored token does not contain `"pro":true`. The check runs when a known entry of the app list is updated, and searches the token for the three base64 forms of the claim (`byI6dHJ1`, `cm8iOnRy`, `cHJvIjp0`). If it finds none, it sets the bits 1, 4, 16 and 2048 in the `flags` column of the `App` table and repeats after 0.3 s, about as often as the package name has characters. Entries with bit 16 make Niagara show a tile with hundreds of digits on the home screen, the `channel_version` tip.
+
+Without Pro, Niagara skips the search and clears these bits. The patch therefore replaces the Pro flag with false where this check reads it (`ProTokenCheckFingerprint`), and nowhere else. Entries that an earlier patched version already marked are cleared when Niagara next updates them, so the tile can stay until then.
 
 ## Weather patches
 Niagara's `weather2` request needs an account; without one it fails with `st missing` before anything is sent. **Use Open-Meteo weather** runs first in that coroutine:
@@ -86,13 +90,13 @@ A fingerprint that still matches is not enough. Check these too:
 1. `HomeActivity.onNewIntent` still receives the Home intent, and the manifest declares no `WRITE_SECURE_SETTINGS` and no Shizuku provider.
 2. `ReturnHomeFingerprint` still finds the spring that slides the list in. If not, look in `HomeActivity`'s Home handling for the spring started with the offset of `AlphabetWaveView`. `setOverscroll(int)` is still called only by drags.
 3. `CloseAppAnimationView.onGlobalLayout` still runs the icon search, and `SendIconPositionFingerprint` finds the rectangle that is sent to One UI.
-4. The parser of the account token still passes the flags in the order Pro, account access, trial.
+4. The parser of the account token still passes the flags in the order Pro, account access, trial. The only flag that `ProTokenCheckFingerprint` reads is Pro, and without it the check still clears the bits and skips the wait. The three base64 strings occur in no other method.
 5. Around the weather edits, the registers, fields and types still mean the same, as do the JSON names in the `backend.weather.model` serializers. The fetch contains the strings `weather2`, `lat`, `long` and `lang`, and the long press `uk.co.openweather.MainActivity`.
 
 One UI updates can break the Samsung patches as well, so repeat the measurements above on the phone.
 
 ## Not tested
-- **1.16.42 on a phone:** the touch delay and starting apps, both weather patches, and the Pro state and trial prompt. The touch delay was last measured with 1.16.37 and closing into the icon with 1.16.42, both on a Galaxy S25.
+- **1.16.42 on a phone:** the touch delay and starting apps, both weather patches, the Pro state and trial prompt, and whether the block of numbers stays away. The touch delay was last measured with 1.16.37 and closing into the icon with 1.16.42, both on a Galaxy S25.
 - **Touch delay:** the lock screen, real fingers, dragging an app out of a long press, a held tap that ends by focus or timeout, and denying the Shizuku request.
 - **Close to icon:** work profile apps and the effect on the battery.
 - ARMv7, x86 and x86_64.

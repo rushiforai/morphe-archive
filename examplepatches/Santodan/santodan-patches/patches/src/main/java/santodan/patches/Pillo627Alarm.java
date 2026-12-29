@@ -35,7 +35,7 @@ final class Pillo627Alarm {
 
     static IllegalStateException unsupported(String reason) {
         return new IllegalStateException("Unsupported Pillo bytecode: " + reason
-            + ". No fallback patch was applied. Use the original Pillo 0.6.27 app bundle.");
+            + ". No fallback patch was applied. Use the original Pillo app bundle and select only one hybrid notification patch.");
     }
 
     static List<Instruction> instructions(Method method) {
@@ -63,19 +63,24 @@ final class Pillo627Alarm {
 
     static Match findUnique(List<? extends ClassDef> classes) {
         List<Match> matches = new ArrayList<>();
+        // Identical to the 0.6.27 names on every reviewed release; an any-version patch may have resolved others.
+        final String target = Pillo627.t(TARGET), activity = Pillo627.t(ACTIVITY_UTIL), alarm = Pillo627.t("Lxyz/rtrvr/pillo/models/alarm/Alarm;"),
+            interrupt = Pillo627.t("Lxyz/rtrvr/pillo/data/alarm/interrupt/InterruptMethod;"),
+            fullscreen = Pillo627.t("Lxyz/rtrvr/pillo/ui/alarm/process/StartFullScreenAlarmProcess;"),
+            light = Pillo627.t("Lxyz/rtrvr/pillo/ui/alarm/process/StartLightReminderNotificationAlarmProcess;");
         for (ClassDef c : classes) {
-            if (!TARGET.equals(c.getType())) continue;
+            if (!target.equals(c.getType())) continue;
             for (Method method : c.getMethods()) {
                 if (!"invoke".equals(method.getName()) || !signature(method, "Ljava/lang/Object;",
-                    "Landroid/content/Context;", "Ljava/lang/String;", "Lxyz/rtrvr/pillo/models/alarm/Alarm;",
+                    "Landroid/content/Context;", "Ljava/lang/String;", alarm,
                     "Ljava/lang/String;", "Lkotlin/coroutines/Continuation;")) continue;
                 List<Instruction> ins = instructions(method);
                 for (int n = 0; n + 20 < ins.size(); n++) {
                     if (ins.get(n).getOpcode() != Opcode.SGET_OBJECT
                         || !(ins.get(n) instanceof ReferenceInstruction)
                         || !((ReferenceInstruction) ins.get(n)).getReference().toString()
-                            .equals(ACTIVITY_UTIL + "->INSTANCE:" + ACTIVITY_UTIL)
-                        || !calls(ins.get(n + 1), ACTIVITY_UTIL, "isAppForegrounded", "Z")
+                            .equals(activity + "->INSTANCE:" + activity)
+                        || !calls(ins.get(n + 1), activity, "isAppForegrounded", "Z")
                         || ins.get(n + 2).getOpcode() != Opcode.MOVE_RESULT
                         || ins.get(n + 3).getOpcode() != Opcode.IF_EQZ) continue;
                     int resultRegister = ((OneRegisterInstruction) ins.get(n + 2)).getRegisterA();
@@ -94,17 +99,17 @@ final class Pillo627Alarm {
                     boolean hasLightRoute = false;
                     int fullscreenCalls = 0;
                     for (int k = n + 4; k < lightIndex; k++) {
-                        if (calls(ins.get(k), "Lxyz/rtrvr/pillo/ui/alarm/process/StartFullScreenAlarmProcess;", "invoke",
+                        if (calls(ins.get(k), fullscreen, "invoke",
                             "Ljava/lang/Object;", "Landroid/content/Context;", "Ljava/lang/String;", "Z",
                             "Ljava/util/List;", "Ljava/util/List;", "Ljava/lang/String;",
-                            "Lxyz/rtrvr/pillo/data/alarm/interrupt/InterruptMethod;", "Lkotlin/coroutines/Continuation;")
+                            interrupt, "Lkotlin/coroutines/Continuation;")
                             && ins.get(k) instanceof RegisterRangeInstruction) {
                             contextRegister = ((RegisterRangeInstruction) ins.get(k)).getStartRegister() + 1;
                             fullscreenCalls++;
                         }
                     }
                     for (int k = lightIndex; k < Math.min(ins.size(), lightIndex + 8); k++) {
-                        if (calls(ins.get(k), "Lxyz/rtrvr/pillo/ui/alarm/process/StartLightReminderNotificationAlarmProcess;",
+                        if (calls(ins.get(k), light,
                             "invoke", "V", "Landroid/content/Context;", "Ljava/util/List;", "Ljava/util/List;")
                             && ins.get(k) instanceof FiveRegisterInstruction
                             && ((FiveRegisterInstruction)ins.get(k)).getRegisterD() == contextRegister)
@@ -122,7 +127,7 @@ final class Pillo627Alarm {
 
     static void apply(MutableMethod target, Match match) {
         List<Instruction> before = instructions(target);
-        if (!calls(before.get(match.predicateIndex + 1), ACTIVITY_UTIL, "isAppForegrounded", "Z"))
+        if (!calls(before.get(match.predicateIndex + 1), Pillo627.t(ACTIVITY_UTIL), "isAppForegrounded", "Z"))
             throw unsupported("Alarm decision changed before patch execution");
         int resultRegister = ((OneRegisterInstruction) before.get(match.predicateIndex + 2)).getRegisterA();
         if (!(before.get(match.predicateIndex + 3) instanceof BuilderOffsetInstruction))
@@ -131,12 +136,13 @@ final class Pillo627Alarm {
         // SGET PowerManagerUtil.INSTANCE, then INVOKE_VIRTUAL with instance + Context.
         // isTrulyInteractive is true only while unlocked, so IF_NEZ selects the banner route;
         // false (screen off or keyguard locked) falls through to the full fullscreen workflow.
+        String power = Pillo627.t(POWER_UTIL);
         target.getImplementation().replaceInstruction(match.predicateIndex,
             new BuilderInstruction21c(Opcode.SGET_OBJECT, resultRegister,
-                new ImmutableFieldReference(POWER_UTIL, "INSTANCE", POWER_UTIL)));
+                new ImmutableFieldReference(power, "INSTANCE", power)));
         target.getImplementation().replaceInstruction(match.predicateIndex + 1,
             new BuilderInstruction35c(Opcode.INVOKE_VIRTUAL, 2, resultRegister, match.contextRegister, 0, 0, 0,
-                new ImmutableMethodReference(POWER_UTIL, "isTrulyInteractive",
+                new ImmutableMethodReference(power, "isTrulyInteractive",
                     Collections.singletonList("Landroid/content/Context;"), "Z")));
         target.getImplementation().replaceInstruction(match.predicateIndex + 3,
             new BuilderInstruction21t(Opcode.IF_NEZ, resultRegister,

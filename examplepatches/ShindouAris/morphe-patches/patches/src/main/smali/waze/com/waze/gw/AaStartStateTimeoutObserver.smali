@@ -4,14 +4,14 @@
 
 .implements Landroidx/lifecycle/DefaultLifecycleObserver;
 
-.field public final a:Lcom/waze/car_lib/f/u;
+.field public final a:Lcom/waze/car_lib/f/t;
 .field public b:Landroid/os/Handler;
 .field public c:Ljava/lang/Runnable;
 
-.method public constructor <init>(Lcom/waze/car_lib/f/u;)V
+.method public constructor <init>(Lcom/waze/car_lib/f/t;)V
     .locals 0
 
-    iput-object p1, p0, Lcom/waze/gw/AaStartStateTimeoutObserver;->a:Lcom/waze/car_lib/f/u;
+    iput-object p1, p0, Lcom/waze/gw/AaStartStateTimeoutObserver;->a:Lcom/waze/car_lib/f/t;
     invoke-direct {p0}, Ljava/lang/Object;-><init>()V
     return-void
 .end method
@@ -49,8 +49,8 @@
     iput-object v3, p0, Lcom/waze/gw/AaStartStateTimeoutObserver;->b:Landroid/os/Handler;
 
     new-instance v4, Lcom/waze/gw/AaStartStateTimeoutRunnable;
-    iget-object v5, p0, Lcom/waze/gw/AaStartStateTimeoutObserver;->a:Lcom/waze/car_lib/f/u;
-    invoke-direct {v4, v5}, Lcom/waze/gw/AaStartStateTimeoutRunnable;-><init>(Lcom/waze/car_lib/f/u;)V
+    iget-object v5, p0, Lcom/waze/gw/AaStartStateTimeoutObserver;->a:Lcom/waze/car_lib/f/t;
+    invoke-direct {v4, v5}, Lcom/waze/gw/AaStartStateTimeoutRunnable;-><init>(Lcom/waze/car_lib/f/t;)V
     iput-object v4, p0, Lcom/waze/gw/AaStartStateTimeoutObserver;->c:Ljava/lang/Runnable;
     invoke-virtual {v3, v4, v1, v2}, Landroid/os/Handler;->postDelayed(Ljava/lang/Runnable;J)Z
     :try_end_0

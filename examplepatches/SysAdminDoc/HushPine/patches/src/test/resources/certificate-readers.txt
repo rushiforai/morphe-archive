@@ -1,0 +1,57 @@
+# Every method in a declared PineDrama build that reads a signing certificate, and why
+# Look like the store app is fine with it. StoreIdentityAnchorsTest collects every method that
+# reads PackageInfo.signatures or PackageInfo.signingInfo, calls a SigningInfo method, or calls
+# PackageManager.hasSigningCertificate, checkSignatures or getPackageArchiveInfo, and fails on
+# a reader missing here or a line whose reader is gone.
+#
+# version|method|verdict|what it is
+#
+# Verdicts:
+#   wrapper  PineDrama's own package, asked for with GET_SIGNATURES through the cached
+#            self-package wrapper (SelfPackageInfoCacheFingerprint). StoreIdentity.packageInfo
+#            answers it with the store build's certificate.
+#   signing  Reads a SigningInfo the wrapper returned for GET_SIGNING_CERTIFICATES. The patch puts
+#            StoreSigningInfo in front of each SigningInfo call (SIGNING_INFO_READS), and it
+#            answers for PineDrama's own package.
+#   other    Asks about another app (a browser, a store, Google Play services, a login partner,
+#            the app calling in). Never PineDrama's own certificate. One may read SigningInfo
+#            too, and StoreSigningInfo hands another package's through as it is.
+#
+# Readers that feed a request or registration: 08Rb (AppLog sig_hash, device register), 0eIw
+# (Firebase Installations X-Android-Cert header), ms/bd/o/n0 and cs/bd/o/c0 (security SDK
+# callbacks from native code, which sign requests). None sits in search, settings fetch or
+# account code.
+
+48.3.4|LX/08Qm;->LIZ(Landroid/content/Context;Ljava/lang/String;)Z|other|Facebook and Instagram login apps
+48.3.4|LX/08Qo;->LIZLLL([Ljava/io/File;)Z|wrapper|Play Core split check against the installed certificate
+48.3.4|LX/08Rb;->LIZ(Lorg/json/JSONObject;)Z|wrapper|AppLog sig_hash, sent with device registration
+48.3.4|LX/09CB;->getUserData(Lcom/bytedance/crash/CrashType;)Ljava/util/Map;|wrapper|crash report signatures field
+48.3.4|LX/0S0u;->LIZ(Landroid/content/pm/PackageManager;Ljava/lang/String;)Ljava/lang/String;|signing|SHA-256 of a package's signer; own package for the passkey_signature_check event, else the OIDC client
+48.3.4|LX/0S9L;-><init>(Landroid/content/pm/PackageInfo;Z)V|other|Custom Tabs browsers
+48.3.4|LX/0Yrv;->LIZ(Ljava/lang/String;)Z|other|share SDK caller
+48.3.4|LX/0ZQR;->isGooglePlayServicesAvailable(Landroid/content/Context;I)I|other|Google Play services
+48.3.4|LX/0Zn7;->LIZIZ(I)Z|other|Google signature check of the packages of a uid
+48.3.4|LX/0Zn7;->LIZJ(Landroid/content/pm/PackageInfo;Z)Z|other|Google signature check, reads SigningInfo against Google's keys
+48.3.4|LX/0Zn7;->LIZLLL(Landroid/content/pm/PackageInfo;[LX/0Zmr;)LX/0Zmr;|other|Google signature check
+48.3.4|LX/0Zqf;->LIZ(Landroid/content/Context;)Z|other|Play Store
+48.3.4|LX/0Zqg;-><init>(Landroid/content/Context;)V|other|Play Store
+48.3.4|LX/0Ztj;-><init>(Landroid/content/Context;LX/0Ztp;)V|other|Play Store
+48.3.4|LX/0ZuL;-><init>(Landroid/content/Context;LX/0Ztg;)V|other|Play Store
+48.3.4|LX/0ZuM;-><init>(Landroid/content/Context;Ljava/lang/String;)V|other|Play Store
+48.3.4|LX/0dh1;->LJJLI(Landroid/content/Context;Ljava/lang/String;)Z|wrapper|Firebase debug key check, through the Google Play services wrapper 0ZQ9
+48.3.4|LX/0dhE;->LJJIIZ(Z)Lcom/google/android/gms/measurement/internal/zzn;|wrapper|Firebase Analytics certificate hash, through 0ZQ9
+48.3.4|LX/0eIw;->LIZJ(Ljava/lang/String;Ljava/net/URL;)Ljava/net/HttpURLConnection;|wrapper|Firebase Installations X-Android-Cert request header, through 0ZQ9
+48.3.4|LX/0eZZ;->LIZIZ(Landroid/content/pm/PackageManager;Ljava/lang/String;)[Landroid/content/pm/Signature;|other|font provider
+48.3.4|LX/0eZb;->LIZIZ(Landroid/content/pm/PackageManager;Ljava/lang/String;)[Landroid/content/pm/Signature;|other|font provider
+48.3.4|LX/0eZd;->LIZIZ(Landroid/content/pm/PackageManager;LX/0eZe;Landroid/content/res/Resources;)Landroid/content/pm/ProviderInfo;|other|font provider
+48.3.4|LX/0i5M;->LJI(Landroid/app/Application;Landroid/content/Context;LX/0i5O;)V|other|WebView provider
+48.3.4|LX/0i5M;->LJJI(LX/0i5P;Landroid/content/pm/PackageInfo;[Ljava/lang/String;)Z|other|WebView provider
+48.3.4|LX/0i5M;->LJJIIZ(Landroid/content/pm/PackageInfo;Landroid/content/pm/PackageInfo;)Ljava/lang/String;|other|WebView provider
+48.3.4|Lcom/appsflyer/internal/AFb1uSDK;->AFInAppEventParameterName(Landroid/content/pm/PackageManager;Ljava/lang/String;)Ljava/lang/String;|wrapper|AppsFlyer, own package and a referrer provider's
+48.3.4|Lcom/ss/android/ugc/aweme/drama/app/referrer/DramaTTReferrerProvider;->LIZIZ()LX/0Q9r;|other|the app asking for the install referrer
+48.3.4|Lcom/ss/android/ugc/aweme/lemon/TTReferrerForLemon8Provider;->LIZ()LX/0WvK;|other|the app asking for the install referrer
+48.3.4|Lcom/ss/android/ugc/tiktok/samsungfinder/SamsungSearchTikTokBrowserService;->LIZIZ(Ljava/lang/String;)LX/0ZKr;|other|Samsung search client
+48.3.4|Lcom/tokopedia/loginkit/view/LoginLauncherActivity;->LLLLLLLZIL(Landroid/content/Context;Ljava/lang/String;)Ljava/lang/String;|wrapper|own certificate as the sign_cert extra of a Tokopedia login
+48.3.4|Lcom/tokopedia/loginkit/view/LoginLauncherActivity;->LLLLLLZ()Z|other|Tokopedia app
+48.3.4|Lcs/bd/o/c0;->LIZ(JLjava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;|wrapper|security SDK callback from native code
+48.3.4|Lms/bd/o/n0;->LIZIZ(JILjava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;|wrapper|MetaSec callback from native code, feeds request signing

@@ -103,6 +103,7 @@ final class Sketches {
         toggle(Settings.HIDE_COMMENT_BUTTON, (p, on) -> hideButton(p, on, COMMENT));
         toggle(Settings.HIDE_SHARE_BUTTON, (p, on) -> hideButton(p, on, SHARE));
         toggle(Settings.HIDE_SAVE_BUTTON, (p, on) -> hideButton(p, on, SAVE));
+        toggle(Settings.FOOTER_BUTTONS_RIGHT, Sketches::footerButtonsRight);
         toggle(Settings.QUICK_TAGS, Sketches::quickTags);
         toggle(Settings.QUICK_TAGS_ASKER, Sketches::tagTheAsker);
         // Interface: the bottom bar.
@@ -351,6 +352,31 @@ final class Sketches {
             if (!on) p.text(button + 3.5f, footer, 5, 1.8f, p.accent);
         }
         if (on) p.text(buttons[0] + 3.5f, footer, 17, 1.8f, p.accent);
+        p.circle(70, footer, 1.9f, p.line);
+        p.circle(78, footer, 1.9f, p.line);
+        p.feed(end + 4, TABS_TOP);
+        p.tabBar(ALL_TABS, -1, 0, -1, 0);
+        p.navigationBar();
+    }
+
+    /**
+     * The footer as Tumblr draws it now, the comment, reblog and like buttons in the accent, each in
+     * a third of the row, then the same three packed beside save and share at the row's end.
+     */
+    private static void footerButtonsRight(Phone p, boolean on) {
+        Post post = p.post();
+        post.notes = 0;
+        post.save = 0;
+        post.share = 0;
+        post.comment = 0;
+        post.reblog = 0;
+        post.like = 0;
+        p.statusBar();
+        float top = p.header(STATUS, 0, 0);
+        float end = p.draw(post, top + 2);
+        float footer = end - 4;
+        float[] buttons = on ? new float[] {46, 54, 62} : new float[] {6, 28, 50};
+        for (float button : buttons) p.circle(button, footer, 1.9f, p.accent);
         p.circle(70, footer, 1.9f, p.line);
         p.circle(78, footer, 1.9f, p.line);
         p.feed(end + 4, TABS_TOP);

@@ -60,7 +60,9 @@ public final class ZBoardSettingsActivity extends Activity {
     };
 
     private static final int REQ_IMPORT_WALLPAPER = 4103;
-    private static final String APP_VERSION = "2.3.1";
+    private static final int REQ_EXPORT_SETTINGS = 4104;
+    private static final int REQ_IMPORT_SETTINGS = 4105;
+    private static final String APP_VERSION = "3.0.1";
     private static final String GITHUB_LATEST_API = "https://api.github.com/repos/ZarakiTweaks/zboard-gboard-patches/releases/latest";
     private static final String GITHUB_RELEASES_URL = "https://github.com/ZarakiTweaks/zboard-gboard-patches/releases";
     private ImageView wallpaperPreviewImg;
@@ -201,6 +203,7 @@ public final class ZBoardSettingsActivity extends Activity {
         resetBtn.setBackground(resetGlass);
         resetBtn.setOnClickListener(v -> {
             ZBoardPrefs.resetDefaults(this);
+            ZBoardKeyboardRuntime.forceRefreshActiveSession();
             Toast.makeText(this, "Z-Board Tweaks reset to defaults", Toast.LENGTH_SHORT).show();
             rebuildUi();
         });
@@ -487,7 +490,18 @@ public final class ZBoardSettingsActivity extends Activity {
                 "Automatically switch to low-power rendering when enabled",
                 cfg.respectPowerMode, v -> saveBool(ZBoardPrefs.KEY_RESPECT_POWER_MODE, v, false));
 
-        // 7. App Updates
+        // 7. Backup & Restore (Import / Export Settings)
+        addSectionHeader("Backup & restore");
+        LinearLayout backupCard = addGroupCard();
+        addInfoActionRow(backupCard, "Export settings",
+                "Save all Z-Board Tweaks to a JSON backup file", "Export",
+                this::launchExportSettings);
+        addDivider(backupCard);
+        addInfoActionRow(backupCard, "Import settings",
+                "Restore Z-Board Tweaks from a JSON backup file", "Import",
+                this::launchImportSettings);
+
+        // 8. App Updates
         addSectionHeader("App updates");
         LinearLayout updatesCard = addGroupCard();
         addInfoActionRow(updatesCard, "Z-Board v" + APP_VERSION,
@@ -785,9 +799,12 @@ public final class ZBoardSettingsActivity extends Activity {
                     sp.edit()
                             .putInt(ZBoardPrefs.KEY_ENTER_CUSTOM_COLOR, color)
                             .putInt(ZBoardPrefs.KEY_ENTER_ACCENT_MODE, ZBoardPrefs.ACCENT_CUSTOM)
-                            .apply();
+                            .commit();
                     ZBoardPrefs.notifyChanged();
+                    ZBoardKeyboardRuntime.forceRefreshActiveSession();
                     rebuildUi();
+                } else {
+                    Toast.makeText(this, "Unlock device to save settings", Toast.LENGTH_SHORT).show();
                 }
             });
             LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(34), dp(34));
@@ -801,9 +818,13 @@ public final class ZBoardSettingsActivity extends Activity {
 
     private void saveBool(String key, boolean value, boolean rebuild) {
         SharedPreferences sp = ZBoardPrefs.prefs(this);
-        if (sp == null) return;
-        sp.edit().putBoolean(key, value).apply();
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to save settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        sp.edit().putBoolean(key, value).commit();
         ZBoardPrefs.notifyChanged();
+        ZBoardKeyboardRuntime.forceRefreshActiveSession();
         if (rebuild) {
             rebuildUi();
         }
@@ -811,9 +832,13 @@ public final class ZBoardSettingsActivity extends Activity {
 
     private void saveInt(String key, int value, boolean rebuild) {
         SharedPreferences sp = ZBoardPrefs.prefs(this);
-        if (sp == null) return;
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to save settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
         sp.edit().putInt(key, value).apply();
         ZBoardPrefs.notifyChanged();
+        ZBoardKeyboardRuntime.forceRefreshActiveSession();
         if (rebuild) {
             rebuildUi();
         }
@@ -1111,12 +1136,147 @@ public final class ZBoardSettingsActivity extends Activity {
                 .show();
     }
 
+    private void launchExportSettings() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("application/json");
+            intent.putExtra(Intent.EXTRA_TITLE, "zboard-settings.json");
+            startActivityForResult(intent, REQ_EXPORT_SETTINGS);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Cannot open save dialog", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void launchImportSettings() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("*/*");
+            intent.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/json", "text/plain", "*/*"});
+            startActivityForResult(intent, REQ_IMPORT_SETTINGS);
+        } catch (Throwable t) {
+            Toast.makeText(this, "Cannot open file picker", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void exportSettingsToUri(android.net.Uri uri) {
+        SharedPreferences sp = ZBoardPrefs.prefs(this);
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to export settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            org.json.JSONObject root = new org.json.JSONObject();
+            root.put("app", "Z-Board");
+            root.put("version", APP_VERSION);
+            org.json.JSONObject prefsObj = new org.json.JSONObject();
+            for (java.util.Map.Entry<String, ?> entry : sp.getAll().entrySet()) {
+                Object val = entry.getValue();
+                if (val == null) continue;
+                org.json.JSONObject item = new org.json.JSONObject();
+                if (val instanceof Boolean) {
+                    item.put("t", "b").put("v", val);
+                } else if (val instanceof Integer) {
+                    item.put("t", "i").put("v", val);
+                } else if (val instanceof Long) {
+                    item.put("t", "l").put("v", val);
+                } else if (val instanceof Float) {
+                    item.put("t", "f").put("v", ((Float) val).doubleValue());
+                } else if (val instanceof String) {
+                    item.put("t", "s").put("v", val);
+                } else {
+                    continue;
+                }
+                prefsObj.put(entry.getKey(), item);
+            }
+            root.put("prefs", prefsObj);
+            byte[] bytes = root.toString(2).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) {
+                    Toast.makeText(this, "Cannot write selected file", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                out.write(bytes);
+                out.flush();
+            }
+            Toast.makeText(this, "Settings exported successfully!", Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, "Export failed: " + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importSettingsFromUri(android.net.Uri uri) {
+        SharedPreferences sp = ZBoardPrefs.prefs(this);
+        if (sp == null) {
+            Toast.makeText(this, "Unlock device to import settings", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            StringBuilder sb = new StringBuilder();
+            try (java.io.InputStream in = getContentResolver().openInputStream(uri)) {
+                if (in == null) {
+                    Toast.makeText(this, "Cannot read selected file", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                java.io.BufferedReader br = new java.io.BufferedReader(
+                        new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line).append('\n');
+                }
+            }
+            org.json.JSONObject root = new org.json.JSONObject(sb.toString());
+            org.json.JSONObject prefsObj = root.optJSONObject("prefs");
+            if (prefsObj == null) {
+                Toast.makeText(this, "Invalid Z-Board settings file", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            SharedPreferences.Editor editor = sp.edit();
+            int count = 0;
+            java.util.Iterator<String> keys = prefsObj.keys();
+            while (keys.hasNext()) {
+                String k = keys.next();
+                org.json.JSONObject item = prefsObj.optJSONObject(k);
+                if (item == null) continue;
+                String t = item.optString("t", "");
+                if ("b".equals(t)) {
+                    editor.putBoolean(k, item.optBoolean("v", false));
+                    count++;
+                } else if ("i".equals(t)) {
+                    editor.putInt(k, item.optInt("v", 0));
+                    count++;
+                } else if ("l".equals(t)) {
+                    editor.putLong(k, item.optLong("v", 0L));
+                    count++;
+                } else if ("f".equals(t)) {
+                    editor.putFloat(k, (float) item.optDouble("v", 0.0));
+                    count++;
+                } else if ("s".equals(t)) {
+                    editor.putString(k, item.optString("v", ""));
+                    count++;
+                }
+            }
+            editor.commit();
+            ZBoardPrefs.notifyChanged();
+            ZBoardKeyboardRuntime.forceRefreshActiveSession();
+            Toast.makeText(this, "Imported " + count + " settings!", Toast.LENGTH_SHORT).show();
+            rebuildUi();
+        } catch (Throwable t) {
+            Toast.makeText(this, "Import failed: " + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         if (requestCode == REQ_IMPORT_WALLPAPER) {
             ZBoardFixes.importWallpaperAsync(this, data.getData());
+        } else if (requestCode == REQ_EXPORT_SETTINGS) {
+            exportSettingsToUri(data.getData());
+        } else if (requestCode == REQ_IMPORT_SETTINGS) {
+            importSettingsFromUri(data.getData());
         }
     }
 

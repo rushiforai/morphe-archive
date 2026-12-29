@@ -47,10 +47,15 @@ internal val locketExtraStringsPatch = patch(
     compatibleWith(LOCKET_COMPATIBILITY)
 
     execute {
-        for (name in listOf("strings_en.properties", "strings_vi.properties")) {
-            val stream = LocketExtraStringsMarker::class.java.getResourceAsStream("/locket/i18n/$name")
-                ?: throw PatchException("Missing bundled resource: /locket/i18n/$name")
-            val target = resourceFile("locket/i18n/$name", copy = false)
+        for (name in listOf(
+            "locket/i18n/strings_en.properties",
+            "locket/i18n/strings_vi.properties",
+            "locket/unread/i18n/strings_en.properties",
+            "locket/unread/i18n/strings_vi.properties",
+        )) {
+            val stream = LocketExtraStringsMarker::class.java.getResourceAsStream("/$name")
+                ?: throw PatchException("Missing bundled resource: /$name")
+            val target = resourceFile(name, copy = false)
             target.parentFile?.mkdirs()
             stream.use { input ->
                 target.outputStream().use { output -> input.copyTo(output) }

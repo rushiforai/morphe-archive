@@ -56,7 +56,7 @@ public final class GboardWhatsNewSheet {
         return GboardChangelogLocales.GBOARD_BASE_VERSION;
     }
 
-    private static final String GITHUB_URL = "https://github.com/ElectroUndead/GboardSamsung-GigaAM-Patches";
+    private static final String GITHUB_URL = "https://github.com/ElectroUndead/Gboard-ASR";
     private static final String TELEGRAM_URL = "https://t.me/vortex_node";
 
     private static final String ASSET_HERO_VIDEO =

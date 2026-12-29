@@ -10,13 +10,14 @@ import { SCN } from "./stories/kit.js";
 import { DEMOS, LIVE_HUD } from "./demos/gestures.js";
 import { renderBar } from "./list.js";
 import { sameVal } from "./list-controls.js";
-import { renderList } from "./list-render.js";
+import { pickedFiles, renderList } from "./list-render.js";
 import { toggleGlide, optSnap, optGlide } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { setDlgOnClose, openDialog, closeDialog } from "./list-popups.js";
 import { captionDialog } from "./list-captions.js";
+import { themeDialog } from "./list-theme.js";
 import { snack } from "./interactions.js";
-import { afterChange, ensureMod, coerce } from "./select.js";
+import { select, afterChange, ensureMod, coerce } from "./select.js";
 import { typeNow, liveDrop, colorLive } from "./press.js";
 
 // Rows that are a button in Morphe (it runs something instead of storing a value) get a button here too.
@@ -33,6 +34,26 @@ const ACTION_ROWS = {
   morphe_series_tracker_completion: { btn: "Edit", icon: "tune", run: () => seriesCompletionDialog() },
   // Customize captions (CaptionAppearanceEditor): the editor's own redraw of Morphe's screen, in the app too (list-captions.js)
   morphe_caption_appearance_editor: { btn: "Open", icon: "tune", own: true, run: () => captionDialog() },
+  // Theme colors (ThemeColorPreference): the editor's own redraw of Morphe's dialog with a live preview, in the app too (list-theme.js)
+  morphe_theme_colors: { btn: "Open", icon: "palette", own: true, run: () => themeDialog() },
+  // Pick photo or PNG (ShortsLikePhotoPreference): the file picker, and once a photo is there Morphe's list, Change or Remove
+  morphe_shorts_like_photo_file: { btn: "Choose", icon: "image", run: () => {
+    const k = "morphe_shorts_like_photo_file", put = url => { if (pickedFiles[k]) URL.revokeObjectURL(pickedFiles[k]); if (url) pickedFiles[k] = url; else delete pickedFiles[k]; select(k, "list"); };
+    const pick = () => { const i = Object.assign(document.createElement("input"), { type: "file", accept: "image/*" }); i.onchange = () => { if (!i.files[0]) return; ensureMod(); setPref("morphe_shorts_like_photo_enabled", true); commit(); put(URL.createObjectURL(i.files[0])); snack("Shorts liked heart updated"); }; i.click(); };
+    if (!pickedFiles[k]) return pick();
+    openDialog(`<div class="di">${I("image")}</div><h2 id="dlgTitle">Shorts liked heart</h2>
+      <div class="acts"><button class="dbtn tonal" id="dChg">Change photo</button><button class="dbtn tonal" id="dRem">Remove</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+    $("dChg").onclick = () => { closeDialog(); pick(); };
+    $("dRem").onclick = () => { closeDialog(); put(null); };
+    $("dBack").onclick = closeDialog;
+  } },
+  // Yandex account (YandexSignIn.show): Morphe's dialog. Yandex's own page behind "Sign in" opens on the phone only
+  morphe_vot_yandex_account: { btn: "Sign in", icon: "you", run: () => {
+    openDialog(`<div class="di">${I("you")}</div><h2 id="dlgTitle">Yandex account</h2><p>Not signed in. Only the live voice of Yandex requires an account</p>
+      <div class="acts"><button class="dbtn primary" id="dSign">Sign in</button><button class="dbtn tonal" id="dTok">Enter token</button><button class="dbtn tonal" id="dBack">Cancel</button></div>`);
+    $("dSign").onclick = $("dTok").onclick = () => { closeDialog(); snack("Yandex's sign-in opens in the YouTube app only"); };
+    $("dBack").onclick = closeDialog;
+  } },
   // Reset manual caption choices (CaptionVisibilityResetPreference): a row that does something, not a setting, so a pill
   // of its own on the right (Dec 11, Max: "should be a separate special element, rather than a default settings card").
   // Morphe's list of actions: forget the saved choice for videos or for Shorts, then its toast. In the app Morphe's row runs.
@@ -340,30 +361,24 @@ function rgb2hsv(r, g, b) {
   return [h, mx ? d / mx : 0, mx];
 }
 const hex2 = n => n.toString(16).padStart(2, "0").toUpperCase();
-function colorPop(k) {
-  // (a value that is no colour code, from a pasted backup or the app: the picker opens on the default instead of throwing)
-  const before = state[k], alpha = String(PREF[k].default).length === 9, RE = /^#([0-9a-f]{2})?([0-9a-f]{6})$/i, m = RE.exec(String(state[k])) || RE.exec(String(PREF[k].default)) || RE.exec("#000000");
-  const n = parseInt(m[2], 16), c = { a: m[1] ? parseInt(m[1], 16) : 255 }; [c.h, c.s, c.v] = rgb2hsv(n >> 16, (n >> 8) & 255, n & 255);
-  const hex = () => "#" + (alpha ? hex2(c.a) : "") + hsv2rgb(c.h, c.s, c.v).map(hex2).join("");
-  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2><div class="cpk">
+// The colour picker: a square (saturation, brightness), the hue bar, the opacity bar (alpha) and the code. pickerHTML draws it,
+// pickerWire brings it to life: changed(hex) runs with every change the person makes; set puts another colour in it.
+const pickerHTML = (alpha, before) => `<div class="cpk">
       <div class="cpsv" data-cp="sv" role="slider" aria-label="Saturation and brightness"><i class="cpknob"></i></div>
       <div class="cpbar cphue" data-cp="h" role="slider" aria-label="Hue"><i class="cpknob"></i></div>
       ${alpha ? `<div class="cpbar cpalpha" data-cp="a" role="slider" aria-label="Opacity"><i class="cpknob"></i></div>` : ""}
-      <div class="cprow"><span class="cpsw" title="Before" style="--c:${colCss(before ?? PREF[k].default)}"></span><span class="cpsw now"></span><input class="cphex" id="cpHex" spellcheck="false" autocomplete="off" maxlength="${alpha ? 9 : 7}" aria-label="Hex colour"></div>
-    </div>
-    <div class="acts cpacts"><button class="dbtn primary" id="cpOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn tonal" id="cpDef">Default</button></div>`, { low: true });
-  const box = $("dlgBox"), pk = box.querySelector(".cpk"), hx = $("cpHex");
-  const defHex = () => { const d = String(PREF[k].default).toLowerCase(); return alpha && d.length === 7 ? "#ff" + d.slice(1) : d; };
-  const defChk = resetGuard($("cpDef"), () => hex().toLowerCase() === defHex());
+      <div class="cprow">${before ? `<span class="cpsw" title="Before" style="--c:${colCss(before)}"></span>` : ""}<span class="cpsw now"></span><input class="cphex" id="cpHex" spellcheck="false" autocomplete="off" maxlength="${alpha ? 9 : 7}" aria-label="Hex colour"></div>
+    </div>`;
+function pickerWire(pk, alpha, changed) {
+  const hx = pk.querySelector(".cphex"), c = { a: 255, h: 0, s: 0, v: 0 };
+  const read = t => { const m = (alpha ? /^#([0-9a-f]{2})?([0-9a-f]{6})$/i : /^#()([0-9a-f]{6})$/i).exec(t); if (!m) return false; const n = parseInt(m[2], 16); [c.h, c.s, c.v] = rgb2hsv(n >> 16, (n >> 8) & 255, n & 255); return m; };
+  const hex = () => "#" + (alpha ? hex2(c.a) : "") + hsv2rgb(c.h, c.s, c.v).map(hex2).join("");
   const draw = (typed) => {
     const [r, g, b] = hsv2rgb(c.h, c.s, c.v), col = `rgb(${r},${g},${b})`;
     pk.style.setProperty("--hue", `hsl(${c.h},100%,50%)`); pk.style.setProperty("--rgb", col); pk.style.setProperty("--now", `rgba(${r},${g},${b},${(c.a / 255).toFixed(3)})`);
     pk.style.setProperty("--sx", c.s); pk.style.setProperty("--vy", 1 - c.v); pk.style.setProperty("--hx", c.h / 360); pk.style.setProperty("--ax", c.a / 255);
     if (!typed) hx.value = hex();
-    defChk();
   };
-  const apply = () => { draw(); colorLive(k, hex(), before); };
-  draw();
   // knobs: a press anywhere on a square or bar puts its knob there, a drag moves it (the page never scrolls under it)
   pk.addEventListener("pointerdown", e => {
     const part = e.target.closest("[data-cp]"); if (!part) return;
@@ -373,20 +388,31 @@ function colorPop(k) {
       if (w === "sv") { c.s = x; c.v = 1 - y; } else if (w === "h") c.h = Math.min(359.9, x * 360); else c.a = Math.round(x * 255);
       // a colour that was fully see-through (Border color is by default) becomes visible once it is picked
       if (w !== "a" && alpha && c.a === 0) c.a = 255;
-      apply();
+      draw(); changed(hex());
     };
     move(e);
     part.onpointermove = move; part.onpointerup = part.onpointercancel = () => { part.onpointermove = part.onpointerup = part.onpointercancel = null; };
   });
   hx.addEventListener("input", () => {
-    const t = hx.value.trim().replace(/^#?/, "#"), mm = alpha ? /^#([0-9a-f]{2})?([0-9a-f]{6})$/i.exec(t) : /^#()([0-9a-f]{6})$/i.exec(t); if (!mm) return;
-    const nn = parseInt(mm[2], 16); [c.h, c.s, c.v] = rgb2hsv(nn >> 16, (nn >> 8) & 255, nn & 255); if (alpha && mm[1]) c.a = parseInt(mm[1], 16);
-    draw(true); colorLive(k, hex(), before);
+    const m = read(hx.value.trim().replace(/^#?/, "#")); if (!m) return;
+    if (alpha && m[1]) c.a = parseInt(m[1], 16);
+    draw(true); changed(hex());
   });
+  // (a value that is no colour code, from a pasted backup or the app: the picker stays as it is instead of throwing)
+  return { hex, set(v) { const m = read(String(v)); if (m) c.a = m[1] ? parseInt(m[1], 16) : 255; draw(); return !!m; } };
+}
+function colorPop(k) {
+  const before = state[k], def = String(PREF[k].default), alpha = def.length === 9;
+  openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>${pickerHTML(alpha, before ?? def)}
+    <div class="acts cpacts"><button class="dbtn primary" id="cpOk">OK</button><button class="dbtn tonal" id="dBack">Cancel</button><button class="dbtn tonal" id="cpDef">Default</button></div>`, { low: true });
+  const defHex = () => { const d = def.toLowerCase(); return alpha && d.length === 7 ? "#ff" + d.slice(1) : d; };
+  const pick = pickerWire($("dlgBox").querySelector(".cpk"), alpha, v => { defChk(); colorLive(k, v, before); });
+  if (!pick.set(state[k])) pick.set(def);
+  const defChk = resetGuard($("cpDef"), () => pick.hex().toLowerCase() === defHex());
   setDlgOnClose(() => { colorLive(k, before, before, true); });
   $("dBack").onclick = closeDialog;
-  $("cpDef").onclick = () => { const d = String(PREF[k].default), nn = parseInt(d.slice(-6), 16); [c.h, c.s, c.v] = rgb2hsv(nn >> 16, (nn >> 8) & 255, nn & 255); c.a = d.length === 9 ? parseInt(d.slice(1, 3), 16) : 255; tapFeel("tick"); apply(); };
-  $("cpOk").onclick = () => { setDlgOnClose(null); closeDialog(); colorLive(k, hex(), before, true); };
+  $("cpDef").onclick = () => { tapFeel("tick"); pick.set(def); defChk(); colorLive(k, pick.hex(), before); };
+  $("cpOk").onclick = () => { setDlgOnClose(null); closeDialog(); colorLive(k, pick.hex(), before, true); };
 }
 function importExportDialog() {
   openDialog(`<h2 id="dlgTitle">Import / Export</h2><textarea class="iex" id="iexText" spellcheck="false" autocomplete="off"></textarea>
@@ -497,8 +523,8 @@ function linkFor(k) {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { ACTION_ROWS, isNote, NOTE_CARD, SEL_ENTS, choiceDialog, choicesDialog, pickable, pickSummary, pickDialog,
-  resetGuard, textDialog, orderDialog, isColor, colCss, colorPop, SERIES_KEYS, seriesSetting, actionFor, runActionRow,
-  LINK_PAGES, TAP_LINK, linkFor };
+  resetGuard, textDialog, orderDialog, isColor, colCss, pickerHTML, pickerWire, colorPop, SERIES_KEYS, seriesSetting,
+  actionFor, runActionRow, LINK_PAGES, TAP_LINK, linkFor };
 expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () => isNote, NOTE_CARD: () => NOTE_CARD,
   IE_KINDS: () => IE_KINDS, ieKind: () => ieKind, ieKeys: () => ieKeys, ieName: () => ieName, ieValue: () => ieValue,
   exportText: () => exportText, importText: () => importText, SEL_ENTS: () => SEL_ENTS,
@@ -508,9 +534,10 @@ expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () =>
   drawsPicture: () => drawsPicture, textDialog: () => textDialog, MF_FOUND: () => MF_FOUND, MF_LIST: () => MF_LIST,
   MF_SAMPLE: () => MF_SAMPLE, menuFilterRows: () => menuFilterRows, menuFilterDialog: () => menuFilterDialog,
   orderDialog: () => orderDialog, slideFrom: () => slideFrom, dragSort: () => dragSort, isColor: () => isColor,
-  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, colorPop: () => colorPop,
-  importExportDialog: () => importExportDialog, saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile,
-  SERIES_KEYS: () => SERIES_KEYS, seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
+  colCss: () => colCss, hsv2rgb: () => hsv2rgb, rgb2hsv: () => rgb2hsv, hex2: () => hex2, pickerHTML: () => pickerHTML,
+  pickerWire: () => pickerWire, colorPop: () => colorPop, importExportDialog: () => importExportDialog,
+  saveTextFile: () => saveTextFile, pickTextFile: () => pickTextFile, SERIES_KEYS: () => SERIES_KEYS,
+  seriesSetting: () => seriesSetting, seriesBackupDialog: () => seriesBackupDialog,
   seriesCompletionDialog: () => seriesCompletionDialog, actionFor: () => actionFor, runActionRow: () => runActionRow,
   LINK_PAGES: () => LINK_PAGES, TAP_LINK: () => TAP_LINK, linkFor: () => linkFor },
   { ieValue: v => (ieValue = v), exportText: v => (exportText = v), importText: v => (importText = v),
@@ -518,8 +545,8 @@ expose({ ACTION_ROWS: () => ACTION_ROWS, NOTE_KEY: () => NOTE_KEY, isNote: () =>
   pickSummary: v => (pickSummary = v), pickDialog: v => (pickDialog = v), resetGuard: v => (resetGuard = v),
   textDialog: v => (textDialog = v), menuFilterRows: v => (menuFilterRows = v),
   menuFilterDialog: v => (menuFilterDialog = v), orderDialog: v => (orderDialog = v), slideFrom: v => (slideFrom = v),
-  dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), colorPop: v => (colorPop = v),
-  importExportDialog: v => (importExportDialog = v), saveTextFile: v => (saveTextFile = v),
-  pickTextFile: v => (pickTextFile = v), seriesBackupDialog: v => (seriesBackupDialog = v),
-  seriesCompletionDialog: v => (seriesCompletionDialog = v), actionFor: v => (actionFor = v),
-  runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });
+  dragSort: v => (dragSort = v), rgb2hsv: v => (rgb2hsv = v), pickerWire: v => (pickerWire = v),
+  colorPop: v => (colorPop = v), importExportDialog: v => (importExportDialog = v),
+  saveTextFile: v => (saveTextFile = v), pickTextFile: v => (pickTextFile = v),
+  seriesBackupDialog: v => (seriesBackupDialog = v), seriesCompletionDialog: v => (seriesCompletionDialog = v),
+  actionFor: v => (actionFor = v), runActionRow: v => (runActionRow = v), linkFor: v => (linkFor = v) });

@@ -111,6 +111,24 @@ module.exports = [
   on("the-glass-cache-stays-within-its-limit", 34, "42 rims left 66 entries in a cache of 48.", "index.html", WEB, async p => {
     const n = await p.evaluate(() => { Array.from({ length: 6 }, () => glassGL()).forEach(G => G.release()); return glassFree.length; }); ok(n >= 1 && n <= 2, `${n} canvases kept after six at once`); // (until Dec 27: bend maps; now the shader's canvases, each a WebGL context)
   }),
+  on("a-pressed-glass-draws-only-what-changes", "Dec 28", "Morphe's glass painted its words again in most frames of a press and drew a glass held still over and over.", "app/index.html", APP, async (p, ctx) => {
+    const t = await touches(p, ctx);
+    const at = await p.evaluate(async () => { const w = __rt.wait; setPicker(false); uiPick("glass"); setGlassForce(2); quickSection("player"); await w(1200);
+      const b = [...document.querySelectorAll("#list .lt7[data-sw]:not([disabled])")].find(b => { const r = b.getBoundingClientRect(); return !b.closest(".dis, .off") && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }), r = b.getBoundingClientRect();
+      const n = window.__n = { draws: 0, words: 0, sizes: new Set() }, real = glassGL;
+      window.glassGL = () => { const G = real(); if (G && !G.seen) { G.seen = true; const gl = G.cv.getContext("webgl2"), d = gl.drawArrays, x = gl.texImage2D; gl.drawArrays = (...a) => { n.draws++; n.sizes.add(G.cv.width + "x" + G.cv.height); d.apply(gl, a); }; gl.texImage2D = (...a) => { n.words++; x.apply(gl, a); }; } return G; };
+      return [r.x + r.width * (b.dataset.at === "r" ? .75 : .25), r.y + r.height / 2]; });
+    await t("Start", at); await sleep(900);
+    const press = await p.evaluate(() => ({ draws: __n.draws, words: __n.words, sizes: [...__n.sizes] })); await sleep(400);
+    const held = await p.evaluate(() => ({ draws: __n.draws, on: liquidSessions.size })); await t("End"); await sleep(1200);
+    ok(held.on === 1 && press.draws > 3, `setup: a held glass ${JSON.stringify([press, held])}`); ok(held.draws === press.draws, `${held.draws - press.draws} drawings of a glass held still`);
+    ok(press.words <= 2, `the words painted ${press.words} times while the glass swelled`); ok(press.sizes.length === 1, `the canvas changed its size during the press: ${press.sizes}`);
+    // (and keeps its drawing area for the next press: made anew for each, it cost milliseconds of the first and last frame)
+    const kept = await p.evaluate(() => glassFree.map(G => G.cv.width + "x" + G.cv.height)); ok(kept.includes(press.sizes[0]), `the drawing area of a press (${press.sizes[0]}) was thrown away: ${kept}`);
+    await p.evaluate(() => { __n.sizes.clear(); }); const tab = await p.evaluate(() => { const r = document.querySelector('.tab7[aria-selected="true"]').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; });
+    await t("Start", tab); await sleep(500); await t("End"); await sleep(1200); await t("Start", at); await sleep(500); await t("End"); await sleep(1000);
+    const sizes = await p.evaluate(() => [...__n.sizes]); ok(sizes.length === 2 && sizes[1] === press.sizes[0], `a tab's press, then the toggle's again, each in the size it needs: ${sizes}, not ${press.sizes[0]}`);
+  }),
   on("a-late-arrival-does-not-play-over-another-tab", 35, "tapping Seekbar just after a setting's screen drew played that setting over it.", "index.html", WEB, async p => {
     const r = await p.evaluate(async () => { const w = __rt.wait; setPicker(false); quickSection("player"); await w(700); goToSetting("morphe_feed_thumbnail_scrub");
       for (let i = 0; i < 300 && section !== "feed"; i++) await w(5); await w(30); switchSection("seekbar"); await w(1500); return [section, selected, $("canvas").classList.contains("show")]; });

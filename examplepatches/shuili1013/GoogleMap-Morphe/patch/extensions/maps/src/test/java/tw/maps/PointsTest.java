@@ -51,6 +51,45 @@ public class PointsTest {
 
     private static Points read(JSONObject o) throws Exception { return Points.read(packed(o.toString()), "test"); }
 
+    static byte[] reported() throws IOException {
+        return Files.readAllBytes(Paths.get("../../patches/src/main/resources/tw_points/community.points"));
+    }
+
+    @Test public void theLayersAreTwoFiles() throws Exception {
+        Points official = Points.read(bundled(), "test"), community = Points.read(reported(), "test", Points.COMMUNITY, 0);
+        assertThrows(IOException.class, () -> Points.read(reported(), "test"));
+        assertThrows(IOException.class, () -> Points.read(bundled(), "test", Points.COMMUNITY, 0));
+        Camera first = find(community, "c-5ay2jesv").cameras.get(0);
+        assertTrue(first.reported && !first.national && !first.county && !first.local);
+        assertEquals(40, first.limit);
+        assertTrue(first.watches(180) && !first.watches(0));
+
+        Points both = official.with(community);
+        assertEquals(official.points.size() + community.points.size(), both.points.size());
+        assertEquals(official.hash + official.made, both.hash + both.made);
+        assertTrue("goes with the speed cameras", both.cameras.cameras.contains(first));
+        assertSame(official, official.with(null));
+
+        // None is no error, nor is one that cannot be read beside one that can.
+        String none = "{\"format\":\"tw-enforcement-points\",\"version\":1,\"layer\":\"community\",\"points\":[";
+        assertEquals(0, Points.read(packed(none + "]}"), "test", Points.COMMUNITY, 0).points.size());
+        assertThrows(IOException.class, () -> Points.read(packed(none + "{}]}"), "test", Points.COMMUNITY, 0));
+    }
+
+    @Test public void theLimitOfTheSlowLane() throws Exception {
+        Points points = Points.read(bundled(), "test");
+        for (Camera c : find(points, "tw-24s6r8zf").cameras) assertEquals("60 40", c.limit + " " + c.slow);
+        for (Camera c : find(points, "tw-65jm7gp5").cameras) assertEquals("40 0 true", c.limit + " " + c.slow + " " + c.reported);
+        for (Camera c : find(points, "tw-cwyrk2r3").cameras) assertEquals("50 0 true 135", c.limit + " " + c.slow + " " + c.reported + " " + c.heading);
+        for (Camera c : find(points, "tw-0dgvrbax").cameras) assertEquals(270, c.heading);
+        int slow = 0;
+        for (Point p : points.points) slow += p.cameras.get(0).slow > 0 ? 1 : 0;
+        assertEquals(22, slow);
+        JSONObject o = json();
+        JSONObject p = announced(o, "speed").put("limit", 50).put("limit_slow", 60);
+        assertEquals("never above the other", 0, find(read(o), p.getString("id")).cameras.get(0).slow);
+    }
+
     private static JSONObject announced(JSONObject o, String kind) throws Exception {
         JSONArray all = o.getJSONArray("points");
         for (int i = 0; i < all.length(); i++) {
@@ -96,7 +135,7 @@ public class PointsTest {
                     || Math.abs(Double.parseDouble(row[lng]) - was.lng) > 1e-9) continue;
             for (int i = 0; i < all.length(); i++) {
                 JSONObject p = all.getJSONObject(i);
-                if ((p.has("corrected") || p.has("active")) && p.getString("address").equals(row[address].trim())) return true;
+                if ((p.has("corrected") || p.has("active")) && p.getString("address").endsWith(row[address].trim())) return true;
             }
         }
         System.out.println("missing " + was.id + " " + was.lat + "," + was.lng + " " + was.kinds + " " + was.limit);

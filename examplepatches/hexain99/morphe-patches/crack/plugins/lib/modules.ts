@@ -1,6 +1,6 @@
 // Finding what Crack's modules export, on top of palace.modules' finders, and watching the requests
 // they send.
-import { errorMessage, isFunction, isRecord } from './util.ts';
+import { errorMessage, isFunction } from './util.ts';
 
 /** What Crack exports under `name` from a module that has loaded, or undefined. `Value` is what Crack exports there. */
 export function crackExport<Value>(name: string): Value | undefined {
@@ -44,34 +44,24 @@ export function hookFunction<Exports>(
   );
 }
 
-/** Crack's requests, by export name. */
-type Requests = Record<string, (params: object) => PromiseLike<unknown>>;
-
-const isThenable = (value: unknown): value is PromiseLike<unknown> =>
-  isRecord(value) && typeof value.then === 'function';
-
 /**
  * Watches the request Crack exports under `name`, now when its module has loaded or else when it
  * loads. Calls `answered` with the parameters of each call and what Crack's server answered, once
  * it took the request. Returns the undo.
  */
-export function watchCrackCall(
+export function watchCrackCall<Params, Answer>(
   name: string,
   warn: (message: string) => void,
-  answered: (params: Record<string, unknown>, answer: unknown) => void,
+  answered: (params: Params, answer: Answer) => void,
 ): () => void {
   let unhook: (() => void) | null = null;
   const stopWaiting = palace.modules.getModules(
-    palace.modules.withProps<Requests>(name),
+    palace.modules.withProps<Record<string, (params: Params) => Promise<Answer>>>(name),
     (exports) => {
-      if (unhook || typeof exports[name] !== 'function') {
+      if (unhook) {
         return;
       }
-      unhook = palace.patcher.after(exports, name, (result, args) => {
-        const [params] = args;
-        if (!isRecord(params) || !isThenable(result)) {
-          return undefined;
-        }
+      unhook = palace.patcher.after(exports, name, (result, [params]) => {
         result.then(
           (answer) => {
             try {

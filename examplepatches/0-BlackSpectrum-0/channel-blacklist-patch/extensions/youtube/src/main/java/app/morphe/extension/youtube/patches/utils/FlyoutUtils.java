@@ -693,8 +693,6 @@ public final class FlyoutUtils {
     private static Dialog flyoutDialog;
     private static PopupWindow flyoutPopupWindow;
     private static String flyoutVideoId = "";
-    private static String pendingVideoId = "";
-    private static long pendingVideoIdTime;
     private static String flyoutPlaylistId = "";
     /**
      * The buffer of the open menu, if the menu has one.
@@ -733,15 +731,6 @@ public final class FlyoutUtils {
 
     public static byte[] getAsciiBytes(String string) {
         return string.getBytes(StandardCharsets.US_ASCII);
-    }
-
-    /**
-     * The video of a menu that is opened by a command, without a tapped view, such as by a long press
-     * on a card without a menu button. Used by the next menu, if it does not find a video itself.
-     */
-    public static void setPendingVideoId(String videoId) {
-        pendingVideoId = videoId;
-        pendingVideoIdTime = System.currentTimeMillis();
     }
 
     public static String getFlyoutVideoId() {
@@ -1118,11 +1107,6 @@ public final class FlyoutUtils {
     }
 
     private static int addVideoFlyoutButtons(Object flyoutPanel, int nextButtonIndex) {
-        // A long press on a card without a menu button does not tell the video, see setPendingVideoId.
-        if (flyoutVideoId.isEmpty() && System.currentTimeMillis() - pendingVideoIdTime < 3000) {
-            setFlyoutVideoId(pendingVideoId);
-        }
-        pendingVideoId = "";
         String flyoutVideoId = getFlyoutVideoId();
 
         // Only added to the menus of posts with images.

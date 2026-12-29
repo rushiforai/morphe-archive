@@ -111,6 +111,10 @@ jobs:
                   "description": "Calm artwork-tinted matte Library cards with a Theme picker and live preview inside Happy Man settings.",
                   "default": True,
               },
+              "Custom Library Header": {
+                  "description": "Set a custom title for the Samsung Music Library toolbar from Happy Man settings; leave empty to keep the original title.",
+                  "default": True,
+              },
               "Mini Player Liquid Glass": {
                   "description": "Adds a subtle artwork-tinted frosted glass style to the floating Mini Player.",
                   "default": True,
@@ -130,7 +134,7 @@ jobs:
                   raise SystemExit(f"Description mismatch for {name}")
               if actual[name].get("default") is not spec["default"]:
                   raise SystemExit(f"Default mismatch for {name}")
-          print("Public patch catalogue verified: exactly 4 independently selectable patches; three enabled by default and Non-One UI Compatibility opt-in.")
+          print("Public patch catalogue verified: exactly 5 independently selectable patches; four enabled by default and Non-One UI Compatibility opt-in.")
           PY
 
       - name: Generate MPP SHA-256

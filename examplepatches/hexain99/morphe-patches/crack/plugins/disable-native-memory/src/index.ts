@@ -190,7 +190,7 @@ palace.plugin({
         } else if (event.kind === 'entered') {
           // The failure is in the log. The next update or visit tries again.
           wipe(room).catch(() => {});
-        } else if (event.kind === 'replied' && event.ok && event.data.isSummaryCreated === true) {
+        } else if (event.kind === 'replied' && event.ok && event.data.isSummaryCreated) {
           closed.delete(room.chatId);
           wipe(room).catch(failed);
         }

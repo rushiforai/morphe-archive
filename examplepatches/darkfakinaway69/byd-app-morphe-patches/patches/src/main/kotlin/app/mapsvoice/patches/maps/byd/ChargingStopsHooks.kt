@@ -22,7 +22,7 @@ import java.util.logging.Logger
 // Charging stops Maps adds by itself on a route longer than the battery. One Google flag turns that on. Maps' route
 // screens read it through their EV features: when the features say no, they create the manager that does nothing (its
 // dump names it "NoopAddChargingStopStateManager"). Other screens read the flag itself, so the flag is what changes:
-// HybridBattery.daisyChain takes its value before each return, and "Don't add" gives every reader Google's own "off".
+// HybridBattery.daisyChain takes its value before each return, and "By fuel" gives every reader Google's own "off".
 //
 // Followed from the do-nothing manager to the flag, in Maps' own structure:
 // 1. the class that dumps that name;

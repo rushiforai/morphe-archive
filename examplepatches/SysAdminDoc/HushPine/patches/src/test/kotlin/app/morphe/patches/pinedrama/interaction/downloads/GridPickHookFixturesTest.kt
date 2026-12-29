@@ -7,6 +7,7 @@ package app.morphe.patches.pinedrama.interaction.downloads
 import app.morphe.Fixtures
 import app.morphe.patches.pinedrama.interaction.engagement.ProfileGridHolderBindFingerprint
 import app.morphe.takes
+import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.Opcodes
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -15,9 +16,11 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -25,9 +28,13 @@ import org.junit.Test
  * folder's, at their tops, reading the holder's itemView. Held to each declared build: the bind the count hook resolves takes the
  * picker's shape checks, its holder reaches RecyclerView.ViewHolder, and that class names the
  * itemView field the injected iget reads. And the checks refuse what would crash: a method
- * without the post first, or a holder that isn't a ViewHolder.
+ * without the post first, or a holder that isn't a ViewHolder. A drama's two episode lists, its
+ * detail page and the list form of its Episodes sheet, take the same hook with the row they bind,
+ * and the members the paid lock reads are the ones PineDrama's own lock check reads.
  */
 class GridPickHookFixturesTest {
+    private val awemeType = "Lcom/ss/android/ugc/aweme/feed/model/Aweme;"
+
     @Test
     fun `the grid holder bind takes the picker hook on every declared build`() {
         Fixtures.forEachDeclared { apk ->
@@ -119,6 +126,73 @@ class GridPickHookFixturesTest {
             }
             assertEquals("$version", "the grid holder's bind doesn't take the cell's post first",
                 other.gridPickProblem { classes[it]?.superclass })
+        }
+    }
+
+    @Test
+    fun `both drama episode row binds take the picker hook and reach a post on every declared build`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val classes = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .associateBy { it.type }
+            for (fingerprint in listOf(SeriesEpisodeRowBindFingerprint, EpisodePanelRowBindFingerprint)) {
+                val binds = classes.values.flatMap { cls -> cls.methods.filter { fingerprint.takes(it, cls) } }
+                assertEquals("$version: ${fingerprint.javaClass.simpleName} binds", 1, binds.size)
+                val bind = binds.single()
+                assertNull("$version: ${bind.definingClass}->${bind.name}",
+                    bind.episodeRowPickProblem { classes[it]?.superclass })
+
+                // The extension unwraps the row the bind gets: the parameter itself, or what the
+                // cell casts it to first. One of them has to hold the post, directly or through
+                // PineDrama's episode model.
+                val cast = bind.implementation!!.instructions.firstOrNull { it.opcode == Opcode.CHECK_CAST }
+                    ?.let { ((it as ReferenceInstruction).reference as TypeReference).type }
+                val rows = listOfNotNull(bind.parameterTypes.single().toString(), cast).mapNotNull { classes[it] }
+                assertTrue("$version: ${bind.definingClass}'s row holds no post the picker can reach",
+                    rows.any { row ->
+                        row.fields.any { field ->
+                            !AccessFlags.STATIC.isSet(field.accessFlags) && (field.type == awemeType ||
+                                field.type == EPISODE_MODEL &&
+                                classes[EPISODE_MODEL]?.fields?.any { it.name == "aweme" && it.type == awemeType } == true)
+                        }
+                    })
+            }
+        }
+    }
+
+    @Test
+    fun `the paid lock reads what PineDrama's own lock check reads on every declared build`() {
+        Fixtures.forEachDeclared { apk ->
+            val version = Fixtures.versionOf(apk)
+            val container = Fixtures.dexContainer(apk, Opcodes.getDefault())
+            val classes = container.dexEntryNames.asSequence()
+                .flatMap { container.getEntry(it)!!.dexFile.classes.asSequence() }
+                .associateBy { it.type }
+            val aweme = classes.getValue(awemeType)
+            assertNotNull("$version: Aweme has no isPaidContent()Z",
+                aweme.methods.singleOrNull { it.name == "isPaidContent" && it.parameterTypes.isEmpty() && it.returnType == "Z" })
+            val details = aweme.methods.single { it.name == "getMPaidContentInfo" && it.parameterTypes.isEmpty() }.returnType
+            val getters = listOf("isVideoPurchased", "isPaidCollectionIntro", "isLimitedFreeShortDrama")
+            getters.forEach { name ->
+                assertNotNull("$version: $details has no $name()Z",
+                    classes.getValue(details).methods.singleOrNull {
+                        it.name == name && it.parameterTypes.isEmpty() && it.returnType == "Z"
+                    })
+            }
+            // PineDrama's own check, which the episode lists draw their lock from, still decides
+            // the lock from the same members.
+            val check = classes.values.flatMap { it.methods }.single {
+                it.name == "isPaidContentLockVideo" && it.definingClass.endsWith("/PaidContentFeedService;")
+            }
+            val read = check.implementation!!.instructions.mapNotNull {
+                ((it as? ReferenceInstruction)?.reference as? MethodReference)?.name
+            }.toSet() + check.implementation!!.instructions.mapNotNull {
+                ((it as? ReferenceInstruction)?.reference as? FieldReference)?.name
+            }
+            assertTrue("$version: PineDrama's lock check reads ${read.sorted()}",
+                read.containsAll(getters + listOf("getMPaidContentInfo", "isPaidContent")))
         }
     }
 }

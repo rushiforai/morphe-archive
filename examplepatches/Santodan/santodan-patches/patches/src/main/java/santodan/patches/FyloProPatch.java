@@ -15,8 +15,8 @@ import kotlin.Unit;
  * The matcher is structural and version-agnostic: it locates the {@code pro = (entitlement != NONE)}
  * boolean diamond that seeds the Pro StateFlow in the billing constructor and republishes it on
  * refresh, then forces the NONE (false) branch of each diamond to produce true. The exact patch
- * additionally pins the reviewed 2.9 method descriptors; the experimental patch relies on the
- * shared contract alone so it also covers the earlier 2.6 layout and future releases that keep it.
+ * additionally pins the reviewed 3.3 method descriptors; the experimental patch relies on the
+ * shared contract alone so it also covers earlier layouts and future releases that keep it.
  */
 public final class FyloProPatch {
     public static final String NAME = "Fylo - Enable Pro";
@@ -25,9 +25,9 @@ public final class FyloProPatch {
     static final String LICENSE = "Lcom/pairip/licensecheck/LicenseClient;";
     static final String VALUE_OF = "Ljava/lang/Boolean;->valueOf(Z)Ljava/lang/Boolean;";
     // Reviewed bytecode target. The exact patch pins these; the experimental patch does not.
-    static final String REVIEWED_VERSION = "2.9";
-    static final String REVIEWED_SEED = "Ljm1;-><init>(Landroid/content/Context;)V";
-    static final String REVIEWED_REFRESH = "Ljm1;->p(Lr3f;Ljava/lang/String;)V";
+    static final String REVIEWED_VERSION = "3.3";
+    static final String REVIEWED_SEED = "Lyp1;-><init>(Landroid/content/Context;)V";
+    static final String REVIEWED_REFRESH = "Lyp1;->q(La5g;Ljava/lang/String;)V";
     private FyloProPatch() {}
     public static BytecodePatch getFyloProPatch() { return create(false); }
     public static BytecodePatch getFyloProExperimentalPatch() { return create(true); }
@@ -41,7 +41,7 @@ public final class FyloProPatch {
                                 : "Verified bytecode target: Fylo " + REVIEWED_VERSION + "."),
             false, builder -> {
                 builder.compatibleWith(new Compatibility(PACKAGE, "Fylo — File Manager", null, ApkFileType.APK,
-                    null, null, List.of(new AppTarget(experimental ? null : REVIEWED_VERSION, null, experimental, 32, null)), FormFactor.MOBILE, false));
+                    null, null, List.of(new AppTarget(experimental ? null : REVIEWED_VERSION, null, experimental, 29, null)), FormFactor.MOBILE, false));
                 builder.execute(context -> {
                     if (!PACKAGE.equals(context.getPackageMetadata().getPackageName())
                         || !experimental && !REVIEWED_VERSION.equals(context.getPackageMetadata().getVersionName()))

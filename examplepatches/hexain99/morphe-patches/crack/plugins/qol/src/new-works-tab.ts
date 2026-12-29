@@ -7,8 +7,7 @@
 // other. It sends new works as `follow`, among feed posts and new followers, and only their text tells
 // them apart. So the feature gives the tab a type of its own, and answers that type with the new works
 // among the `follow` notifications.
-import { defines, hookFunction } from '../../lib/modules.ts';
-import { isRecord } from '../../lib/util.ts';
+import { hookFunction } from '../../lib/modules.ts';
 import { isOn, onChange } from './settings.ts';
 
 const NEW_WORKS = { key: 'newWorks', title: '신작' };
@@ -29,9 +28,6 @@ interface AlarmApi {
 }
 
 type AlarmTab = typeof NEW_WORKS;
-
-const isAlarmTabs = (value: unknown) =>
-  Array.isArray(value) && value.some((tab) => isRecord(tab) && tab.key === 'like');
 
 /**
  * Whether a `follow` notification is about a new work: "팔로우한 …님의 새 스토리", or, as the server
@@ -63,7 +59,7 @@ export function installNewWorksTab(api: PalacePluginApi) {
 
   onCleanup(
     palace.modules.getModules(
-      defines<{ ALARM_TABS: Array<AlarmTab> }>({ ALARM_TABS: isAlarmTabs }),
+      palace.modules.withProps<{ ALARM_TABS: Array<AlarmTab> }>('ALARM_TABS'),
       ({ ALARM_TABS: tabs }, id) => {
         const at = tabs.findIndex((tab) => tab.key === 'like');
         const likes = tabs[at];

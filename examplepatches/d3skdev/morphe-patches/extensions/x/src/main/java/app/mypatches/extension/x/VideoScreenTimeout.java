@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
+import app.mypatches.extension.x.settings.Setting;
+
 /**
  * Lets the OS screen timeout run while no video is playing.
  * <p>
@@ -94,7 +96,7 @@ public final class VideoScreenTimeout {
 
     private static boolean shouldHoldScreen() {
         synchronized (LOCK) {
-            if (!playerShown) return true;
+            if (!playerShown || !Setting.VIDEO_SCREEN_TIMEOUT.get()) return true;
             for (Object player : SHOWN) {
                 if (Boolean.TRUE.equals(PLAYING.get(player))) return true;
             }

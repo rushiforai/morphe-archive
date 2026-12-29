@@ -141,14 +141,15 @@ export function createLearning(
     model: () => chosen,
     async setSettings(next) {
       await loaded;
-      const merged = { ...settings, ...next };
+      const { auto, turns, holdBack, agent } = next;
       await storeSettings(orm, {
-        [AUTO]: merged.auto ? '1' : '0',
-        [TURNS]: String(merged.turns),
-        [HOLD_BACK]: String(merged.holdBack),
-        [AGENT]: merged.agent ? '1' : '0',
+        ...(auto === undefined ? null : { [AUTO]: auto ? '1' : '0' }),
+        ...(turns === undefined ? null : { [TURNS]: String(turns) }),
+        ...(holdBack === undefined ? null : { [HOLD_BACK]: String(holdBack) }),
+        ...(agent === undefined ? null : { [AGENT]: agent ? '1' : '0' }),
       });
-      put({ settings: merged });
+      // Another change may have been stored meanwhile.
+      put({ settings: { ...settings, ...next } });
       notify(null);
     },
     async setModel(model) {

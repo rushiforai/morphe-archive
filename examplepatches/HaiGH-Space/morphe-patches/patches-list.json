@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
-  "version": "1.20.1",
+  "version": "1.22.0",
   "patches": [
     {
       "name": "Ad & Tracker Removal",
@@ -278,7 +278,7 @@
     },
     {
       "name": "MicroG Auth & Play Services Bypass",
-      "description": "Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE for Google Sign-In.",
+      "description": "Bypasses Google Play Services availability checks and routes GMS calls to MicroG RE (v8+ and v7) for Google Sign-In.",
       "default": false,
       "category": null,
       "compatiblePackages": null,
@@ -286,7 +286,7 @@
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -316,11 +316,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -350,11 +363,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -384,11 +410,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -428,11 +467,69 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.phonewalls.stockwallpapers",
+          "name": "PhoneWalls",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 433,
+                "ARMEABI_V7A": 433,
+                "X86_64": 433,
+                "X86": 433
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
+    },
+    {
+      "name": "MicroG Support",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -460,11 +557,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -492,11 +602,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -519,11 +642,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -551,11 +687,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -583,11 +732,24 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "MicroG Support",
-      "description": "Support login via MicroG RE",
+      "description": "Support login via MicroG RE instead of Google Play Services. Requires MicroG 8, or MicroG 7 if selected in the options.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -615,7 +777,20 @@
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "microGVersion",
+          "title": "MicroG version",
+          "description": "The MicroG RE version to target. MicroG 7 uses app.revanced.android.gms. MicroG 8 uses app.morphe.android.gms.",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "8",
+          "values": {
+            "MicroG 7": "7",
+            "MicroG 8": "8"
+          }
+        }
+      ]
     },
     {
       "name": "Offline & Local OCR Default",
@@ -674,6 +849,38 @@
               },
               "isExperimental": false,
               "minSdk": 29,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Remove Ads",
+      "description": "Removes ads and bypasses PairIP integrity protection in VPN.lat.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.vpn.lat",
+          "name": "VPN.lat",
+          "description": null,
+          "apkFileType": "APKM",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.9.70",
+              "versionCodes": {
+                "ARM64_V8A": 7801,
+                "ARMEABI_V7A": 7801,
+                "X86_64": 7801,
+                "X86": 7801
+              },
+              "isExperimental": false,
+              "minSdk": 24,
               "description": null
             }
           ]
@@ -942,6 +1149,38 @@
       "options": []
     },
     {
+      "name": "Unlock PhoneWalls Premium Lifetime",
+      "description": "Unlocks Lifetime Premium access at the root BillingEntitlementPrefs store, blocks server/billing resets, unlocks all wallpapers and depth styles, and removes PairIP protection in PhoneWalls.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.phonewalls.stockwallpapers",
+          "name": "PhoneWalls",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#2196F3",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 433,
+                "ARMEABI_V7A": 433,
+                "X86_64": 433,
+                "X86": 433
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Unlock Premium",
       "description": "Unlocks Premium features in ChineseSkill (Some features may not work )",
       "default": true,
@@ -1139,6 +1378,70 @@
                 "ARMEABI_V7A": 127,
                 "X86_64": 127,
                 "X86": 127
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Ambiance premium status and lifetime entitlement across the app and rule engine, and bypasses PairIP integrity and virtualization.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.thefab.ambiance",
+          "name": "Ambiance",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "25.1",
+              "versionCodes": {
+                "ARM64_V8A": 250101,
+                "ARMEABI_V7A": 250101,
+                "X86_64": 250101,
+                "X86": 250101
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Unlock Premium",
+      "description": "Unlocks Clarify premium status and lifetime entitlement across the app and rule engine, and bypasses PairIP integrity and virtualization.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "co.thefab.tm",
+          "name": "Clarify: Focus & Task Manager",
+          "description": null,
+          "apkFileType": "XAPK",
+          "appIconColor": "#3F51B5",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "25.1",
+              "versionCodes": {
+                "ARM64_V8A": 250101,
+                "ARMEABI_V7A": 250101,
+                "X86_64": 250101,
+                "X86": 250101
               },
               "isExperimental": false,
               "minSdk": null,

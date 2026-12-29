@@ -61,11 +61,12 @@ public class SettingsPolishTest {
             SettingsDialog dialog = show(activity.get());
             HushTelegramPreferenceFragment page = page(dialog);
             EditText search = search(dialog.getView());
-            search.requestFocus();
+            dialog.openSearch();
+            assertTrue(search.hasFocus());
             search.setText("ads");
             TextView title = dialog.getView().findViewWithTag(SettingsDialog.PAGE_TITLE);
             assertEquals("Search settings", title.getText().toString());
-            assertTrue("the bar's title wears Telegram's blues", ShimmerTitle.wears(title));
+            assertFalse("the bar's title still wears a gradient", ShimmerTitle.wears(title));
             search.setText("");
             assertEquals("HushTelegram", ((TextView) dialog.getView().findViewWithTag(SettingsDialog.PAGE_TITLE)).getText().toString());
             assertTrue("Deleting the last character must keep editing focus", search.hasFocus());
@@ -78,7 +79,7 @@ public class SettingsPolishTest {
         try (ActivityController<Activity> activity = Robolectric.buildActivity(Activity.class).setup()) {
             SettingsDialog dialog = show(activity.get());
             EditText search = search(dialog.getView());
-            search.requestFocus();
+            dialog.openSearch();
             search.setText("ads");
             ViewGroup box = (ViewGroup) search.getParent();
             View clear = box.getChildAt(box.getChildCount() - 1);
@@ -112,7 +113,7 @@ public class SettingsPolishTest {
             TextView title = dialog.getView().findViewWithTag(SettingsDialog.PAGE_TITLE);
             // Large text stacks the title over Pause, and the stack sits in the bar beside Back.
             ViewGroup bar = (ViewGroup) title.getParent().getParent();
-            float full = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 22, bar.getResources().getDisplayMetrics());
+            float full = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, SettingsHeader.NAME_SP, bar.getResources().getDisplayMetrics());
             float home = title.getTextSize();
             assertTrue("the home title must already be shrunk here, as on the phone", home < full);
             int probe = Math.round(320 * bar.getResources().getDisplayMetrics().density);

@@ -12,6 +12,7 @@ import java.lang.reflect.Modifier;
  */
 final class WazeKoin {
     private static final String[][] LOCATORS = {
+            {"g.a.c", "bh"},                 // Waze 5.30
             {"kotlinx.coroutines.db", "u"},   // Waze 5.27
             {"k.z", "j"},                     // Waze 5.24
             {"k.y", "j"},                     // Waze 5.22 / 5.23

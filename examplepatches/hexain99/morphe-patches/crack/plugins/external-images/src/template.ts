@@ -120,13 +120,13 @@ export function renameParam(setup: Setup, from: string, to: string): Setup {
   };
 }
 
-/** The setup with a new placeholder at the end of its template, named 변수1, 변수2, and so on. */
+/** The setup with a new placeholder at the end of its last template, named 변수1, 변수2, and so on. */
 export function addParam(setup: Setup): Setup {
   let number = 1;
   while (setup.params.some((param) => param.name === `변수${number}`)) {
     number++;
   }
-  return withTemplate(setup, `${setup.template}{변수${number}}`);
+  return withTemplate(setup, `${setup.template.trimEnd()}{변수${number}}`);
 }
 
 interface Value {

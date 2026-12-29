@@ -5,6 +5,7 @@
 //   node tools/run-parallel.js --equiv /tmp/eq-base  ... and the equivalence capture (tools/equiv) as well
 //   node tools/run-parallel.js --only regress        one suite: regress | animcheck | equiv
 //   options: --cores N (default: this machine's)  --out dir (logs and reports)  --shards N (regress shards)
+//            --part i/n (regress: only the i-th of n parts, each run in this machine's shards; GitHub's jobs)
 //            --reruns N (failed regress checks run again alone, N at a time; default 3)
 //
 // How the machine is shared: regress runs on the real clock (its checks wait in real time), so it gets
@@ -32,8 +33,9 @@ const rest = Math.max(1, budget - regressShards);
 const vtSuites = (ONLY ? [ONLY] : ["animcheck", ...(EQUIV ? ["equiv"] : [])]).filter(s => s !== "regress");
 const perVt = Math.max(1, Math.floor(rest / Math.max(1, vtSuites.length * 2)));
 
+const [PART, PARTS] = String(arg("part", "1/1")).split("/").map(Number);
 const runs = [];
-if (!ONLY || ONLY === "regress") for (let i = 1; i <= regressShards; i++) runs.push({ name: `regress ${i}/${regressShards}`, args: [path.join(HERE, "regress", "regress.js"), "--shard", `${i}/${regressShards}`] });
+if (!ONLY || ONLY === "regress") for (let i = 1; i <= regressShards; i++) { const shard = `${(PART - 1) * regressShards + i}/${PARTS * regressShards}`; runs.push({ name: `regress ${shard}`, args: [path.join(HERE, "regress", "regress.js"), "--shard", shard] }); }
 if (vtSuites.includes("animcheck")) for (const size of ["412x896", "360x740"]) runs.push({ name: `animcheck ${size}`, args: [path.join(HERE, "animcheck", "animcheck.js"), "--size", size, "--jobs", String(perVt), "--out", path.join(OUT, "animcheck-" + size)] });
 if (vtSuites.includes("equiv")) {
   if (!EQUIV) { console.error("--only equiv needs --equiv <dir>"); process.exit(2); }
@@ -67,6 +69,7 @@ Promise.all(runs.map(r => new Promise(res => {
   });
   const RERUNS = Number(arg("reruns", 3)), alone = new Array(failed.length); let next = 0;
   await Promise.all(Array.from({ length: Math.min(RERUNS, failed.length) }, async () => { while (next < failed.length) { const i = next++; alone[i] = await rerun(failed[i]); } }));
+  if (PARTS > 1) for (const r of rs) console.log(`\n${r.name}\n${fs.readFileSync(r.log, "utf8")}`); // (GitHub keeps only what is printed)
   // a shard is let off only for its own failed checks, each passing alone (one that stopped without naming a check
   // is a failure: it was let off whenever another shard's flaky check passed alone)
   const bad = rs.filter(r => r.code !== 0 && !(r.name.startsWith("regress") && fails(r).length && fails(r).every(n => alone[failed.indexOf(n)])));

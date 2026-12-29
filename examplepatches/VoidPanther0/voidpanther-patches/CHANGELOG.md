@@ -1,3 +1,55 @@
+## [2.2.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v2.1.0...v2.2.0) (2026-12-29)
+
+### ✨ New Features
+
+* add GitHub Actions workflow for automated releases ([3aa41d3](https://github.com/VoidPanther0/voidpanther-patches/commit/3aa41d3da63b5e5ceece21e04029ae62d08da020))
+* add MLBB patch settings extension and configuration files ([57d2ce4](https://github.com/VoidPanther0/voidpanther-patches/commit/57d2ce486677284c101d2b6e89c2a69d2ba1fd3a))
+
+### 🐛 Bug Fixes
+
+* **mlbb:** fix in-game patch settings overlay and build mpe in CI ([d2dc7c1](https://github.com/VoidPanther0/voidpanther-patches/commit/d2dc7c1820ef31edae768d98f8bc63b63028b606))
+
+## [2.1.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v2.0.0...v2.1.0) (2026-12-28)
+
+### ✨ New Features
+
+* add patched Mobile Legends APK build and Android platform tools ([634b539](https://github.com/VoidPanther0/voidpanther-patches/commit/634b5395879842d4315610420624016bb1ebbcee))
+
+## [2.0.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.9.0...v2.0.0) (2026-12-28)
+
+### ⚠ BREAKING CHANGES
+
+* Major release v2.0.0
+* major release 2.0.0
+* release v2.0.0
+* release v2.0.0
+
+### ✨ New Features
+
+* Fix MBBL UI ERROR ([3b1dd5d](https://github.com/VoidPanther0/voidpanther-patches/commit/3b1dd5d5a9b5ab5d372961f56466a14b0de495b4))
+* release v2.0.0 ([09a50a3](https://github.com/VoidPanther0/voidpanther-patches/commit/09a50a314e675fa57e8e857600ede41bdf2cc0de))
+* release v2.0.0 ([eaf3191](https://github.com/VoidPanther0/voidpanther-patches/commit/eaf3191d3ad100ed07d3fffbf3eed4b25cad6b75))
+* release v2.0.0 ([882277f](https://github.com/VoidPanther0/voidpanther-patches/commit/882277fc73a12e879f71dcb0df44bcce626a7149))
+* release v2.0.0 ([d9ad763](https://github.com/VoidPanther0/voidpanther-patches/commit/d9ad763223eee51214b5ba37b8485d06fb4b80b5))
+
+## [1.10.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.9.0...v1.10.0) (2026-12-28)
+
+### ✨ New Features
+
+* Fix MBBL UI ERROR ([3b1dd5d](https://github.com/VoidPanther0/voidpanther-patches/commit/3b1dd5d5a9b5ab5d372961f56466a14b0de495b4))
+
+## [1.9.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.8.0...v1.9.0) (2026-12-28)
+
+### ✨ New Features
+
+* **mlbb:** Fix MLBB settings button visibility with onCreate/focus hooks and UI bring-to-front ([ab688d3](https://github.com/VoidPanther0/voidpanther-patches/commit/ab688d36b82beb058f4f26a279f4f57e5925bc9c))
+
+## [1.8.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.7.0...v1.8.0) (2026-12-28)
+
+### ✨ New Features
+
+* **mlbb:** add 53 MLBB patches, movable transparent in-game menu, and expanded toggles ([82204c7](https://github.com/VoidPanther0/voidpanther-patches/commit/82204c732553bcd91e1182fdffd2dcdb8b66cd0c))
+
 ## [1.7.0](https://github.com/VoidPanther0/voidpanther-patches/compare/v1.6.0...v1.7.0) (2026-12-27)
 
 ### ✨ New Features

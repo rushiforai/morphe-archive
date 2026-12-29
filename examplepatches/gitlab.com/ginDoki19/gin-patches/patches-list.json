@@ -1,6 +1,6 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "patches": [
     {
       "name": "Add fullscreen back button",
@@ -20,16 +20,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0.324",
+              "version": "3.0.325",
               "versionCodes": {
-                "ARM64_V8A": 324,
-                "ARMEABI_V7A": 324,
-                "X86_64": 324,
-                "X86": 324
+                "ARM64_V8A": 325,
+                "ARMEABI_V7A": 325,
+                "X86_64": 325,
+                "X86": 325
               },
               "isExperimental": false,
               "minSdk": 21,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325"
             }
           ]
         }
@@ -54,16 +54,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0.324",
+              "version": "3.0.325",
               "versionCodes": {
-                "ARM64_V8A": 324,
-                "ARMEABI_V7A": 324,
-                "X86_64": 324,
-                "X86": 324
+                "ARM64_V8A": 325,
+                "ARMEABI_V7A": 325,
+                "X86_64": 325,
+                "X86": 325
               },
               "isExperimental": false,
               "minSdk": 21,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325"
             }
           ]
         }
@@ -154,8 +154,42 @@
       "options": []
     },
     {
+      "name": "Bypass native integrity check",
+      "description": "Allows Live Events and playlist data to work in modified builds. No native libraries are removed.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cricfytv.sports",
+          "name": "CRICFy TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#EE4326",
+          "signatures": [
+            "f2cd86fcbc92461a3300cec47b6f74d20f0c89dd7162ecc333b3dd2c16e79841"
+          ],
+          "formFactor": null,
+          "targets": [
+            {
+              "version": "7.6",
+              "versionCodes": {
+                "ARM64_V8A": 56,
+                "ARMEABI_V7A": 56,
+                "X86_64": 56,
+                "X86": 56
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 56"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Clean the feed",
-      "description": "Choose whether to hide the Way2News logo on regular feed cards, video posters, and image cards.",
+      "description": "Hide feed logos and share branding, and prevent automatic screenshot sharing.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -212,6 +246,24 @@
           "type": "kotlin.Boolean",
           "default": true,
           "values": null
+        },
+        {
+          "key": "stopScreenshotSharePrompt",
+          "title": "Disable automatic screenshot sharing",
+          "description": "Prevents Way2News from opening its share dialog when a screenshot is taken.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideShareBranding",
+          "title": "Hide branding in shared cards",
+          "description": "Removes the Way2News share strip and watermark while keeping manual sharing.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
         }
       ]
     },
@@ -243,6 +295,40 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 10"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
+      "name": "Copy news text",
+      "description": "Long-press a normal news headline or description to copy both together.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "sun.way2sms.hyd.com",
+          "name": "Way2News",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": null,
+          "signatures": [
+            "768cac508e58f01b8d369e76d37a4ffabfcb34ae2fc85525623c8e5acb622992"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "9.7",
+              "versionCodes": {
+                "ARM64_V8A": 415,
+                "ARMEABI_V7A": 415,
+                "X86_64": 415,
+                "X86": 415
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Base APK, version 9.7 (415)"
             }
           ]
         }
@@ -384,16 +470,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0.324",
+              "version": "3.0.325",
               "versionCodes": {
-                "ARM64_V8A": 324,
-                "ARMEABI_V7A": 324,
-                "X86_64": 324,
-                "X86": 324
+                "ARM64_V8A": 325,
+                "ARMEABI_V7A": 325,
+                "X86_64": 325,
+                "X86": 325
               },
               "isExperimental": false,
               "minSdk": 21,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325"
             }
           ]
         }
@@ -418,50 +504,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0.324",
+              "version": "3.0.325",
               "versionCodes": {
-                "ARM64_V8A": 324,
-                "ARMEABI_V7A": 324,
-                "X86_64": 324,
-                "X86": 324
+                "ARM64_V8A": 325,
+                "ARMEABI_V7A": 325,
+                "X86_64": 325,
+                "X86": 325
               },
               "isExperimental": false,
               "minSdk": 21,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Fix search keyboard focus",
-      "description": "Opens search on Android TV and helps keep the keyboard connected during category searches on TV and phones. Clears TV search on navigation or close.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.cricfytv.sports",
-          "name": "CRICFy TV",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#EE4326",
-          "signatures": [
-            "f2cd86fcbc92461a3300cec47b6f74d20f0c89dd7162ecc333b3dd2c16e79841"
-          ],
-          "formFactor": null,
-          "targets": [
-            {
-              "version": "7.5",
-              "versionCodes": {
-                "ARM64_V8A": 55,
-                "ARMEABI_V7A": 55,
-                "X86_64": 55,
-                "X86": 55
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325"
             }
           ]
         }
@@ -814,40 +866,6 @@
               "isExperimental": false,
               "minSdk": 23,
               "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 6.0+), build 12"
-            }
-          ]
-        }
-      ],
-      "options": []
-    },
-    {
-      "name": "Hide playback controls at stream open",
-      "description": "Keeps playback controls hidden when a stream opens or the player switches between embedded and fullscreen. The controls remain available.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.cricfytv.sports",
-          "name": "CRICFy TV",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#EE4326",
-          "signatures": [
-            "f2cd86fcbc92461a3300cec47b6f74d20f0c89dd7162ecc333b3dd2c16e79841"
-          ],
-          "formFactor": null,
-          "targets": [
-            {
-              "version": "7.5",
-              "versionCodes": {
-                "ARM64_V8A": 55,
-                "ARMEABI_V7A": 55,
-                "X86_64": 55,
-                "X86": 55
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
             }
           ]
         }
@@ -1261,8 +1279,8 @@
       "options": []
     },
     {
-      "name": "Improve Android TV playback controls",
-      "description": "On Android TV, prefers the seekbar when controls open and helps retain focus when live-source tabs auto-focus. Seeking depends on the stream.",
+      "name": "Improve Search & Playback Experience",
+      "description": "Fixes search focus, hides playback controls at stream open and fullscreen changes, improves Android TV control focus, and hides the player app logo. Choose each change independently.",
       "default": true,
       "category": null,
       "compatiblePackages": [
@@ -1278,21 +1296,58 @@
           "formFactor": null,
           "targets": [
             {
-              "version": "7.5",
+              "version": "7.6",
               "versionCodes": {
-                "ARM64_V8A": 55,
-                "ARMEABI_V7A": 55,
-                "X86_64": 55,
-                "X86": 55
+                "ARM64_V8A": 56,
+                "ARMEABI_V7A": 56,
+                "X86_64": 56,
+                "X86": 56
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 56"
             }
           ]
         }
       ],
-      "options": []
+      "options": [
+        {
+          "key": "fixSearchFocus",
+          "title": "Fix search keyboard focus",
+          "description": "Focuses the search input when opened and dismisses the keyboard when search closes.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hideControlsOnOpen",
+          "title": "Hide playback controls at stream open",
+          "description": "Hides controls at stream open and after entering or exiting fullscreen. Tap the player to show them; PiP behavior is unchanged.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "improveTvControls",
+          "title": "Improve Android TV playback controls",
+          "description": "Prefers the seekbar when controls open on TV and avoids stealing focus from it. Seeking depends on the stream.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "hidePlayerLogo",
+          "title": "Hide player app logo",
+          "description": "Hides the CricFy watermark over the player while retaining the view and its initialization.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Improve favorites navigation",
@@ -1448,16 +1503,16 @@
           "formFactor": null,
           "targets": [
             {
-              "version": "7.5",
+              "version": "7.6",
               "versionCodes": {
-                "ARM64_V8A": 55,
-                "ARMEABI_V7A": 55,
-                "X86_64": 55,
-                "X86": 55
+                "ARM64_V8A": 56,
+                "ARMEABI_V7A": 56,
+                "X86_64": 56,
+                "X86": 56
               },
               "isExperimental": false,
               "minSdk": 24,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 56"
             }
           ]
         }
@@ -2152,6 +2207,86 @@
     },
     {
       "name": "Remove ads & restrictions",
+      "description": "Removes ad and sponsor interruptions, promo messages, and push notifications (silent Remote Config refreshes remain). Optional switches bypass forced-update and clone/sniffer checks and can auto-decline a fresh CashRaven consent request.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.cricfytv.sports",
+          "name": "CRICFy TV",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#EE4326",
+          "signatures": [
+            "f2cd86fcbc92461a3300cec47b6f74d20f0c89dd7162ecc333b3dd2c16e79841"
+          ],
+          "formFactor": null,
+          "targets": [
+            {
+              "version": "7.6",
+              "versionCodes": {
+                "ARM64_V8A": 56,
+                "ARMEABI_V7A": 56,
+                "X86_64": 56,
+                "X86": 56
+              },
+              "isExperimental": false,
+              "minSdk": 24,
+              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 56"
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "hidePromoMarquee",
+          "title": "Hide promo message card",
+          "description": "Hides the message and its link on Home, Player, and Floating Player.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "bypassUpdateGate",
+          "title": "Skip forced-update block",
+          "description": "Keeps Remote Config and optional update information; only the forced block is bypassed.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockPromoPushNotifications",
+          "title": "Block push notifications",
+          "description": "Suppresses push notifications while preserving silent Remote Config refreshes.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "bypassEnvironmentChecks",
+          "title": "Bypass clone and sniffer checks",
+          "description": "Skips clone, work-profile, and network-inspection checks. TV detection and notification permission handling remain.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "autoDeclineCashRavenOnFreshInstall",
+          "title": "Auto-decline fresh CashRaven consent",
+          "description": "On the verified Splash startup path, declines when no consent decision is saved. Manual requests and saved decisions keep the stock flow.",
+          "required": false,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Remove ads & restrictions",
       "description": "Removes ads and tracking, and hides the player app logo.",
       "default": true,
       "category": null,
@@ -2315,86 +2450,6 @@
           "required": false,
           "type": "kotlin.String",
           "default": "Patched with Morphe",
-          "values": null
-        }
-      ]
-    },
-    {
-      "name": "Remove ads & restrictions",
-      "description": "Stops background bandwidth sharing, removes ads, and hides the player app logo on 7.5.",
-      "default": true,
-      "category": null,
-      "compatiblePackages": [
-        {
-          "packageName": "com.cricfytv.sports",
-          "name": "CRICFy TV",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#EE4326",
-          "signatures": [
-            "f2cd86fcbc92461a3300cec47b6f74d20f0c89dd7162ecc333b3dd2c16e79841"
-          ],
-          "formFactor": null,
-          "targets": [
-            {
-              "version": "7.5",
-              "versionCodes": {
-                "ARM64_V8A": 55,
-                "ARMEABI_V7A": 55,
-                "X86_64": 55,
-                "X86": 55
-              },
-              "isExperimental": false,
-              "minSdk": 24,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a / x86 / x86_64, Android 7.0+), build 55"
-            }
-          ]
-        }
-      ],
-      "options": [
-        {
-          "key": "hidePromoMarquee",
-          "title": "Hide promo marquee ticker",
-          "description": "Hides the scrolling announcement/redirect marquee bar on Home and Player screens.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "bypassUpdateGate",
-          "title": "Bypass update & force-update screen",
-          "description": "Skips optional and forced update prompts on Splash startup.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "blockPromoPushNotifications",
-          "title": "Block promotional push notifications",
-          "description": "Blocks promotional push notifications and skips the notification permission prompt.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": true,
-          "values": null
-        },
-        {
-          "key": "bypassEnvironmentChecks",
-          "title": "Bypass clone, work-profile & sniffer checks",
-          "description": "Allows running inside work profiles, app cloners, or alongside HTTP debugging tools.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
-          "values": null
-        },
-        {
-          "key": "stripNativeBloat",
-          "title": "Strip unused ad native libraries",
-          "description": "Deletes Unity ad framework libraries nothing can reach, to save about 2 MB. Safe to leave off; not needed for ad removal.",
-          "required": false,
-          "type": "kotlin.Boolean",
-          "default": false,
           "values": null
         }
       ]
@@ -2624,6 +2679,40 @@
       "options": []
     },
     {
+      "name": "Remove forced update",
+      "description": "Stops the app from requiring an update before it opens. The update prompt can be dismissed and the app keeps working.",
+      "default": true,
+      "category": null,
+      "compatiblePackages": [
+        {
+          "packageName": "com.fctv77.app",
+          "name": "FCTV33",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#1B5E20",
+          "signatures": [
+            "9dc7d4202e31b81fcef60937d02cfeac67e260559c299b47d82cc0c521f9117e"
+          ],
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "3.0.325",
+              "versionCodes": {
+                "ARM64_V8A": 325,
+                "ARMEABI_V7A": 325,
+                "X86_64": 325,
+                "X86": 325
+              },
+              "isExperimental": false,
+              "minSdk": 21,
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325"
+            }
+          ]
+        }
+      ],
+      "options": []
+    },
+    {
       "name": "Remove sponsor ads",
       "description": "Skips sponsor ads and offers controls for ad banners, the promo bar, update prompts, and the welcome prompt.",
       "default": true,
@@ -2712,16 +2801,16 @@
           "formFactor": "MOBILE",
           "targets": [
             {
-              "version": "3.0.324",
+              "version": "3.0.325",
               "versionCodes": {
-                "ARM64_V8A": 324,
-                "ARMEABI_V7A": 324,
-                "X86_64": 324,
-                "X86": 324
+                "ARM64_V8A": 325,
+                "ARMEABI_V7A": 325,
+                "X86_64": 325,
+                "X86": 325
               },
               "isExperimental": false,
               "minSdk": 21,
-              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 324"
+              "description": "Universal APK (arm64-v8a / armeabi-v7a, Android 5.0+), build 325"
             }
           ]
         }

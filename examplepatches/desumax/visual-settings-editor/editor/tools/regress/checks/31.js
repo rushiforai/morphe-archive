@@ -56,7 +56,7 @@ module.exports = [{
   name: "dec26-a-tap-on-a-list-still-being-drawn-leaves-the-rest-waiting",
   report: REPORT,
   async run() {
-    const { p, ctx, errors } = await phone(), bad = [], K = "morphe_feed_glass_badges";
+    const { p, ctx, errors } = await phone(), bad = [], K = "morphe_hide_latest_videos_button";
     try {
       for (const d of DESIGNS) for (const what of ["Original / Morphe", "a switch"]) {
         await feed(p, d); const had = await p.evaluate(() => __hold(1.2));
@@ -100,7 +100,7 @@ module.exports = [{
       for (const [name, act] of Object.entries(ways)) {
         await feed(p, "glass"); await p.evaluate(() => { window.__seen = true; return __hold(1.2); });
         out[name] = await p.evaluate(async src => { renderList(); const o = { tapped: __waits() }; await eval(`(${src})`)(); o.waits = __waits(); o.seen = window.__seen; __go(); o.after = await __done(); return o; }, act.toString());
-        await p.evaluate(() => { document.activeElement?.blur(); folded.clear(); setSelected(null); $("list").__cards = false; renderList(); }); await p.waitForTimeout(500);
+        await p.evaluate(() => { document.activeElement?.blur(); keptFolds.bands = []; folded.clear(); setSelected(null); $("list").__cards = false; renderList(); }); await p.waitForTimeout(500);
       }
       ok(!errors.length, errors.join("; "));
     } finally { await ctx.close(); }

@@ -675,10 +675,12 @@ public final class PostPrompts {
      * and whether they belong to a comment. Each surface answers to its own Hide switch as {@link
      * #hideReactionPreview(boolean)} does, and a post's faces that switch keeps are then offered to
      * Show reactions on the Like button, which holds them back while the row's Like button draws them
-     * (#541).
+     * (#541). Faces that are all reactions left out of the previews draw nothing ({@link
+     * ReactionsLeftOut#blankPile}, #721).
      */
     public static boolean hideReactionPreview(Drawable facepile, boolean comment) {
         if (hideReactionPreview(comment)) return true;
+        if (ReactionsLeftOut.blankPile(facepile)) return true;
         return !comment && LikeButtonFaces.movedFrom(facepile);
     }
 
@@ -744,6 +746,8 @@ public final class PostPrompts {
     /**
      * The hook, in the builder of what a post card in search results draws, right after it reads the
      * text of the one item under the post: the count ("13") Facebook shows beside a thumbs-up (#778).
+     * The builder of the video and reel cards in the same results calls it too, right after it
+     * shortens the result's reaction count ("56K") for the thumbs-up it always puts there.
      * With the post switch on it answers null, the text the card is built with when a post has no
      * such item, so the card leaves out the icon and the count together. With Keep the reaction count
      * on both stay (#721). Otherwise, and for a text Facebook already left empty, Facebook's own text
@@ -764,6 +768,34 @@ public final class PostPrompts {
         } catch (Throwable failure) {
             HookStatus.threw(FAMILY, "search result reaction count", failure);
             return text;
+        }
+    }
+
+    private static volatile boolean searchTileLogged;
+
+    /**
+     * The hook, right after the video tiles in search results ("You may also like" in All) build the
+     * overlay a tile draws over its picture: a thumbs-up and the result's reaction count ("4.5K"),
+     * built from the count itself, with no text to clear (#778). With the post switch on it answers
+     * null, the overlay a tile gets for a post nobody reacted to, so the tile draws neither. With
+     * Keep the reaction count on, paused, before the settings are ready, or when anything here fails,
+     * Facebook's overlay comes back.
+     */
+    public static Object searchTileCount(Object overlay) {
+        try {
+            HookStatus.invoked(FAMILY);
+            HookStatus.bound(FAMILY, "search result tile count");
+            if (overlay == null) return null;
+            if (!Utils.settingsReady() || !Settings.HIDE_POST_REACTIONS.get() || keepsReactionCount()) return overlay;
+            HookStatus.counted(FAMILY, SEARCH_COUNT_HIDDEN);
+            if (!searchTileLogged) {
+                searchTileLogged = true;
+                Logger.printDebug(() -> "Post prompts: a search result video tile's reaction count was left out");
+            }
+            return null;
+        } catch (Throwable failure) {
+            HookStatus.threw(FAMILY, "search result tile count", failure);
+            return overlay;
         }
     }
 

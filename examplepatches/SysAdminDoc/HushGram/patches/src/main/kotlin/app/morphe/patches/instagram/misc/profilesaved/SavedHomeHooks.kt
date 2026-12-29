@@ -66,7 +66,7 @@ internal const val EXPLORE_ACTION_BAR = "Lcom/instagram/discovery/actionbar/Expl
 
 /**
  * The stub the Search tab's top bar turns into its Saved bookmark (`explore_action_bar_secondary_button_stub`),
- * on 460, the same in all three of its builds (aapt2; 0x7f0b165b in 459, 0x7f0b1666 in 458, 0x7f0b166a in 457, 0x7f0b1680 in 456).
+ * on 460, the same in all three of its builds (aapt2; 0x7f0b165b in 459, 0x7f0b1666 in 458).
  */
 internal const val EXPLORE_SAVED_STUB = 0x7f0b1663
 
@@ -75,8 +75,7 @@ internal const val INITIAL_TAB = "SaveFragment.ARGUMENT_SAVED_HOME_INITIAL_TAB"
 
 /**
  * The screen Instagram's own Saved link opens. The manifest names it, so it keeps its name within a
- * version, but 457 moved it into `com.instagram.save.urlhandlers.saved` (`com.instagram.urlhandlers.saved`
- * through 456.1). The extension starts it by name and knows both.
+ * version. The extension starts it by name.
  */
 internal const val SAVED_LINK_SCREEN = "Lcom/instagram/save/urlhandlers/saved/SavedUrlHandlerActivity;"
 

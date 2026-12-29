@@ -81,8 +81,11 @@ final class LocketExtraSystemSections {
                     () -> LocketPins.showManager(host));
         }
         self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_SOCIAL, "ic_people", true,
-                LocketStrings.t("locket.unlock_groups_rollcall_birthday"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
-                "friends groups rollcall birthday frame", null);
+                "Unlock Groups & Birthday", ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
+                "friends groups birthday frame", null);
+        self.search.addFeatureToggle(host, card, LocketSettings.UNLOCK_ROLLCALL, "ic_people", true,
+                LocketStrings.t("locket.unlock_rollcall_title"), ToggleMode.RESTART, LocketExtraDialog.FilterCategory.PRIVACY,
+                "rollcall friends groups", null);
         self.search.addFeatureToggle(host, card, LocketSettings.QR_SCANNER, "ic_qr_code", true, LocketStrings.t("locket.qr_code_scanner"),
                 ToggleMode.RESTART, LocketExtraDialog.FilterCategory.CAMERA, "friends profile qr scan", null);
         self.search.addFeatureToggle(host, card, LocketSettings.RAISE_FRIEND_LIMIT, "ic_people", false, LocketStrings.t("locket.raise_friend_limit"),
@@ -141,6 +144,7 @@ final class LocketExtraSystemSections {
         }
 
         self.search.registerSection(content, LocketStrings.t("locket.friends_network"), card);
+        LocketExtraLocalFeatureSections.buildFeatures(self, host, content);
     }
 
     // ------------------------------------------------------------------

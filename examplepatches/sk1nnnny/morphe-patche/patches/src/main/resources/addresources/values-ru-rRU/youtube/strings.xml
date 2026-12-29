@@ -68,6 +68,10 @@
     <string name="morphe_hide_keyword_content_use_regex_summary">Поддержка регулярных выражений в формате /шаблон/, regex:шаблон или напрямую</string>
     <string name="morphe_hide_keyword_content_case_sensitive_title">Учитывать регистр символов</string>
     <string name="morphe_hide_keyword_content_case_sensitive_summary">Если отключено, ключевые слова ищутся без учёта регистра</string>
+    <string name="morphe_hide_keyword_content_log_enabled_title">Записывать журнал срабатываний</string>
+    <string name="morphe_hide_keyword_content_log_enabled_summary">Сохранять сработавшие видео и комментарии для просмотра в журнале фильтра</string>
+    <string name="morphe_hide_keyword_content_log_persist_title">Сохранять журнал между сессиями</string>
+    <string name="morphe_hide_keyword_content_log_persist_summary">Сохранять записи журнала после перезапуска приложения; если выключено — каждая сессия начинается заново</string>
     <string name="morphe_hide_keyword_content_debug_title">Режим отладки</string>
     <string name="morphe_hide_keyword_content_debug_summary">Затемняет совпавшие видео и комментарии вместо скрытия и показывает сработавшее ключевое слово</string>
     <string name="morphe_hide_keyword_content_check_subtitles_title">Проверять субтитры видео по ключевым словам</string>
@@ -89,6 +93,7 @@
     <string name="morphe_hide_keyword_log_title">Журнал срабатываний фильтра</string>
     <string name="morphe_hide_keyword_log_summary">Записей: %s</string>
     <string name="morphe_hide_keyword_log_summary_empty">В этой сессии пока нет срабатываний</string>
+    <string name="morphe_hide_keyword_log_summary_disabled">Запись журнала отключена</string>
     <string name="morphe_hide_keyword_log_empty">В текущей сессии ни одно видео или комментарий ещё не сработали по правилам фильтра.</string>
     <string name="morphe_hide_keyword_log_clear">Очистить</string>
     <string name="morphe_hide_keyword_log_copy">Скопировать</string>
@@ -96,9 +101,6 @@
     <string name="morphe_hide_keyword_content_about_whole_words_title">Целые слова и оператор «&amp;»</string>
     <string name="morphe_hide_keyword_content_about_whole_words_summary">Заключение слова или фразы в двойные кавычки предотвращает частичное совпадение внутри других слов.&lt;br&gt;&lt;br&gt;Например, &lt;b&gt;\"ии\"&lt;/b&gt; или &lt;b&gt;\"ai\"&lt;/b&gt; скроет &lt;b&gt;Как работает ИИ?&lt;/b&gt;, но не тронет слова &lt;b&gt;России&lt;/b&gt; или &lt;b&gt;fair&lt;/b&gt;.&lt;br&gt;&lt;br&gt;Оператор &lt;b&gt;&amp;amp;&lt;/b&gt; в одной строке (например, &lt;b&gt;\"ии\" &amp;amp; \"новости\"&lt;/b&gt;) требует совпадения всех указанных условий одновременно.</string>
     <string name="morphe_hide_keyword_content_about_regex_title">Регулярные выражения (Regex) и отладка</string>
-    <string name="morphe_hide_keyword_content_about_regex_summary">Регулярные выражения можно записывать в слешах &lt;b&gt;/шаблон/&lt;/b&gt; (добавьте &lt;b&gt;/c&lt;/b&gt; для учета регистра: &lt;b&gt;/\\bИИ\\b/c&lt;/b&gt;), с префиксом &lt;b&gt;regex:&lt;/b&gt; или напрямую при включенной опции Regex.&lt;br&gt;&lt;br&gt;При включении &lt;b&gt;Режима отладки&lt;/b&gt; ролики и комментарии не скрываются, а затухают с отображением сработавшего правила.</string>
-    <string name="morphe_hide_keyword_content_log_retention_title">Хранение журнала срабатываний</string>
-    <string name="morphe_hide_keyword_log_retention_session">Только текущая сессия</string>
-    <string name="morphe_hide_keyword_log_retention_always">Сохранять всегда</string>
+    <string name="morphe_hide_keyword_content_about_regex_summary">Регулярные выражения можно записывать в слешах &lt;b&gt;/шаблон/&lt;/b&gt; (добавьте &lt;b&gt;/c&lt;/b&gt; для учета регистра: &lt;b&gt;/\\bИИ\\b/c&lt;/b&gt;), с префиксом &lt;b&gt;regex:&lt;/b&gt; или напрямую при включенной опции Regex.&lt;br&gt;&lt;br&gt;Для блокировки конкретного канала укажите его 24-символьный идентификатор (&lt;b&gt;UC...&lt;/b&gt; или &lt;b&gt;channel:UC...&lt;/b&gt;).&lt;br&gt;&lt;br&gt;При включении &lt;b&gt;Режима отладки&lt;/b&gt; ролики и комментарии не скрываются, а затухают с отображением сработавшего правила.</string>
     <string name="morphe_hide_keyword_toast_invalid_regex">Ошибка в регулярном выражении: %s</string>
 </resources>

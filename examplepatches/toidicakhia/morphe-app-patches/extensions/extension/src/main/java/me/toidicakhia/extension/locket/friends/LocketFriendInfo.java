@@ -153,6 +153,19 @@ public final class LocketFriendInfo {
         }
     }
 
+    public static java.util.List<UserRecord> exportSnapshot() {
+        java.util.List<UserRecord> result = new java.util.ArrayList<>();
+        synchronized (BY_UID) {
+            for (UserRecord user : BY_UID.values()) {
+                UserRecord copy = new UserRecord(user.uid, user.firstName, user.lastName,
+                        user.username, user.profilePictureUrl, user.badge, user.celebrity);
+                copy.originalDisplayName = user.originalDisplayName;
+                result.add(copy);
+            }
+        }
+        return result;
+    }
+
     public static UserRecord findByUid(String uid) {
         return uid == null ? null : BY_UID.get(uid);
     }

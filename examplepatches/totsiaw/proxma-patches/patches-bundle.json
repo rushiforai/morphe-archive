@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-04T02:32:51",
-  "description": "## [1.29.1](https://github.com/totsiaw/proxma-patches/compare/1.29.0...1.29.1) (2026-12-04)\n\n### Bug Fixes\n\n* **simosa:** remove ads on 3.3.7's new Google ads SDK ([6ba2c39](https://github.com/totsiaw/proxma-patches/commit/6ba2c394e13e05e061600864481c356c2cb83d2a))\n* **simosa:** support Simosa 3.3.7 and find the auto-claim anchors by structure ([5204f2b](https://github.com/totsiaw/proxma-patches/commit/5204f2b9d3ce5d7afaa0ed8d444a7f53f96f5519))",
-  "download_url": "https://github.com/totsiaw/proxma-patches/releases/download/1.29.1/patches-1.29.1.mpp",
+  "created_at": "2026-12-28T14:30:07",
+  "description": "## [1.29.3](https://github.com/totsiaw/proxma-patches/compare/1.29.2...1.29.3) (2026-12-28)\n\n### Bug Fixes\n\n* **indrive:** remove the inDrive patches ([6b7fa74](https://github.com/totsiaw/proxma-patches/commit/6b7fa744c52b5877581298c873dc449497ba43e0))\n* **simosa:** support Simosa 3.3.8 ([f4cefbc](https://github.com/totsiaw/proxma-patches/commit/f4cefbccdc8f490f38239390c7132dbbf73d9e9f))",
+  "download_url": "https://github.com/totsiaw/proxma-patches/releases/download/1.29.3/patches-1.29.3.mpp",
   "signature_download_url": "",
-  "version": "1.29.1"
+  "version": "1.29.3"
 }

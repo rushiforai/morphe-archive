@@ -239,9 +239,15 @@ public class SettingsAccessibilityTest {
         assertTrue(info.getActionList().contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK));
         assertNotNull("the back icon is missing", back.getDrawable());
 
-        View title = ((android.view.ViewGroup) back.getParent()).getChildAt(1);
+        // The bar names the app beside its logo, and its search button is a named button too.
+        View title = dialog.getView().findViewWithTag(SettingsHeader.NAME);
         assertEquals("HushPinterest", String.valueOf(((TextView) title).getText()));
         assertTrue("the screen's title isn't a heading", node(title).isHeading());
+        assertTrue("Back and the title share one bar", back.getParent() == title.getParent().getParent());
+        View search = dialog.getView().findViewWithTag(SettingsDialog.SEARCH_BUTTON);
+        assertEquals(Button.class.getName(), String.valueOf(node(search).getClassName()));
+        assertEquals("Search settings", String.valueOf(node(search).getContentDescription()));
+        assertTrue("the search button is " + search.getMinimumWidth() + " px wide", search.getMinimumWidth() >= dp(48));
     }
 
     @Test

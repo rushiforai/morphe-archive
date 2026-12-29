@@ -1,7 +1,7 @@
 {
-  "created_at": "2026-12-26T05:43:26",
-  "description": "Gin Patches 0.3.0. See the GitLab release for details.",
-  "download_url": "https://gitlab.com/api/v4/projects/ginDoki19%2Fgin-patches/packages/generic/gin-patches/0.3.0/patches-0.3.0.mpp",
+  "created_at": "2026-12-29T02:11:22",
+  "description": "Gin Patches 0.4.0. See the GitLab release for details.",
+  "download_url": "https://gitlab.com/api/v4/projects/ginDoki19%2Fgin-patches/packages/generic/gin-patches/0.4.0/patches-0.4.0.mpp",
   "signature_download_url": "",
-  "version": "0.3.0"
+  "version": "0.4.0"
 }

@@ -47,8 +47,10 @@ import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js"
     const W = ($("stage") && $("stage").clientWidth) || 360;
     if (!bar.classList.contains("glassnav")) { const cell = contentW(labels) + 6; setFit(bar, { "--nw": Math.max(52, cell) + "px", "--nfit": Math.min(1, (W - 8) / n / cell).toFixed(3) }); return; }
     const orb = bar.nextElementSibling, out = orb && (!orb.classList.contains("off") || orb.classList.contains("ghost") && !orb.classList.contains("leaving")) && !folding(orb);
-    const { bw, min, ...ends } = glassButton(labels, W, out ? parseFloat(orb.firstElementChild.style.height) + SEARCH_GAP : 0);
-    setFit(bar, { "--gbw": bw + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: n * bw + "px" });
+    const { bw, min, ...ends } = glassButton(labels, W);
+    // (LiquidGlassCapsule.placeSearch: laid out as without the search button, then drawn as wide as there is room beside it)
+    const wide = out ? Math.min(n * bw, W - 24 - parseFloat(orb.firstElementChild.style.height) - SEARCH_GAP) : n * bw, squeeze = wide / n / bw;
+    setFit(bar, { "--gbw": wide / n + "px", "--nfit": Math.min(1, bw / min).toFixed(3), width: wide + "px", ...(liquid("navigation_bar") ? { "--bsx": Math.max(.78, squeeze).toFixed(3) } : {}) });
     const note = spacingNote(ends), old = bar.querySelector(".spnote, .edgenote"); if (old ? old.outerHTML !== note : note) { if (old) old.remove(); bar.insertAdjacentHTML("beforeend", note); }
   };
   setNavBar(function (plain) {
@@ -58,7 +60,7 @@ import { ico7, top7, row7, morpheMenu7, ytSettings7, nav7 } from "./kit-more.js"
     if (!glassNavOn()) { fitBar(bar); return bar.outerHTML; }
     const tabs = tabsOf(bar); if (tabs[0]) tabs[0].classList.add("gsel"); // the selected button (Home) has the indicator
     const g = glassShape(tabs.map(labelOf).some(Boolean));
-    bar.classList.add("glassnav");
+    bar.classList.add("glassnav"); bar.classList.toggle("liq7", liquid("navigation_bar"));
     bar.setAttribute("style", `--gr:${g.r}px;${g.css}`);
     if (!liquid("navigation_bar")) { fitBar(bar); return bar.outerHTML; }
     const row = document.createElement("div"); row.className = "lgrow"; row.append(bar);

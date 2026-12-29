@@ -25,9 +25,7 @@ import org.w3c.dom.Element
 import org.w3c.dom.Node
 import java.net.URI
 
-// Default vendor — MicroG RE / standard GmsCore. Pass a different value for other forks
-// (e.g. "app.morphe" for Morphe GmsCore).
-const val DEFAULT_GMS_CORE_VENDOR = "app.revanced.android.gms"
+const val DEFAULT_GMS_CORE_VENDOR = "app.morphe.android.gms"
 
 // Derive the vendor group prefix for com.google.* rewrites
 // e.g. "app.revanced.android.gms" → "app.revanced"
@@ -315,10 +313,10 @@ val gmsCorePatch = bytecodePatch(
     // Optional — if left blank, SPOOFED_PACKAGE_SIGNATURE meta-data is not injected.
 val gmsCoreVendorOption by stringOption(
         key = "gmsCoreVendor",
-        default = "app.revanced.android.gms",
+        default = DEFAULT_GMS_CORE_VENDOR,
         values = mapOf(
-            "app.revanced.android.gms (default)" to "app.revanced.android.gms",
-            "app.morphe.android.gms" to "app.morphe.android.gms",
+            "app.morphe.android.gms (default)" to DEFAULT_GMS_CORE_VENDOR,
+            "app.revanced.android.gms" to "app.revanced.android.gms",
             "app.morphe.manager" to "app.morphe.manager",
             "app.revanced.manager" to "app.revanced.manager",
             "app.rvx.manager" to "app.rvx.manager",

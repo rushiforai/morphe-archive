@@ -5,6 +5,7 @@ import app.jumpjump.patches.shared.Constants.EXTENSION_PACKAGE
 import app.jumpjump.patches.shared.methodRef
 import app.jumpjump.patches.shared.recordFeature
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
+import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
@@ -17,6 +18,7 @@ import org.w3c.dom.Element
 private const val MAIN_ACTIVITY = "Lapp/jumpjumpvpn/jumpjumpvpn/MainActivity;"
 private const val VPN_HELPER_H = "Lapp/jumpjumpvpn/jumpjumpvpn/vpn/service/h;"
 private const val VPN_HELPER_HB = "Lapp/jumpjumpvpn/jumpjumpvpn/vpn/service/h\$b;"
+private const val XVPN_STATE_ENUM = "Lapp/jumpjumpvpn/jumpjumpvpn/xvpn_core/f;"
 private const val XVPN_SDK_CLASS = "Lxvpnmobilesdk/Xvpnmobilesdk;"
 private const val NOTIF_HELPER = "$EXTENSION_PACKAGE/VpnNotificationHelper;"
 private const val NOTIF_RECEIVER_FQN = "app.jumpjump.extension.VpnNotificationReceiver"
@@ -32,7 +34,15 @@ val vpnNotificationPatch = patch(
 
     extendWith("extensions/extension.mpe")
 
+    val lookupEgressIpOption = booleanOption(
+        key = "lookupEgressIp",
+        default = true,
+        title = "Show exit IP & location",
+        description = "Query ipwho.is / api.ipify.org after connecting to display real exit IP and localized location in the notification.",
+    )
+
     execute {
+        val lookupEgressIp = lookupEgressIpOption.value ?: true
         // 1. Add POST_NOTIFICATIONS permission and register VpnNotificationReceiver in :RunCoreLibDaemon
         document("AndroidManifest.xml").use { doc ->
             val root = doc.documentElement
@@ -86,12 +96,18 @@ val vpnNotificationPatch = patch(
             "invoke-static {p0}, $NOTIF_HELPER->requestPermissionIfNeeded(Landroid/app/Activity;)V"
         )
 
-        // 3. Hook h.s0() to supply our rich persistent Notification right before startForeground
+        // 3. Hook startForeground helper (h.s0 in 3.6.5, h.y0 in 3.6.6) to supply our rich persistent Notification
         val hClass = mutableClassDefBy(VPN_HELPER_H)
-        val s0 = hClass.methods.firstOrNull {
-            it.name == "s0" && it.parameterTypes.isEmpty() && it.returnType == "V"
-        } ?: error("vpn/service/h.s0 not found")
-        val s0Insns = s0.implementation?.instructions?.toList() ?: error("h.s0 has no implementation")
+        val s0 = hClass.methods.firstOrNull { method ->
+            method.parameterTypes.isEmpty() &&
+                method.returnType == "V" &&
+                method.implementation?.instructions?.any {
+                    val mr = it.methodRef()
+                    (mr?.definingClass == "Landroidx/media3/common/util/x;" && mr.name == "a") ||
+                        (mr?.definingClass == "Landroid/app/Service;" && mr.name == "startForeground")
+                } == true
+        } ?: error("startForeground method not found in vpn/service/h")
+        val s0Insns = s0.implementation?.instructions?.toList() ?: error("h.${s0.name} has no implementation")
         var replacedStartFg = 0
         for (i in s0Insns.indices.reversed()) {
             val insn = s0Insns[i]
@@ -99,8 +115,8 @@ val vpnNotificationPatch = patch(
             val isApi29StartFg = mr.definingClass == "Landroidx/media3/common/util/x;" && mr.name == "a"
             val isLegacyStartFg = mr.definingClass == "Landroid/app/Service;" && mr.name == "startForeground"
             if ((isApi29StartFg || isLegacyStartFg) && insn is FiveRegisterInstruction) {
-                val serviceReg = if (isApi29StartFg) insn.registerC else insn.registerC
-                val notifReg = if (isApi29StartFg) insn.registerE else insn.registerE
+                val serviceReg = insn.registerC
+                val notifReg = insn.registerE
                 s0.addInstructions(
                     i,
                     """
@@ -111,12 +127,21 @@ val vpnNotificationPatch = patch(
                 replacedStartFg++
             }
         }
-        check(replacedStartFg >= 2) { "Expected 2 startForeground calls in h.s0, hooked $replacedStartFg" }
+        check(replacedStartFg >= 2) { "Expected 2 startForeground calls in h.${s0.name}, hooked $replacedStartFg" }
+        if (!lookupEgressIp) {
+            s0.addInstructions(
+                0,
+                """
+                    const/4 v0, 0x0
+                    sput-boolean v0, $NOTIF_HELPER->lookupEgressIp:Z
+                """
+            )
+        }
 
-        // 4. Hook h.r0(f) to refresh notification state & timer / cancel on disconnect
+        // 4. Hook state setter (h.r0 in 3.6.5, h.x0 in 3.6.6) to refresh notification state & timer / cancel on disconnect
         val r0 = hClass.methods.firstOrNull {
-            it.name == "r0" && it.parameterTypes == listOf("Lapp/jumpjumpvpn/jumpjumpvpn/xvpn_core/f;")
-        } ?: error("vpn/service/h.r0 not found")
+            it.returnType == "V" && it.parameterTypes == listOf(XVPN_STATE_ENUM)
+        } ?: error("State setter (xvpn_core/f)V not found in vpn/service/h")
         r0.addInstructions(
             0,
             "invoke-static {p1}, $NOTIF_HELPER->updateState(Ljava/lang/Enum;)V"

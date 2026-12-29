@@ -12,6 +12,34 @@ import com.android.tools.smali.dexlib2.Opcode
 internal const val DOWNLOAD_KEEP_ALIVE_HELPER_CLASS =
     "Lid/ikuradachi/onmitsu/extension/crunchyroll/DownloadKeepAliveHelper;"
 
+internal const val DOWNLOAD_PROGRESS_HELPER_CLASS =
+    "Lid/ikuradachi/onmitsu/extension/crunchyroll/DownloadProgressHelper;"
+
+object SeasonNotificationInvokeFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("Ljava/lang/Object;"),
+    returnType = "Ljava/lang/Object;",
+    filters = listOf(
+        string("notificationData"),
+        string("with(...)"),
+        literal(0x64),
+        opcode(Opcode.IPUT),
+        opcode(Opcode.IPUT),
+        opcode(Opcode.IPUT_BOOLEAN),
+    ),
+)
+
+object DownloadProgressTickFingerprint : Fingerprint(
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    parameters = listOf("L"),
+    returnType = "V",
+    filters = listOf(
+        string("localVideo"),
+        literal(0x462),
+        string("1122"),
+    ),
+)
+
 object NotificationsDismissServiceOnStartCommandFingerprint : Fingerprint(
     definingClass = "Lcom/ellation/crunchyroll/presentation/download/notification/NotificationsDismissService;",
     name = "onStartCommand",

@@ -1,6 +1,7 @@
 package app.morphe.extension.swiftkey.mods.visual;
 
 import android.content.res.Resources;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.Paint;
@@ -25,12 +26,37 @@ import java.util.ArrayList;
  */
 final class GlassPress {
     private static final String TAG = "GlassPress";
-    private static final float DP = Resources.getSystem().getDisplayMetrics().density;
     private static final long DOWN_MS = 90;
     private static final long HOLD_MS = 70;
     private static final long RELEASE_MS = 460;
     private static final long TOTAL_MS = DOWN_MS + HOLD_MS + RELEASE_MS;
-    private static final int MAX_PRESSES = 8;
+    private static final long FRAME_INTERVAL_MS = 16L;
+    private static final int MAX_PRESSES = 6;
+    private static final int LENS_SPRITE_SIZE = 64;
+    private static float cachedDensity = -1f;
+    private static Bitmap lensSprite;
+
+    private static float density() {
+        if (cachedDensity > 0f) return cachedDensity;
+        Resources res = Resources.getSystem();
+        float d = (res != null && res.getDisplayMetrics() != null) ? res.getDisplayMetrics().density : 1f;
+        cachedDensity = d > 0f ? d : 1f;
+        return cachedDensity;
+    }
+
+    private static Bitmap getLensSprite() {
+        if (lensSprite != null && !lensSprite.isRecycled()) return lensSprite;
+        Bitmap bmp = Bitmap.createBitmap(LENS_SPRITE_SIZE, LENS_SPRITE_SIZE, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(bmp);
+        float half = LENS_SPRITE_SIZE * 0.5f;
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        p.setShader(new RadialGradient(half, half, half,
+                new int[] { 0x00FFFFFF, 0x40FFFFFF, 0xFFFFFFFF, 0x00FFFFFF },
+                new float[] { 0f, 0.6f, 0.86f, 1f }, Shader.TileMode.CLAMP));
+        c.drawCircle(half, half, half, p);
+        lensSprite = bmp;
+        return bmp;
+    }
 
     private static WeakReference<Overlay> overlayRef = new WeakReference<>(null);
     private static WeakReference<ViewGroup> frameRef = new WeakReference<>(null);
@@ -48,7 +74,7 @@ final class GlassPress {
             if (overlay == null || frameRef.get() != frame || overlay.getCallback() == null) {
                 ViewGroup old = frameRef.get();
                 if (overlay != null && old != null) old.getOverlay().remove(overlay);
-                overlay = new Overlay();
+                overlay = new Overlay(frame);
                 frame.getOverlay().add(overlay);
                 overlayRef = new WeakReference<>(overlay);
                 frameRef = new WeakReference<>(frame);
@@ -86,23 +112,52 @@ final class GlassPress {
     }
 
     private static final class Overlay extends Drawable {
-        private final ArrayList<Press> presses = new ArrayList<>();
+        private final WeakReference<ViewGroup> hostRef;
+        private final ArrayList<Press> presses = new ArrayList<>(MAX_PRESSES);
         private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint rim = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint lensPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
         private final RectF bubble = new RectF();
+        private final RectF lensDst = new RectF();
+        private boolean frameScheduled;
+        private final Runnable frameTick = new Runnable() {
+            @Override
+            public void run() {
+                frameScheduled = false;
+                invalidateSelf();
+            }
+        };
 
-        Overlay() {
+        Overlay(ViewGroup host) {
+            this.hostRef = new WeakReference<>(host);
             rim.setStyle(Paint.Style.STROKE);
         }
 
         void add(Press press) {
             if (presses.size() >= MAX_PRESSES) presses.remove(0);
             presses.add(press);
-            invalidateSelf();
+            scheduleFrame(true);
+        }
+
+        private void scheduleFrame(boolean immediate) {
+            ViewGroup host = hostRef.get();
+            if (host == null) {
+                invalidateSelf();
+                return;
+            }
+            if (!frameScheduled) {
+                frameScheduled = true;
+                if (immediate) {
+                    host.postOnAnimation(frameTick);
+                } else {
+                    host.postDelayed(frameTick, FRAME_INTERVAL_MS);
+                }
+            }
         }
 
         @Override
         public void draw(Canvas canvas) {
+            if (presses.isEmpty()) return;
             try {
                 long now = SystemClock.uptimeMillis();
                 for (int i = 0; i < presses.size(); ) {
@@ -119,7 +174,7 @@ final class GlassPress {
                 Log.e(TAG, "Could not draw the glass press", t);
                 presses.clear();
             }
-            if (!presses.isEmpty()) invalidateSelf();
+            if (!presses.isEmpty()) scheduleFrame(false);
         }
 
         private void drawPress(Canvas canvas, Press press, long elapsed) {
@@ -145,36 +200,33 @@ final class GlassPress {
             float rx = press.radii[0] * (1f + grow);
             float ry = press.radii[1] * (1f + grow);
 
-            fill.setShader(new android.graphics.LinearGradient(bubble.left, bubble.top, bubble.left, bubble.bottom,
-                    alpha(0xFFFFFF, 70 * tint * strength), alpha(0xCFE9FF, 25 * tint * strength),
-                    Shader.TileMode.CLAMP));
+            int tintColor = (KeysCafeEffects.isPatchEnabled() && ModSettings.keysCafeEnabled())
+                    ? KeysCafeEffects.lastTapColor() : 0xFFCFE9FF;
+            fill.setColor(alpha(tintColor, 68 * tint * strength));
             canvas.drawRoundRect(bubble, rx, ry, fill);
 
-            float stroke = Math.max(1f, DP * 1.2f);
+            float dp = density();
+            float stroke = Math.max(1f, dp * 1.25f);
             rim.setStrokeWidth(stroke);
-            rim.setShader(null);
-            rim.setColor(alpha(0xFFFFFF, 190 * edge * strength));
+            rim.setColor(alpha(0xFFFFFF, 210 * edge * strength));
             canvas.drawRoundRect(bubble, rx, ry, rim);
 
             if (lens) {
                 float cx = key.centerX();
                 float cy = key.centerY();
                 float radius = Math.min(w, h) * (0.35f + 0.45f * refraction) * (0.85f + 0.15f * strength);
-                fill.setShader(new RadialGradient(cx, cy, radius,
-                        new int[] { alpha(0xFFFFFF, 0), alpha(0xFFFFFF, 30 * strength),
-                                alpha(0xFFFFFF, 120 * edge * strength), 0x00FFFFFF },
-                        new float[] { 0f, 0.6f, 0.86f, 1f }, Shader.TileMode.CLAMP));
-                canvas.drawCircle(cx, cy, radius, fill);
+                lensPaint.setAlpha(Math.max(0, Math.min(255, Math.round(125 * edge * strength))));
+                lensDst.set(cx - radius, cy - radius, cx + radius, cy + radius);
+                canvas.drawBitmap(getLensSprite(), null, lensDst, lensPaint);
                 if (disp > 0f) {
-                    float shift = DP * (0.5f + 2.5f * disp) * strength;
-                    rim.setStrokeWidth(Math.max(1f, DP * 1.4f));
+                    float shift = dp * (0.5f + 2.5f * disp) * strength;
+                    rim.setStrokeWidth(Math.max(1f, dp * 1.4f));
                     rim.setColor(alpha(0x4ECBFF, 170 * disp * strength));
                     canvas.drawCircle(cx - shift, cy, radius * 0.86f, rim);
                     rim.setColor(alpha(0xFF78B5, 170 * disp * strength));
                     canvas.drawCircle(cx + shift, cy, radius * 0.86f, rim);
                 }
             }
-            fill.setShader(null);
         }
 
         @Override

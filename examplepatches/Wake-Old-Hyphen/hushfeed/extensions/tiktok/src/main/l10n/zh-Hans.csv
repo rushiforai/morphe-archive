@@ -220,7 +220,7 @@ Also change the region TikTok reports internally and set TikTok to the country's
 Also hide videos whose text stickers match a blocked caption word. Text stickers are the words a creator types over the video in TikTok's editor. Text that's part of the picture itself can't be read.,还隐藏文本贴纸与被阻止的字幕词匹配的视频。文本贴纸是创作者在 TikTok 的编辑器中在视频上输入的文字。无法读取属于图片本身的文本.
 "Also on a block list, so still hidden: %1$s",也在阻止列表中，因此仍然隐藏：%1$s
 Hide the search bar on opened videos,隐藏打开的视频上的搜索栏
-Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.,还会替换 TikTok 随每个请求发送的已保存地区和国家/地区代码。登录时仍会发送你的真实地区。你的 IP 地址和你账号自身的规则仍然适用.
+Also replaces the saved region and country code TikTok sends with every request. Signing in and TikTok Rewards still send your real region. Your IP address and your account's own rules still apply.,还会替换 TikTok 随每个请求发送的已保存地区和国家/地区代码。登录时和 TikTok 奖励中仍会发送你的真实地区。你的 IP 地址和你账号自身的规则仍然适用.
 Also turns on TikTok's own Auto scroll for videos opened from search. Restart TikTok to apply this.,还为从搜索中打开的视频打开 TikTok 自己的自动滚动功能。重新启动 TikTok 以应用此操作.
 Slower swipes in the feed,放慢信息流滑动
 "After you swipe, the next video takes this much longer to slide in, with a softer stop. It still follows your finger, and you can swipe again while it moves. Off is TikTok's own speed.",滑动后，下一个视频会按此倍数放慢滑入，停下时也更柔和。视频仍会跟随你的手指，移动过程中可以再次滑动。关闭即为 TikTok 自己的速度.
@@ -873,8 +873,8 @@ Hide the quick emoji row and automatic sticker suggestions that appear while you
 Hide the restriction notice on your own profile on this phone. TikTok's restrictions and appeals still apply.,在此手机上隐藏你自己的个人资料中的限制通知。 TikTok 的限制和上诉仍然适用.
 Hide the rewards shortcut,隐藏奖励快捷方式
 Hide the right column,隐藏右列
-Hide the save button in the right column. Ticking Save in the list above hides it too.,隐藏右栏中的保存按钮。在上面的列表中勾选“保存”也会将其隐藏.
-Hide the save button on the feed,隐藏信息流上的保存按钮
+Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.,隐藏右栏中的收藏按钮。在上面的列表中勾选“收藏”也会将其隐藏.
+Hide the Favorites button on the feed,隐藏信息流上的收藏按钮
 "Hide the search bar at the top of videos you open from search, a profile or your watch history. The Back button stays.",隐藏通过搜索、个人资料或观看历史记录打开的视频顶部的搜索栏。返回按钮保留.
 Hide the search bar below videos,隐藏视频下方的搜索栏
 Hide the search button on the feed,隐藏信息流上的搜索按钮
@@ -2583,8 +2583,8 @@ Proxy %1$s needs a user name and password,代理 %1$s 需要用户名和密码
 Proxy %1$s refused your user name or password,代理 %1$s 拒绝了你的用户名或密码
 Save this video,保存此视频
 Show the save button on videos,在视频上显示保存按钮
-Hold TikTok's save button to download,长按 TikTok 的收藏按钮来下载
-Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.,长按右侧栏的收藏按钮，用你的下载设置保存视频。轻点仍会加入收藏。它的优先级高于“在收藏夹上保持速度”.
+Hold TikTok's Favorites button to download,长按 TikTok 的收藏按钮来下载
+Press and hold the Favorites button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.,长按右侧栏的收藏按钮，用你的下载设置保存视频。轻点仍会加入收藏。它的优先级高于“在收藏夹上保持速度”.
 Size of the buttons on videos,视频上按钮的大小
 Size of the LIVE buttons,LIVE 按钮的大小
 Smallest,最小
@@ -3841,7 +3841,7 @@ Hide the bubble above Inbox and keep the count on the tab.,隐藏收件箱上方
 Show full Activity text,显示动态全文
 Read long notifications in Activity without opening them.,无需打开长通知，即可在动态中阅读全文.
 Move video buttons to the bottom,将视频按钮移到底部
-"Put Like, Comments, Save and Share below the caption on the main feed.",在主页信息流中将点赞、评论、收藏和分享按钮放在文案下方.
+"Put Like, Comments, Favorites and Share below the caption on the main feed.",在主页信息流中将点赞、评论、收藏和分享按钮放在文案下方.
 Delay video covers,延迟显示视频封面
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.,滑动时避免封面闪现。视频加载较慢时仍会显示封面.
 Saved collections,已保存的收藏夹
@@ -4061,7 +4061,7 @@ Hides TikTok's floating Auto scroll icon on videos while leaving Auto scroll in 
 Turn off the pull-down speed lock,关闭下拉锁定速度
 "Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.",按住视频时下拉不再锁定速度。按住视频仍会加速播放，松手后总会恢复正常。会关闭信息流界面中的“通过下拉锁定保持速度”.
 Outlined video buttons,空心视频按钮
-"Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.",将点赞、评论、收藏和分享画成空心图标。点赞或收藏过的视频，其按钮会以平常的颜色填充。可与右栏颜色一起使用.
+"Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.",将点赞、评论、收藏和分享画成空心图标。点赞或收藏过的视频，其按钮会以平常的颜色填充。可与右栏颜色一起使用.
 Shift wide videos,错开宽视频的位置
 "For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.",适用于 OLED 屏幕。每个横向或方形视频的位置都会比上一个略高或略低，边缘不会一直停在相同的像素上。按钮和文案的位置不变.
 Blurred backdrop for wide videos,宽视频的模糊背景
@@ -4139,3 +4139,60 @@ Search this image,搜索此图片
 Image search is off for this post,此作品已关闭图片搜索
 Hide the + on my profile photo,隐藏我头像上的 +
 Take the small blue plus button off your picture on your own profile.,去掉你自己主页头像上的蓝色小加号按钮.
+Keep your LIVE going in a small window,在小窗口中继续你的 LIVE
+"Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.",开播前，请在 TikTok 的 LIVE 设置中打开小窗口，并允许 TikTok 显示在其他应用上层。之后你使用其他应用时，摄像头 LIVE 会在小窗口中继续进行。有嘉宾、联合主播或 Shop LIVE 时无法使用.
+Mark with a bin instead,改用垃圾桶标记
+"A kept message ends with a small bin instead of the word (unsent), so it takes less room.",保留的消息末尾显示一个小垃圾桶，而不是“(已撤回)”字样，占用空间更少.
+My profile photo on this phone,我在这部手机上的头像
+"Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.",选一张图片作为你的头像，只在这部手机上显示。它不会被上传，其他人看到的仍是你真正的头像.
+Remove my photo on this phone,移除我在这部手机上的头像
+Your real profile photo shows again on this phone.,这部手机上会重新显示你真正的头像.
+Your real photo is back,已恢复你真正的头像
+Keep a notification log,保留通知记录
+"Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.",只在这部手机上保存 TikTok 显示的每条通知的时间、标题和内容。被撤回的点赞或关注请求在 TikTok 移除通知后仍会留在记录里。上传、LIVE 和其他进行中的通知不会保存.
+Show the notification log,查看通知记录
+"Lists the notifications kept, newest first.",列出保存的通知，最新的在前.
+The notification log is empty,通知记录为空
+Notification log,通知记录
+Notification log cleared,已清除通知记录
+Italic,斜体
+Bold italic,粗斜体
+Bold without serifs,无衬线粗体
+Typewriter,打字机
+Outlined,空心体
+Comment font,评论字体
+"Letters and numbers you type in a comment change to this style as you write, and everyone sees them that way. @mentions, #hashtags and links stay as typed. Styled letters take twice the room, so a long comment fits less.",你在评论里输入的字母和数字会在输入时变成这种样式，所有人看到的也是这样。@提及、#话题标签和链接保持原样。带样式的字母占两倍空间，所以长评论能写的字更少.
+No room left in this comment for the font,这条评论没有空间使用该字体了
+You're watching unseen,你正在隐身观看
+"Tap the eye to join, chat and share",点按眼睛即可加入、聊天和分享
+"Double tap to join, chat and share",点按两下即可加入、聊天和分享
+Reply only from the Reply button,仅通过“回复”按钮回复
+"A tap on a comment's text, or one that misses the heart, no longer opens the reply box. Tap Reply under the comment to answer it. Holding a comment still opens its menu, and with a screen reader on, rows work as before.",点按评论文字或没点中爱心时，不再打开回复框。要回复，请点按评论下方的“回复”。长按评论仍会打开菜单，开启屏幕阅读器时一切照旧.
+Force this country,强制使用此国家/地区
+Region forced to %1$s,已将地区强制为 %1$s
+Already forced to %1$s,已强制为 %1$s
+Unfollow everyone except the ones you keep,取消关注所有人，保留你选中的账号
+"Lists everyone you follow so you can pick who to keep, then unfollows the rest one at a time.",列出你关注的所有人，让你选择要保留的账号，然后逐个取消关注其余的账号.
+Pick who to keep,选择要保留的账号
+Unfollow the rest (%1$d),取消关注其余账号 (%1$d)
+You don't follow anyone,你没有关注任何人
+Couldn't read who you follow. Try again.,无法读取你关注的账号。请重试.
+Auto-advance slide speed,自动前进的滑动速度
+Fast,快
+Slow,慢
+How quickly the next video slides in when Auto-advance or Auto scroll moves on by itself. Your own swipes keep their speed.,自动前进或自动滚动自行切换时，下一个视频滑入的速度。你自己的滑动保持原来的速度.
+"Resource and battery governor, battery saver",资源与电池管理，省电
+"launcher shortcut, home screen shortcut",启动器快捷方式，主屏幕快捷方式
+Smaller (0.75x),更小 (0.75x)
+Small (0.85x),小 (0.85x)
+Hide your own videos in For You,在“推荐”中隐藏你自己的视频
+"Your own posts that TikTok slips into For You stay out of it. Your profile, Following and posts you open from a link or a notification keep them.",TikTok 塞进“推荐”的你自己的作品不会出现在那里。你的主页、关注页以及从链接或通知打开的作品仍会保留它们.
+You're offline. It'll send once you're online.,你已离线。恢复联网后就会发送.
+Hushfeed is paused: TikTok kept closing at start,Hushfeed 已暂停：TikTok 启动时反复关闭
+Hushfeed is paused by the hushfeed-safe-mode file,hushfeed-safe-mode 文件让 Hushfeed 暂停了
+Turn it back on in Hushfeed settings,可在 Hushfeed 设置中重新打开
+Proxy not in use: its host is empty,代理未使用：主机为空
+Proxy not in use: its port is empty,代理未使用：端口为空
+Proxy not in use: its host isn't valid,代理未使用：主机无效
+Proxy not in use: its port isn't valid,代理未使用：端口无效
+Proxy not in use: its type isn't valid,代理未使用：类型无效

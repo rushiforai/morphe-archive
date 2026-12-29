@@ -32,8 +32,10 @@ val hideQuickCommentReactionsPatch = bytecodePatch(
                 "Lapp/morphe/extension/tiktok/settings/SettingsStatus;->enableHideCommentQuickReactions()V",
         )
 
-        val legacyMethod = QuickCommentReactionGateLegacyFingerprint.methodOrNull
-        val gateMethod = legacyMethod ?: QuickCommentReactionGateBooleanFingerprint.method
+        // An obfuscated legacy owner may have been reassigned to an unrelated class.
+        val currentGate = QuickCommentReactionGateBooleanFingerprint.methodOrNull
+        val legacyMethod = if (currentGate == null) QuickCommentReactionGateLegacyFingerprint.method else null
+        val gateMethod = currentGate ?: requireNotNull(legacyMethod)
 
         gateMethod.apply {
             val returnIndices = implementation!!.instructions.withIndex()

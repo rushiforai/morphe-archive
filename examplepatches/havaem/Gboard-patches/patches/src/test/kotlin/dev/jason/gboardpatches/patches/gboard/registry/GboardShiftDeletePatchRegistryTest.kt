@@ -12,7 +12,7 @@ class GboardShiftDeletePatchRegistryTest {
         assertTrue(gboardShiftDeletePatch.default)
         assertTrue(
             gboardShiftDeletePatch.description.orEmpty().contains(
-                "按住 Shift 再按退格鍵，會刪除游標右邊的字，作用等同電腦鍵盤的 Delete 鍵。",
+                "Giữ Shift rồi nhấn Backspace để xóa ký tự sau con trỏ, giống phím Delete trên bàn phím máy tính.",
             ),
         )
         assertTrue(

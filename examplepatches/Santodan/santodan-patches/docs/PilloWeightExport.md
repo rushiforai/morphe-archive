@@ -1,6 +1,6 @@
 # Export Pillo weight history to JSON
 
-**Pillo 0.6.27 (code 472)** is supported. Patch name:
+**Pillo 0.6.31 (code 495)** is supported. Patch name:
 **Pillo - Export weight history to JSON**. Independent of the weight import, local
 backup, and hybrid notification patches; select any combination.
 
@@ -10,7 +10,7 @@ JSON file in the same interchange format, which the Simple Weight Tracker import
 
 ## Use
 
-1. Patch the original Pillo 0.6.27 app with **Pillo - Export weight history to JSON**
+1. Patch the original Pillo 0.6.31 app with **Pillo - Export weight history to JSON**
    and install with your signing key.
 2. Open the weight tracker's reading-list screen (**Health > Weight**).
 3. Tap the **Export** button that sits directly above the native **Log weight**
@@ -64,7 +64,8 @@ Reading reuses the exact contracts the weight importer proves on 0.6.27, reached
 reflection: `AppDatabaseManager.Companion.getInstance()` →
 `getTrackerEventRepository()` →
 `findTrackedEventsByUserProfileIdAndTrackerType(profileId, TrackerType.WEIGHT)`, awaited
-through `FlowExtensionsKt.firstOnIO` with a `Continuation` proxy. Each `TrackerEvent`
+through `FlowExtensionsKt.firstOnIO` (on 0.6.31 the library calls it wrapped, see
+[Pillo631.md](Pillo631.md)) with a `Continuation` proxy. Each `TrackerEvent`
 yields `getRecordedAtEpochSec()` and `getWeightRecord().getWeightLbs()`; the selected
 profile comes from the activity's `userProfile` field via `getUserProfileId()`. The read
 and file write run on a worker thread; the picker launch and toasts on the main thread.

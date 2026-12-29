@@ -1,7 +1,7 @@
 // Regression checks, part 39 (one per reported bug, in the order they were written). Run them with tools/regress/regress.js.
 // Max, Dec 27, his first look at the previews of the 2.8 and 2.9 settings.
 "use strict";
-const { open, ok } = require("../harness.js");
+const { open, sleep, ok } = require("../harness.js");
 const PHONE = { viewport: { width: 360, height: 632 }, touch: true };
 
 module.exports = [{
@@ -28,15 +28,18 @@ module.exports = [{
         }
       }
       if (seen.length < 40) bad.push("only " + seen.length + " locked cards were looked at");
-      // the lock of Animated preview in the New tab brings up Discord Rich Presence, which unlocks it
-      const K = "morphe_discord_rpc_animated_artwork", B = "morphe_discord_rpc_enabled";
+      // the lock of a setting that stands in the New tab without what unlocks it brings that up (Animated preview, reported,
+      // has left New since; any that is locked there now does)
+      // (settings leave New once reviewed: one that stays locked is put there)
+      CAT.newSince = { ...CAT.newSince, keys: [...CAT.newSince.keys, "morphe_live_chat_translate_bold"] }; newOf = null; buildMembers(); renderAll();
       switchSection("new"); await wait(() => section === "new"); await __rt.wait(500);
-      const row = () => document.querySelector(`#list [data-row="${K}"]`);
-      if (!row()) { bad.push("Animated preview is not in the New tab (reviewed since? then name another here)"); return bad; }
+      const K = [...document.querySelectorAll("#list .row.dis:not(.kids .hide)")].map(e => e.dataset.row).find(k => PREF[k].type === "boolean" && blockerOf(k) && !newKeys().includes(blockerOf(k)));
+      if (!K) { bad.push("no locked switch is in the New tab: look at another tab here"); return bad; }
+      const B = blockerOf(K), row = () => document.querySelector(`#list [data-row="${K}"]`), here = () => dlg()?.querySelector(`[data-sw="${B}"], [data-set="${B}"][aria-pressed="false"], [data-set="${B}"]:not(.on)`);
       row().querySelector("[data-sw], .lt7, .seg3 button").click();
-      if (!await wait(() => dlg()?.querySelector(`[data-sw="${B}"]`))) { bad.push("the lock of Animated preview does not bring up Discord Rich Presence"); return bad; }
-      dlg().querySelector(`[data-sw="${B}"]`).click();
-      if (!await wait(() => !dlg() && row() && !row().classList.contains("dis"))) bad.push("Discord Rich Presence on does not unlock Animated preview");
+      if (!await wait(here)) { bad.push(`the lock of ${K} does not bring up ${B}`); return bad; }
+      here().click();
+      if (!await wait(() => !dlg() && row() && !row().classList.contains("dis"))) bad.push(`${B} changed does not unlock ${K}`);
       return bad;
     });
     ok(!r.length, r.join("; "));
@@ -269,6 +272,69 @@ module.exports = [{
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
 }, {
+  name: "nothing-in-a-pop-up-moves-when-the-keyboard-has-risen",
+  report: "Max, Dec 28: \"popups that spawn the keyboard after a second click instead of on open ... in most instances I tested it bugs out/flickers at the end of the animation\"",
+  async run() {
+    // As the phone does it: the app tells the keyboard's height as it starts to rise, and ends the page at its edge once it
+    // stands. The pop-up and its parts have glided to their place by then, and the page ending there changes nothing.
+    const KB = 290, W = 360, H = 740, { p, ctx, errors } = await open("app/index.html", { viewport: { width: W, height: H }, touch: true });
+    const pops = {
+      colour: [`(async () => { const c = Object.keys(PREF).find(k => inVersion(k) && /^#[0-9A-F]{6,8}$/i.test(String(PREF[k].default)) && SCENES[sectionOf(k)]); switchSection(sectionOf(c)); await __rt.wait(600); colorPop(c); })()`, "#cpHex"],
+      choices: [`choicesDialog({ title: "T", searchHint: "Find", choices: Array.from({ length: 40 }, (_, i) => ({ value: "v" + i, label: "Choice " + i })), picked: [] }, () => {})`, "#chQ"],
+      long: [`morpheNativeDialog({ id: 1, title: "T", texts: ["Some words about this setting. ".repeat(20)], inputs: [{ value: "a" }], buttons: [{ label: "OK", primary: true }, { label: "Cancel" }] })`, ".ndin"],
+      short: [`morpheNativeDialog({ id: 1, title: "T", texts: ["x"], inputs: [{ value: "a" }], buttons: [{ label: "OK", primary: true }] })`, ".ndin"],
+      text: [`textDialog("morphe_custom_music_package_name")`, "#dText"],
+      file: [`importExportDialog()`, "#iexText"],
+    };
+    await p.evaluate(() => { setPicker(false); });
+    for (const [n, [code, sel]] of Object.entries(pops)) {
+      await p.evaluate(code); await p.evaluate(sel => $("dlgBox").querySelector(sel).scrollIntoView({ block: "nearest" }), sel); await sleep(250); await p.evaluate(() => document.activeElement?.blur()); await sleep(1000);
+      const look = () => p.evaluate(async sel => { await new Promise(y => requestAnimationFrame(() => requestAnimationFrame(y))); const all = [$("dlgBox"), $("dlgBox").querySelector(sel), ...$("dlgBox").querySelectorAll(".acts .dbtn, .cpk > *, .chlist, .dbody, textarea")]; return all.map(e => { const r = e.getBoundingClientRect(); return [r.top, r.bottom].map(Math.round); }); }, sel);
+      const rest = await look(), at = await p.evaluate(sel => { const r = $("dlgBox").querySelector(sel).getBoundingClientRect(); return [r.x + 30, r.y + Math.min(r.height / 2, 20)]; }, sel);
+      await p.touchscreen.tap(...at); await sleep(60);
+      // every frame of the way up: no step back, none that jumps
+      const way = await p.evaluate(async kb => { const b = $("dlgBox"), f = [[performance.now(), b.getBoundingClientRect().bottom]]; let on = true; (function s() { if (!on) return; f.push([performance.now(), b.getBoundingClientRect().bottom]); requestAnimationFrame(s); })(); morpheKeyboard(kb); await __rt.wait(700); on = false; return f; }, KB);
+      const far = way[0][1] - way.at(-1)[1], step = Math.max(...way.slice(1).map((y, i) => Math.abs(y[1] - way[i][1]) / Math.max(1, (y[0] - way[i][0]) / 17))), back = Math.max(...way.slice(1).map((y, i) => (y[1] - way[i][1]) * Math.sign(far)));
+      ok(back < 1, `${n}: it goes ${back.toFixed(1)} px back on its way up`); ok(Math.abs(far) < 40 || step < Math.abs(far) * .4, `${n}: it jumps ${step.toFixed(0)} of ${far.toFixed(0)} px in a frame`);
+      const risen = await look(); await p.setViewportSize({ width: W, height: H - KB }); const first = await look(); await sleep(500); const after = await look();
+      for (const [when, x] of [["at once", first], ["later", after]]) ok(x.every((r, i) => r.every((y, j) => Math.abs(y - risen[i][j]) <= 1)), `${n}: the page ending at the keyboard moved it ${when}: ${JSON.stringify([risen, x])}`);
+      // the browser part taking the keyboard off a second time (its visualViewport for a frame or two) is not believed
+      const dart = await p.evaluate(kb => { const vv = visualViewport, b = $("dlgBox"), t = b.getBoundingClientRect().top; Object.defineProperty(vv, "height", { configurable: true, get: () => innerHeight - kb }); vv.dispatchEvent(new Event("resize")); const kbU = kbEdge(); delete vv.height; vv.dispatchEvent(new Event("resize")); return [kbU - innerHeight, b._glide ? 1 : 0, b.getBoundingClientRect().top - t]; }, KB);
+      ok(dart.every(x => !x), `${n}: it darts when the browser part reports the keyboard twice: ${dart}`);
+      ok(after[0][0] >= 0 && after[0][1] <= H - KB && after[1][1] <= H - KB && after.slice(2).every(r => r[1] <= after[0][1]), `${n}: not all of it is over the keyboard: ${JSON.stringify(after)}`);
+      // the keyboard goes: back to its place; closed with the keyboard up: it shrinks from where it is seen
+      await p.setViewportSize({ width: W, height: H }); await sleep(900); const down = await look();
+      ok(down.every((r, i) => r.every((y, j) => Math.abs(y - rest[i][j]) <= 1)), `${n}: it does not go back to its place: ${JSON.stringify([rest, down])}`);
+      await p.touchscreen.tap(...at); await sleep(60); await p.evaluate(kb => morpheKeyboard(kb), KB); await sleep(500); await p.setViewportSize({ width: W, height: H - KB }); await sleep(200);
+      const mid = b => (b[0][0] + b[0][1]) / 2, open = mid(await look()); await p.evaluate(() => { closeDialog(); }); await p.setViewportSize({ width: W, height: H });
+      const seen = await p.evaluate(async () => { await new Promise(y => requestAnimationFrame(() => requestAnimationFrame(y))); const r = $("dlgBox").getBoundingClientRect(); return (r.top + r.bottom) / 2; }); ok(Math.abs(seen - open) < 30, `${n}: closing, it drops ${(seen - open).toFixed(0)} px with the keyboard`);
+      await sleep(700);
+    }
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "dec28-a-pop-up-keeps-its-glass-while-it-rides-and-the-page-its-height",
+  report: "Max, Dec 28: \"the hitch is fixed but at the end of animation the whole pop up flashes...also pressing ok/cancel/back doesn't have a smooth exit animation\"",
+  async run() {
+    // A new lens is worn only once its map is read, never one for a size the pop-up only passes; and the app is asked to
+    // leave the page its height under the keyboard, so nothing is drawn again as the pop-up lands or closes.
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true });
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, box = $("dlgBox"), asked = [], worn = []; window.MorpheApp ||= {}; MorpheApp.overKeyboard = v => asked.push(v);
+      uiPick("glass"); glassForced = 2; glassTierApply(); setPicker(false); await w(900);
+      choicesDialog({ title: "T", searchHint: "Find", choices: Array.from({ length: 40 }, (_, i) => ({ value: "v" + i, label: "Choice " + i })), picked: [] }, () => {}); await w(900);
+      let on = true; (function s() { if (!on) return; const id = /lens\d+/.exec(box.style.backdropFilter)?.[0]; if (id !== worn.at(-1)?.id) worn.push({ id, h: +document.getElementById(id)?.getAttribute("height"), read: lensRead.has(id) }); requestAnimationFrame(s); })();
+      const f = $("chQ"); f.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); f.focus({ preventScroll: true }); await w(60);
+      const h0 = box.offsetHeight; morpheKeyboard(290); await w(900); const h1 = box.offsetHeight; morpheKeyboard(0); await w(900); on = false; const h2 = box.offsetHeight;
+      closeDialog(); await w(400); const q = document.createElement("input"); document.body.append(q); q.focus(); q.remove();
+      return { worn, hs: [h0, h1, h2], asked };
+    });
+    ok(r.hs[1] < r.hs[0] - 40 && r.hs[2] === r.hs[0], `the pop-up should give up height for the keyboard: ${r.hs}`);
+    ok(r.worn.length === 3 && r.worn.every((x, i) => x.read && Math.abs(x.h - r.hs[i]) <= 1), `its glass must change only between its two sizes, and only to a lens already read: ${JSON.stringify(r)}`);
+    ok(r.asked.join() === "true,false", `the page keeps its height under a pop-up's keyboard, not under another's: ${r.asked}`);
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
   name: "the-navigation-preview-scrolls-under-its-bar",
   report: "Max, Dec 27: \"for the live preview that contains the navigation bar, it must be scrollable. Improve also the default position\"; Match glass player controls edge \"doesn't seem to change anything\"; Show the tab as Library \"is it actually larger than what it's replacing?\"",
   async run() {
@@ -332,6 +398,130 @@ module.exports = [{
     ok(!r.stage && !/unsupported/i.test(r.toast), `a preview toast on a page without a preview: ${JSON.stringify(r)}`);
     ok(r.sum === "Folder: Download" && r.row, `Morphe's new description should show once the folder is picked: ${JSON.stringify(r)}`);
     ok(r.said, "Morphe's message should show in the editor");
+    ok(!errors.length, errors.join("; ")); await ctx.close();
+  },
+}, {
+  name: "the-setting-that-unlocks-the-rest-stays-in-view-until-it-is-on",
+  report: "Max, Dec 28: \"the setting that unlocks all the below must be pinned on scroll until enabled ... search for 'max refresh rate' and then press, setting should open (greyed out) and the main pinned setting gets a flash ... Pressing on a greyed out setting should again flash the parent one. Make sure all animations involved are smooth.\"",
+  async run() {
+    const bad = [];
+    await Promise.all(["yt", "m3", "glass"].flatMap(d => [[d, 0], [d, 1]]).map(async ([design, part]) => {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true });
+      const r = await p.evaluate(async ([design, part]) => {
+        const w = __rt.wait, bad = [], sc = $("scroller"), frame = () => new Promise(f => requestAnimationFrame(f)), num = (e, n) => parseFloat(getComputedStyle(e).getPropertyValue(n)) || 0;
+        const edge = () => $("stick").getBoundingClientRect().bottom, rowOf = k => document.querySelector(`#list [data-row="${k}"]`);
+        // where the card starts and ends under the preview, and what it gave up
+        const at = k => { const b = rowOf(k).getBoundingClientRect(), h = rowOf(k).closest(".pinned"), pd = h ? num(h, "--pd") : 0; return { top: b.top - edge(), end: b.bottom - pd - edge(), pd }; };
+        const film = async (k, ms) => { const out = [], t0 = performance.now(); while (performance.now() - t0 < ms * scStretch) { if (rowOf(k).closest(".pinned")) out.push(at(k).end); await frame(); } return out; };
+        const calm = (f, what, up) => { const way = Math.max(...f) - Math.min(...f), back = f.slice(1).filter((y, i) => up ? y < f[i] - 1 : y > f[i] + 1).length, step = Math.max(0, ...f.slice(1).map((y, i) => Math.abs(y - f[i])));
+          if (way < 30 || back || step > way * .6) bad.push(`${what}: ${Math.round(way)} px in ${f.length} frames, ${back} back, one of ${Math.round(step)} px`); };
+        setTheme(design); applyTheme(); setPicker(false);
+        const lit = m => rowOf(m).matches(".attn");
+        for (const [sec, m] of Object.entries(MAIN_SWITCH).filter((x, i) => i % 2 === part)) {
+          quickSection(sec); await w(700); if (!!state[m] !== isHideKey(m)) { setPref(m, isHideKey(m)); commit(); await w(900); }
+          $("list").style.paddingBottom = "700px"; const full = rowOf(m).offsetHeight; let last = null;
+          for (let y = 0; y <= 320; y += 16) {
+            sc.scrollTop = y; await frame(); await frame(); const a = at(m), next = $("list").querySelector(".row.under").getBoundingClientRect().top - edge();
+            if (a.top < -1 || a.end < 30) bad.push(`${sec} at ${y}: out of view (${JSON.stringify(a)})`);
+            if (a.pd && a.end > 60 && a.end - next > 1) bad.push(`${sec} at ${y}: covers the next card by ${Math.round(a.end - next)} px`);
+            if (last && Math.abs(a.end - last) > 18) bad.push(`${sec} at ${y}: jumped from ${Math.round(last)} to ${Math.round(a.end)}`);
+            last = a.end;
+          }
+          const c = document.elementFromPoint(180, edge() + 20); if (!c || !rowOf(m).contains(c)) bad.push(`${sec}: something else is over the held setting`);
+          if (full > 80 && last > 60) bad.push(`${sec}: held at its whole height (${Math.round(last)})`);
+          const bg = getComputedStyle(rowOf(m)).backgroundColor; if (/^rgba.* 0\)$/.test(bg)) bad.push(`${sec}: the list shows through it (${bg})`);
+          // a greyed setting pressed, and pressed again
+          const u = [...document.querySelectorAll("#list .row.under.asleep")].find(x => x.getBoundingClientRect().top > edge() + 60);
+          for (const n of [1, 2]) { select(u.dataset.row, "list"); await w(200); if (!lit(m)) bad.push(`${sec}: press ${n} on ${u.dataset.row} does not flash it`); else if (!(+getComputedStyle(rowOf(m), "::after").opacity > .1)) bad.push(`${sec}: press ${n}: the flash cannot be seen`); await w(300); }
+          await w(1100); const y0 = sc.scrollTop = 320; await w(200);
+          // on: it slides away, and nothing else moves; off again: it comes back
+          const cards = () => rowOf(u.dataset.row).getBoundingClientRect().top; const c0 = cards();
+          rowOf(m).querySelector("[data-sw]").click(); calm(await film(m, 1300), `${sec}, on`, false);
+          if (document.querySelector("#list .pinned")) bad.push(`${sec}: still held once on`);
+          if (Math.abs(cards() - c0) > 2 && sc.scrollTop === y0) bad.push(`${sec}: turning it on moved the list by ${Math.round(cards() - c0)} px`);
+          setPref(m, isHideKey(m)); commit(); calm(await film(m, 900), `${sec}, off again`, true);
+          if (at(m).top < -1) bad.push(`${sec}: not held again once off`);
+          $("list").style.paddingBottom = "";
+        }
+        if (!part) return bad;
+        // from the search
+        const K = "morphe_niconico_comments_max_refresh_rate", M = "morphe_niconico_comments"; quickSection("feed"); await w(500); setSearch(true); await w(400); $("q").value = "max refresh rate"; $("q").dispatchEvent(new Event("input", { bubbles: true })); await w(600);
+        document.querySelector(`[data-res="${K}"]`).click(); let seen = 0; for (let t = performance.now(); performance.now() - t < 1500 * scStretch;) { if (section === "danmaku" && rowOf(M)?.matches(".attn") && at(M).top > -1) seen = Math.max(seen, +getComputedStyle(rowOf(M), "::after").opacity); await frame(); }
+        const b = rowOf(K).getBoundingClientRect(); if (seen < .8) bad.push(`search: the main setting does not flash in view (${seen})`);
+        if (!rowOf(K).matches(".asleep.sel") || b.top < edge() + at(M).end - 1 || b.top > innerHeight - 40) bad.push(`search: the setting is not in view, greyed and selected (${Math.round(b.top)})`);
+        // an ordinary card whose locked sub-settings are open is held until they end
+        const G = Object.keys(KIDS).find(k => sectionOf(k) && !Object.values(MAIN_SWITCH).includes(k) && KIDS[k].filter(lockedByParent).length > 6); quickSection(sectionOf(G)); await w(700); $("list").style.paddingBottom = "900px";
+        document.querySelector(`[data-kidpeek="${G}"]`).click(); await w(900); sc.scrollTop += rowOf(G).getBoundingClientRect().top - edge() + 200; await w(150); if (Math.abs(at(G).top) > 1.5) bad.push(`${G}: not held over its sub-settings (${Math.round(at(G).top)})`);
+        const box = () => rowOf(G).closest(".unit").getBoundingClientRect().bottom - edge(); sc.scrollTop += box() - 20; await w(150); if (at(G).end > 21) bad.push(`${G}: held past its last sub-setting (${Math.round(at(G).end)})`);
+        return bad;
+      }, [design, part]);
+      bad.push(...r.map(x => `${design}, ${x}`), ...errors); await ctx.close();
+    }));
+    ok(!bad.length, bad.slice(0, 14).join(" | "));
+  },
+}, {
+  name: "liquid-glass-in-the-live-preview-bends-the-page-at-its-edges",
+  report: "Dec 28 (Max): \"liquid glass in the live preview is NOT displayed/processing/rendering correctly.\" (it was a clear tint: the page behind ran straight through, where Morphe's bends it at the edges)",
+  async run() {
+    const bad = [];
+    await Promise.all(["yt", "m3", "glass"].map(async design => {
+      const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 632 }, touch: true, dpr: 2 });
+      const say = x => bad.push(`${design}: ${x}`);
+      const r = await p.evaluate(async design => {
+        setTheme(design); applyTheme(); setPicker(false); const st = $("stage"), w = ms => __rt.wait(ms), bad = [];
+        const put = async (sec, o = {}) => { for (const k in o) setPref("morphe_" + k, o[k]); commit(); quickSection(sec); await w(900); };
+        const bent = (sel, want = true) => { const l = [...st.querySelectorAll(sel)].filter(e => e.offsetWidth); if (!l.length) bad.push(`${sel}: not in the preview`);
+          for (const e of l) { const id = /#(bend\d+)/.exec(e.style.backdropFilter)?.[1], f = id && document.getElementById(id); if (!!f !== want) bad.push(`${sel}: ${want ? "nothing bends the page" : "still bent"} (${e.style.backdropFilter})`);
+            else if (f && Math.abs(f.querySelector("feImage").getAttribute("width") - e.offsetWidth) > 1) bad.push(`${sel}: the lens is not its size`); } };
+        const G = Object.fromEntries(["navigation_bar_glass", "miniplayer_glass", "feed_glass_badges", "glass_player_control_buttons", "liquid_glass", ...["badges", "detached_search", "miniplayer", "navigation_bar", "player_buttons"].map(x => "liquid_glass_" + x)].map(k => [k, true]));
+        await put("feed", G); await w(1500); bent(".fgb7");
+        await put("player"); bent(".ctrls:not(.bare) .pbtn:not(.nobg), .ctrls .bigbtn"); bent(".ctrls .time");
+        await put("miniplayer", { miniplayer_type: "MINIMAL_BAR" }); bent(".mini, .lgorb");
+        await put("nav"); bent(".navbar, .lgorb");
+        for (let n = 100; n <= 130; n += 2) { setPref("morphe_navigation_bar_glass_height", n); commit(); await w(30); if (!st.querySelector(".navbar").style.backdropFilter.includes("#bend")) bad.push(`at size ${n} the bar loses its bend`); } // (the slider dragged)
+        await w(500); bent(".navbar, .lgorb"); const n = document.querySelectorAll('#lensDefs filter[id^="bend"]').length; if (n > 30) bad.push(`${n} lenses kept`);
+        await put("nav", { liquid_glass_navigation_bar: false }); bent(".navbar", false); await put("nav", { liquid_glass_navigation_bar: true, navigation_bar_glass_height: 100 });
+        // lines behind the bar: straight in its middle, bent near its ends
+        const bar = st.querySelector(".navbar"), row = [...st.firstElementChild.children].find(e => e.contains(bar)) || bar;
+        row.insertAdjacentHTML("beforebegin", `<div style="position:absolute;inset:0;background:repeating-linear-gradient(#fff 0 3px,#000 3px 6px)"></div>`);
+        bar.innerHTML = ""; Object.assign(bar.style, { background: "none", boxShadow: "none" }); bar.style.setProperty("--bend", "bar 0 0"); bar.style.backdropFilter = "none"; await w(60); const b = bar.getBoundingClientRect(); return { bad, clip: { x: b.x, y: b.y, width: b.width, height: b.height } };
+      }, design);
+      const plain = await p.screenshot({ clip: r.clip }); await p.evaluate(async () => { const e = document.querySelector("#stage .navbar"); e.style.backdropFilter = "saturate(1)"; await __rt.wait(300); }); const glass = await p.screenshot({ clip: r.clip });
+      const [mid, top] = await p.evaluate(async shots => {
+        const [a, b] = await Promise.all(shots.map(async s => { const i = new Image(); i.src = "data:image/png;base64," + s; await i.decode(); const c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); return c.getImageData(0, 0, i.width, i.height); }));
+        const diff = (y0, y1) => { let n = 0, t = 0; for (let y = Math.round(a.height * y0); y < a.height * y1; y++) for (let x = a.width >> 2; x < a.width * .75; x++, t++) n += Math.abs(a.data[(y * a.width + x) * 4 + 1] - b.data[(y * a.width + x) * 4 + 1]); return Math.round(n / t); };
+        return [diff(.46, .54), diff(.04, .3)];
+      }, [plain, glass].map(x => x.toString("base64")));
+      r.bad.forEach(say); if (top < 50 || mid > top * .6) say(`the page behind the bar is changed by ${top} at its edge and ${mid} in its middle`); errors.forEach(say); await ctx.close();
+    }));
+    ok(!bad.length, bad.slice(0, 12).join(" | "));
+  },
+}, {
+  name: "dec28-the-live-previews-glass-bar-is-morphes-and-costs-a-scrolled-frame-little",
+  report: "Max, Dec 28: \"the scrolling of the settings list and scrolling inside the live preview has issues with performance ... it only affects this tab\"; \"continue checking what's missing regarding the navigation bar so everything that appears in live preview looks exactly as in the live app when applied\"",
+  async run() {
+    const { p, ctx, errors } = await open("app/index.html", { viewport: { width: 360, height: 744 }, touch: true, dpr: 3 });
+    const r = await p.evaluate(async () => {
+      const w = __rt.wait, st = $("stage"), out = {}; uiPick("glass"); setPicker(false); switchSection("nav"); await w(500);
+      setPref("morphe_navigation_bar_glass", true); for (const x of ["", "_navigation_bar", "_detached_search"]) setPref("morphe_liquid_glass" + x, true); commit(); await w(1200);
+      const bar = () => st.querySelector(".navbar"), box = e => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height]; }, load = async u => { const i = new Image(); i.src = u; await i.decode(); return i; };
+      // every map goes to the graphics side with each frame, once for each step that reads it: small, and in no filter that branches
+      out.maps = await Promise.all([bar(), st.querySelector(".lgorb")].map(async e => { let px = 0, steps = 0; for (const [, id] of e.style.backdropFilter.matchAll(/#(bend\d+)/g)) for (const f of document.getElementById(id).querySelectorAll("feImage")) { const i = await load(f.getAttribute("href")), reads = f.parentElement.querySelectorAll(`[in2="${f.getAttribute("result")}"]`).length, twice = [...f.parentElement.querySelectorAll("[result]")].some(n => !["m", "b"].includes(n.getAttribute("result")) && f.parentElement.querySelectorAll(`[in="${n.getAttribute("result")}"], [in2="${n.getAttribute("result")}"]`).length > 1); px += i.width * i.height * reads * (twice ? 2 : 1); steps++; } return px / e.offsetWidth / e.offsetHeight; }));
+      // the bar's light: brighter at its top left than in its middle, and the selected tab's bubble 4 dp inside the bar
+      const light = async () => { const e = bar(), i = await load(/url\("(data:[^"]+)/.exec(e.style.background)[1]), c = new OffscreenCanvas(i.width, i.height).getContext("2d"); c.drawImage(i, 0, 0); const k = i.width / e.offsetWidth; return (x, y) => [...c.getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data]; };
+      let at = await light(); const tab = () => { const B = box(bar()), T = box(st.querySelector(".gsel")); return T[0] - B[0] + T[2] / 2; };
+      out.light = [at(134, 1), at(134, 26), at(tab(), 26)]; out.plain = getComputedStyle(st.querySelector(".gsel > div"), "::before").content;
+      // beside the search button the buttons are squeezed, no lower than 88 %, and all 12 dp from the screen's edges
+      const [bx, , bw] = box(bar()), [ox, , ow, oh] = box(st.querySelector(".lgorb")), sc = box(st.firstElementChild); out.room = [bx - sc[0], ox - bx - bw, sc[0] + sc[2] - ox - ow].map(v => Math.round(v * 2) / 2);
+      const m = new DOMMatrixReadOnly(getComputedStyle(st.querySelector(".ntab > div")).transform); out.squeeze = [m.a, m.d]; const s = box(st.querySelector(".lgorb circle")); out.icon = s[2] / oh;
+      // buttons added: the bubble goes along with its button, to where the tab comes to rest
+      setPref("morphe_show_search_button", true); setPref("morphe_show_settings_button", true); commit(); await w(1200); at = await light(); out.moved = [at(tab(), 26), at(tab() + 45, 26)];
+      return out;
+    });
+    r.maps.forEach((v, i) => ok(v < 12, `${["the bar", "the search button"][i]} hands ${v.toFixed(1)} map pixels for each of its own to every frame`));
+    const [rim, mid, tab] = r.light; ok(rim[3] > mid[3] + 40 && tab[3] < mid[3] && tab[0] > mid[0] + 30, `its light isn't the shader's: ${JSON.stringify(r.light)}`); ok(r.plain === "none", "the old selected mark is still under the bubble");
+    ok(r.room.every((v, i) => Math.abs(v - [12, 9, 12][i]) <= 1), `the bar and the search button stand ${r.room} dp apart`); ok(r.squeeze[0] < .9 && Math.abs(r.squeeze[1] - .88) < .01, `the buttons beside the search button are drawn at ${r.squeeze}`);
+    ok(Math.abs(r.icon - .33) < .05, `the search icon's circle is ${r.icon.toFixed(2)} of the button`); ok(r.moved[0][0] > r.moved[1][0] + 30, `the bubble did not follow its button: ${JSON.stringify(r.moved)}`);
     ok(!errors.length, errors.join("; ")); await ctx.close();
   },
 }];

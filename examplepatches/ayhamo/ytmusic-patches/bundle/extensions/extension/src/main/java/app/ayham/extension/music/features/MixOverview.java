@@ -737,7 +737,7 @@ final class MixOverview {
         TextView t = filesResult;
         if (t == null) return;
         String r = app.ayham.extension.music.automix.MixFilesPreference.lastResult();
-        t.setText(r != null ? r : "Import a mix file (.json, or a Spotify mix export), or export your edits.");
+        t.setText(r != null ? r : "Import a mix file (.json, a .zip with voice and drum parts, or a Spotify mix export), or export your edits.");
     }
 
     private static TextView chip(Context a, String label) {

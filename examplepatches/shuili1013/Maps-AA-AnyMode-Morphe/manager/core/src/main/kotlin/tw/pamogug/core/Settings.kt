@@ -67,8 +67,10 @@ object SettingsContract {
  */
 object PointsContract {
     const val URI = "${SettingsContract.URI}/points"
-    /** The published points of enforcement. Reserved for later: "mine" and "community". */
+    /** The published points of enforcement. Reserved for later: "mine". */
     const val LAYER_OFFICIAL = "official"
+    /** The points users reported and somebody checked. A row and a file of their own; an older Maps passes over them. */
+    const val LAYER_COMMUNITY = "community"
 
     const val COLUMN_LAYER = "layer"
     /** Whole number, the version of the file format. Another one than expected means a file that is not to be read. */
@@ -83,6 +85,8 @@ object PointsContract {
 
     /** Query parameter with the hash of the file the reader has, or empty. It is how the manager knows that Maps took it. */
     const val HAVE = "have"
+    /** The same for the points users reported. An older Maps does not send it. */
+    const val HAVE_COMMUNITY = "have_community"
 }
 
 object Packages {

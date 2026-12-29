@@ -624,10 +624,8 @@ module.exports = [
     report: "Dec 4 (Max): list design \"morphe\" is to be scrapped/removed along with it's code. \"Switches\" is changed to \"Morphe\" in just name/title. Make sure the toggle in main menu does not change it's lenght, for symmetry",
     async run() {
       for (const page of ["index.html", "app/index.html"]) for (const theme of ["glass", "yt"]) {
-        const { p, ctx, errors } = await open(page);
-        await p.evaluate(() => ext.booted); // (a page still starting on a slow machine saves over the state below)
-        await p.evaluate(t => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: t, design: "classic", grouped: true })); }, theme);
-        await p.reload(); await p.evaluate(() => ext.booted); await sleep(1500); // (until the page has started its design is the default, Clean: read too early on a slow machine)
+        const { p, ctx, errors } = await open(page, { state: { lv: 2, theme, design: "classic", grouped: true } });
+        await p.evaluate(() => ext.booted); await sleep(500); // (until the page has started its design is the default, Clean: read too early on a slow machine)
         await p.evaluate(() => setPicker(true)); await sleep(900);
         const r = await p.evaluate(() => {
           const de = document.querySelector('#pickGrid .seg3[data-seg="design"]'), ui = document.querySelector('#pickGrid .seg3[data-seg="ui"]');
@@ -712,9 +710,8 @@ module.exports = [
     report: "Dec 1 (Max, 0.1.23): searching \"compact banners\" showed \"Hide compact banners\"; the Clean design should show its own titles and descriptions, Morphe's titles only in the Switches and Morphe designs",
     async run() {
       for (const [design, want] of [["clean", "Compact banners"], ["toggles", "Hide compact banners"], ["classic", "Hide compact banners"]]) {
-        const { p, ctx, errors } = await open("app/index.html");
-        await p.evaluate(d => { localStorage.setItem(LS_STATE, JSON.stringify({ lv: 2, theme: "glass", design: d })); }, design);
-        await p.reload(); await sleep(1500);
+        const { p, ctx, errors } = await open("app/index.html", { state: { lv: 2, theme: "glass", design } });
+        await p.evaluate(() => ext.booted);
         const r = await p.evaluate(async () => {
           const wait = ms => new Promise(r => setTimeout(r, ms));
           setSearch(true); await wait(200); const q = document.getElementById("q"); q.value = "compact banners"; q.dispatchEvent(new Event("input")); await wait(300);

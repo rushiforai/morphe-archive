@@ -1237,7 +1237,7 @@ val viewOnceAnywherePatch = controlPatch("view_once_anywhere", "Offer View once 
     "Photos and videos")
 @Suppress("unused")
 val stopAnalyticsUploadsPatch = controlPatch("analytics_uploads", "Stop analytics uploads",
-    "Stops the background services Messenger uses to upload usage statistics. It still records them on your phone, and they can upload after you turn this off.", "Tracking")
+    "Stops the background services Messenger uses to upload usage statistics. It still records them on your phone, keeping the newest 16 MB, and those can upload after you turn this off.", "Tracking")
 @Suppress("unused")
 val stopAttributionUploadsPatch = controlPatch("attribution_uploads", "Stop ad attribution uploads",
     "Stops the job that reads your phone's advertising ID and sends it to Meta with your ad tracking setting. The ID itself doesn't change.", "Tracking")

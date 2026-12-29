@@ -12,28 +12,16 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Reflection access to Pdb's MMKV stores.
+ * Reflection access to Pdb's MMKV stores (used by local Soul history, the
+ * visitor-limit counter report/reset and the in-app dark-mode reader).
  *
- * <p>The app keeps global knobs in {@code files/mmkv/pdb} and the signed-in
- * account's own values in a second store named {@code pdb_<accountId>}. Both are
- * MMKV instances; the class name is kept ({@code com.tencent.mmkv.MMKV}) but its
- * methods are R8-renamed, so an instance is resolved by <em>signature</em> — the
- * single {@code static MMKV <name>(String id)} method.
- *
- * <p>MMKV implements {@link SharedPreferences} but intentionally does not implement
- * {@code getAll()} (type erasure); key enumeration therefore goes through MMKV's own
- * {@code allKeys()} method. Values are read with sentinel defaults so an int/long/
- * float/bool can be told apart without MMKV exposing its key types.
+ * Pdb wraps {@code com.tencent.mmkv.MMKV}; R8 renames its methods, so an
+ * instance is resolved by signature: the single static {@code MMKV <name>(String)}
+ * method. Key enumeration uses MMKV's own allKeys() equivalent because MMKV's
+ * getAll() is intentionally unsupported.
  */
 public final class PdbMmkv {
-
-    /** Default (global) MMKV instance id used by the app. */
     public static final String MMKV_ID = "pdb";
-
-    public static final String KEY_DEVICE_ID = "XDeviceId";
-    public static final String KEY_IM_SOCKET = "chatCentrifugoWsUrl";
-    public static final String KEY_FAKE_LOGOUT_PREFIX = "isFakeLogout";
-
     private static final String MMKV_CLASS = "com.tencent.mmkv.MMKV";
 
     private static volatile boolean resolved = false;
@@ -42,16 +30,10 @@ public final class PdbMmkv {
 
     private PdbMmkv() {}
 
-    /** Gives the helper a context so it can enumerate the per-account stores. */
     public static void init(Context ctx) {
         if (ctx != null) appCtx = ctx.getApplicationContext();
     }
 
-    /**
-     * @return the app's default MMKV store, or {@code null} when MMKV is not
-     *     initialised yet (it is initialised from the app's own start-up path) or
-     *     when the class is missing.
-     */
     public static SharedPreferences store() {
         if (!resolved) resolve();
         return store;
@@ -62,7 +44,6 @@ public final class PdbMmkv {
         store = open(MMKV_ID);
     }
 
-    /** {@code static MMKV mmkvWithID(String)} — the only static String→MMKV method. */
     private static Method findWithId(Class<?> mmkv, Method[] methods) {
         if (methods == null) return null;
         for (Method m : methods) {
@@ -77,7 +58,6 @@ public final class PdbMmkv {
         return null;
     }
 
-    /** Raw MMKV instance by id, or {@code null}. */
     private static Object instance(String id) {
         try {
             Class<?> mmkv = Class.forName(MMKV_CLASS);
@@ -90,12 +70,10 @@ public final class PdbMmkv {
         }
     }
 
-    /** The MMKV store with one id, or {@code null} when it is not initialised. */
     public static SharedPreferences storeFor(String id) {
         return open(id);
     }
 
-    /** Opens an MMKV instance by id (MMKV file name). */
     private static SharedPreferences open(String id) {
         Object o = instance(id);
         return o instanceof SharedPreferences ? (SharedPreferences) o : null;
@@ -124,13 +102,6 @@ public final class PdbMmkv {
         return out;
     }
 
-    /**
-     * Numeric value searched across every store (int or long) — the app
-     * scatters settings like "dark_mode" across its KV stores and writes them
-     * through wrappers whose value type we don't control.
-     *
-     * @return the first hit, or {@code def} when no store carries the key.
-     */
     public static long getNumberAnyStore(String key, long def) {
         for (String id : ids()) {
             SharedPreferences sp = open(id);
@@ -147,7 +118,7 @@ public final class PdbMmkv {
         return def;
     }
 
-    /** Keys in one store, sorted. Uses MMKV's allKeys() because getAll() is unsupported. */
+    /** Keys in one store, sorted. */
     public static List<String> keys(String id) {
         List<String> out = new ArrayList<>();
         Object o = instance(id);
@@ -159,8 +130,6 @@ public final class PdbMmkv {
         } catch (Throwable ignored) {
         }
         if (!(value instanceof String[])) {
-            // R8 renames MMKV's own methods; allKeys() is the only public no-arg
-            // method on the instance that returns String[].
             for (Method m : o.getClass().getMethods()) {
                 if (m.getParameterTypes().length == 0
                     && m.getReturnType() == String[].class) {
@@ -176,8 +145,6 @@ public final class PdbMmkv {
             }
         }
         if (!(value instanceof String[])) {
-            // R8 stripped MMKV's public allKeys(); the JNI entry point survives as
-            // `private native String[] allKeys(long, boolean)` next to nativeHandle.
             try {
                 Method m = o.getClass().getDeclaredMethod("allKeys", long.class, boolean.class);
                 m.setAccessible(true);
@@ -201,19 +168,15 @@ public final class PdbMmkv {
         return out;
     }
 
-    /** Keys in the default store, sorted. */
     public static List<String> keys() {
         return keys(MMKV_ID);
     }
 
-    /** Best-effort typed value of one key in one store, or {@code null}. */
     public static String value(String id, String key) {
         SharedPreferences sp = open(id);
         if (sp == null) return null;
         try {
             String s = sp.getString(key, null);
-            // MMKV answers getString() with "" for non-string keys; keep looking
-            // so booleans/ints are reported by their real type.
             if (s != null && !s.isEmpty()) return s;
         } catch (Throwable ignored) {
         }
@@ -244,7 +207,6 @@ public final class PdbMmkv {
         return null;
     }
 
-    /** Value of a key in the default store, then in any per-account store. */
     public static String getString(String key) {
         if (key == null) return null;
         String v = value(MMKV_ID, key);
@@ -257,23 +219,6 @@ public final class PdbMmkv {
         return null;
     }
 
-    /** Boolean value of a key, searching the default then per-account stores. */
-    public static boolean getBool(String key, boolean def) {
-        if (key == null) return def;
-        List<String> order = new ArrayList<>();
-        order.add(MMKV_ID);
-        order.addAll(ids());
-        for (String id : order) {
-            SharedPreferences sp = open(id);
-            if (sp == null) continue;
-            try {
-                if (sp.contains(key)) return sp.getBoolean(key, def);
-            } catch (Throwable ignored) {
-            }
-        }
-        return def;
-    }
-
     public static boolean putString(String key, String value) {
         SharedPreferences sp = store();
         if (sp == null) return false;
@@ -283,71 +228,5 @@ public final class PdbMmkv {
         } catch (Throwable ignored) {
             return false;
         }
-    }
-
-    public static boolean putBool(String key, boolean value) {
-        SharedPreferences sp = store();
-        if (sp == null) return false;
-        try {
-            sp.edit().putBoolean(key, value).apply();
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    public static boolean remove(String key) {
-        SharedPreferences sp = store();
-        if (sp == null) return false;
-        try {
-            sp.edit().remove(key).apply();
-            return true;
-        } catch (Throwable ignored) {
-            return false;
-        }
-    }
-
-    /** {@code isFakeLogout<account>} flags across every store. */
-    public static List<String> fakeLogoutKeys() {
-        List<String> out = new ArrayList<>();
-        for (String id : ids()) {
-            for (String key : keys(id)) {
-                if (key.startsWith(KEY_FAKE_LOGOUT_PREFIX)) out.add(key);
-            }
-        }
-        return out;
-    }
-
-    /** Every MMKV file on disk plus the keys each store actually contains. */
-    public static String dumpAll(Context ctx) {
-        init(ctx);
-        StringBuilder sb = new StringBuilder();
-        File dir = new File(ctx.getFilesDir(), "mmkv");
-        sb.append("MMKV directory ").append(dir.getAbsolutePath()).append('\n');
-        for (String id : ids()) {
-            SharedPreferences sp = open(id);
-            sb.append('\n').append(id);
-            File f = new File(dir, id);
-            if (f.isFile()) sb.append("  (").append(f.length()).append(" bytes)");
-            if (sp == null) {
-                sb.append("\n  (not a readable MMKV id)\n");
-                continue;
-            }
-            List<String> keys = keys(id);
-            sb.append("\n  ").append(keys.size()).append(" key(s)\n");
-            for (String key : keys) {
-                String value = value(id, key);
-                if (value == null) value = "(unreadable)";
-                if (value.length() > 2000) value = value.substring(0, 2000) + "\u2026(" + value.length() + " chars)";
-                sb.append("    ").append(key).append(" = ").append(value).append('\n');
-            }
-        }
-        if (ids().isEmpty()) sb.append("  (missing or empty)\n");
-        return sb.toString();
-    }
-
-    /** Random-looking device id in the shape the app uses (a UUID string). */
-    public static String newDeviceId() {
-        return java.util.UUID.randomUUID().toString();
     }
 }

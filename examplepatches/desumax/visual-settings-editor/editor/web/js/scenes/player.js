@@ -2,7 +2,7 @@
 // The player screens: player controls, end screen, seekbar and gestures, watch page, fullscreen.
 import "./shared.js"; // runs first: the files keep their old order (tools/esm/convert.js)
 import { expose } from "../env.js";
-import { I, esc, ART, VIDEOS, thumb, av, PLAYER_BUTTONS, PREF, selected, mode, slid, V, shown, C,
+import { I, esc, svgArt, ART, VIDEOS, thumb, av, PLAYER_BUTTONS, PREF, selected, mode, slid, V, shown, C,
   pb } from "../core.js";
 import { PARTS } from "../parts.js";
 import { LAYOUT_KEY, playerLayout } from "../btnorder.js";
@@ -14,6 +14,10 @@ import { availOk } from "../stories/version.js";
 import { playerInk } from "../stories/misc.js";
 import { PARENT_OF } from "../stories/members.js";
 
+// What frosted glass does shows only over a picture with fine, bright detail: over the lake's smooth hills the glass and the
+// plain dark circles looked the same (Max, Dec 28: "hard to tell the difference"). The glass settings get a town at night.
+const ART_TOWN = svgArt(`<rect width="160" height="90" fill="#a3688c"/>${["#454f86", "#5b4a80", "#3c5a86", "#6a4f7c", "#46508c", "#5f5288", "#3f5480", "#554b84"].map((c, i) => `<path d="M${i * 20} 90V${[22, 12, 27, 17, 9, 24, 14, 20][i]}h20V90z" fill="${c}"/>${[0, 1, 2, 3, 4, 5, 6].map(y => [0, 1, 2].map(x => `<rect x="${i * 20 + 3 + x * 5.5}" y="${30 + y * 8.4}" width="3" height="5" fill="${(i * 3 + y * 5 + x * 2) % 4 ? "#ffe6a3" : "#23264a"}"/>`).join("")).join("")}`).join("")}`);
+const GLASS_KEY = /^morphe_glass_player_control_/;
 SCENES.player = () => {
   const add = playerAdd || {};
   // As in HidePlayerOverlayButtonsPatch: Control buttons background opacity is the alpha of the round
@@ -50,10 +54,10 @@ SCENES.player = () => {
   const tray = trayOpen && off.length && mode === "mod" && !playerAdd
     ? `<div class="tray" role="group" aria-label="Buttons that are off"><div class="trayhead">Off · tap to preview, hold to add</div><div class="trayrow">${off.map(b => btn(b, "intray")).join("")}</div></div>` : "";
   return `<div class="video">
-    ${videoFrame(0)}
+    ${GLASS_KEY.test(selected) ? `<div class="frame" style="background:${ART_TOWN}"></div>` : videoFrame(0)}
     <div class="pscrim" style="position:absolute;inset:0;background:rgba(0,0,0,${(PLAYER_SCRIM * op).toFixed(3)});pointer-events:none"></div>
     ${C("hide_player_control_buttons_background", "", { also: "player_control_buttons_background_opacity player_overlay_opacity player_top_buttons_background tint_player_icons glass_player_control_buttons glass_player_control_buttons_tint glass_player_control_buttons_tint_intensity glass_player_control_buttons_edge player_buttons_layout", cls: "shade", style: "position:absolute;inset:0" })}
-    <div class="ctrls${bare ? " bare" : ""}" style="position:absolute;inset:0;--pbg:${glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.edge};` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
+    <div class="ctrls${bare ? " bare" : ""}" style="position:absolute;inset:0;--pbg:${glass ? glass.bg : `rgba(0,0,0,${shade.toFixed(2)})`};${glass ? `--pbf:${glass.blur};--pbs:${glass.edge};${glass.bend || ""}` : ""}${ink ? `--pic:${ink};` : ""}pointer-events:none">
       <div class="tops" style="position:absolute;left:6px;top:6px">${pb(PARTS.player.down, I("down"))}</div>
       <div class="tops" style="position:absolute;right:6px;top:6px;display:flex;gap:2px;align-items:center">
         ${add.topButtons || ""}${on.filter(top).map(b => btn(b)).join("")}
@@ -66,7 +70,7 @@ SCENES.player = () => {
         ${pb("hide_player_previous_next_buttons", I("next"))}
       </div>
       <div style="position:absolute;right:6px;bottom:18px;display:flex;gap:2px;max-width:340px;align-items:center">${pill}${add.buttons || ""}${on.filter(b => !top(b)).map(b => btn(b)).join("")}${pb(PARTS.player.full, I("full"))}</div>
-      ${sharedTime(add.time || "3:12 / 18:42", "left:12px;bottom:24px")}
+      <div${GLASS_KEY.test(selected) ? ` data-live="${selected}"` : ""}>${sharedTime(add.time || "3:12 / 18:42", "left:12px;bottom:24px")}</div>
       ${sharedSeek(`<div class="buf" style="width:40%"></div>${add.segs || ""}<div class="played" style="width:17%"></div><div class="knob" style="left:17%"></div>`, "left:12px;right:12px;bottom:10px")}
     </div>
     ${stand && !playerAdd ? `<div class="demo-label" style="top:52px">Theme with orange text</div>` : ""}
@@ -79,7 +83,7 @@ const CUSTOM_KEYS = new Set(PLAYER_BUTTONS.map(b => "morphe_" + b.key));
 // (the scene's selected and PARENT_OF[selected] above)
 {
   const cust = x => !!x && [x, PARENT_OF[x]].some(y => y && CUSTOM_KEYS.has(y));
-  SCENE_SEL.player = (k, prev) => mode === "mod" && (cust(k) || cust(prev) || [k, prev].some(x => x === LAYOUT_KEY || x === "morphe_tint_player_icons" || x === "morphe_glass_player_control_buttons_tint_intensity"));
+  SCENE_SEL.player = (k, prev) => mode === "mod" && (cust(k) || cust(prev) || [k, prev].some(x => x === LAYOUT_KEY || x === "morphe_tint_player_icons" || GLASS_KEY.test(x)));
 }
 
 // the two cards of the end screen's corner: selecting one shows it (selected in the scene below)
@@ -136,7 +140,7 @@ SCENES.fullscreen = () => {
   // the video keeps its 16:9 frame (fit, black bars at the sides); stretch widens it to the screen and
   // squashes the picture, zoom scales it evenly so the top and bottom are cropped
   const vstyle = "left:9%;right:9%;top:0;bottom:0;transition:transform .35s var(--ease);transform:" + (scale === "STRETCH" ? "scaleX(1.22)" : scale === "ZOOM" ? "scale(1.22)" : "none");
-  const glass = playerGlass("rgba(255,255,255,.1)"); // (the quick actions are glass too, QuickActionsBackground)
+  const glass = playerGlass("rgba(255,255,255,.1)", { part: "quick_actions" }); // (the quick actions are glass too, QuickActionsBackground)
   const q = (ic, label) => C(PARTS.quick[ic], `<div class="chip" style="height:26px;font-size:11px;padding:0 9px;${glass ? glassCss(glass) : "background:rgba(255,255,255,.14)"}">${I(ic)}${label}</div>`);
   return `<div class="video" style="background:#000">
     <div class="frame" style="${vstyle};position:absolute;background:${ART[0]}"></div>
@@ -159,4 +163,5 @@ SCENES.fullscreen = () => {
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { CUSTOM_KEYS };
-expose({ CUSTOM_KEYS: () => CUSTOM_KEYS, ENDSCREEN_SEL: () => ENDSCREEN_SEL });
+expose({ ART_TOWN: () => ART_TOWN, GLASS_KEY: () => GLASS_KEY, CUSTOM_KEYS: () => CUSTOM_KEYS,
+  ENDSCREEN_SEL: () => ENDSCREEN_SEL });

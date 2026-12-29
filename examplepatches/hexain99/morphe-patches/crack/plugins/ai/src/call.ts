@@ -145,6 +145,25 @@ export async function post(
   }
 }
 
+/**
+ * Posts a sign-in's refresh token and resolves to the server's answer, or to why the server cannot
+ * be asked now, which says nothing of the sign-in. Rejects when the server turns the token away.
+ */
+export async function postRenewal(
+  fetch: typeof globalThis.fetch,
+  request: { url: string; headers: Record<string, string>; body: string },
+): Promise<Answered | AiError> {
+  const response = await post(fetch, request, 45_000);
+  if (isError(response) || response.ok) {
+    return response;
+  }
+  const error = refused(response.status);
+  if (error.retryable) {
+    return error;
+  }
+  throw new Error(`HTTP ${response.status} ${logged(response.text)}`);
+}
+
 /** Resolves after `ms`, or as soon as `signal` aborts. */
 function pause(ms: number, signal?: AbortSignalLike | null): Promise<void> {
   return new Promise((resolve) => {

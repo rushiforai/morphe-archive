@@ -1,3 +1,20 @@
+## 3.12.2 (2026-12-29)
+
+### Fixes
+- **Google Photos:** Move to free storage moves every item and can free the phone space too.
+- **Google Photos:** Move to free storage keeps each photo's date and its place in the timeline.
+
+**89 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
+## 3.12.1 (2026-12-28)
+
+### Fixes
+- **Google Photos:** Move to free storage tests the smallest item first and keeps the names of photos that are not on the phone (#49).
+- **Google Photos:** Move to free storage no longer gets stuck on Uploading (#49).
+- Google Photos no longer crashes when MicroG-RE 8 is missing, and apps ask you to install it (#51).
+
+**89 patches for 14 apps.** Full list in the [README](https://github.com/lokesh-sparrow/loki-patches#apps).
+
 ## 3.12.0 (2026-12-26)
 
 ### New Features

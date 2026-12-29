@@ -86,10 +86,11 @@ private fun hookAfterInstanceVoid(
 
 @Suppress("unused")
 val expressivePlaylistPatch = patch(
-    name = "M3 playlist screen",
-    description = "Redesigns Playlist pages with a full-bleed fading hero cover, cover-adaptive or Monet colors, pill Play/Shuffle controls, compact expressive action buttons (or full hide), scroll-morphing toolbar, and polished track rows.",
+    name = "M3 playlist",
+    description = "Redesigns playlist pages with a fading hero cover, adaptive colors, pill controls, and polished rows.",
     default = true,
 ) {
+    category("Layout")
     dependsOn(materialYouThemePatch)
 
     compatibleWith(COMPATIBILITY_TIDAL)
@@ -101,7 +102,7 @@ val expressivePlaylistPatch = patch(
         default = "adaptive",
         values = PLAYLIST_ACCENT_CHOICES,
         title = "Playlist accent palette",
-        description = "Extract accent colors dynamically from each playlist cover or always follow your system Monet wallpaper (also adjustable live in Settings → MaterialTidal).",
+        description = "Take accent colors from the playlist cover, or follow your Monet wallpaper.",
         required = true,
     )
 
@@ -109,7 +110,7 @@ val expressivePlaylistPatch = patch(
         key = "playlistHeroCoverFade",
         default = true,
         title = "Full-bleed fading hero cover",
-        description = "Display playlist artwork edge-to-edge at the top with a smooth downward fade into the background (also adjustable live in Settings → MaterialTidal).",
+        description = "Show edge-to-edge playlist artwork that fades into the background.",
         required = true,
     )
 
@@ -117,7 +118,7 @@ val expressivePlaylistPatch = patch(
         key = "playlistTrackRowPolish",
         default = true,
         title = "Expressive track rows",
-        description = "Round track artwork corners and add pill touch ripples while keeping TIDAL's active-track indicator (also adjustable live in Settings → MaterialTidal).",
+        description = "Rounded track artwork with pill touch ripples.",
         required = true,
     )
 
@@ -125,7 +126,7 @@ val expressivePlaylistPatch = patch(
         key = "hidePlaylistActionButtons",
         default = false,
         title = "Hide action buttons",
-        description = "Hide the secondary action bar on Playlists & Albums (Favorite, Edit, Download, Credits, Privacy, Share; also adjustable live in Settings → MaterialTidal).",
+        description = "Hide the secondary action bar (Favorite, Edit, Download, Credits, Privacy, Share).",
         required = true,
     )
 

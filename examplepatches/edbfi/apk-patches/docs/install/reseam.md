@@ -34,6 +34,14 @@ reseam patch app.apk --bundle edbfi-patches.reseam --trust "$(cat reseam-signing
 
 Install `patched.apk` on your device.
 
+Reseam checks the bundle's own signature. Releases after v0.6.0 also have a release signature. To check it, download
+`edbfi-patches.reseam.mldsa87.sig` and the [release public key](../../keys/release-mldsa87.pub.pem).
+With OpenSSL 3.5 or newer, replace `X.Y.Z` and run:
+
+```sh
+openssl pkeyutl -verify -rawin -pubin -inkey release-mldsa87.pub.pem -pkeyopt context-string:edbfi/apk-patches/vX.Y.Z/edbfi-patches.reseam -in edbfi-patches.reseam -sigfile edbfi-patches.reseam.mldsa87.sig
+```
+
 <details>
 <summary>Keep existing app data and Reddit login</summary>
 

@@ -113,12 +113,14 @@ public final class PopupLabels {
     }
 
     /**
-     * Whether a label or trigger id says anything about its popup. On 48.3.4 two labels are only a
-     * number (91, the offer to save your sign-in info, and 101, the sheet that has you link an
-     * account), and profile_view_did_appear is the moment a sheet waits for, not a sheet.
+     * Whether a label or trigger id says anything about its popup. On 48.3.4 five labels are only a
+     * number: 86 (the offer to sign in with a passkey), 91 (the offer to save your sign-in info), 93
+     * and 101 (the sheet that has you link an account) and 477 (the nudge to turn notifications on).
+     * The account linking sheet is raised by "unknown" when none of its three screens asked for it,
+     * and profile_view_did_appear is the moment a sheet waits for, not a sheet.
      */
-    private static boolean namesAPopup(String name) {
-        if (name.contains("did_appear")) return false;
+    static boolean namesAPopup(String name) {
+        if (name.contains("did_appear") || name.trim().equalsIgnoreCase("unknown")) return false;
         for (int index = 0; index < name.length(); index++) {
             if (Character.isLetter(name.charAt(index))) return true;
         }
@@ -134,7 +136,27 @@ public final class PopupLabels {
             for (String part : SAFETY_CONTAINS) if (word.contains(part)) return true;
             for (String prefix : SAFETY_PREFIX) if (word.startsWith(prefix)) return true;
         }
-        return namesAdFreePlan(words);
+        return namesAdFreePlan(words) || namesPersonalizedAds(words);
+    }
+
+    /**
+     * Whether the words name the choice of personalized ads, a consent the law asks for in many
+     * places. On 48.3.4 PineDrama's compliance service shows it under global_personalized_ad,
+     * queued with global_personalized_ad_ads_ad_gatekeeper_task, and neither says consent or
+     * compliance. Read from the split words only, like {@link #namesAdFreePlan}.
+     */
+    private static boolean namesPersonalizedAds(List<String> words) {
+        int split = words.size() - 1;
+        for (int index = 0; index < split; index++) {
+            if (!words.get(index).contains("personali")) continue;
+            if (index > 0 && isAdWord(words.get(index - 1))) return true;
+            if (index + 1 < split && isAdWord(words.get(index + 1))) return true;
+        }
+        return false;
+    }
+
+    private static boolean isAdWord(String word) {
+        return word.equals("ad") || word.equals("ads") || word.startsWith("advert");
     }
 
     /**

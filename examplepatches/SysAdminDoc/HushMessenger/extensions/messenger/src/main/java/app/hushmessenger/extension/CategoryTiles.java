@@ -18,8 +18,6 @@ import android.graphics.drawable.LayerDrawable;
 final class CategoryTiles {
     /** A row's tile: 30 dp across with 8 dp corners, its glyph 6 dp in from each side. */
     static final int TILE_DP = 30, GLYPH_INSET_DP = 6, RADIUS_DP = 8;
-    /** A category page's title tile: 44 dp across with 12 dp corners, its glyph 10 dp in. */
-    static final int HERO_TILE_DP = 44, HERO_INSET_DP = 10, HERO_RADIUS_DP = 12;
 
     /** Privacy, people, layout and the app's own settings. */
     static final int INDIGO = 0xff6c6ae8;

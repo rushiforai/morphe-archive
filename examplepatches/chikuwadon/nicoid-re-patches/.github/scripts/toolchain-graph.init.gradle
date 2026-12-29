@@ -1,10 +1,31 @@
-// Read-only audit. Invoke this init script only for the private toolchain audit.
+// Read-only graph audit. Keep this diagnostic JSON local; export only sanitized coordinates.
 import groovy.json.JsonOutput
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ModuleComponentSelector
 import org.gradle.api.artifacts.result.ResolvedDependencyResult
 
-def groups = [:]
-def failures = []
+// The Gradle submission Action resolves projects in parallel. Record per-owner
+// observations safely; only the root receipt task reads the combined results.
+def groups = Collections.synchronizedMap([:])
+def failures = Collections.synchronizedList([])
+def classify = { Exception error ->
+    // Never print the exception message: resolution diagnostics can contain
+    // authenticated repository URLs or local paths.
+    def chain = []
+    for (Throwable e = error; e != null && chain.size() < 8; e = e.cause) {
+        chain.add((e.message ?: '').toLowerCase(Locale.ROOT))
+        if (e.cause == e) break
+    }
+    if (chain.any { it.contains('unsafe') || it.contains('another project') ||
+            it.contains('project lock') || it.contains('mutable state') ||
+            it.contains('owning project') || it.contains('current thread') })
+        return 'project-context'
+    if (chain.any { it.contains('matching variant') || it.contains('ambiguous variant') })
+        return 'variant'
+    if (chain.any { it.contains('could not resolve') || it.contains('not found') })
+        return 'unresolved'
+    return error.class.simpleName
+}
 def inspect = { String scope, c ->
     def label = scope + '/' + c.name
     if (!c.canBeResolved) {
@@ -19,40 +40,63 @@ def inspect = { String scope, c ->
             def row = [parent: fmt(edge.from.id), requested: edge.requested.displayName,
                        constraint: edge.constraint]
             if (edge instanceof ResolvedDependencyResult) row.selected = fmt(edge.selected.id)
-            else { row.unresolved = true; failures.add(label + ' ' + edge.requested.displayName) }
+            else {
+                row.unresolved = true
+                def selector = edge.requested
+                def ga = selector instanceof ModuleComponentSelector ? "${selector.group}:${selector.module}" : ''
+                def hint = ga ==~ /[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+/ ? ga : 'non-module'
+                failures.add(label + ' unresolved-request ' + hint)
+            }
             row
         }
         groups[label] = [status: 'resolved', root: fmt(graph.rootComponent.get().id),
                          edges: edges.sort { JsonOutput.toJson(it) }]
     } catch (Exception e) {
-        groups[label] = [status: 'resolution-error', type: e.class.simpleName]
-        failures.add(label + ' ' + e.class.simpleName)
+        def kind = classify(e)
+        groups[label] = [status: 'resolution-error', type: kind]
+        failures.add(label + ' ' + kind)
     }
+}
+// Resolve both explicit relative and default paths against the checkout root,
+// not the daemon JVM's current directory.
+def writeReport = { java.nio.file.Path root, String rawPath, Object data ->
+    def output = root.resolve(rawPath).normalize().toAbsolutePath()
+    java.nio.file.Files.createDirectories(output.parent)
+    java.nio.file.Files.writeString(output, JsonOutput.toJson(data) + '\n', java.nio.charset.StandardCharsets.UTF_8)
 }
 def settingsHandler
 gradle.settingsEvaluated { s -> settingsHandler = s.buildscript }
 gradle.projectsEvaluated {
-    gradle.rootProject.tasks.register('v263DependencyAudit') {
-        doLast {
-            inspect('settings-buildscript/plugins', settingsHandler.configurations.getByName('classpath'))
-            gradle.rootProject.allprojects.sort { it.path }.each { p ->
+    def root = gradle.rootProject
+    def rootDir = root.rootDir.toPath()
+    def lintOutput = System.getenv('NICOID_LINT_CLASSPATH_OUTPUT')
+    def lintClasspath = Collections.synchronizedList([])
+    def projectTasks = root.allprojects.sort { it.path }.collect { p ->
+        p.tasks.register('nicoidDependencyAuditProject') {
+            // Each resolution runs in its own project's locked task context.
+            // A root task resolving another project's configurations can race
+            // the Action's ForceDependencyResolutionPlugin project tasks.
+            doLast {
                 p.buildscript.configurations.toList().sort { it.name }.each { inspect('buildscript' + p.path, it) }
                 p.configurations.toList().sort { it.name }.each { inspect('project' + p.path, it) }
+                if (lintOutput && p.path == ':extensions:extension') {
+                    // Optional private host-tool linkage test; actual selected artifact files.
+                    lintClasspath.addAll(p.configurations.getByName('androidLintTool').files.collect { it.absolutePath })
+                }
             }
-            def output = new File(System.getenv('NICOID_GRAPH_OUTPUT') ?: 'build/toolchain-audit/gradle-graph.json')
-            output.parentFile?.mkdirs()
-            output.text = JsonOutput.toJson([gradle: gradle.gradleVersion, configurations: groups.sort(), failures: failures.sort()]) + '\n'
+        }
+    }
+    root.tasks.register('v263DependencyAudit') {
+        dependsOn projectTasks
+        doLast {
+            inspect('settings-buildscript/plugins', settingsHandler.configurations.getByName('classpath'))
+            writeReport(rootDir, System.getenv('NICOID_GRAPH_OUTPUT') ?: 'build/toolchain-audit/gradle-graph.json',
+                [gradle: gradle.gradleVersion, configurations: groups.sort(), failures: failures.sort()])
             println "Resolved graph: ${groups.size()} configuration records, ${failures.size()} unresolved entries"
             if (failures) throw new GradleException('Dependency audit incomplete; inspect the graph: ' + failures.take(4))
-            // Optional audit-only host-tool linkage test. Resolve the exact artifact
-            // classpath of the real AGP lint owner, not a manually substituted graph.
-            def lintOutput = System.getenv('NICOID_LINT_CLASSPATH_OUTPUT')
             if (lintOutput) {
-                def lintTool = gradle.rootProject.project(':extensions:extension')
-                    .configurations.getByName('androidLintTool')
-                def lintFile = new File(lintOutput)
-                lintFile.parentFile?.mkdirs()
-                lintFile.text = JsonOutput.toJson(lintTool.files.collect { it.absolutePath }) + '\n'
+                if (lintClasspath.isEmpty()) throw new GradleException('Missing audited AGP lint-tool classpath')
+                writeReport(rootDir, lintOutput, lintClasspath)
             }
         }
     }

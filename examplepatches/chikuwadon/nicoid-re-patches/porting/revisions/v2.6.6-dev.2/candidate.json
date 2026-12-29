@@ -1,0 +1,8 @@
+{
+  "version": "2.6.6-dev.2",
+  "mpp": "59b0463a3bb18d5ec988d717e7da121d6d7f73e88e8e1186dedaf1dea6e74c5d",
+  "public_parent": {
+    "version": "2.6.5",
+    "sha256": "bf34b496fe0f1ec6c98193ee6c1981686404df3b32a404c0b1c19502d7263233"
+  }
+}

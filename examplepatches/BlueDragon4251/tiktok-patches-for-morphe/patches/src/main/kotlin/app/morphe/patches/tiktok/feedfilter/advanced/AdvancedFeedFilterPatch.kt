@@ -68,18 +68,11 @@ val advancedFeedFilterPatch = bytecodePatch(
             }
         }
 
-        FollowFeedListGetItemsFingerprint.method.let { method ->
-            val returnIndices = method.implementation!!.instructions.withIndex()
-                .filter { it.value.opcode == Opcode.RETURN_OBJECT }
-                .map { it.index }
-                .toList()
-            returnIndices.asReversed().forEach { returnIndex ->
-                method.addInstructions(
-                    returnIndex,
-                    "invoke-static/range {p0 .. p0}, $EXTENSION_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;)V",
-                )
-            }
-        }
+        // Read the backing field only after filters have replaced any fixed-size batch.
+        FollowFeedListGetItemsFingerprint.method.addInstructions(
+            0,
+            "invoke-static/range {p0 .. p0}, $EXTENSION_DESCRIPTOR->filter(Lcom/ss/android/ugc/aweme/follow/presenter/FollowFeedList;)V",
+        )
 
         FollowFeedPresenterPostProcessFingerprint.method.let { method ->
             val returnIndices = method.implementation!!.instructions.withIndex()

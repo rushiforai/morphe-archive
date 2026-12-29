@@ -3,100 +3,131 @@ package app.template.extension.pdb;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import app.template.extension.shared.settings.Setting;
+
 /**
- * Shared helpers for the Pdb Morphe extension.
+ * Typed Morphe settings for Pdb plus helpers for the app's own preference store.
  *
- * Pdb stores all of its preferences in {@code <packageName>_preferences}, which is
- * the same file its built-in Tweaks screen and its {@code isProUser()} gate read.
- * Writing here is therefore equivalent to toggling the app's own developer switches.
- *
- * <p>Two flavours of row exist in the injected menu: boolean switches
- * ({@link #ALL_KEYS}) and free-text overrides ({@link #TEXT_KEYS}). Both are applied
- * to the app's own keys by {@link PdbStartup}.
+ * Runtime choices live in the shared {@code morphe_settings} store (backup,
+ * restore, pause and diagnostics all use the same registry). {@link PdbStartup}
+ * mirrors the effective values into Pdb's own preference file
+ * {@code <packageName>_preferences}, which is what Pdb's code and its hidden
+ * Tweaks screen read.
  */
 public final class PdbSettings {
 
     public static final String PREFS_SUFFIX = "_preferences";
 
-    /* ── Extension switches (injected into res/xml/root_preferences.xml) ──
-       Premium + ad removal are patch-time always-on and intentionally have no row. */
-    public static final String PRIVACY_RECEIPTS = "morphe_privacy_receipts";
-    public static final String PRIVACY_SEE_MORE = "morphe_privacy_see_more";
-    public static final String REMEMBER_AUTH    = "morphe_remember_auth";
-    public static final String FORCE_OFFER      = "morphe_force_offer";
-    public static final String API_STAGING      = "morphe_api_staging";
-    public static final String SHOW_FULL_ERROR  = "morphe_show_full_error";
-    public static final String IM_CONNECT_TOAST = "morphe_im_connect_toast";
-    public static final String FORCE_ENGLISH    = "morphe_force_english";
-    public static final String ADVANCED_LOGGING = "morphe_advanced_logging";
-    public static final String GLOBAL_PAUSE     = "morphe_global_pause";
-    public static final String ROW_ID_CHIPS     = "morphe_row_id_chips";
-    public static final String IDS_EVERYWHERE   = "morphe_ids_everywhere";
-    public static final String BUBBLE           = "morphe_bubble";
-    /** Client-side limit extensions (Pdb Extras → Limits). */
-    public static final String NO_VISITOR_LIMIT = "morphe_no_visitor_limit";
+    /* Runtime switches shown on the Morphe settings screen. */
+    public static final String PAUSE = "pdb_pause";
+    public static final String IDS_EVERYWHERE = "pdb_ids_everywhere";
+    public static final String SOUL_HISTORY = "pdb_soul_history";
+    public static final String NO_VISITOR_LIMIT = "pdb_no_visitor_limit";
+    public static final String PRIVACY_RECEIPTS = "pdb_privacy_receipts";
+    public static final String PRIVACY_SEE_MORE = "pdb_privacy_see_more";
+    public static final String REMEMBER_AUTH = "pdb_remember_auth";
+    public static final String FORCE_OFFER = "pdb_force_offer";
+    public static final String API_STAGING = "pdb_api_staging";
+    public static final String SHOW_FULL_ERROR = "pdb_show_full_error";
+    public static final String IM_CONNECT_TOAST = "pdb_im_connect_toast";
+    public static final String FORCE_ENGLISH = "pdb_force_english";
+    public static final String ADVANCED_LOGGING = "pdb_advanced_logging";
 
-    /* ── Extension text overrides (EditTextPreference rows) ── */
-    public static final String GEO_COUNTRY      = "morphe_geo_country";
-    public static final String WHITELIST_HOST   = "morphe_whitelist_host";
-    public static final String BUBBLE_URL       = "morphe_bubble_url";
-    public static final String MOCK_LATLNG      = "morphe_mock_latlng";
-    public static final String INSTANT_CHAT_USER = "morphe_instant_chat_user";
-
-    /* Bookkeeping (not rows). */
-    public static final String ICON_ALIAS = "morphe_icon_alias";
+    /* Free-text overrides (empty = remove the app key). */
+    public static final String GEO_COUNTRY = "pdb_geo_country";
+    public static final String WHITELIST_HOST = "pdb_whitelist_host";
+    public static final String BUBBLE_URL = "pdb_bubble_url";
+    public static final String MOCK_LATLNG = "pdb_mock_latlng";
+    public static final String INSTANT_CHAT_USER = "pdb_instant_chat_user";
 
     public static final String[] SWITCH_KEYS = {
+        IDS_EVERYWHERE, SOUL_HISTORY, NO_VISITOR_LIMIT,
         PRIVACY_RECEIPTS, PRIVACY_SEE_MORE, REMEMBER_AUTH,
-        FORCE_OFFER, API_STAGING, SHOW_FULL_ERROR, IM_CONNECT_TOAST, FORCE_ENGLISH,
-        ADVANCED_LOGGING, GLOBAL_PAUSE, ROW_ID_CHIPS, IDS_EVERYWHERE, BUBBLE,
-        NO_VISITOR_LIMIT,
+        FORCE_OFFER, API_STAGING, SHOW_FULL_ERROR, IM_CONNECT_TOAST,
+        FORCE_ENGLISH, ADVANCED_LOGGING,
     };
 
     public static final String[] TEXT_KEYS = {
         GEO_COUNTRY, WHITELIST_HOST, BUBBLE_URL, MOCK_LATLNG, INSTANT_CHAT_USER,
     };
 
-    /** Every key owned by the extension — the set export / import / reset rebuild. */
     public static final String[] ALL_KEYS = {
+        PAUSE, IDS_EVERYWHERE, SOUL_HISTORY, NO_VISITOR_LIMIT,
         PRIVACY_RECEIPTS, PRIVACY_SEE_MORE, REMEMBER_AUTH,
-        FORCE_OFFER, API_STAGING, SHOW_FULL_ERROR, IM_CONNECT_TOAST, FORCE_ENGLISH,
-        ADVANCED_LOGGING, GLOBAL_PAUSE, ROW_ID_CHIPS, IDS_EVERYWHERE, BUBBLE,
-        NO_VISITOR_LIMIT,
+        FORCE_OFFER, API_STAGING, SHOW_FULL_ERROR, IM_CONNECT_TOAST,
+        FORCE_ENGLISH, ADVANCED_LOGGING,
         GEO_COUNTRY, WHITELIST_HOST, BUBBLE_URL, MOCK_LATLNG, INSTANT_CHAT_USER,
-        ICON_ALIAS,
     };
 
-    /* ── Pdb's own preference keys that we drive ──
-       The first two are written unconditionally at every startup (patch-time
-       always-on unlock); the rest follow the injected switches. */
-    public static final String PDB_MOCK_PRO     = "mockIsProUser";
-    public static final String PDB_AD_OFF       = "isADLibDisabled";
-    public static final String PDB_NO_READ      = "disableIRLMarkRead";
-    public static final String PDB_IGNORE_SEE   = "ignoreIRLMore";
+    /* Pdb's own preference keys written by PdbStartup. */
+    public static final String PDB_MOCK_PRO = "mockIsProUser";
+    public static final String PDB_AD_OFF = "isADLibDisabled";
+    public static final String PDB_NO_READ = "disableIRLMarkRead";
+    public static final String PDB_IGNORE_SEE = "ignoreIRLMore";
     public static final String PDB_REMEMBER_AUTH = "rememberGoogleAuth";
-    public static final String PDB_FORCE_OFFER  = "forceShowOffer";
-    public static final String PDB_API_STAGING  = "apiIsStaging";
-    public static final String PDB_SHOW_ERROR   = "showFullError";
-    public static final String PDB_IM_TOAST     = "imConnectToast";
-    public static final String PDB_FORCE_EN     = "forceEnglish";
-    public static final String PDB_LOG_LEVEL    = "fileLogLevel";
-
-    /* Pdb's own keys behind the text rows. */
-    public static final String PDB_GEO_COUNTRY  = "mockFeedCountryCode";
-    public static final String PDB_WHITELIST    = "whiteListHost";
-    public static final String PDB_BUBBLE_URL   = "mockBubbleEntranceURL";
-    public static final String PDB_MOCK_LATLNG  = "mockLatLng";
+    public static final String PDB_FORCE_OFFER = "forceShowOffer";
+    public static final String PDB_API_STAGING = "apiIsStaging";
+    public static final String PDB_SHOW_ERROR = "showFullError";
+    public static final String PDB_IM_TOAST = "imConnectToast";
+    public static final String PDB_FORCE_EN = "forceEnglish";
+    public static final String PDB_LOG_LEVEL = "fileLogLevel";
+    public static final String PDB_GEO_COUNTRY = "mockFeedCountryCode";
+    public static final String PDB_WHITELIST = "whiteListHost";
+    public static final String PDB_BUBBLE_URL = "mockBubbleEntranceURL";
+    public static final String PDB_MOCK_LATLNG = "mockLatLng";
     public static final String PDB_IM_CHAT_USER = "debugInstantChatUserId";
 
-    /** Pdb's own preference keys, in the order shown by the diagnostics action. */
     public static final String[] PDB_KEY_ORDER = {
         PDB_MOCK_PRO, PDB_AD_OFF, PDB_NO_READ, PDB_IGNORE_SEE, PDB_REMEMBER_AUTH,
         PDB_FORCE_OFFER, PDB_API_STAGING, PDB_SHOW_ERROR, PDB_IM_TOAST, PDB_FORCE_EN,
-        PDB_LOG_LEVEL,
-        PDB_GEO_COUNTRY, PDB_WHITELIST, PDB_BUBBLE_URL, PDB_MOCK_LATLNG, PDB_IM_CHAT_USER,
-        GLOBAL_PAUSE,
+        PDB_LOG_LEVEL, PDB_GEO_COUNTRY, PDB_WHITELIST, PDB_BUBBLE_URL,
+        PDB_MOCK_LATLNG, PDB_IM_CHAT_USER,
     };
+
+    private PdbSettings() {}
+
+    /** Single source of truth for the shared Morphe settings runtime and backup. */
+    public static Setting<?>[] definitions() {
+        return new Setting<?>[] {
+                new Setting<>(PAUSE, Boolean.class, false, false, true),
+                new Setting<>(IDS_EVERYWHERE, Boolean.class, true, false, true),
+                new Setting<>(SOUL_HISTORY, Boolean.class, true, false, true),
+                new Setting<>(NO_VISITOR_LIMIT, Boolean.class, false, false, true),
+                new Setting<>(PRIVACY_RECEIPTS, Boolean.class, true, false, true),
+                new Setting<>(PRIVACY_SEE_MORE, Boolean.class, true, false, true),
+                new Setting<>(REMEMBER_AUTH, Boolean.class, true, true, true),
+                new Setting<>(FORCE_OFFER, Boolean.class, false, false, true),
+                new Setting<>(API_STAGING, Boolean.class, false, false, true),
+                new Setting<>(SHOW_FULL_ERROR, Boolean.class, false, false, true),
+                new Setting<>(IM_CONNECT_TOAST, Boolean.class, false, false, true),
+                new Setting<>(FORCE_ENGLISH, Boolean.class, false, false, true),
+                new Setting<>(ADVANCED_LOGGING, Boolean.class, false, false, true),
+                new Setting<>(GEO_COUNTRY, String.class, "", "", true),
+                new Setting<>(WHITELIST_HOST, String.class, "", "", true),
+                new Setting<>(BUBBLE_URL, String.class, "", "", true),
+                new Setting<>(MOCK_LATLNG, String.class, "", "", true),
+                new Setting<>(INSTANT_CHAT_USER, String.class, "", "", true),
+        };
+    }
+
+    public static boolean defaultBool(String key) {
+        for (Setting<?> definition : definitions()) {
+            if (definition.key().equals(key) && definition.type() == Boolean.class) {
+                return Boolean.TRUE.equals(definition.defaultValue());
+            }
+        }
+        return false;
+    }
+
+    public static String defaultString(String key) {
+        for (Setting<?> definition : definitions()) {
+            if (definition.key().equals(key) && definition.type() == String.class) {
+                Object value = definition.defaultValue();
+                return value == null ? "" : value.toString();
+            }
+        }
+        return "";
+    }
 
     public static SharedPreferences prefs(Context ctx) {
         return ctx.getSharedPreferences(ctx.getPackageName() + PREFS_SUFFIX, Context.MODE_PRIVATE);
@@ -110,19 +141,6 @@ public final class PdbSettings {
         }
     }
 
-    /**
-     * The value a switch effectively has when the user has never touched it.
-     * Must mirror the defaults {@link PdbStartup} applies, otherwise the UI shows
-     * "off" for protections that are actually on.
-     */
-    public static boolean defaultBool(String key) {
-        return PRIVACY_RECEIPTS.equals(key)
-            || PRIVACY_SEE_MORE.equals(key)
-            || REMEMBER_AUTH.equals(key)
-            || IDS_EVERYWHERE.equals(key)
-            || BUBBLE.equals(key);
-    }
-
     public static String getString(SharedPreferences sp, String key, String def) {
         try {
             String value = sp.getString(key, def);
@@ -131,6 +149,4 @@ public final class PdbSettings {
             return def;
         }
     }
-
-    private PdbSettings() {}
 }

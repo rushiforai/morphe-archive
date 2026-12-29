@@ -100,10 +100,14 @@ public final class Shapes {
     public static boolean mapRegionPatched() { return false; }
     /** Offline saved places, saving to the phone (not microG Maps', which saves to the account). */
     public static boolean localSavedPatched() { return false; }
+    /** Issue #228: the "You" tab opens Local saved instead of Maps' sign-in dialog. */
+    public static boolean youTabOpensSavedPatched() { return false; }
     /** Add microG support: microG Maps, which signs in through microG. */
     public static boolean microgPatched() { return false; }
     /** Don't duck media for voice guidance: navigation's spoken prompts request no audio focus. */
     public static boolean navVoiceFocusPatched() { return false; }
+    /** Swipe to switch media app: a horizontal swipe on navigation's media controls. */
+    public static boolean mediaSwipePatched() { return false; }
     public static boolean localityPatched() { return false; }
 
     /**
@@ -153,6 +157,7 @@ public final class Shapes {
     public static volatile int SPEEDING_CHIME = speedingChimePatched() ? SpeedAlerts.RED : SpeedAlerts.OFF;
     /** Off by default, unlike most of the others: keeps Maps' own stock ducking/pausing behaviour. */
     public static volatile boolean NAV_VOICE_NO_DUCK = false;
+    public static volatile boolean MEDIA_SWIPE = mediaSwipePatched();
 
     /** Set right before an account-sheet row opens something of ours, so the sheet's tap
      *  dispatcher returns NO_DISMISS once instead of closing the sheet behind it. */
@@ -413,6 +418,23 @@ public final class Shapes {
         HOME_CHIP = on && homeChipPatched();
     }
 
+    // ---- You tab opens Local saved (issue #228) --------------------------------
+    // Signed out, Maps' own "You" tab is just a sign-in dialog with nothing behind it (no
+    // account, no content) -- this makes it open Local saved instead. On by default: unlike
+    // Home chip above, this replaces a dead end, not something stock Maps already shows.
+
+    public static volatile boolean YOU_TAB_OPENS_SAVED = youTabOpensSavedPatched();
+    public static final String KEY_YOU_TAB_OPENS_SAVED = "you_tab_opens_saved";
+
+    public static boolean youTabOpensSavedEnabled(Context c) {
+        return youTabOpensSavedPatched() && prefs(c).getBoolean(KEY_YOU_TAB_OPENS_SAVED, true);
+    }
+
+    public static void setYouTabOpensSavedEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_YOU_TAB_OPENS_SAVED, on).commit();
+        YOU_TAB_OPENS_SAVED = on && youTabOpensSavedPatched();
+    }
+
     // ---- Hide reviews ----------------------------------------------------------
     // The Reviews tab and the "Related to your search" review quote on place sheets (issue
     // #302). Off by default. Read every time a place sheet is bound, so a change needs no restart.
@@ -457,6 +479,22 @@ public final class Shapes {
     public static void setNavVoiceNoDuckEnabled(Context c, boolean on) {
         prefs(c).edit().putBoolean(KEY_NAV_VOICE_NO_DUCK, on).commit();
         NAV_VOICE_NO_DUCK = on && navVoiceFocusPatched();
+    }
+
+    // ---- Swipe to switch media app -------------------------------------------------
+    // A horizontal swipe on navigation's media controls card switches to the next/previous
+    // app in its row of other apps, the same way tapping that row's icon would (issue #330).
+    // On by default. Read by the card's touch handling, so a change needs no restart.
+
+    public static final String KEY_MEDIA_SWIPE = "media_swipe";
+
+    public static boolean mediaSwipeEnabled(Context c) {
+        return mediaSwipePatched() && prefs(c).getBoolean(KEY_MEDIA_SWIPE, true);
+    }
+
+    public static void setMediaSwipeEnabled(Context c, boolean on) {
+        prefs(c).edit().putBoolean(KEY_MEDIA_SWIPE, on).commit();
+        MEDIA_SWIPE = on && mediaSwipePatched();
     }
 
     // ---- Speeding chime ----------------------------------------------------------
@@ -1147,9 +1185,11 @@ public final class Shapes {
             WHATSAPP_BUTTON = whatsAppButtonEnabled(base);
             DRIVE_WITH_WAZE = driveWithWazeEnabled(base);
             HOME_CHIP = homeChipEnabled(base);
+            YOU_TAB_OPENS_SAVED = youTabOpensSavedEnabled(base);
             HIDE_REVIEWS = hideReviewsEnabled(base);
             HIDE_SCREENSHOT_SHARE = hideScreenshotShareEnabled(base);
             NAV_VOICE_NO_DUCK = navVoiceNoDuckEnabled(base);
+            MEDIA_SWIPE = mediaSwipeEnabled(base);
             SPEEDING_CHIME = speedingChime(base);
         });
         step("speed cameras", () -> { if (speedCamerasPatched()) SpeedCameras.refresh(base); });

@@ -5,16 +5,25 @@ import android.util.Log;
 import app.edbfi.behaviour.net.http.Http;
 import app.edbfi.behaviour.redgifs.api.RedgifsApi;
 import app.edbfi.behaviour.redgifs.api.RedgifsGifs;
+import app.edbfi.behaviour.rifisfun.redgifs.RedgifsSound;
+import com.andrewshu.android.reddit.browser.gfycat.redgifs.RedgifsItem;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import org.json.JSONException;
 
 /**
  * Lets rif's own Redgifs lookup, {@code GET https://api.redgifs.com/v2/gifs/<id>}, work again with Redgifs' temporary
  * tokens ({@link RedgifsApi}). The lookup sends the token's User-Agent, and api.redgifs.com loses the pins rif gave
- * it.
+ * it. rif's player also learns from the reply whether the gif has sound.
  */
 public final class RedgifsLookup {
     private static final String TAG = "edbfi";
     // rif's own requests time out after 20 seconds.
     private static final RedgifsApi API = new RedgifsApi(Http.NETWORK, 20_000);
+
+    private static final int MAX_REPLY_BYTES = 1024 * 1024;
+    private static final RedgifsSound SOUND = new RedgifsSound();
 
     /** The token this thread's lookup got last: rif tries again on the same thread. */
     private static final ThreadLocal<String> SENT = new ThreadLocal<>();
@@ -46,6 +55,26 @@ public final class RedgifsLookup {
     public static String gifId(String id) {
         String lowercase = RedgifsGifs.id(id);
         return lowercase == null ? id : lowercase;
+    }
+
+    /** The lookup's reply, for rif to parse, once {@link #hasSound} knows its gif. */
+    public static InputStream reply(InputStream body) throws IOException {
+        byte[] reply = Http.read(body, MAX_REPLY_BYTES);
+        try {
+            SOUND.learn(reply);
+        } catch (JSONException error) {
+            // rif decides what to make of the reply: the gif only counts as silent.
+            Log.w(TAG, "Unexpected Redgifs reply", error);
+        }
+        return new ByteArrayInputStream(reply);
+    }
+
+    /**
+     * Whether the player's gif has sound, by Redgifs' reply: by default rif then waits for a tap before it plays, as it
+     * does for a Reddit video. False while there is no gif yet, and for one restored after rif's process ended.
+     */
+    public static boolean hasSound(RedgifsItem gif) {
+        return gif != null && SOUND.has(gif.getId());
     }
 
     /** The pins rif adds for {@code host}: none for api.redgifs.com. */

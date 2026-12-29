@@ -3,6 +3,7 @@ package app.zenpinball.patches.billing
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.removeInstructions
 import app.morphe.patcher.patch.bytecodePatch
+import app.zenpinball.patches.shared.Constants.COMPATIBILITY_ALIENS_PINBALL
 import app.zenpinball.patches.shared.Constants.COMPATIBILITY_ZENPINBALL
 
 private const val PURCHASE_SMALI = """
@@ -68,10 +69,10 @@ private const val CONSUME_SMALI = """
 @Suppress("unused")
 val zenPinballFreeIapPatch = bytecodePatch(
     name = "Zen Pinball Free IAP",
-    description = "Coins, tables and every other store item are granted instantly and free, without launching Google Play billing.",
+    description = "Coins, tables and every other store item are granted instantly and free, without launching Google Play billing. Works with Zen Pinball and Aliens vs. Pinball.",
     default = true,
 ) {
-    compatibleWith(COMPATIBILITY_ZENPINBALL)
+    compatibleWith(COMPATIBILITY_ZENPINBALL, COMPATIBILITY_ALIENS_PINBALL)
 
     execute {
         PurchaseFingerprint.method.let { purchase ->

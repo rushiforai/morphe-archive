@@ -2,7 +2,7 @@
 
 # MaterialTidal
 
-**M3 redesign, Material You dynamic theming, swipe gestures, and optional Linn DSM Wi-Fi playback for TIDAL on Android.**
+**M3 Expressive redesign, Material You dynamic theming, Jam Sessions, Smart DJ transitions, scrobbling, custom fonts, swipe gestures, and optional Linn DSM Wi-Fi playback for TIDAL on Android.**
 
 <p>
   <a href="https://morphe.software/add-source?github=ninocss/MaterialTidal">
@@ -28,12 +28,26 @@
 
 ---
 
-MaterialTidal is an open-source collection of **Morphe** patches for the Android **TIDAL** app (`com.aspiro.tidal`). It brings Android 12+ Material You Monet colors, Light & Dark theming, GPU frosted-glass blur, floating M3 navigation, karaoke lyrics, dual-player crossfade, swipe gestures, and optional Linn OpenHome Wi-Fi streaming directly into stock TIDAL.
+MaterialTidal is an open-source collection of **22 Morphe patches** for the Android **TIDAL** app (`com.aspiro.tidal`). It brings Material You Monet colors, Light & Dark theming, custom typography, GPU frosted-glass blur, floating M3 navigation, karaoke lyrics, waveform seekbar, Crossfade & Smart DJ transitions, swipe gestures, Jam Sessions, Last.fm & ListenBrainz scrobbling, M3 homescreen widgets, smart caching, and optional Linn OpenHome Wi-Fi streaming directly into stock TIDAL.
 
 > [!IMPORTANT]
+> - **Current release:** **`v0.7.0`** — **22 patches** across 8 Morphe categories with **96 live settings**
 > - **Supported target app:** TIDAL **`v2.222.0`** (recommended) and **`v2.220.1`** (`com.aspiro.tidal`)
 > - **Minimum Android version:** **Android 12L (API 32)** or newer
 > - **Patcher toolchain:** `app.morphe.patches` `2.1.1` / `morphe-patcher` `2.4.0`
+
+---
+
+## Highlights
+
+- **Material You & M3 Expressive** — Wallpaper Monet colors with Expressive / Vibrant / Subtle palettes, pure-black AMOLED mode, automatic Light & Dark themes, rounder M3 shapes, frosted-glass blur, shape-morphing loading indicators, and a theme-aware Monet splash screen.
+- **Every screen redesigned** — Floating split-pill navigation dock & swipeable mini-player, full player with cover blur and tablet two-pane layout, expressive homepage presets, playlist/album/artist/library pages, search & explore, bottom sheets, menus, dialogs, and four scalable M3 homescreen widgets.
+- **Typography** — Replace TIDAL's bundled font with your system font, Roboto, Serif, Monospace, or any custom `.ttf`/`.otf` file while optionally preserving monospace for timers and technical labels.
+- **Audio & playback** — Animated song waveform seekbar, word-by-word karaoke lyrics, dual-player Crossfade (classic) and optional Smart DJ (AutoMix) with Bass-Swap/filter/Echo-Out DSP, BPM/Key sync, and vocal stem blending.
+- **Jam Sessions** — Listen together in real time: zero-install browser guests via QR code or link, plus App-to-App shared queues over Wi-Fi discovery or an optional self-hostable WebSocket relay.
+- **Scrobbling** — Built-in Last.fm & ListenBrainz support with Now Playing updates, configurable thresholds, custom ListenBrainz servers, and an offline retry queue.
+- **Privacy & performance** — Developer feature flags (32-bit float audio, Debug Menu, log export), Datadog telemetry blocking, and memory-aware Stale-While-Revalidate smart caching.
+- **Optional Linn DSM playback** — Discover Linn DS/DSM OpenHome speakers on your Wi-Fi and stream Lossless or 24-bit/192 kHz Hi-Res FLAC with full transport, queue, volume, and lockscreen controls.
 
 ---
 
@@ -61,32 +75,71 @@ Download `MaterialTidal-patches-<version>.mpp` from [**GitHub Releases**](https:
 
 ## Included Patches
 
-*(All options can be configured in Morphe Manager and toggled live inside **Settings → MaterialTidal**. See the full [**Patches & Options Reference**](docs/PATCHES.md) for every setting.)*
+*All options can be configured in Morphe Manager and adjusted live inside **Settings → MaterialTidal**. See the full [**Patches & Options Reference**](docs/PATCHES.md) for every setting and default.*
 
-| Patch | Default | Summary |
-| :--- | :---: | :--- |
-| [Material You dynamic theme](docs/PATCHES.md#1-material-you-dynamic-theme) | On | Wallpaper Monet colors, M3 shapes & frosted-glass blur |
-| [System Light & Dark theme](docs/PATCHES.md#2-system-light--dark-theme) | On | Monet Light & Dark modes following your Android system theme |
-| [In-app patch settings](docs/PATCHES.md#3-in-app-patch-settings) | On | Live `MaterialTidal` settings menu inside TIDAL Settings |
-| [M3 navbar & mini-player](docs/PATCHES.md#4-m3-navbar--mini-player) | On | Floating split-pill dock, detached Search circle & swipeable mini-player |
-| [M3 full player](docs/PATCHES.md#5-m3-full-player) | On | Blurred cover backdrop, wavy seekbar, tablet two-pane layout & queue |
-| [Song waveform seekbar](docs/PATCHES.md#6-song-waveform-seekbar) | On | Animated audio waveform seekbar with scrub zoom & beat pulse |
-| [Syllable-synced karaoke lyrics](docs/PATCHES.md#7-syllable-synced-karaoke-lyrics) | On | Word-by-word karaoke sweep, lift physics & depth blur |
-| [Seamless track transitions (Crossfade)](docs/PATCHES.md#8-seamless-track-transitions-crossfade) | On | Dual-player Crossfade (`0–12 s`), 4 fade curves & gapless albums |
-| [Track swipe gestures](docs/PATCHES.md#9-track-swipe-gestures) | On | Spring-back left & right swipe actions on track rows |
-| [M3 homepage](docs/PATCHES.md#10-m3-homepage) | On | Expressive shortcuts, pull-to-refresh & optional promo removal |
-| [M3 playlist screen](docs/PATCHES.md#11-m3-playlist-screen) | On | Fading hero cover, adaptive Monet palette, pill buttons & rows |
-| [M3 albums, artists & library](docs/PATCHES.md#12-m3-albums-artists--library) | On | Fading covers, pill controls & Bento collection grid |
-| [M3 search](docs/PATCHES.md#13-m3-search) | On | Rounded search bars, frosted headers & Expressive browse cards |
-| [M3 bottom sheets & menus](docs/PATCHES.md#14-m3-bottom-sheets--menus) | On | Tap-anchored action popups, crisp vector icons, sheets & dialogs |
-| [Linn Majik DSM Wi-Fi playback](docs/PATCHES.md#15-linn-majik-dsm-wi-fi-playback) | Off | OpenHome Wi-Fi discovery & Lossless/Hi-Res FLAC streaming |
+| Patch | Category | Default | Summary |
+| :--- | :--- | :---: | :--- |
+| [Material You dynamic theme](docs/PATCHES.md#1-material-you-dynamic-theme) | Theme | On | Wallpaper Monet colors, AMOLED black, M3 shapes, frosted-glass blur & morphing loaders |
+| [System Light & Dark theme](docs/PATCHES.md#2-system-light--dark-theme) | Theme | On | Monet Light & Dark modes following Android's system theme (or locked) |
+| [Custom & system fonts](docs/PATCHES.md#3-custom--system-fonts) | Theme | On | System, Roboto, Serif, Monospace, TIDAL or custom `.ttf`/`.otf` typography |
+| [M3 full player](docs/PATCHES.md#4-m3-full-player) | Layout | On | Blurred cover backdrop, wavy seekbar, expressive controls, queue & tablet two-pane layout |
+| [M3 homepage](docs/PATCHES.md#9-m3-homepage) | Layout | On | Expressive / Clean M3 presets, ambient glow, organic artist cards, pull-to-refresh & banner hiding |
+| [M3 playlist screen](docs/PATCHES.md#10-m3-playlist-screen) | Layout | On | Fading hero cover, adaptive Monet palette, pill controls & polished track rows |
+| [M3 albums, artists & library](docs/PATCHES.md#11-m3-albums-artists--library) | Layout | On | Fading covers, pill controls & Bento collection grid |
+| [M3 search & explore](docs/PATCHES.md#12-m3-search--explore) | Layout | On | Rounded Monet search bars, frosted headers, filter pills & Expressive browse cards |
+| [M3 bottom sheets & menus](docs/PATCHES.md#13-m3-bottom-sheets--menus) | Layout | On | Grouped context-menu cards, crisp vector icons, expressive menus, sheets & dialogs |
+| [M3 homescreen widgets](docs/PATCHES.md#14-m3-homescreen-widgets) | Layout | On | Four scalable M3 widgets with cover art, Monet colors & playback controls |
+| [M3 navbar & mini-player](docs/PATCHES.md#15-m3-navbar--mini-player) | Navigation | On | Floating split-pill dock, detached Search circle & swipeable mini-player |
+| [Song waveform seekbar](docs/PATCHES.md#5-song-waveform-seekbar) | Audio | On | Animated audio waveform seekbar with scrub zoom & live beat pulse |
+| [Syllable-synced karaoke lyrics](docs/PATCHES.md#6-syllable-synced-karaoke-lyrics) | Audio | On | Word-by-word karaoke sweep, lift physics, depth blur & community lyric fallback |
+| [Seamless track transitions (Crossfade · Legacy)](docs/PATCHES.md#7-seamless-track-transitions-crossfade--legacy) | Audio | Off | Classic dual-player Crossfade (`0–12 s`), 4 fade curves & gapless albums |
+| [Smart DJ transitions (AutoMix)](docs/PATCHES.md#8-smart-dj-transitions-automix) | Audio | On | Per-deck EQ Bass-Swap, filter sweeps, Echo-Out, optional BPM/Key sync & stem blending |
+| [Track swipe gestures](docs/PATCHES.md#16-track-swipe-gestures) | Gestures | On | Spring-back left & right swipe actions on track rows |
+| [Jam session (Shared Queue)](docs/PATCHES.md#17-jam-session-shared-queue) | Integrations | On | QR/browser Jam UI & App-to-App shared queue over LAN or relay |
+| [Last.fm & ListenBrainz scrobbling](docs/PATCHES.md#18-lastfm--listenbrainz-scrobbling) | Integrations | On | Direct scrobbling with Now Playing updates & persistent offline queue |
+| [Linn Majik DSM Wi-Fi playback](docs/PATCHES.md#19-linn-majik-dsm-wi-fi-playback) | Integrations | Off | OpenHome Wi-Fi discovery & Lossless/Hi-Res FLAC streaming |
+| [Dynamic smart caching](docs/PATCHES.md#20-dynamic-smart-caching) | Performance | On | Memory-aware SWR caching, tab preservation, palette cache & lyrics disk cache |
+| [In-app patch settings](docs/PATCHES.md#21-in-app-patch-settings) | Settings | On | Live `MaterialTidal` settings menu inside TIDAL Settings with 96 options |
+| [Developer flags & telemetry blocker](docs/PATCHES.md#22-developer-flags--telemetry-blocker) | Settings | On | 32-bit float audio, Debug Menu, log export & Datadog telemetry blocking |
+
+---
+
+## What's New in v0.7.0
+
+- **Jam Sessions (Shared Queue):** Host a Jam over local Wi-Fi with a QR code and zero-install dark M3 browser UI (guests don't need the app or a TIDAL account), or share queues App-to-App via nearby Wi-Fi discovery / 6-character room codes over an optional WebSocket relay. Hosts control guest playback, queue editing, and Play Next permissions.
+- **Last.fm & ListenBrainz scrobbling:** Connect accounts in **Settings → MaterialTidal → Scrobbling**, send Now Playing updates, choose a scrobble threshold (`50%` / `75%` / `90%`), and keep up to 500 scrobbles queued offline for automatic retry or manual sync.
+- **Smart DJ transitions (AutoMix):** Optional dual-player transition engine with Auto / Club Bass-Swap / Filter Sweep / Echo-Out styles, silence trimming, gapless album preservation, optional on-device BPM & Camelot Key analysis with ±6% tempo sync, and optional Mid/Side DSP or local HTDemucs vocal/stem blending.
+- **Custom & system fonts:** Swap TIDAL's bundled Nationale font for your device font, Roboto, Serif, Monospace, or a custom font file.
+- **Developer flags & telemetry blocker:** Unlock 32-bit float audio output, TIDAL's hidden Debug Menu, log export, and block Datadog telemetry out of the box.
+- **UI polish:** Theme-aware Monet splash screen, expanded morphing loading indicators, smoother Play Queue drag-and-drop, rounded swipe-to-remove slots, anchored M3 sort/show dropdowns, and organized Morphe Manager categories plus dedicated settings sub-pages.
+
+See the [**Changelog**](CHANGELOG.md) for the full release history and details.
+
+---
+
+## In-App Settings
+
+With **In-app patch settings** enabled, open **Settings → MaterialTidal** inside TIDAL to adjust all **96 live options** without re-patching. Values chosen in Morphe Manager act as the initial defaults; changes in the app can be reset per page or all at once. Settings are organized into pages for **Theme & Monet**, **Navigation & Gestures**, **Audio & Playback**, **Jam Session**, **Scrobbling**, **Smart DJ**, **Typography**, **Performance & Caching**, and **Developer & Privacy**.
+
+---
+
+## Jam Sessions
+
+Start a Jam from the **Jam button in the full player header**, any track's **`⋮` → Start Jam** menu, or **Settings → MaterialTidal → Jam Session**.
+
+- **Browser guests (zero install):** Share the generated QR code or link; friends join on the same Wi-Fi in a Material 3 web app, search TIDAL, add tracks, play next, and follow live Now Playing — no app or TIDAL account needed.
+- **App-to-App:** Other MaterialTidal devices discover nearby Jams automatically over Wi-Fi, or join via 6-character room code using an optional self-hosted Cloudflare Worker relay.
+- **Host controls:** Allow or block guest playback control, queue editing, and Play Next; all Jam API endpoints are protected by a random join token and sliding-window rate limiting.
+
+See the [**Jam Session Guide**](docs/JAM_SESSION.md) for setup, permissions, and relay deployment instructions.
 
 ---
 
 ## Documentation
 
 - [**Patches & Options Reference**](docs/PATCHES.md) — Detailed descriptions, dependencies, and all configurable options for every patch.
-- [**Building & Releasing**](docs/BUILDING_AND_RELEASING.md) — Local Gradle build setup, DEX verification (`verifyPatchTidal`), and automated GitHub Releases.
+- [**Jam Session Guide**](docs/JAM_SESSION.md) — Variant A/B usage, host controls, and Cloudflare Worker relay deployment.
+- [**Building & Releasing**](docs/BUILDING_AND_RELEASING.md) — Local Gradle build setup, DEX verification, and automated GitHub Releases.
 - [**TIDAL Architecture & Patch Catalog**](docs/TIDAL_ARCHITECTURE_AND_PATCH_CATALOG.md) — Reverse-engineered reference of TIDAL (`com.aspiro.tidal`, `v2.220.1` / `v2.222.0`).
 - [**Changelog**](CHANGELOG.md) — Release history and patch updates.
 
@@ -106,9 +159,9 @@ Download `MaterialTidal-patches-<version>.mpp` from [**GitHub Releases**](https:
 
 ---
 
-## Disclaimer & License
+## Credits & Disclaimer
 
-MaterialTidal is an independent, unofficial open-source project and is not affiliated with, endorsed by, or associated with TIDAL, Square/Block, or Linn Products. All trademarks belong to their respective owners.
+MaterialTidal is an independent, unofficial open-source project and is not affiliated with, endorsed by, or associated with TIDAL, Square/Block, Linn Products, Last.fm, or ListenBrainz. All trademarks belong to their respective owners.
 
 Syllable-synced and fallback lyrics are fetched from open community providers — thank you to [`lrc.red`](https://lrc.red), [BetterLyrics](https://docs.betterlyrics.org), [LyricsPlus](https://github.com/ibratabian17/LyricsPlus), and [LRCLIB](https://lrclib.net).
 

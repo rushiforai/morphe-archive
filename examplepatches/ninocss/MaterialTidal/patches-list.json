@@ -1,12 +1,81 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when release.yml runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "patches": [
+    {
+      "name": "Custom & system font",
+      "description": "Replaces TIDAL's bundled font across Compose and Android Views with your Android system font, Roboto, Serif, Monospace, or a custom .ttf/.otf file (also adjustable live in Settings → MaterialTidal → Theme & Colors).",
+      "default": true,
+      "category": "Theme",
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "fontFamily",
+          "title": "Font family",
+          "description": "Typography to use across TIDAL. Choose 'System default' to match your device font, or 'Custom font file' to load a .ttf/.otf path (also adjustable live in Settings → MaterialTidal).",
+          "required": true,
+          "type": "kotlin.String",
+          "default": "system",
+          "values": {
+            "System default": "system",
+            "Sans-Serif (Roboto)": "sans_serif",
+            "Serif": "serif",
+            "Monospace": "monospace",
+            "Custom font file (.ttf/.otf)": "custom",
+            "TIDAL original (Nationale)": "tidal"
+          }
+        },
+        {
+          "key": "customFontPath",
+          "title": "Custom font file path",
+          "description": "Optional readable path to a .ttf or .otf file on device storage when Font family is set to 'Custom font file' (e.g. /sdcard/Download/Inter.ttf).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "preserveMonospace",
+          "title": "Preserve monospace font",
+          "description": "Keep monospace styling intact for technical specs, timers, and code-style labels when switching to another font.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
     {
       "name": "Dynamic smart caching",
       "description": "Introduces memory-aware Stale-While-Revalidate (SWR) caching for Dynamic Pages, Playlists, Collection, and Search, instant root tab preservation, unified cover-palette caching, Coil image cache tuning, and persistent lyrics disk caching with automatic mutation invalidation.",
       "default": true,
-      "category": null,
+      "category": "Performance",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -96,10 +165,81 @@
       ]
     },
     {
+      "name": "Feature flags & telemetry blocker",
+      "description": "Unlocks power-user TIDAL feature flags (32-bit float audio output, built-in Debug Menu, export logs) and blocks Datadog telemetry (mobile-use-datadog + DatadogInterceptor / TracingInterceptor traffic). Options can also be toggled live in Settings → MaterialTidal → Developer & Privacy.",
+      "default": true,
+      "category": "Settings",
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "enableFloatAudioOutput",
+          "title": "32-bit float audio output",
+          "description": "Enables android-player-float-output for 32-bit floating-point audio output in TIDAL's player.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "enableDebugMenu",
+          "title": "Unlock Debug Menu",
+          "description": "Enables debug-menu (DebugMenuActivity), also launchable directly from Settings → MaterialTidal → Developer & Privacy.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "enableExportLogs",
+          "title": "Export logs setting",
+          "description": "Enables export-logs in TIDAL's settings.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "blockDatadogTelemetry",
+          "title": "Block Datadog telemetry",
+          "description": "Disables mobile-use-datadog and short-circuits DatadogInterceptor / TracingInterceptor to reduce battery, data, and network overhead.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "In-app patch settings",
       "description": "Adds a 'MaterialTidal' menu inside TIDAL's main Settings screen so you can toggle and customize installed MaterialTidal patches live without re-patching, with quick controls, organized sub-pages, and per-page or full reset.",
       "default": true,
-      "category": null,
+      "category": "Settings",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -130,10 +270,165 @@
       "options": []
     },
     {
+      "name": "Jam session (Shared Queue)",
+      "description": "Adds Spotify-style Jam sessions: host a local Wi-Fi Jam with a QR code & zero-install browser UI (no app/account needed for guests) AND join app-to-app with MaterialTidal over Wi-Fi auto-discovery or an optional WebSocket relay for Internet Jams.",
+      "default": true,
+      "category": "Integrations",
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "jamHostDisplayName",
+          "title": "Default Jam display name",
+          "description": "Shown to guests when hosting or joining a Jam (leave empty to use your phone model; also editable live in Settings → MaterialTidal → Jam Session).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        },
+        {
+          "key": "jamAllowGuestPlaybackControl",
+          "title": "Allow guests to control playback",
+          "description": "Lets guests play, pause, skip, and jump to tracks in your Jam (can be toggled live anytime).",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "jamAllowGuestQueueEdit",
+          "title": "Allow guests to edit any queue item",
+          "description": "Lets guests remove and reorder any track in the collective Jam queue (can be toggled live anytime).",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "jamRouteSwipesToJam",
+          "title": "Route track swipes to Jam (when guest)",
+          "description": "While joined to another user's Jam in MaterialTidal, swipe queue actions add songs straight to the host's Jam queue.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "jamRelayServerUrl",
+          "title": "Internet relay URL (optional)",
+          "description": "Optional wss:// WebSocket relay URL for App-to-App Jams over the Internet / mobile data (leave empty for local Wi-Fi only; editable live in Settings).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
+      "name": "Last.fm & ListenBrainz scrobbling",
+      "description": "Built-in direct Last.fm and ListenBrainz scrobbling with Now Playing updates and a persistent offline queue — no external scrobbler app required. Configure accounts and queue in Settings → MaterialTidal → Scrobbling.",
+      "default": true,
+      "category": "Integrations",
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "scrobbleEnabled",
+          "title": "Enable scrobbling",
+          "description": "Tracks active playback and submits scrobbles to enabled Last.fm / ListenBrainz accounts.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "scrobbleNowPlaying",
+          "title": "Send Now Playing updates",
+          "description": "Updates your live Now Playing status when a track starts playing.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "scrobbleThresholdPercent",
+          "title": "Scrobble threshold",
+          "description": "Percentage of a track (capped at 4 minutes, minimum 30s track length) required before scrobbling.",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 50,
+          "values": {
+            "50% (Standard, recommended)": 50,
+            "75%": 75,
+            "90%": 90
+          }
+        },
+        {
+          "key": "listenBrainzServerUrl",
+          "title": "ListenBrainz server URL",
+          "description": "Default ListenBrainz API endpoint (can be changed to a self-hosted instance in Settings).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "https://api.listenbrainz.org",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Linn Majik DSM Wi-Fi playback",
       "description": "Discovers Linn DS/DSM OpenHome speakers on your local Wi-Fi in TIDAL's Devices sheet and streams Lossless or Hi-Res FLAC audio with full transport, queue, hardware volume, and lockscreen controls.",
       "default": false,
-      "category": null,
+      "category": "Integrations",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -211,7 +506,7 @@
       "name": "M3 albums, artists & library",
       "description": "Extends M3 design (fading hero artwork, adaptive Monet colors, pill controls, and a Bento-style Collection tile grid) to Albums, Artists, My Tracks, and your Library.",
       "default": true,
-      "category": null,
+      "category": "Layout",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -281,8 +576,9 @@
     {
       "name": "M3 bottom sheets & menus",
       "description": "Redesigns all TIDAL bottom sheets (including Song & Playlist actions), grouped context menu cards with crisp vector icons, overflow menus, and dialogs with Material 3 Expressive styling.",
+      "description": "Redesigns all TIDAL bottom sheets (including Song & Playlist actions), grouped context menu cards with crisp vector icons, overflow menus, and dialogs with Material 3 Expressive styling.",
       "default": true,
-      "category": null,
+      "category": "Layout",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -357,7 +653,7 @@
       "name": "M3 full player",
       "description": "Redesigns the Now Playing screen with a blurred cover-art backdrop, adaptive Monet colors, animated squiggly seekbar, expressive transport controls, responsive tablet two-pane layout, full-screen lyrics, and a refreshed Play Queue.",
       "default": true,
-      "category": null,
+      "category": "Layout",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -441,7 +737,7 @@
       "name": "M3 homepage",
       "description": "Redesigns the Homepage with selectable Expressive (PixelPlayer) and Clean M3 (Rhythm/Metrolist) presets, ambient top glow, greeting & tonal app bar pills, morphing Vibe chips, Hero Mix & Monet list cards, expressive Artist shapes, pull-to-refresh, and banner decluttering.",
       "default": true,
-      "category": null,
+      "category": "Layout",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -580,7 +876,7 @@
       "name": "M3 homescreen widgets",
       "description": "Upgrades TIDAL's homescreen widgets to Material 3 Expressive with rounded pills, cover art, dynamic Monet colors, Play/Pause/Next/Prev/Favorite controls, and adds scalable Cover Art and Split-Pill widgets.",
       "default": true,
-      "category": null,
+      "category": "Layout",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -649,7 +945,7 @@
       "name": "M3 navbar & mini-player",
       "description": "Replaces TIDAL's bottom bar and mini-player with a floating M3 split-pill navigation dock, detached Search button, and separate floating mini-player card with swipe gestures and progressive backdrop blur.",
       "default": true,
-      "category": null,
+      "category": "Navigation",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -724,7 +1020,7 @@
       "name": "M3 playlist screen",
       "description": "Redesigns Playlist pages with a full-bleed fading hero cover, cover-adaptive or Monet colors, pill Play/Shuffle controls, compact expressive action buttons (or full hide), scroll-morphing toolbar, and polished track rows.",
       "default": true,
-      "category": null,
+      "category": "Layout",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -787,6 +1083,8 @@
           "key": "hidePlaylistActionButtons",
           "title": "Hide action buttons",
           "description": "Hide the secondary action bar on Playlists & Albums (Favorite, Edit, Download, Credits, Privacy, Share; also adjustable live in Settings → MaterialTidal).",
+          "title": "Hide action buttons",
+          "description": "Hide the secondary action bar on Playlists & Albums (Favorite, Edit, Download, Credits, Privacy, Share; also adjustable live in Settings → MaterialTidal).",
           "required": true,
           "type": "kotlin.Boolean",
           "default": false,
@@ -798,7 +1096,7 @@
       "name": "M3 search",
       "description": "Redesigns Search & Explore with rounded Monet search bars, frosted sticky headers, expressive filter pills, and Monet-harmonized genre and browse cards.",
       "default": true,
-      "category": null,
+      "category": "Layout",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -863,7 +1161,7 @@
       "name": "Material You dynamic theme",
       "description": "Applies your Android wallpaper's Material You Monet colors, rounder M3 shapes, and smooth frosted-glass blur across TIDAL's surfaces, accents, and cards. Options can also be adjusted live in Settings → MaterialTidal.",
       "default": true,
-      "category": null,
+      "category": "Theme",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -942,6 +1240,15 @@
           "values": null
         },
         {
+          "key": "expressiveLoadingIndicators",
+          "title": "M3 shape-morphing loading indicators",
+          "description": "Replaces TIDAL's spinning loading circles (including Compose CircularProgressIndicator) with the Material 3 Expressive shape-morphing indicator (also adjustable live in Settings → MaterialTidal → Theme & Shapes).",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
           "key": "blurIntensity",
           "title": "Blur intensity",
           "description": "Controls the strength of progressive blur fades and frosted glass surfaces (also adjustable live in Settings → MaterialTidal).",
@@ -957,10 +1264,10 @@
       ]
     },
     {
-      "name": "Seamless track transitions (Crossfade)",
-      "description": "Unlocks dual-player Crossfade with adjustable duration (0–12 s), 4 audio fade curves, blend intensity, gapless-album preservation, and a clean full-screen Crossfade menu in Settings and the Now Playing menu.",
-      "default": true,
-      "category": null,
+      "name": "Seamless track transitions (Crossfade · Legacy)",
+      "description": "Classic dual-player volume-curve Crossfade (0–12 s) with 4 fade curves, blend intensity, gapless-album preservation, and an in-app Crossfade menu. Can be superseded by the optional Smart DJ transitions (AutoMix) patch.",
+      "default": false,
+      "category": "Audio",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -1048,10 +1355,141 @@
       ]
     },
     {
+      "name": "Smart DJ transitions (AutoMix)",
+      "description": "Upgrades dual-player transitions with real-time per-deck ExoPlayer DSP (EQ Bass-Swap, HPF/LPF filter sweeps, Echo-Out tail, soft-clip limiter), silence/outro trimming, dynamic blend durations, plus optional on-device BPM/Camelot Key tempo-sync and vocal/stem blending.",
+      "default": true,
+      "category": "Audio",
+      "compatiblePackages": [
+        {
+          "packageName": "com.aspiro.tidal",
+          "name": "TIDAL",
+          "description": null,
+          "apkFileType": null,
+          "appIconColor": "#000000",
+          "signatures": null,
+          "formFactor": "MOBILE",
+          "targets": [
+            {
+              "version": "2.222.0",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "2.220.1",
+              "versionCodes": null,
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "smartDjMixStyle",
+          "title": "Mix style",
+          "description": "Transition style used by Smart DJ (Auto selects Bass-Swap, Filter Sweep, or Echo-Out per song pair).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": {
+            "Auto (Recommended)": 0,
+            "Club Bass-Swap": 1,
+            "Filter Sweep": 2,
+            "Echo-Out & Cut": 3
+          }
+        },
+        {
+          "key": "smartDjBaseDuration",
+          "title": "Base transition duration",
+          "description": "Target transition overlap length in seconds (Smart DJ adapts this dynamically for silence, tempo, and style).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 8,
+          "values": {
+            "4 seconds": 4,
+            "6 seconds": 6,
+            "8 seconds (Recommended)": 8,
+            "10 seconds": 10,
+            "12 seconds": 12
+          }
+        },
+        {
+          "key": "smartDjBassSwap",
+          "title": "Stage 1 · EQ Bass-Swap & filter DSP",
+          "description": "Applies real-time Linkwitz-Riley bass crossover handoffs, resonant HPF/LPF sweeps, Echo-Out delay tail, and soft-clip limiting per deck (0 MB overhead).",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "smartDjSilenceTrim",
+          "title": "Stage 1 · Silence & outro/intro trimming",
+          "description": "Pre-analyzes track intro/outro energy to skip leading silence and overlap trailing fade-outs automatically.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "smartDjPreserveGaplessAlbums",
+          "title": "Stage 1 · Keep albums gapless",
+          "description": "Plays consecutive tracks from the same album seamlessly without DJ effects.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": true,
+          "values": null
+        },
+        {
+          "key": "smartDjBeatKeyEngine",
+          "title": "Stage 2 (Optional) · BPM & Camelot Key analysis",
+          "description": "Enables pure-Java on-device onset BPM/beat-phase tracking and Camelot Wheel (1A–12B) key detection for smarter harmonic & clash transitions.",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "smartDjTempoSync",
+          "title": "Stage 2 (Optional) · Smooth Tempo-Sync (±6%)",
+          "description": "Pitch-preservingly matches incoming track tempo up to ±6% during the blend, easing smoothly back to 1.0x (requires BPM & Key analysis).",
+          "required": true,
+          "type": "kotlin.Boolean",
+          "default": false,
+          "values": null
+        },
+        {
+          "key": "smartDjStemIsolationMode",
+          "title": "Stage 3 (Optional) · Vocal & stem blending",
+          "description": "Prevents vocal clashes during overlap via zero-download Mid/Side DSP ducking or an optional local AI stem HTTP endpoint (falls back to DSP automatically).",
+          "required": true,
+          "type": "kotlin.Int",
+          "default": 0,
+          "values": {
+            "Off (Default)": 0,
+            "DSP Vocal Isolation (Zero Download)": 1,
+            "Local AI Stem Server (HTTP, DSP fallback)": 2
+          }
+        },
+        {
+          "key": "smartDjLocalStemServerUrl",
+          "title": "Stage 3 (Optional) · Local AI stem server URL",
+          "description": "Optional http:// or https:// endpoint for windowed HTDemucs vocal/stem analysis (only used when Local AI Stem Server mode is selected).",
+          "required": false,
+          "type": "kotlin.String",
+          "default": "",
+          "values": null
+        }
+      ]
+    },
+    {
       "name": "Song waveform seekbar",
       "description": "Replaces the player seekbar with an animated audio waveform generated from the playing track, featuring smooth track transitions, scrub zoom, and optional real-time beat pulse.",
       "default": true,
-      "category": null,
+      "category": "Audio",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -1121,7 +1559,7 @@
       "name": "Syllable-synced karaoke lyrics",
       "description": "Upgrades full-screen lyrics with word-by-word karaoke sweep highlighting, gentle lift physics, depth-of-field blur on inactive lines, duet layout, and open community lyric providers with automatic fallback to TIDAL lyrics.",
       "default": true,
-      "category": null,
+      "category": "Audio",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -1178,7 +1616,7 @@
       "name": "System Light & Dark theme",
       "description": "Adds a Material You Light Mode and automatically switches TIDAL between Light and Dark themes following your Android system setting (or locks to Light or Dark), adapting surfaces, icons, text contrast, dialogs, and system bars.",
       "default": true,
-      "category": null,
+      "category": "Theme",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",
@@ -1226,7 +1664,7 @@
       "name": "Track swipe gestures",
       "description": "Adds spring-back left and right swipe actions to track rows across playlists, albums, search, and your library (Add to Queue, Play Next, Favorite, or Add to Playlist).",
       "default": true,
-      "category": null,
+      "category": "Gestures",
       "compatiblePackages": [
         {
           "packageName": "com.aspiro.tidal",

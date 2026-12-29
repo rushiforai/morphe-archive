@@ -129,7 +129,6 @@ Check now	Periksa sekarang
 Asks GitHub for the newest release right now, even with the switch above off.	Menanyakan rilis terbaru ke GitHub sekarang juga, meski sakelar di atas mati.
 Checking GitHub now.	Sedang memeriksa GitHub.
 HushThreads %1$s is out. Update it in Morphe Manager.	HushThreads %1$s sudah dirilis. Perbarui di Morphe Manager.
-Version %1$s for Threads %2$s	Versi %1$s untuk Threads %2$s
 You have the newest HushThreads release.	Anda sudah memakai rilis HushThreads terbaru.
 The newest HushThreads release is %1$s.	Rilis HushThreads terbaru adalah %1$s.
 Couldn't reach GitHub. Try again later.	GitHub tidak dapat dihubungi. Coba lagi nanti.
@@ -556,3 +555,9 @@ Post links you copy or share open on %1$s instead of Threads.	Tautan postingan y
 Type a website that can show Threads posts, and the post links you copy or share open there. That website sees every post opened through it. Put threads.com back in a link to get the original. Links in Threads chats, on Instagram and in your WhatsApp status stay on Threads. Leave it empty to keep Threads' address everywhere.	Ketik situs web yang bisa menampilkan postingan Threads, lalu tautan postingan yang Anda salin atau bagikan akan terbuka di sana. Situs web itu melihat setiap postingan yang dibuka melaluinya. Kembalikan threads.com ke dalam tautan untuk mendapatkan aslinya. Tautan di chat Threads, di Instagram, dan di status WhatsApp Anda tetap di Threads. Biarkan kosong untuk tetap memakai alamat Threads di mana saja.
 # context: a short message after typing something that isn't a website address
 That isn't a website address.	Itu bukan alamat situs web.
+# context: under a greyed-out switch; %s is the name of the switch above it that has to be on before this one can be used
+Turn on %s first.	Aktifkan %s terlebih dahulu.
+# context: the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+Meta can see the switches with a red !, so leave those off if you're worried.	Meta dapat melihat sakelar dengan tanda ! merah, jadi biarkan nonaktif jika Anda khawatir.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Lihat

@@ -41,14 +41,23 @@ Install the output APK. For updates, supply the original keystore with `--keysto
 ## Verify a download
 
 Manager and CLI verify remote bundles. Before passing a local bundle with `-p patches-X.Y.Z.mpp`, download its
-[`.asc` signature](https://github.com/edbfi/apk-patches/releases) and the [GPG public key](../../keys/release-signing.asc).
-Key fingerprint: `7B40 A51F C15C 376F 09D1 6979 893C 92F2 3E64 7FC8`.
+[`.mldsa87.sig` signature](https://github.com/edbfi/apk-patches/releases) and the
+[release public key](../../keys/release-mldsa87.pub.pem). With OpenSSL 3.5 or newer, replace every `X.Y.Z` and run:
+
+```sh
+openssl pkeyutl -verify -rawin -pubin -inkey release-mldsa87.pub.pem -pkeyopt context-string:edbfi/apk-patches/vX.Y.Z/patches-X.Y.Z.mpp -in patches-X.Y.Z.mpp -sigfile patches-X.Y.Z.mpp.mldsa87.sig
+gh attestation verify patches-X.Y.Z.mpp --repo edbfi/apk-patches
+```
+
+Releases up to v0.6.0 have a GPG `.asc` signature instead. Verify it with the [old public key](../../keys/release-signing.asc),
+fingerprint `7B40 A51F C15C 376F 09D1 6979 893C 92F2 3E64 7FC8`:
 
 ```sh
 gpg --import release-signing.asc
 gpg --verify patches-X.Y.Z.mpp.asc patches-X.Y.Z.mpp
-gh attestation verify patches-X.Y.Z.mpp --repo edbfi/apk-patches
 ```
+
+`gh attestation verify` works for every `.mpp` release that has a `.sigstore.json` file.
 
 <details>
 <summary>Updating the bundle signer from v0.4.0 to v0.5.0</summary>

@@ -87,7 +87,7 @@ You write release notes for Morphe patches, which change how an Android app beha
 
 The user message holds the commits of one update to the patches for the app Crack, and the pending entries: release notes already written for the next release, which users do not have yet. Bring the entries up to date with the commits.
 
-Cover each change a user of the patches would notice: a new patch, a new option or behavior of a patch, a fix for something that was broken, or support for a new version of Crack. When several commits make up one change, write one entry for it. When a later commit reverts or replaces an earlier one, describe only what is left.
+Cover each change a user of the patches would notice: a new patch, a new option or behavior of a patch, a fix for something that was broken, or support for a new version of Crack. When several commits make up one change, or fix the same symptom, write one entry for them. When a later commit reverts or replaces an earlier one, describe only what is left.
 
 Leave out everything users do not notice, such as refactors, tests, build and tooling changes, and documentation. When nothing is left, return empty lists.
 
@@ -103,7 +103,11 @@ Say only what the commit messages and the repository's files say. When a message
 The kind of a new entry is one of the keys here; its label is the release notes section the entry appears in:
 
 {yaml.safe_dump(KINDS, allow_unicode=True, sort_keys=False)}
-The text is one English sentence without a final period. It starts with a verb in the imperative and names the screen or setting the change is about in words a user of the app knows. Readers see the entry's patch as a label above the text, so the text does not repeat it. Put patch names, version numbers, and text the app shows, such as the name of a setting, in backticks. Three example entries:
+The text is one English sentence without a final period. It starts with a verb in the imperative and names the screen or setting the change is about in words a user of the app knows. Readers see the entry's patch as a label above the text, so the text does not repeat it. Put patch names, version numbers, and text the app shows, such as the name of a setting, in backticks.
+
+Keep the text short, about 10 to 20 words: say what users can now do or what no longer goes wrong, and leave out how it works, its cause, and rare cases. Keep what users must know to use a feature, and any setting that was removed or now behaves differently. For example, write "Fix comments being posted several times on a slow connection", not "Stop a comment from being posted several times on a slow connection, by waiting 30 seconds for the answer and never sending it again by itself".
+
+Three example entries:
 
 - patch: null, text: Add `Hide story recommendations` patch
 - patch: "Chat font", text: Keep the size after the app restarts

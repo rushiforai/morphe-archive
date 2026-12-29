@@ -76,9 +76,16 @@ import app.morphe.extension.shared.diagnostics.HookStatus;
  * Facebook's own side padding stays when it's wider than the column's. Facebook setting its padding
  * again is followed, and a frame it keeps setting it on is left as Facebook has it for a while, so
  * the two never fight over its layout. The lists are looked through as each screen lays itself out,
- * resumes and gets its focus back, so a change shows when the settings close. Off or paused,
- * each frame gets Facebook's padding back. Any failure gives the padding back and stops the checks
- * of that screen.
+ * resumes and gets its focus back, so a change shows when the settings close. A list found with no
+ * rows yet, or none stacked down it, is asked again before each frame is drawn
+ * ({@link Columns#onPreDraw}): Facebook's lists add their rows by laying themselves out, which
+ * lays nothing else out, so the screen's layout never comes again. A profile opened once the
+ * screen had settled, after a tablet turned and back, kept the whole width that way, or was
+ * narrowed only when something else laid the screen out, after Facebook had sized its rows for
+ * the whole width, and they ran past the column (#531). Facebook can put a whole list in the same
+ * way, so a frame drawn a moment after the last check looks through the screen again too, and a
+ * screen that stands still draws nothing and costs nothing. Off or paused, each frame gets Facebook's
+ * padding back. Any failure gives the padding back and stops the checks of that screen.
  */
 public final class CenteredFeed {
     /** Facebook's main screen, a manifest component, the one screen with the feed and the tab bar. */
@@ -105,6 +112,11 @@ public final class CenteredFeed {
     static final int MAX_PUT_BACKS = 3;
     /** How long a list left as Facebook has it waits before it's centered again. */
     static final long LEFT_ALONE_MS = 10_000;
+    /**
+     * How long after the last check a frame being drawn checks the screen again, for a list Facebook
+     * put in without laying the screen out (#531). Nothing is drawn on a screen that stands still.
+     */
+    static final long RECHECK_MS = 200;
 
     /** Counted each time a list's padding is set to center it. */
     static final String CENTERED = "List centered on a big screen";
@@ -289,6 +301,7 @@ public final class CenteredFeed {
                 ViewTreeObserver observer = window.getViewTreeObserver();
                 observer.addOnGlobalLayoutListener(columns);
                 observer.addOnWindowFocusChangeListener(columns);
+                observer.addOnPreDrawListener(columns);
             }
             return columns;
         }
@@ -359,6 +372,17 @@ public final class CenteredFeed {
             if (other.getWidth() > 0 && other.getHeight() > 0) return false;
         }
         return true;
+    }
+
+    /**
+     * Whether [list], which doesn't run down yet, could once its rows come: it scrolls no way so far
+     * and isn't the Reels list. A list that scrolls has its rows, so a row tray or a pager stays as
+     * it is and isn't asked again before every frame.
+     */
+    static boolean mayGetRows(View list) {
+        if (TabBarScrollAway.isReelsList(list)) return false;
+        return !list.canScrollVertically(1) && !list.canScrollVertically(-1)
+                && !list.canScrollHorizontally(1) && !list.canScrollHorizontally(-1);
     }
 
     /** Whether [outer] is [view] or holds it somewhere below. */
@@ -538,12 +562,16 @@ public final class CenteredFeed {
 
     /** One main or page screen's lists, the frames that keep them in the column, and their padding. */
     static final class Columns implements ViewTreeObserver.OnGlobalLayoutListener,
-            ViewTreeObserver.OnWindowFocusChangeListener {
+            ViewTreeObserver.OnWindowFocusChangeListener, ViewTreeObserver.OnPreDrawListener {
         private final WeakReference<View> window;
         /** Each frame or list padded, by the view. */
         final Map<View, Column> padded = new WeakHashMap<>();
         /** Each list's frame as last used, so it only moves up. Weak both ways: the frame holds the list. */
         final Map<View, WeakReference<View>> hosts = new WeakHashMap<>();
+        /** The lists the last check found with no rows running down them yet, asked again before each frame. */
+        final List<WeakReference<View>> waiting = new ArrayList<>();
+        /** When the last check ran, on the uptime clock or the time a test hands {@link #check(long)}. */
+        long checkedAt;
         boolean stopped;
 
         Columns(View window) {
@@ -561,6 +589,40 @@ public final class CenteredFeed {
             if (hasFocus) check();
         }
 
+        /**
+         * Before each frame is drawn: a list the last check found waiting for its rows that has them
+         * now gets the check it would have had from a layout of the screen (#531). Facebook's lists
+         * keep their size and lay their new rows out themselves, so nothing else is laid out and no
+         * layout of the screen follows, but every frame that shows the rows is drawn. And a frame
+         * drawn {@link #RECHECK_MS} or more after the last check checks the whole screen again:
+         * Facebook can also put a whole list in, rows and all, straight from its own layout of a page
+         * that keeps its size, as a profile opened on a tablet turned on its side and back did (S22,
+         * 1600 x 2400). No check had found that list, so it wasn't waiting, and it kept the whole width.
+         * Never holds up the frame: the padding set here lays the screen out again for the next one.
+         */
+        @Override
+        public boolean onPreDraw() {
+            if (stopped) return true;
+            try {
+                long now = SystemClock.uptimeMillis();
+                if (now - checkedAt >= RECHECK_MS || (!waiting.isEmpty() && rowsCame())) check(now);
+            } catch (Throwable failure) {
+                fail(failure);
+            }
+            return true;
+        }
+
+        /** Whether a list in {@link #waiting}, still on the screen, has rows running down it now. */
+        private boolean rowsCame() {
+            View window = this.window.get();
+            if (window == null) return false;
+            for (int i = 0; i < waiting.size(); i++) {
+                View list = waiting.get(i).get();
+                if (list != null && holds(window, list) && runsDown(list)) return true;
+            }
+            return false;
+        }
+
         void check() {
             check(SystemClock.uptimeMillis());
         }
@@ -568,7 +630,9 @@ public final class CenteredFeed {
         /** Centers each wide list while on, or gives every frame its padding back once when off. */
         void check(long now) {
             if (stopped) return;
+            checkedAt = now;
             try {
+                waiting.clear();
                 if (!on()) {
                     giveBackAll();
                     return;
@@ -582,6 +646,7 @@ public final class CenteredFeed {
                     View host = hostFor(list, window);
                     Column column = padded.get(host);
                     if (!centers(list, host, width)) {
+                        if (!runsDown(list) && mayGetRows(list)) waiting.add(new WeakReference<>(list));
                         if (column != null) column.giveBack(host);
                         continue;
                     }
@@ -601,14 +666,20 @@ public final class CenteredFeed {
                     center(host, column, width, now);
                 }
             } catch (Throwable failure) {
-                HookStatus.threw(FAMILY, "centered feed", failure);
-                stopped = true;
-                try {
-                    giveBackAll();
-                    forget();
-                } catch (Throwable ignored) {
-                    // Already failing; the checks stay stopped either way.
-                }
+                fail(failure);
+            }
+        }
+
+        /** Gives every frame its padding back and stops this screen's checks. */
+        private void fail(Throwable failure) {
+            HookStatus.threw(FAMILY, "centered feed", failure);
+            stopped = true;
+            waiting.clear();
+            try {
+                giveBackAll();
+                forget();
+            } catch (Throwable ignored) {
+                // Already failing; the checks stay stopped either way.
             }
         }
 
@@ -691,6 +762,7 @@ public final class CenteredFeed {
             if (!observer.isAlive()) return;
             observer.removeOnGlobalLayoutListener(this);
             observer.removeOnWindowFocusChangeListener(this);
+            observer.removeOnPreDrawListener(this);
         }
     }
 }

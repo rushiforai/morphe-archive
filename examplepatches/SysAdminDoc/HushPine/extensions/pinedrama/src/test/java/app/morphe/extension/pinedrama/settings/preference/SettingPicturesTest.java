@@ -200,7 +200,8 @@ public class SettingPicturesTest {
     private static String expectedText(Activity activity, Preference row) {
         String text = described(row);
         if (!RowMarks.mightBan(row)) return text;
-        String line = RowMarks.line(activity, row);
+        // The red line leads with the red "!" drawn over its own character (the 2026-12-28 look).
+        String line = RowMarks.BANG + " " + RowMarks.line(activity, row);
         return text == null ? line : text + "\n" + line;
     }
 

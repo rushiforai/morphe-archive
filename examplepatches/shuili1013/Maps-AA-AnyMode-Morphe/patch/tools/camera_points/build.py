@@ -3,7 +3,8 @@
     python -I -X utf8 patch/tools/camera_points/build.py <output directory>
 
 Reads cameras.csv, directions.csv and points.csv under patch/patches/src/main/resources and changes nothing there,
-and beside this file extras.json (see extras.py), announced.json (see announced.py) and corrections.json (see FORMAT.md).
+and beside this file extras.json (see extras.py), announced.json (see announced.py),
+corrections.json (see FORMAT.md) and community.json (see community.py).
 Writes to the output directory:
     points.json     the points, in the format of FORMAT.md
     ids.json        which id belongs to which place: keep it, the next run gives the same places the same ids by it
@@ -12,6 +13,7 @@ Writes to the output directory:
     index.html      the map, all in one file
 """
 import collections
+import copy
 import csv
 import datetime
 import difflib
@@ -26,12 +28,13 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))  # python -I leaves it out
 
+import community  # noqa: E402
 import counties  # noqa: E402
 import page  # noqa: E402
 import roads  # noqa: E402
 
 RESOURCES = HERE.parents[1] / "patches/src/main/resources"
-FORMAT, VERSION, MINOR = "tw-enforcement-points", 1, 2
+FORMAT, VERSION, MINOR = "tw-enforcement-points", 1, 3
 NPA = "7320"
 ITEMS = ["speed", "average", "red", "pedestrian", "wrongway", "lane", "turn", "ban", "box", "sidewalk", "belt", "junction"]
 FREEWAY = re.compile(r"國道[一二三四五六七八九十\d]+號.*?[東西南北]向[\d.]+ ?公里")
@@ -52,6 +55,9 @@ class Source:
         self.at = (lng, lat) if self.swapped else (lat, lng)
         limit = cells["limit"].strip()
         self.limit = int(limit) if limit.isdecimal() and 10 <= int(limit) <= 130 else None
+        slow = cells.get("limit_slow", "").strip()
+        lanes = (self.limit, int(slow)) if slow else roads.lane_limits(limit, self.address)
+        self.limit, self.slow = lanes or (self.limit, None)  # of the fast lane, and of the slow one if it has its own
         self.better = None  # the row of directions.csv
         self.datasets = [NPA] if self.npa else cells["datasets"].split()
         self.entries, self.note = [], ""
@@ -89,7 +95,7 @@ def read_lists(folder):
     used = {id(s.better) for s in rows}
     if any(id(b) not in used for b in better.values()):
         sys.exit("directions.csv has rows for no camera")
-    rows += [Source("points.csv", i, r) for i, r in enumerate(table("tw_tech_enforcement/points.csv"), 2)]
+    rows += [Source("points.csv", i, {k: v for k, v in r.items() if v or k != "limit_slow"}) for i, r in enumerate(table("tw_tech_enforcement/points.csv"), 2)]
     # The order of the rows must not matter anywhere below.
     return sorted(rows, key=Source.sort_key)
 
@@ -98,6 +104,7 @@ def read_extras(files=(HERE / "extras.json", HERE / "announced.json")):
     """What extras.py and announced.py found beyond those lists: rows, with their status and why, and their sources."""
     extras, more = (json.loads(f.read_text("utf-8")) for f in files)
     extras["corrections"] = json.loads((HERE / "corrections.json").read_text("utf-8"))
+    extras["community"] = community.read(ITEMS)
     extras["rows"] += more["rows"]
     extras["sources"].update(more["sources"])
     for i, x in enumerate(extras["rows"]):
@@ -138,6 +145,14 @@ def add_extras(extras, posts, others):
     return entries, doubtful
 
 
+def add_reports(reports, others):
+    """What users reported, each with the id it was given. If a list has that camera as well, both are told."""
+    return [(e, o, away, "reported") for e in reports for o in others
+            if o["kind"] != "zone" and o["lat"] is not None and set(o["items"]) & set(e["items"])
+            and not (o["dir"]["to"] and e["dir"]["to"] and all(roads.off(a, b) > 90 for a in o["dir"]["to"] for b in e["dir"]["to"]))
+            and (away := roads.metres((e["lat"], e["lng"]), (o["lat"], o["lng"]))) <= 100 + e.get("accuracy", 0)]
+
+
 def record_key(r):
     return r["list"], r["Longitude"].strip(), r["Latitude"].strip(), r["Address"].strip()
 
@@ -156,10 +171,12 @@ def correct(entries, corrections):
             stale.append(c)
         for e in mine:
             fields = []
-            for name in ("limit", "status", "active"):
+            for name in ("limit", "dir", "status", "active", "lane"):
                 if name in c and e.get(name) != c[name]:
                     e[name] = c[name]
-                    fields += [name] if name == "limit" else []
+                    fields += [name] if name in ("limit", "dir") else []
+            if c.get("lane") == "slow":  # then the limit is that lane's, and there is no other
+                e.pop("limit_slow", None)
             if "items" in c:
                 items = set(e["items"]) - {"junction"} | set(c["items"])
                 if items != set(e["items"]):
@@ -169,6 +186,8 @@ def correct(entries, corrections):
             if "at" in c:
                 e["lat"], e["lng"] = c["at"]
                 e["position"] = c["position"]
+                if "accuracy" in c:
+                    e["accuracy"] = c["accuracy"]
                 fields.append("position")
             if "zone" in c:
                 e["zone"].update(c["zone"])
@@ -182,6 +201,37 @@ def correct(entries, corrections):
             if fields:
                 e["corrected"] = sorted({*e.get("corrected", []), *fields})
     return stale
+
+
+def add_lanes(entries, lanes):
+    """A county's list gives the limit of the slow lane as well at a camera that the national list has."""
+    for x in lanes:
+        for e in entries:
+            if e["limit"] == int(x["cells"]["limit"]) and any(r["list"] == "npa" and [r["Longitude"], r["Latitude"], r["Address"].strip()] == x["of"] for r in e["records"]):
+                e["limit_slow"] = int(x["cells"]["limit_slow"])
+                e["records"].append({"list": "county", **x["cells"]})
+                e["sources"] = sorted({*e["sources"], x["dataset"]}, key=lambda d: (not d.isdecimal(), d.zfill(9)))
+
+
+def join(entries, doubtful, rows, corrections, registry, today, before):
+    """Two points that somebody saw to be one: "joins" of a correction names the other. That one's records go to the
+    point corrected, and its id is never given to anything else. [before]: since when the ids have been gone."""
+    for c in corrections["changes"]:
+        if "joins" not in c:
+            continue
+        found = [[e for e in entries if any(record_key(r) == tuple(of) for r in e["records"])] for of in (c["of"], c["joins"]["of"])]
+        if any(len(f) != 1 for f in found) or found[0] == found[1] or found[0][0]["id"] != c["id"]:
+            print("two points not joined:", c["id"], c["joins"]["id"])
+            continue
+        [e], [o] = found
+        entries[:] = [x for x in entries if x is not o]
+        e["records"] += o["records"]
+        e["sources"] = sorted({*e["sources"], *o["sources"]}, key=lambda d: (not d.isdecimal(), d.zfill(9)))
+        e["town"] = e["town"] or o["town"]
+        for s in rows:
+            s.entries = [e if x is o else x for x in s.entries]
+        doubtful[:] = [x for x in ((e if a is o else a, e if b is o else b, *more) for a, b, *more in doubtful) if x[0] is not x[1]]
+        registry["ids"][o["id"]].update(gone=before.get(o["id"]) or today, into=e["id"])
 
 
 def moved_together(entries):
@@ -299,13 +349,14 @@ def alike(a, b):
 def entry(rows, dir, limit, at, position_how="published"):
     items = set().union(*(s.items for s in rows))
     levels = {level(s.address) for s in rows} - {"unknown"}
+    slow = next((s.slow for s in rows if s.slow and s.limit == limit), None)
     first = rows[0]
     e = {
         "id": None,
         "kind": "zone" if "average" in items else "speed" if items == {"speed"} else "enforcement",
         "items": [i for i in ITEMS if i in items],
         "lat": at and round(at[0], 6), "lng": at and round(at[1], 6), "position": position_how,
-        "dir": dir, "limit": limit,
+        "dir": dir, "limit": limit, **({"limit_slow": slow} if slow else {}),
         "road": road_of([s.road for s in rows]), "level": levels.pop() if len(levels) == 1 else "unknown",
         "county": "國道" if first.county.startswith("國道") or "國道公路警察局" in first.cells.get("DeptNm", "") else first.county,
         "town": first.cells.get("RegionName", "").strip() or None,
@@ -513,6 +564,7 @@ REASONS = {
     "several": "附近有不只一個可能的對象（相距 {:.0f} 公尺）", "same_list": "同一份資料裡，同位置、同方向、同速限（相距 {:.0f} 公尺）",
     "zone_far": "同一區間，兩份資料的位置相距 {:.0f} 公尺", "zone_km": "同一地點，兩份資料的里程不同",
     "junction": "同一路口，取締項目也有相同的（相距 {:.0f} 公尺）", "corrected": "位置更正後和另一份資料的同一地點相距 {:.0f} 公尺",
+    "reported": "網友回報的和官方名單的相距 {:.0f} 公尺，可能是同一支",
 }
 
 
@@ -656,6 +708,11 @@ def give_ids(entries, registry, today):
 
 # ---- putting it together ---------------------------------------------------------------
 
+# When the lists of extras.json and corrections.json that have no day of their own were fetched. Not the day of the build: it is shown
+# to people as the day we last looked. Change it after fetching them again.
+FETCHED = "2026-12-27"
+
+
 def build(rows, sources, registry, today, extras=None):
     posts = [p for p in (roads.fixed_post(s.at, s.county, s.address) for s in rows if not s.average) if p]
     devices, doubt = device_entries([s for s in rows if not s.average])
@@ -665,21 +722,28 @@ def build(rows, sources, registry, today, extras=None):
         added, more = add_extras(extras, posts, devices)
         entries, doubtful = entries + added, doubtful + more
         news = extras.get("corrections", {"sources": {}, "changes": []})
-        sources = {**{k: {"fetched": today, "licence": "OGDL-Taiwan-1.0", **v} for k, v in {**news["sources"], **extras["sources"]}.items()}, **sources}
+        sources = {**{k: {"fetched": FETCHED, "licence": "OGDL-Taiwan-1.0", **v} for k, v in {**news["sources"], **extras["sources"]}.items()}, **sources}
         gone = {(x["Longitude"], x["Latitude"], x["address"]) for x in extras["delisted"]}
         for e in entries:
             if any((r.get("Longitude"), r.get("Latitude"), r["Address"].strip()) in gone and r["list"] == "npa" for r in e["records"]):
                 e["status"] = "maybe_removed"
                 note(e, "delisted", extras["delisted_note"])
     # By what the lists say, before any correction: a point that is moved keeps its id, and one it moves to keeps its own.
+    before = {id: x.get("gone") for id, x in registry.get("ids", {}).items()}
     changes = give_ids(entries, registry, today)
     if extras:
+        add_lanes(entries, extras.get("lanes", []))
+        join(entries, doubtful, rows, news, registry, today, before)
         for c in correct(entries, news):
             print("a correction fits no point:", c["id"], *c["of"])
         doubtful += moved_together(entries)
+        reports, own = copy.deepcopy(extras.get("community", ([], {})))
+        doubtful += add_reports(reports, entries)
+        entries += reports
+        sources.update({k: {"fetched": v["updated"], **v} for k, v in own.items()})
     find_problems(entries, doubtful, rows)
     for e in entries:
-        e["updated"] = max((sources[d]["updated"] for d in e["sources"] if sources[d]["updated"]), default=None)
+        e["updated"] = e["updated"] or max((sources[d]["updated"] for d in e["sources"] if sources[d]["updated"]), default=None)
         for p in e["problems"]:
             if "with" in p:
                 p["with"] = p["with"]["id"]

@@ -1,7 +1,8 @@
 {
-  "created_at": "2026-12-27T02:00:31",
-  "version": "0.4.0",
-  "description": "Run Antigravity on Android 13+ with Morphe MicroG 8.0+ (with in-app update notifications) or legacy microG RE 7.x automatically, with faster startup and multi-variant support.",
-  "download_url": "https://github.com/ryuya0124/antigravity-microg-patches/releases/download/v0.4.0/antigravity-microg-patches-0.4.0.mpp",
-  "page_url": "https://github.com/ryuya0124/antigravity-microg-patches/releases/tag/v0.4.0"
+  "created_at": "2026-12-28T12:28:23",
+  "version": "0.4.2",
+  "description": "Run Antigravity on Android 13 and later with Morphe MicroG 8.0+ (with update notifications) or legacy microG RE 7.x automatically, with faster startup and full Morphe Manager support.",
+  "download_url": "https://github.com/ryuya0124/antigravity-microg-patches/releases/download/v0.4.2/antigravity-microg-patches-0.4.2.mpp",
+  "page_url": "https://github.com/ryuya0124/antigravity-microg-patches/releases/tag/v0.4.2",
+  "public_key": "CGALYiY9Xo7IfUfaCvfwwtGu2cgxBefwzODinVFLC+8="
 }

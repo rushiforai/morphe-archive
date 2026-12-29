@@ -254,7 +254,7 @@ public class NewRowDotsTest {
         assertEquals(before, withoutKey(seen(), key));
     }
 
-    @Test public void theCategorysTileAndChipCarryTheDotToo() {
+    @Test public void theCategorysTileCarriesTheDotAndItsTabDoesNot() {
         String key = Settings.REVEAL_SPOILERS.key;
         reopenWithUnseen(key);
         PreferenceCategory holder = holder(key);
@@ -278,7 +278,8 @@ public class NewRowDotsTest {
         page.navigation.showAsGrid(false);
         ShadowLooper.idleMainLooper();
 
-        // Another page's chips: the holder's chip has the dot, the open page's has none.
+        // Another page's tabs go by their names alone (the 2026-12-28 redesign): no dot on the
+        // holder's tab either.
         Preference other = null;
         for (Preference section : page.sections()) {
             if (section != holder && ((PreferenceCategory) section).getPreferenceCount() > 0) {
@@ -291,11 +292,11 @@ public class NewRowDotsTest {
         View strip = dialog.getView().findViewWithTag(CategoryStrip.TAG);
         assertNotNull(strip);
         View chip = strip.findViewWithTag(CategoryStrip.CHIP + id);
-        assertNotNull("no chip for " + id, chip);
-        assertTrue(dotted(chip));
+        assertNotNull("no tab for " + id, chip);
+        assertFalse(dotted(chip));
         assertFalse(dotted(strip.findViewWithTag(CategoryStrip.CHIP + other.getTitle())));
 
-        // Its chip opens the page, where the switch has the dot and the chip, now open, goes without.
+        // Its tab opens the page, where the switch has the dot.
         assertTrue(chip.performClick());
         ShadowLooper.idleMainLooper();
         assertTrue(page.navigation.showing(id));

@@ -37,7 +37,7 @@ module.exports = [
     const sizes = await p.evaluate(() => {
       const a = document.querySelector(".editor")._grow;
       if (!a) throw Error("no growth");
-      const row = document.querySelector("[data-row=morphe_feed_glass_badges]");
+      const row = document.querySelector("#list [data-sw]").closest("[data-row]");
       const parts = [row.querySelector(".ttl"), row.querySelector("[data-sw]")];
       a.pause();
       const widths = [];

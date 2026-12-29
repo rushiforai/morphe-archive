@@ -40,10 +40,28 @@ function builtPlugins(): Plugin {
   };
 }
 
+/**
+ * PALACE_TEST_REPORT, which the CI job sets, also measures coverage and writes the results as JSON
+ * and JUnit XML into .vitest/, for the report on the build page (scripts/test-report.mjs).
+ */
+const report = Boolean(process.env.PALACE_TEST_REPORT);
+
 export default defineConfig({
   plugins: [tempura.transform(), builtPlugins()],
   test: {
     setupFiles: ['test/setup.ts'],
     unstubGlobals: true,
+    // Coverage slows the tests that compute much, such as the encryption of a backup, several times over.
+    testTimeout: report ? 120_000 : 30_000,
+    reporters: report ? ['default', 'json', 'junit'] : ['default'],
+    // The sources call each other through the getters of Vite's modules, which Vitest warns of in
+    // every benchmark. They cost each run the same, so the numbers still compare from run to run.
+    benchmark: { suppressExportGetterWarnings: true },
+    coverage: {
+      enabled: report,
+      provider: 'v8',
+      include: ['lib/**', '*/src/**'],
+      reporter: ['text-summary', 'html', 'json-summary'],
+    },
   },
 });

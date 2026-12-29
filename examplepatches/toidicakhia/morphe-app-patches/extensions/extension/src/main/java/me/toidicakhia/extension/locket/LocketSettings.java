@@ -25,6 +25,7 @@ import android.graphics.Bitmap;
 import java.lang.reflect.Field;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -128,6 +129,9 @@ public final class LocketSettings {
                     "locket_extra_account_data_export", true, LocketPreferences.PROVIDER, "accountDataExport")
             .desc(
                     "Shows Account Data Export in Privacy & Data. Applies after restart; server approval may still be required.", "locket.shows_account_data_export_in_privacy_data_applies_after_rest");
+    public static final FeatureBoolSetting LOCAL_ACCOUNT_ARCHIVE = new FeatureBoolSetting(
+                    "locket_extra_local_account_archive_enabled", false, LocketPreferences.PROVIDER, "localAccountArchive")
+            .desc("Copies own completed capture files into the private archive while enabled. Export ZIP is a separate explicit action.");
     public static final FeatureBoolSetting ACCOUNT_MENU_ROW = new FeatureBoolSetting(
                     "locket_extra_account_menu_row", true, LocketPreferences.PROVIDER, "accountSwitcher")
             .desc(
@@ -161,6 +165,42 @@ public final class LocketSettings {
                     true, LocketPreferences.PROVIDER, "cameraRotation")
             .desc(
                     "Rotates camera controls and captured photo orientation when holding the phone sideways while keeping the screen in portrait. Applies after restart.", "locket.rotates_camera_controls_and_captured_photo_orientation_when");
+    public static final FeatureBoolSetting HOLD_SHUTTER_VIDEO = new FeatureBoolSetting(
+                    "locket_extra_hold_shutter_video", true, LocketPreferences.PROVIDER, "holdShutterVideo")
+            .desc("Hold the Photo shutter to record video and lift your finger to stop.",
+                    "locket.hold_shutter_video_description");
+    // Native feature exposure controls. Applied markers are independent so every
+    // switch can override the broad Gold/unlock-all configuration deliberately.
+    public static final FeatureBoolSetting APP_ICON_PICKER = new FeatureBoolSetting(
+                    "locket_extra_app_icon_picker", true, LocketPreferences.PROVIDER, "appIconPicker")
+            .desc("Restores the native app-icon picker entitlement. Applies after restart.", "locket.app_icon_picker_description");
+    public static final FeatureBoolSetting CAMERA_ROLL_GATE = new FeatureBoolSetting(
+                    "locket_extra_camera_roll_gate", true, LocketPreferences.PROVIDER, "cameraRollGate")
+            .desc("Restores the native camera-roll entitlement. Applies after restart.", "locket.camera_roll_access_description");
+    public static final FeatureBoolSetting CAMERA_THEME = new FeatureBoolSetting(
+                    "locket_extra_camera_theme", true, LocketPreferences.PROVIDER, "cameraTheme")
+            .desc("Restores the native camera-theme entitlement, separate from custom film styles. Applies after restart.", "locket.camera_theme_description");
+    public static final FeatureBoolSetting CUSTOM_WIDGET_FRAMES = new FeatureBoolSetting(
+                    "locket_extra_custom_widget_frames", true, LocketPreferences.PROVIDER, "customWidgetFrames")
+            .desc("Restores native widget-frame options, separate from custom widget rendering. Applies after restart.", "locket.custom_widget_frames_description");
+    public static final FeatureBoolSetting LOCKET_VIEWS = new FeatureBoolSetting(
+                    "locket_extra_locket_views", true, LocketPreferences.PROVIDER, "locketViews")
+            .desc("Restores the native Locket Views entitlement. Applies after restart.", "locket.locket_views_description");
+    public static final FeatureBoolSetting RESTORE_PURCHASES = new FeatureBoolSetting(
+                    "locket_extra_restore_purchases", true, LocketPreferences.PROVIDER, "restorePurchases")
+            .desc("Shows the real Restore purchases action. Account and storefront recovery requirements still apply. Applies after restart.", "locket.restore_purchases_description");
+    public static final FeatureBoolSetting HOME_TRIP_TOP_REFRESH = new FeatureBoolSetting(
+                    "locket_extra_home_trip_top_refresh", true, LocketPreferences.PROVIDER, "homeTripTopRefresh")
+            .desc("Enables the native pull-to-refresh behavior at the top of Home Trip. Applies after restart.", "locket.home_trip_top_refresh_description");
+    public static final FeatureBoolSetting SHOW_GOLD_SUBSCRIBE_BUTTON = new FeatureBoolSetting(
+                    "locket_extra_show_gold_subscribe_button", false, LocketPreferences.PROVIDER, "showGoldSubscribeButton")
+            .desc("Shows the real Subscribe Gold action when enabled. Hide Subscribe Gold takes precedence. Applies after restart.", "locket.show_gold_subscribe_button_description");
+    public static final FeatureBoolSetting UNLOCK_ROLLCALL = new FeatureBoolSetting(
+                    "locket_extra_unlock_rollcall", true, LocketPreferences.PROVIDER, "unlockRollcall")
+            .desc("Enables Rollcall independently of Groups and Birthday frames. Applies after restart.", "locket.unlock_rollcall_description");
+    public static final FeatureBoolSetting MUSIC_CAPTION = new FeatureBoolSetting(
+                    "locket_extra_music_caption", true, LocketPreferences.PROVIDER, "musicCaption")
+            .desc("Restores the stock Now Playing music-caption card. Availability of music recognition and content is unchanged. Applies after restart.", "locket.music_caption_description");
     public static final FeatureBoolSetting CAMERA_TIMER_ENABLED = new FeatureBoolSetting(
                     "locket_extra_camera_timer_enabled", false, LocketPreferences.PROVIDER, "cameraTimer")
             .desc(
@@ -701,7 +741,6 @@ public final class LocketSettings {
     public static final FeatureHandle EMAIL_LOGIN = new FeatureHandle("emailLogin");
     public static final FeatureHandle HISTORY_REACTION = new FeatureHandle("historyReaction");
     public static final FeatureHandle KEEP_HOLIDAY_CAPTIONS = new FeatureHandle("keepHolidayCaptions");
-    public static final FeatureHandle MUSIC_CAPTION = new FeatureHandle("musicCaption");
     public static final FeatureHandle PHOTO_RESOLUTION = new FeatureHandle("photoResolution");
     public static final FeatureHandle PRESET_CAPTIONS = new FeatureHandle("presetCaptions");
     public static final FeatureHandle REMOTE_CONFIG_EXPLORER = new FeatureHandle("remoteConfigExplorer");
@@ -814,6 +853,79 @@ public final class LocketSettings {
     public static void markUnlockSocialPatchApplied() {
         markApplied("unlockSocial");
     }
+
+    /** Marks Rollcall as independently patched; Groups and Birthday have their own bundle. */
+    public static void markUnlockRollcallPatchApplied() {
+        markApplied("unlockRollcall");
+    }
+
+    public static void markAppIconPickerPatchApplied() {
+        markApplied("appIconPicker");
+    }
+
+    public static void markCameraRollPatchApplied() {
+        markApplied("cameraRollGate");
+    }
+
+    public static void markCameraThemePatchApplied() {
+        markApplied("cameraTheme");
+    }
+
+    public static void markCustomWidgetFramesPatchApplied() {
+        markApplied("customWidgetFrames");
+    }
+
+    public static void markLocketViewsPatchApplied() {
+        markApplied("locketViews");
+    }
+
+    public static void markLongCaptionsEntitlementPatchApplied() {
+        markApplied("longCaptionsEntitlement");
+    }
+
+    public static void markLongerVideoEntitlementPatchApplied() {
+        markApplied("longerVideoEntitlement");
+    }
+
+    public static void markVideoEntitlementPatchApplied() {
+        markApplied("videoEntitlement");
+    }
+
+    public static void markProfileBadgeEntitlementPatchApplied() {
+        markApplied("profileBadgeEntitlement");
+    }
+
+    public static void markUnlimitedFriendsEntitlementPatchApplied() {
+        markApplied("unlimitedFriendsEntitlement");
+    }
+
+    public static void markRestorePurchasesPatchApplied() {
+        markApplied("restorePurchases");
+    }
+
+    public static void markHomeTripTopRefreshPatchApplied() {
+        markApplied("homeTripTopRefresh");
+    }
+
+    public static void markShowGoldSubscribeButtonPatchApplied() {
+        markApplied("showGoldSubscribeButton");
+    }
+
+    public static final FeatureBoolSetting LONG_CAPTIONS_ENTITLEMENT = new FeatureBoolSetting(
+            "locket_extra_long_captions_entitlement", true, LocketPreferences.PROVIDER, "longCaptionsEntitlement");
+    public static final FeatureBoolSetting LONGER_VIDEO_ENTITLEMENT = new FeatureBoolSetting(
+            "locket_extra_longer_video_entitlement", true, LocketPreferences.PROVIDER, "longerVideoEntitlement");
+    public static final FeatureBoolSetting VIDEO_ENTITLEMENT = new FeatureBoolSetting(
+            "locket_extra_video_entitlement", true, LocketPreferences.PROVIDER, "videoEntitlement");
+    public static final FeatureBoolSetting PROFILE_BADGE_ENTITLEMENT = new FeatureBoolSetting(
+            "locket_extra_profile_badge_entitlement", true, LocketPreferences.PROVIDER, "profileBadgeEntitlement");
+    public static final FeatureBoolSetting UNLIMITED_FRIENDS_ENTITLEMENT = new FeatureBoolSetting(
+            "locket_extra_unlimited_friends_entitlement", true, LocketPreferences.PROVIDER, "unlimitedFriendsEntitlement");
+
+    public static final List<FeatureBoolSetting> NATIVE_ENTITLEMENT_SETTINGS = Collections.unmodifiableList(Arrays.asList(
+            APP_ICON_PICKER, CAMERA_ROLL_GATE, CAMERA_THEME, CUSTOM_WIDGET_FRAMES, LOCKET_VIEWS,
+            LONG_CAPTIONS_ENTITLEMENT, LONGER_VIDEO_ENTITLEMENT, VIDEO_ENTITLEMENT,
+            PROFILE_BADGE_ENTITLEMENT, UNLIMITED_FRIENDS_ENTITLEMENT));
 
     public static void markHideFromRecentsPatchApplied() {
         markApplied("hideFromRecents");
@@ -1068,7 +1180,7 @@ public final class LocketSettings {
     }
 
     public static void markMusicCaptionPatchApplied() {
-        MUSIC_CAPTION.markApplied();
+        markApplied("musicCaption");
     }
 
     public static void markUnsendAnyMessagePatchApplied() {
@@ -1138,6 +1250,10 @@ public final class LocketSettings {
 
     public static void markTimeSpoofPatchApplied() {
         markApplied("timeSpoof");
+    }
+
+    public static void markHoldShutterVideoPatchApplied() {
+        markApplied("holdShutterVideo");
     }
 
     public static void markCameraTimerPatchApplied() {

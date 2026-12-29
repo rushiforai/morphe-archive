@@ -6,12 +6,13 @@ import android.os.Build;
 
 @SuppressWarnings("unused")
 public final class SessionSyncConfig {
-    public static final String VERSION = "0.1.4";
+    public static final String VERSION = "0.1.5";
 
     private static final String PREFS_NAME = "morphe_session_sync";
     private static final String KEY_URL = "sync_url";
     private static final String KEY_AUTH = "sync_auth";
     private static final String KEY_DEVICE = "device_name";
+    private static final String KEY_IGNORE_SHORTS = "ignore_shorts";
     private static final String KEY_LOCAL_UPDATED_AT = "local_updated_at";
     private static final String KEY_LAST_PUSH_STATUS = "last_push_status";
     private static final String KEY_LAST_PULL_STATUS = "last_pull_status";
@@ -87,6 +88,14 @@ public final class SessionSyncConfig {
         } else {
             prefs(ctx).edit().putString(KEY_DEVICE, cleaned).apply();
         }
+    }
+
+    public static boolean isIgnoreShortsEnabled(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_IGNORE_SHORTS, true);
+    }
+
+    public static void setIgnoreShortsEnabled(Context ctx, boolean enabled) {
+        prefs(ctx).edit().putBoolean(KEY_IGNORE_SHORTS, enabled).apply();
     }
 
     public static boolean isConfigured(Context ctx) {

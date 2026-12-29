@@ -31,7 +31,6 @@
       "file": "APK",
       "menu": "Account tab",
       "highlights": "💎 🚫 🛡️ 🎨 🔑",
-      "featured": 2,
       "blurb": "Pro features, no upsells, AMOLED black"
     },
     "com.truecaller": {
@@ -41,7 +40,7 @@
       "file": "APKM",
       "menu": "Profile menu · Settings",
       "highlights": "💎 📵 🔑",
-      "featured": 3,
+      "featured": 4,
       "blurb": "Premium features, no after-call screen"
     },
     "com.cv.docscanner": {
@@ -51,7 +50,6 @@
       "file": "APKM",
       "menu": "Side menu",
       "highlights": "💎 🧹 👯 🔑",
-      "featured": 4,
       "blurb": "Full version, no clutter, clone"
     },
     "com.mxtech.videoplayer.pro": {
@@ -61,7 +59,6 @@
       "file": "APK",
       "menu": "Settings",
       "highlights": "💎 🎞️",
-      "featured": 5,
       "blurb": "Pro unlocked, every audio codec built in"
     },
     "com.google.android.apps.photos": {
@@ -71,7 +68,8 @@
       "file": "APKM (Android 8+)",
       "menu": "Account menu",
       "highlights": "💾 🔑 👯",
-      "blurb": "Unlimited original-quality backup, installs beside the stock app"
+      "featured": 2,
+      "blurb": "Unlimited backup, free up storage"
     },
     "net.dinglisch.android.taskerm": {
       "name": "Tasker",
@@ -125,7 +123,8 @@
       "file": "APKM",
       "menu": "Settings",
       "highlights": "🚫🕵️🧹",
-      "blurb": "ChatGPT without sponsored cards, tracking or upgrade nags"
+      "featured": 3,
+      "blurb": "No sponsored cards, tracking or upgrade nags"
     },
     "com.google.android.inputmethod.latin": {
       "name": "Gboard",
@@ -134,7 +133,8 @@
       "file": "APKM",
       "menu": "Loki Patches in the app list",
       "highlights": "✨🎨📋",
-      "blurb": "Pixel features and look on any phone, installs next to your Gboard"
+      "featured": 5,
+      "blurb": "Pixel features on any phone"
     },
     "com.cricbuzz.android": {
       "name": "Cricbuzz",

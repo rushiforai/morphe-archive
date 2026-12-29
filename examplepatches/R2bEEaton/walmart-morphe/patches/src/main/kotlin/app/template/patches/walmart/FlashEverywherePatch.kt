@@ -16,12 +16,12 @@ object FlashEverywhereListTileFingerprint : Fingerprint(
     parameters = listOf("Lcom/walmart/glass/lists/domain/ListItem\$ListDetailItem;"),
 )
 
+// The checklist row view holder's bind(ChecklistItem) (I2.H in 26.49.1, V1.F in 26.38).
 object FlashEverywhereChecklistFingerprint : Fingerprint(
-    definingClass = "Lcom/walmart/glass/lists/view/lists/V1;",
-    name = "F",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf("Lcom/walmart/glass/lists/domain/ListItem\$ChecklistItem;"),
+    custom = { _, classDef -> classDef.type.startsWith("Lcom/walmart/glass/lists/view/lists/") },
 )
 
 val flashEverywherePatch = bytecodePatch(

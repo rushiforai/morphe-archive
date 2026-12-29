@@ -11,7 +11,7 @@ import { buildMembers, sectionKeys, sectionOf } from "./stories/members.js";
 import { renderBar } from "./list.js";
 import { setPicker } from "./list-menu.js";
 import { sameVal, entryLabelOf } from "./list-controls.js";
-import { unmetClauses, blockerOf } from "./list-needs.js";
+import { liveNeeds, unmetClauses, toldOtherwise, blockerOf } from "./list-needs.js";
 import { rowHTML, renderList } from "./list-render.js";
 import { glideNow, fillPaint, glideStop, glideRun, toggleGlide, optSnap, optGlide, unlockFx,
   ulkMust } from "./list-glide.js";
@@ -162,8 +162,10 @@ const borrowed = {};
 // miniplayer's popup offered only the glass navigation bar; Minimal or Minimal 2 in Miniplayer type comes first).
 function borrowPopup(k, target) {
   const un = parentsOk(k) ? [] : unmetClauses(k), inRule = c => [...new Set([...c.matchAll(/S\("([^"]+)"\)/g)].map(m => m[1]))].filter(x => PREF[x] && inVersion(x) && x !== k);
-  const classic = PREF[k].parents.filter(x => x.key === target || x.mode !== "any" && PREF[x.key] && (x.mode === "not") === !!state[x.key]);
-  const keys = [...new Set([...classic.map(x => x.key), ...un.flatMap(inRule), target])];
+  const classic = (toldOtherwise(k) ? [] : PREF[k].parents).filter(x => x.key === target || x.mode !== "any" && PREF[x.key] && (x.mode === "not") === !!state[x.key]);
+  // (a setting newer than the catalogue has no rule here: Morphe's own answer names all it needs and the side of each)
+  const live = classic.length || un.some(c => inRule(c).length) || parentsOk(k) ? [] : liveNeeds(k), side = Object.fromEntries(live.map(([x, want]) => [x, want ?? !state[x]]));
+  const keys = [...new Set([...classic.map(x => x.key), ...un.flatMap(inRule), ...live.map(n => n[0]), target])];
   // (what locks one of these comes first, in the same pop-up)
   for (let i = 0; i < keys.length && keys.length < 9; i++) { const b = parentsOk(keys[i]) ? null : blockerOf(keys[i]); if (b && b !== k && !keys.includes(b)) keys.splice(i--, 0, b); }
   // The choices of x that unlock k. Only these are offered (Max, Dec 27, Custom activity name: "the feature only enables if
@@ -179,8 +181,10 @@ function borrowPopup(k, target) {
       const q = PREF[y].parents.find(q => q.key === x), c = clauses[y].find(c => inRule(c).includes(x));
       if (q && (y !== k || classic.includes(q))) return [x, q.mode !== "not"];
       if (c) try { return [x, !!evalRule(c, z => z === x ? true : ruleVal(z))]; } catch { /* On */ } }
-    return [x, true]; }));
-  const wants = x => PREF[x].type === "boolean" ? esc(stateWord(x, needOn[x])) : fits[x] && fits[x].length < 4 ? `set to ${esc(fits[x].map(v => entryLabelOf(x, v)).join(" or "))}` : "";
+    return [x, side[x] ?? true]; }));
+  // (one choice that doesn't do is shorter said than all that do)
+  const choice = x => { const no = (entriesFor(x) || []).filter(e => !fits[x].includes(String(e.value))), n = no.length === 1 && fits[x].length > 1; return `set to ${n ? "anything but " : ""}${esc((n ? [no[0].value] : fits[x]).map(v => entryLabelOf(x, v)).join(" or "))}`; };
+  const wants = x => PREF[x].type === "boolean" ? esc(stateWord(x, needOn[x])) : fits[x] && fits[x].length < 4 ? choice(x) : "";
   // One choice of a list unlocks it: a two-way toggle from the choice it has to that one, like the switches here (a lone
   // pill that is not lit says neither what is set now nor what to do with it: Max, Dec 27, "I didn't like the fix")
   const first = Object.fromEntries(keys.map(x => [x, state[x]]));
@@ -190,10 +194,16 @@ function borrowPopup(k, target) {
     d.querySelectorAll(".opt[data-set]").forEach(o => { const f = fits[o.dataset.set]; if (f && !f.includes(o.dataset.val)) o.remove(); });
     keys.forEach(x => { const c = fits[x] && fits[x].length === 1 && d.querySelector(`[data-row="${x}"] .ctl`); if (c) { c.className = "ctl onelt"; c.innerHTML = oneHTML(x); } });
     return d.innerHTML; };
+  // Several of which one is enough are in the list below, not named again (Max, Dec 28, Unblurred thumbnails: "description of
+  // this pop up is gigantic")
+  const either = un.length === 1 && un[0].includes("||") || live.length > 1 && live.every(n => n[1] == null), say = x => `<b>${esc(shownTitle(x))}</b> ${wants(x)}`.trim();
+  const must = either ? keys.filter(x => classic.some(q => q.key === x)) : keys, any = keys.filter(x => !must.includes(x)), how = [...new Set(any.map(x => wants(x).replace(/^set to (?=anything but).*|^set to /, "")))];
+  const one = how.length === 1 && how[0] ? ` to <b>${how[0]}</b>` : "", few = any.length < 3 && any.map(say).join(" or ");
+  const needs = few === false && !must.length ? (one ? `Set any one of these${one}` : "Change any one of these") : "Needs " + [...must.map(say), few === false ? `any one of the others${one && " set" + one}` : few].filter(Boolean).join(" and ");
   // (where it lives is said only when that is another screen than k's own)
   const away = keys.length === 1 && sectionOf(target) !== sectionOf(k) && SECTIONS.find(z => z.id === sectionOf(target));
   openDialog(`<h2 id="dlgTitle">${esc(shownTitle(k))}</h2>
-    <p class="dlgwhere">Needs ${keys.map(x => `<b>${esc(shownTitle(x))}</b> ${wants(x)}`.trim()).join(un.length === 1 && un[0].includes("||") ? " or " : " and ")}.${away ? ` It is on the <b>${esc(away.title)}</b> screen.` : ""}</p>
+    <p class="dlgwhere">${needs}.${away ? ` It is on the <b>${esc(away.title)}</b> screen.` : ""}</p>
     <div class="dlglist">${rows()}</div>
     <div class="acts"><button class="dbtn tonal" id="dDone">Done</button></div>`);
   const box = $("dlgBox");

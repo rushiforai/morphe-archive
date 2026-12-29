@@ -62,7 +62,7 @@ Because a link is followed regardless of whether the draft touches its target, t
 - Once the draft has rested 600 ms past the usual 150 ms (750 ms total), the draft and the linked reminders go in one request, one yes-or-no question each, by criteria the player may change ([Prompts](settings.md#prompts)).
 - The request uses the chosen "판단 모델" when valid for that provider, or else the connection's default decision model.
 - Only reminders scored at least 0.5 show. Until the answer arrives, no linked reminder shows that did not [already show](#while-recall-is-pending), and when it fails, none shows; directly recalled reminders show as before.
-- Typing again cancels the request. Answers are cached for that exact draft and reused by a reroll of the same text.
+- Typing again cancels the request. The last answers are kept for that exact text, also of a suggested reply, and a reroll reuses them until a setting of the check changes.
 - This check sends the draft off the device (cloud encoder packs also send drafts off the device; see [Data sent to cloud models](data-sent.md)).
 
 ### Recalling by the AI's last reply
@@ -100,16 +100,17 @@ Hyperthymesia builds one preview from picks first, then automatic reminders, the
 
 - The player may change the note after `기억:` ([Prompts](settings.md#prompts)). A longer note leaves less room for the message.
 - Budget: at most 700 Unicode code points of reminder text and 300 more for the always-on list (excluding the block's framing and both notes), and at most 2,000 UTF-16 units for the whole message, as Crack counts an edit: most emoji count as two.
+- With ["AI의 직전 답변에 붙이기"](#attaching-to-the-ais-last-reply) on, the block takes no space of the message, so only the two budgets and the 8,000 UTF-16 units of the reply limit it.
 - Reminders go in whole or not at all; an automatic reminder that does not fit is skipped while later ones are still tried. So is a memory of the list, which gets only the space the reminders leave in the message.
 - Picks that are gone or changed, or that do not fit, stop the preview and are marked on their chips. Duplicate statements are marked too.
 
 ## Editing messages and `autoPlay`
 
 - While editing a reply or an older message of the player's, the input belongs to Crack alone: Hyperthymesia recalls nothing and shows no `@` button or chips, because the edit goes out as typed.
-- While editing the player's **newest** message in a chat that gives rerolls reminders, the input works like a new message: the `@` button sits next to Crack's cancel button, chips start from the message's `@` picks, and recall runs against the chat as it was before that message.
+- While editing the player's **newest** message in a chat that sends reminders, the input works like a new message: the `@` button sits next to Crack's cancel button, chips start from the message's `@` picks, and recall runs against the chat as it was before that message.
 - Confirming waits for pending recall as Send does, then confirms the text the input holds with what was worked out for that exact text. Picks become what the message holds once Crack stores the edit (or at once if the text is unchanged, for which Crack stores nothing); a refused edit keeps nothing.
 - Pills then show those reminders, and the next reroll of its reply receives its picks and recalls again without entries the player removed while editing. Later edits start without those excluded entries; an `@` pick brings one back. Invalid picks hold Confirm with a toast, as they hold Send.
-- When the player's newest message has no reply (for example after deleting the reply), Crack offers no reroll; pulling the list or tapping ▶ on an empty input sends `autoPlay`. Hyperthymesia holds `autoPlay` and attaches reminders as for a reroll under the same switches when the chat's last message is the player's. An `autoPlay` following a reply goes out at once.
+- When the player's newest message has no reply (for example after deleting the reply), Crack offers no reroll; pulling the list or tapping ▶ on an empty input sends `autoPlay`. Hyperthymesia holds `autoPlay` and attaches reminders as for a reroll when the chat's last message is the player's. An `autoPlay` following a reply goes out at once.
 
 ## Send, suggested replies, rerolls, and delivery
 
@@ -118,8 +119,20 @@ Typing and Send read only what is in memory, except the optional link check and 
 - **Send:** in a chat that allowed reminders ("메시지에 기억 붙여 보내기"), the send button forces pending recall, semantic search, and link check to run at once and waits up to 2 s before sending with whatever has answered by then. Send uses the manual picks, plus automatic reminders only when worked out for the exact text sent. Without the permission, messages go out as typed immediately, and the input shows no chips.
 - **Suggested replies:** tapping one of Crack's suggested replies bypasses the input, so the tap waits up to 2 s while Hyperthymesia recalls for the suggestion's text (by words or semantic search alone, plus link check). The sent message carries only what the suggestion recalled, leaving the draft's picks and reminders untouched, and its row shows them as pills.
 - **First-chunk cleanup:** the message goes out with its `[OOC 기억]` block. On the first reply chunk containing text (or when the reply finishes without one), the stored message is written again without the block on the server and on screen, keeping the blocks of other plugins. The player is told when the block could not be taken out. From the moment Crack stores the message with the block until the edit answers, the row (and Crack's edit/copy) shows the message as typed. A block left behind by a failed edit stays visible.
-- **Rerolls:** before a reroll leaves Crack, it is held while Hyperthymesia recalls for the newest user message, the block is written onto that message (about 0.6 s on device), and it is taken out at the first piece of the new reply. Recall for a reroll never touches the composer draft. Original picks are reattached only while the room still holds their entry at its current revision; if one is gone, the reroll goes without reminders and shows the toast for left-out picks. With "다시 생성에도 기억 붙이기" off (a shared setting that starts on) or without permission, rerolls go out immediately with no edit, and a reroll without reminders leaves its message's row without pills (unless the message still holds a block).
-- **Pills:** a sent message's row shows the reminders its newest reply was written with, between its top divider and text (novel layout), or above the player's bubble on its side (bubble layout / 말풍선). Pills persist across restarts, and messages copied into a fork show none. Tapping a pill opens the same dialog as a chip.
+- **Rerolls:** before a reroll leaves Crack, it is held while Hyperthymesia recalls for the newest user message, the block is written onto that message (about 0.6 s on device), and it is taken out at the first piece of the new reply. Recall for a reroll never touches the composer draft. Original picks are reattached only while the room still holds their entry at its current revision; if one is gone, the reroll goes without reminders and shows the toast for left-out picks. In a chat with "메시지에 기억 붙여 보내기" off, rerolls go out immediately with no edit, and a reroll without reminders leaves its message's row without pills (unless the message still holds a block).
+- **Pills:** a sent message's row shows the reminders its newest reply was written with, between its top divider and text (novel layout), or above the player's bubble on its side (bubble layout / 말풍선). Pills persist across restarts. A fork made in this app keeps the pills of the messages it copied, as they were when it was made: a later reroll or edit in one chat leaves the other's pills alone, and editing or rerolling a copied message starts from the picks it was sent with. When the fork was made from a reply that had been rerolled since, the message it answers shows none, because the plugin keeps only what the newest reply was given. Forks made outside this app, or before the plugin kept their pills, show none on copied messages. Tapping a pill opens the same dialog as a chip.
+
+### Attaching to the AI's last reply
+
+With the shared setting "AI의 직전 답변에 붙이기" on (off at first), the `[OOC 기억]` block of a message goes after the text of the reply before it on Crack's server, as RE-Member's recalled memories do, and the message goes out as typed. It moves everything a message carries: `@` picks, automatic reminders, and the always-on list. "메시지에 기억 붙여 보내기" still decides whether a chat sends any.
+
+- **When it leaves:** at the first piece of the answer, as from a message. The chat never shows the block in the reply, and learning, recall by the reply, and the continuity check read the reply without it.
+- **Space:** a reply is made at most 8,000 UTF-16 units long. Wiki index's text goes in first, then the blocks of RE-Member and Hyperthymesia in the chat's priority order, each in the space left. Each leaves only with its own record, so none takes another's text with it.
+- **Pills:** the player's message shows them as before, once Crack stored it.
+- **Suggested replies:** what the suggestion recalled goes in the last reply too.
+- **Rerolls and `autoPlay`:** the reply before the player's message holds the block again, never the reply being replaced, and the message is not edited. A repair from the continuity check does the same. When Crack refuses the reroll, the block leaves the reply at once.
+- **No reply to hold it:** when what comes before the message is no reply, as in a chat without an opening message or after a reply that failed, the message or reroll goes out without reminders, its row shows no pills, and a toast says so. The same happens when Crack refuses the edit, when it takes over 5 s, or when picks do not fit in the reply. Nothing is attached to the message instead.
+- **When the message fails:** the block leaves the reply when Crack refuses the message. After the app was closed, it leaves when the player opens the chat again.
 
 ### When delivery runs into problems
 

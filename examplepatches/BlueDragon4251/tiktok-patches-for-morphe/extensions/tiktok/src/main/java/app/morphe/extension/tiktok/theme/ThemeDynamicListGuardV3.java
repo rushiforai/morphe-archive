@@ -206,6 +206,8 @@ public final class ThemeDynamicListGuardV3 {
                 Node node = queue.removeFirst();
                 View view = node.view;
                 if (view == null || view.getVisibility() != View.VISIBLE || view.getAlpha() <= 0f) continue;
+                if (isBottomBar(view) || view instanceof android.widget.Button
+                        || "TuxButton".equals(view.getClass().getSimpleName())) continue;
                 int[] xy = location(view);
                 if (xy != null) {
                     int bottom = xy[1] + Math.max(0, view.getHeight());
@@ -325,6 +327,13 @@ public final class ThemeDynamicListGuardV3 {
         }
     }
 
+    // The 48.4.2 bar satisfies the inbox-row width, height and label count checks.
+    // Its native hook owns the rectangular fill and the tab labels, even on Inbox.
+    private static boolean isBottomBar(View view) {
+        return view.getId() == ThemeNavigation.BOTTOM
+                && (ThemeNativeTargets.isOwned(view) || "X.06Lh".equals(view.getClass().getName()));
+    }
+
     private static void applyRowSurface(ViewGroup group, int surface, int divider, int radiusDp) {
         try {
             GradientDrawable drawable = new GradientDrawable();
@@ -352,7 +361,7 @@ public final class ThemeDynamicListGuardV3 {
         try {
             for (int i = 0; i < row.getChildCount(); i++) {
                 View child = row.getChildAt(i);
-                if (!(child instanceof ViewGroup)) continue;
+                if (!(child instanceof ViewGroup) || isBottomBar(child)) continue;
                 ViewGroup group = (ViewGroup) child;
                 int width = group.getWidth();
                 int height = group.getHeight();
@@ -406,7 +415,8 @@ public final class ThemeDynamicListGuardV3 {
                 View child = root.getChildAt(i);
                 if (!(child instanceof ViewGroup)) continue;
                 ViewGroup group = (ViewGroup) child;
-                if (isRow(group, rootWidth, rootHeight, titleBottom)) return true;
+                // A wrapper around the native bar must not become a rounded card either.
+                if (isBottomBar(group) || isRow(group, rootWidth, rootHeight, titleBottom)) return true;
                 if (hasRowDescendant(group, rootWidth, rootHeight, titleBottom, depth - 1)) return true;
             }
         } catch (Throwable ignored) {

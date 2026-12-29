@@ -1,7 +1,8 @@
 # Le Monde patches: technical notes
 
-Tested: **Le Monde 9.30 (versionCode 910020240), arm64-v8a**, package `com.lemonde.androidapp`.
-Input is the APKM bundle from apkmirror.com.
+All four patches applied individually and together to the base APK of **Le Monde 9.31.1
+(versionCode 910020242)**, package `com.lemonde.androidapp`, from the APKMirror APKM.
+The supported target is arm64-v8a. The emulator results below are from 9.30.
 
 | Item | Value |
 |---|---|

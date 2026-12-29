@@ -7,14 +7,14 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.content.res.ColorStateList;
 import android.view.ViewTreeObserver;
-import java.util.ArrayDeque;
+import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
 import app.morphe.extension.shared.Logger;
 
 /** Roots supplied by verified native lifecycle hooks. No labels, dimensions or class-name guesses. */
 public final class ThemeNativeTargets {
-    private static final int PROFILE = 1, SIDEBAR = 2, SEARCH = 3, CHAT = 4, NAV = 5, NAV_DIVIDER = 6;
+    private static final int PROFILE = 1, SIDEBAR = 2, SEARCH = 3, CHAT = 4, NAV = 5, NAV_DIVIDER = 6, HEADER = 7;
     private static final Map<View, Target> TARGETS = new WeakHashMap<>();
     private ThemeNativeTargets() {}
 
@@ -23,11 +23,25 @@ public final class ThemeNativeTargets {
     public static void search(View view) { register(view, SEARCH); }
     public static void chat(View view) { register(view, CHAT); }
     public static void navigation(View view) { register(view, NAV); }
-    public static void navigationDivider(View view) { register(view, NAV_DIVIDER); }
+    public static void navigationDivider(View view) {
+        // A background writer can run before showBottomTab assigns the actual tab bar.
+        if (view != null && view.getId() == ThemeNavigation.BOTTOM
+                && "06Lh".equals(view.getClass().getSimpleName())) register(view, NAV);
+        else register(view, NAV_DIVIDER);
+    }
+
+    /** Called from the existing activity walk and the native profile's layout observer. */
+    static boolean header(View view) {
+        if (!ThemeNavigation.isHeader(view)) return false;
+        register(view, HEADER);
+        return true;
+    }
 
     /** Native pager entry after computeScroll, before any child is drawn in this frame. */
     public static void beforePagerDraw(ViewGroup pager) {
         if (pager == null) return;
+        CommentSurface.watch(pager.getRootView());
+        try { FeedOverlayContrast.beforeDraw(pager); } catch (Throwable ignored) { }
         try {
             for (Map.Entry<View, Target> entry : TARGETS.entrySet()) {
                 View profile = entry.getKey();
@@ -69,19 +83,17 @@ public final class ThemeNativeTargets {
         return false;
     }
 
-    private static boolean active(View view) {
-        return !"default".equals(ThemeStateStore.currentPreset(view.getContext()));
-    }
-
     private static void color(View view, int value, Target target) {
         Drawable current = view.getBackground();
         Fill fill = target.fills.get(view);
         boolean changedInPlace = fill != null && current == fill.applied && current instanceof ColorDrawable
                 && ((ColorDrawable) current).getColor() != fill.appliedColor;
-        if (fill == null || current != fill.applied || changedInPlace || view.getBackgroundTintList() != null) {
+        if (fill == null || current != fill.applied || changedInPlace) {
             Drawable nativeValue = changedInPlace ? new ColorDrawable(((ColorDrawable) current).getColor()) : current;
             fill = new Fill(nativeValue, view.getBackgroundTintList());
             target.fills.put(view, fill);
+        } else if (view.getBackgroundTintList() != null) {
+            fill.tint = view.getBackgroundTintList();
         }
         if (!(current instanceof ColorDrawable) || ((ColorDrawable) current).getColor() != value) {
             // Do not mutate TikTok's ColorDrawable: keep the native snapshot intact for Default.
@@ -94,49 +106,46 @@ public final class ThemeNativeTargets {
 
     private static final class Fill {
         final Drawable original;
-        final ColorStateList tint;
+        ColorStateList tint;
         Drawable applied;
         int appliedColor;
         Fill(Drawable original, ColorStateList tint) { this.original = original; this.tint = tint; }
     }
 
-    private static boolean pageFill(int color, View root) {
+    private static boolean pageFill(int color, ThemeNavigation palette) {
         int rgb = color & 0xffffff;
-        return rgb == (ThemeEngine.backgroundColor(root.getContext()) & 0xffffff)
-                || rgb == (ThemeEngine.surfaceColor(root.getContext()) & 0xffffff)
+        return rgb == (palette.background & 0xffffff)
+                || rgb == (palette.surface & 0xffffff)
                 || rgb == 0 || rgb == 0x121212 || rgb == 0x161823
                 || rgb == 0x1e1e1e || rgb == 0x252525 || rgb == 0xffffff;
     }
 
     /** Map only flat page fills within a native-owned subtree; media and Compose palettes stay native. */
     private static void page(View root, boolean overlay, Target target) {
-        color(root, overlay ? ThemeEngine.surfaceColor(root.getContext())
-                : ThemeEngine.backgroundColor(root.getContext()), target);
-        if (!(root instanceof ViewGroup)) return;
-        ArrayDeque<View> queue = new ArrayDeque<>();
-        ViewGroup group = (ViewGroup) root;
-        for (int i = 0; i < group.getChildCount(); i++) queue.add(group.getChildAt(i));
-        while (!queue.isEmpty()) {
-            View view = queue.removeFirst();
+        color(root, overlay ? target.palette.surface : target.palette.background, target);
+        if (root instanceof ViewGroup) pageChildren((ViewGroup) root, overlay, target, 0);
+    }
+
+    private static void pageChildren(ViewGroup parent, boolean overlay, Target target, int depth) {
+        if (depth > 64) return;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View view = parent.getChildAt(i);
             if (!(view instanceof ViewGroup) || isOwned(view)) continue;
             Drawable background = view.getBackground();
-            if (background instanceof ColorDrawable && pageFill(((ColorDrawable) background).getColor(), root)) {
-                color(view, overlay ? Color.TRANSPARENT : ThemeEngine.backgroundColor(root.getContext()), target);
+            if (background instanceof ColorDrawable && !ThemePanelContrast.ownsPlane(view) && pageFill(((ColorDrawable) background).getColor(), target.palette)) {
+                color(view, overlay ? Color.TRANSPARENT : target.palette.background, target);
             }
-            ViewGroup child = (ViewGroup) view;
-            for (int i = 0; i < child.getChildCount(); i++) queue.add(child.getChildAt(i));
+            pageChildren((ViewGroup) view, overlay, target, depth + 1);
         }
     }
 
-    private static View visibleSidebar(View main) {
+    private static View visibleSidebar(View main, int[] origin, int[] location) {
         int width = main.getRootView().getWidth();
-        int[] origin = new int[2];
         main.getRootView().getLocationOnScreen(origin);
         for (Map.Entry<View, Target> entry : TARGETS.entrySet()) {
             View sidebar = entry.getKey();
             if (entry.getValue().kind != SIDEBAR || !sidebar.isAttachedToWindow()
                     || sidebar.getRootView() != main.getRootView() || !sidebar.isShown()) continue;
-            int[] location = new int[2];
             sidebar.getLocationOnScreen(location);
             if (location[0] < origin[0] + width && location[0] + sidebar.getWidth() > origin[0]) return sidebar;
         }
@@ -151,33 +160,64 @@ public final class ThemeNativeTargets {
     }
 
     private static final class Target implements View.OnAttachStateChangeListener,
-            ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnScrollChangedListener {
+            ViewTreeObserver.OnPreDrawListener, ViewTreeObserver.OnScrollChangedListener,
+            ViewTreeObserver.OnGlobalLayoutListener {
         // WeakHashMap values must not retain their keys.
-        final java.lang.ref.WeakReference<View> reference;
+        final WeakReference<View> reference;
+        WeakReference<View> profileHeader;
+        final ThemeNavigation palette;
+        final int[] position = new int[2], origin = new int[2];
         final int kind;
         ViewTreeObserver observer;
         float correction;
         float lastApplied;
         final Map<View, Fill> fills = new WeakHashMap<>();
         final Map<ViewGroup, boolean[]> clips = new WeakHashMap<>();
-        Target(View view, int kind) { reference = new java.lang.ref.WeakReference<>(view); this.kind = kind; }
+        Target(View view, int kind) {
+            reference = new WeakReference<>(view);
+            this.kind = kind;
+            palette = kind == PROFILE || kind == CHAT ? null : new ThemeNavigation();
+        }
         void attach() {
             View view = reference.get();
             if (view == null) return;
             detach();
             observer = view.getViewTreeObserver();
             observer.addOnPreDrawListener(this);
-            if (kind == PROFILE) observer.addOnScrollChangedListener(this);
+            if (kind == PROFILE) {
+                observer.addOnScrollChangedListener(this);
+                observer.addOnGlobalLayoutListener(this);
+                onGlobalLayout();
+            } else if (kind == HEADER && view.getId() == 0x7f0a524a) {
+                observer.addOnGlobalLayoutListener(this);
+            }
+        }
+        @Override public void onGlobalLayout() {
+            if (kind == HEADER) {
+                // A tab change may draw only once before the ordinary rescan is due.
+                nextHistoryRefresh = 0;
+                return;
+            }
+            try {
+                View root = reference.get();
+                if (root == null || kind != PROFILE) return;
+                View current = profileHeader == null ? null : profileHeader.get();
+                if (current != null && current.isAttachedToWindow()) return;
+                View bar = root.findViewById(ThemeNavigation.PROFILE_HEADER);
+                if (header(bar)) profileHeader = new WeakReference<>(bar);
+            } catch (Throwable ignored) { }
         }
         void detach() {
             if (observer != null && observer.isAlive()) {
                 observer.removeOnPreDrawListener(this);
                 observer.removeOnScrollChangedListener(this);
+                if (kind == PROFILE || kind == HEADER) observer.removeOnGlobalLayoutListener(this);
             }
             observer = null;
             restoreClips();
         }
         void restoreClips() {
+            if (clips.isEmpty()) return;
             for (Map.Entry<ViewGroup, boolean[]> entry : clips.entrySet()) {
                 entry.getKey().setClipChildren(entry.getValue()[0]);
                 entry.getKey().setClipToPadding(entry.getValue()[1]);
@@ -197,16 +237,27 @@ public final class ThemeNativeTargets {
                 if (contains(group, sidebar)) break;
             }
         }
+        private long nextHistoryRefresh;
+
         void apply() {
             View view = reference.get();
             if (view == null) return;
-            boolean enabled = active(view);
+            String preset = ThemeStateStore.currentPreset(view.getContext());
+            boolean enabled = !"default".equals(preset);
+            if (enabled && (kind == CHAT || kind == NAV || kind == SEARCH || kind == PROFILE)) {
+                if (kind == PROFILE && view.isAttachedToWindow()) ProfileContrast.observe(view.getRootView(), false);
+                ThemePanelContrast.refreshRoot(view.getRootView());
+            }
+            if (palette != null) {
+                if (enabled) palette.refresh(view.getContext(), preset);
+                else palette.restore();
+            }
             if (kind == PROFILE) {
-                View sidebar = enabled ? visibleSidebar(view) : null;
+                if (enabled) ThemePanelContrast.profile(view);
+                View sidebar = enabled ? visibleSidebar(view, origin, position) : null;
                 if (sidebar != null) allowProfileUnderDrawer(view, sidebar);
                 else restoreClips();
                 // Undo mathematically, never write a displaced intermediate frame to the View.
-                int[] position = new int[2], origin = new int[2];
                 view.getLocationOnScreen(position);
                 view.getRootView().getLocationOnScreen(origin);
                 float current = view.getTranslationX();
@@ -219,15 +270,47 @@ public final class ThemeNativeTargets {
                 // A native direct translation neutralized at zero needs no ancestor undo later.
                 correction = applied == 0 ? 0 : next;
                 lastApplied = applied;
-            } else if (enabled && kind == SIDEBAR) page(view, true, this);
-            else if (enabled && kind == SEARCH) page(view, false, this);
-            else if (enabled && kind == NAV) page(view, true, this);
-            else if (enabled && kind == NAV_DIVIDER) color(view, ThemeEngine.dividerColor(view.getContext()), this);
+            } else if (enabled && kind == SIDEBAR) {
+                page(view, true, this);
+                ThemePanelContrast.sidebar(view);
+                if (view.isShown() && view.hasWindowFocus()) {
+                    view.getLocationOnScreen(position);
+                    View root = view.getRootView();
+                    root.getLocationOnScreen(origin);
+                    if (position[0] < origin[0] + root.getWidth()
+                            && position[0] + view.getWidth() > origin[0]) SparkPanel.visibleDrawer(view);
+                }
+            } else if (enabled && kind == SEARCH) {
+                page(view, false, this);
+                ThemePanelContrast.search(view);
+            } else if (enabled && kind == NAV) {
+                page(view, true, this);
+                palette.tabs(view);
+            } else if (enabled && kind == NAV_DIVIDER) {
+                color(view, palette.divider, this);
+            } else if (enabled && kind == HEADER) {
+                View content = view.findViewById(ThemeNavigation.CONTENT);
+                if (content != null) {
+                    color(view, palette.background, this);
+                    color(content, Color.TRANSPARENT, this);
+                    palette.header(content);
+                    if (view.getId() == 0x7f0a524a && android.os.SystemClock.uptimeMillis() >= nextHistoryRefresh) {
+                        nextHistoryRefresh = android.os.SystemClock.uptimeMillis() + 220;
+                        ThemePanelContrast.settingsInsets(view.getRootView());
+                    }
+                }
+            }
+            if (!enabled && (kind == PROFILE || kind == SIDEBAR || kind == SEARCH)) {
+                ThemePanelContrast.restore(view);
+            }
             if (!enabled && !fills.isEmpty()) {
                 for (Map.Entry<View, Fill> entry : fills.entrySet()) {
                     View target = entry.getKey();
                     Fill fill = entry.getValue();
-                    if (target.getBackground() == fill.applied) {
+                    Drawable current = target.getBackground();
+                    if (current == fill.applied && target.getBackgroundTintList() == null
+                            && (!(current instanceof ColorDrawable)
+                            || ((ColorDrawable) current).getColor() == fill.appliedColor)) {
                         target.setBackground(fill.original);
                         target.setBackgroundTintList(fill.tint);
                     }

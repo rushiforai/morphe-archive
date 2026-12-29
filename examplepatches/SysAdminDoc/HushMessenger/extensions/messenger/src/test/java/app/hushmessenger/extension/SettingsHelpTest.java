@@ -188,12 +188,32 @@ public class SettingsHelpTest {
         assertEquals(View.VISIBLE, summary.getVisibility());
     }
 
-    @Test public void theQuestionMarkReadsOnEveryCard() {
+    @Test public void theQuestionMarkIsAPlainHintGrayMarkThatReadsOnEveryCard() {
         for (boolean light : new boolean[] {false, true}) {
             SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), light);
-            double ratio = contrast(ui.heading, DescriptionInfo.Mark.fill(ui));
+            TextView title = new TextView(RuntimeEnvironment.getApplication());
+            DescriptionInfo.bind(ui, title, new TextView(RuntimeEnvironment.getApplication()), true, false, () -> {});
+            DescriptionInfo.Mark mark = (DescriptionInfo.Mark) title.getCompoundDrawablesRelative()[2];
+            assertEquals("No disc, the hint gray", ui.hint, mark.color);
+            double ratio = contrast(mark.color, ui.card);
             assertTrue((light ? "light " : "dark ") + ratio, ratio >= 4.5);
         }
+    }
+
+    @Test public void aRowWithAQuestionMarkLetsItsNameSpanTheLineSoTheMarkSitsBesideTheSwitch() {
+        SettingsUi ui = new SettingsUi(RuntimeEnvironment.getApplication(), false);
+        android.widget.LinearLayout line = new android.widget.LinearLayout(RuntimeEnvironment.getApplication());
+        TextView title = new TextView(RuntimeEnvironment.getApplication());
+        line.addView(title, new android.widget.LinearLayout.LayoutParams(-2, -2));
+        DescriptionInfo.bind(ui, title, new TextView(RuntimeEnvironment.getApplication()), true, false, () -> {});
+        android.widget.LinearLayout.LayoutParams params = (android.widget.LinearLayout.LayoutParams) title.getLayoutParams();
+        assertEquals(0, params.width);
+        assertEquals(1f, params.weight, 0f);
+        // With the description back under the name, the name takes only its words' width again.
+        DescriptionInfo.bind(ui, title, new TextView(RuntimeEnvironment.getApplication()), false, false, () -> {});
+        params = (android.widget.LinearLayout.LayoutParams) title.getLayoutParams();
+        assertEquals(-2, params.width);
+        assertEquals(0f, params.weight, 0f);
     }
 
     private static double contrast(int a, int b) {

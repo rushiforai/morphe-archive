@@ -138,8 +138,10 @@ public final class GboardCustomStickersSuggestions {
                 input.deleteSurroundingText(typedWord.length(), 0);
             }
         }
-        return input.commitContent(content, InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,
-                null);
+        boolean sent = input.commitContent(content,
+                InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION, null);
+        if (sent) GboardCustomStickersStore.recordUse(context, match.packId, match.fileName);
+        return sent;
     }
 
     static String mimeOf(String fileName) {

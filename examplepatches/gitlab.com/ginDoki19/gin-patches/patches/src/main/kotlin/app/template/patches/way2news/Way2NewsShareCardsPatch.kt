@@ -8,6 +8,9 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.booleanOption
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.template.patches.shared.Constants.COMPATIBILITY_WAY2NEWS
 import com.android.tools.smali.dexlib2.Opcode
@@ -70,11 +73,25 @@ private val hideImageCardLogoOption = booleanOption(
     description = "Hides only the Way2News fallback mark in the image-card writer block.",
 )
 
+private val stopScreenshotPromptOption = booleanOption(
+    key = "stopScreenshotSharePrompt",
+    default = true,
+    title = "Disable automatic screenshot sharing",
+    description = "Prevents Way2News from opening its share dialog when a screenshot is taken.",
+)
+
+private val hideSharedBrandingOption = booleanOption(
+    key = "hideShareBranding",
+    default = true,
+    title = "Hide branding in shared cards",
+    description = "Removes the Way2News share strip and watermark while keeping manual sharing.",
+)
+
 /** Combines the three independently configurable Way2News logo removals. */
 @Suppress("unused")
 val cleanWay2NewsFeedPatch = bytecodePatch(
     name = "Clean the feed",
-    description = "Choose whether to hide the Way2News logo on regular feed cards, video posters, and image cards.",
+    description = "Hide feed logos and share branding, and prevent automatic screenshot sharing.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_WAY2NEWS)
@@ -82,95 +99,59 @@ val cleanWay2NewsFeedPatch = bytecodePatch(
     val hideFeedLogo by hideFeedLogoOption()
     val hideVideoLogo by hideVideoLogoOption()
     val hideImageCardLogo by hideImageCardLogoOption()
+    val stopScreenshotPrompt by stopScreenshotPromptOption()
+    val hideSharedBranding by hideSharedBrandingOption()
 
     execute {
         if (hideFeedLogo == true || hideVideoLogo == true) {
             hideWay2NewsNormalCardLogo(hideFeedLogo == true, hideVideoLogo == true)
         }
         if (hideImageCardLogo == true) hideWay2NewsImageCardLogo()
+        if (hideFeedLogo == true || hideVideoLogo == true) {
+            hideWay2NewsLogoAfterShare(hideFeedLogo == true, hideVideoLogo == true)
+        }
+        if (stopScreenshotPrompt == true) disableWay2NewsScreenshotPrompt()
+        if (hideSharedBranding == true) hideWay2NewsShareBranding()
     }
 }
 
 private fun hideWay2NewsNormalCardLogo(hideFeedLogo: Boolean, hideVideoLogo: Boolean) {
+    val source = normalFeedAppLogoFingerprint.method
+    val owner = normalFeedAppLogoFingerprint.classDef
     val method = mutableMethod(normalFeedAppLogoFingerprint)
-    val implementation = method.implementation
+    val instructions = method.implementation?.instructions?.toList()
         ?: throw PatchException("Way2News normal-feed logo binder has no implementation")
-    val instructions = implementation.instructions.toList()
-    val logoCalls = instructions.indices.filter { index ->
-        val reference = methodReference(instructions[index])
-        instructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
-            reference?.definingClass == "Landroid/widget/ImageView;" &&
-            reference.name == "setImageResource" && reference.parameterTypes == listOf("I") &&
-            reference.returnType == "V"
+    val logoCalls = instructions.count { instruction ->
+        val ref = methodReference(instruction)
+        instruction.opcode == Opcode.INVOKE_VIRTUAL && ref?.definingClass == "Landroid/widget/ImageView;" &&
+            ref.name == "setImageResource" && ref.parameterTypes == listOf("I") && ref.returnType == "V"
     }
-    if (logoCalls.size != 2) {
-        throw PatchException(
-            "Way2News normal-feed logo binder no longer has the two audited resource branches; refusing to patch.",
-        )
-    }
-
-    val videoContentMethod = hasInlineVideoContentFingerprint.method
-    val alreadyInstalled = logoCalls.count { index ->
-        val next = instructions.getOrNull(index + 1)
-        val reference = next?.let(::methodReference)
-        (next?.opcode == Opcode.INVOKE_DIRECT &&
-            reference?.definingClass == NEWS_NORMAL_VIEW_HOLDER &&
-            reference.name == videoContentMethod.name &&
-            reference.parameterTypes == videoContentMethod.parameterTypes &&
-            reference.returnType == videoContentMethod.returnType) ||
-            (next?.opcode == Opcode.CONST_16 &&
-                methodReference(instructions.getOrNull(index + 2)
-                    ?: return@count false)?.let { setVisibility ->
-                    setVisibility.definingClass == "Landroid/view/View;" &&
-                        setVisibility.name == "setVisibility" &&
-                        setVisibility.parameterTypes == listOf("I") &&
-                        setVisibility.returnType == "V"
-                } == true)
-    }
-    if (alreadyInstalled == logoCalls.size) {
-        println("Way2News: normal feed/video logo hook is already installed.")
-        return
-    }
-    if (alreadyInstalled != 0) {
-        throw PatchException("Way2News normal-feed logo branches are only partially patched; refusing to continue")
-    }
-
-    for ((branchNumber, index) in logoCalls.withIndex().reversed()) {
-        val receiver = (instructions[index] as? FiveRegisterInstruction)?.registerC
-            ?: throw PatchException("Could not identify the normal-feed logo ImageView register")
-        if (receiver != 7) {
-            throw PatchException("Way2News normal-feed logo register changed; refusing to patch")
-        }
-        if (instructions.getOrNull(index + 1)?.opcode != Opcode.RETURN_VOID) {
-            throw PatchException("Way2News normal-feed logo branch changed; refusing to inject visibility code")
-        }
-
-        if (hideFeedLogo && hideVideoLogo) {
-            method.addInstructions(index + 1, """
-                const/16 v0, 0x8
-                invoke-virtual {v$receiver, v0}, Landroid/view/View;->setVisibility(I)V
-            """.trimIndent())
-        } else {
-            val returnTarget = method.getInstruction(index + 1)
-            val skipCondition = if (hideFeedLogo) "if-nez" else "if-eqz"
-            val skipLabel = "way2news_logo_skip_$branchNumber"
-            method.addInstructionsWithLabels(index + 1, """
-                invoke-direct {p0, p1}, $NEWS_NORMAL_VIEW_HOLDER->${videoContentMethod.name}($NEWSPAPER_MODEL)Z
-                move-result v0
-                $skipCondition v0, :$skipLabel
-                const/16 v0, 0x8
-                invoke-virtual {v$receiver, v0}, Landroid/view/View;->setVisibility(I)V
-            """.trimIndent(), ExternalLabel(skipLabel, returnTarget))
-        }
-    }
-
-    println(
-        when {
-            hideFeedLogo && hideVideoLogo -> "Way2News: hid the normal feed and video-card logos."
-            hideFeedLogo -> "Way2News: hid the regular feed logo, leaving video posters unchanged."
-            else -> "Way2News: hid the video-card logo, leaving regular feed cards unchanged."
-        },
-    )
+    if (logoCalls != 2) throw PatchException("Way2News normal-feed logo binder changed")
+    val savedName = "ginOriginal_bindNewsNormalPostIdAndAppLogo"
+    if (owner.methods.any { it.name == savedName }) throw PatchException("Way2News: start with the stock APK")
+    val original = ImmutableMethod(source.definingClass, savedName, method.parameters, method.returnType,
+        method.accessFlags, emptySet(), method.hiddenApiRestrictions, method.implementation).toMutable()
+    val wrapper = ImmutableMethod(source.definingClass, method.name, method.parameters, method.returnType,
+        method.accessFlags, method.annotations, method.hiddenApiRestrictions, MutableMethodImplementation(5)).toMutable()
+    val classify = if (hideFeedLogo && hideVideoLogo) "" else """
+        invoke-direct {p0, p1}, $NEWS_NORMAL_VIEW_HOLDER->hasInlineVideoContent($NEWSPAPER_MODEL)Z
+        move-result v1
+        ${if (hideFeedLogo) "if-nez v1, :done" else "if-eqz v1, :done"}
+    """.trimIndent()
+    wrapper.addInstructions(0, """
+        invoke-direct {p0, p1, p2}, $NEWS_NORMAL_VIEW_HOLDER->$savedName($NEWSPAPER_MODEL Ljava/lang/String;)V
+        iget-object v0, p0, $NEWS_NORMAL_VIEW_HOLDER->iv_app_logo:Landroid/widget/ImageView;
+        if-eqz v0, :done
+        $classify
+        const/16 v1, 0x8
+        invoke-virtual {v0, v1}, Landroid/view/View;->setVisibility(I)V
+        :done
+        return-void
+    """.trimIndent())
+    owner.methods.remove(method)
+    owner.methods.add(original)
+    owner.methods.add(wrapper)
+    println("Way2News: applied independent feed and video logo settings.")
 }
 
 private fun hideWay2NewsImageCardLogo() {
@@ -206,9 +187,24 @@ private fun hideWay2NewsImageCardLogo() {
         throw PatchException("Way2News image-card logo branch changed; refusing to inject visibility code")
     }
 
+    // The view holder is recycled. Restore visibility when a real writer image
+    // replaces the fallback logo, otherwise the previous card keeps it hidden.
+    val realImageIndex = instructions.indices.filter { index ->
+        val ref = methodReference(instructions[index])
+        instructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
+            ref?.definingClass == "Lcom/squareup/picasso/v;" && ref.name == "g" &&
+            ref.parameterTypes == listOf("Landroid/widget/ImageView;") && ref.returnType == "V" &&
+            (instructions[index] as? FiveRegisterInstruction)?.registerD == receiver
+    }.singleOrNull() ?: throw PatchException("Way2News image-card writer image branch changed")
+    if (realImageIndex <= setLogoIndex) throw PatchException("Way2News image-card branch order changed")
+    method.addInstructions(realImageIndex + 1, """
+        const/4 v0, 0x0
+        invoke-virtual {v$receiver, v0}, Landroid/view/View;->setVisibility(I)V
+    """.trimIndent())
+
     method.addInstructions(setLogoIndex + 1, """
         const/16 v0, 0x8
-        invoke-virtual {v$receiver}, Landroid/view/View;->setVisibility(I)V
+        invoke-virtual {v$receiver, v0}, Landroid/view/View;->setVisibility(I)V
     """.trimIndent())
     println("Way2News: hid the fallback logo only in the image-card writer block.")
 }

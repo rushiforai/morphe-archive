@@ -16,8 +16,10 @@ val pixelStudioEnableOnNonPixelDevicesPatch = patch(
     name = "Enable on non-Pixel devices",
     description = "Marks the PIXEL_2024_EXPERIENCE manifest requirement optional and makes the " +
         "single hfp.c() launch evaluator true on non-Pixel devices. The separate Pixel 2026 / " +
-        "midyear launcher-icon logic and all Phenotype flags are preserved. AiCore and model " +
-        "delivery still depend on device and server support.",
+        "midyear launcher-icon logic and all Phenotype flags are preserved. Pixel Studio 2.3 " +
+        "is Google's sunset build: the app intentionally replaces its image feed with the " +
+        "Open Gemini page, and the feed RPC rejects non-attested devices, so this enables " +
+        "launch and screenshot editing without restoring removed content or server access.",
     default = true,
 ) {
     compatibleWith(PIXEL_STUDIO_COMPATIBILITY)

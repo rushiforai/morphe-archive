@@ -4,8 +4,8 @@ import "./list-fit.js"; // runs first: the files keep their old order (tools/esm
 import { expose } from "./env.js";
 import { $, rowTexts, swapRowTexts } from "./dom.js";
 import { cssNum } from "./motion.js";
-import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, prefValues, state, defaults, isHideKey,
-  rowOf, parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES,
+import { I, esc, SECTIONS, A, isNewKey, NEW_TAG, PREF, selected, section, CAT, prefValues, state, LS_STATE, defaults,
+  isHideKey, rowOf, parentsOk, title, design, cleanOf, shownTitle, stateWord, cleanBroken, ROW_TOGGLES,
   toggleHTML } from "./core.js";
 import { SCREEN_TOP, LAYOUT, RELATED, MISC_GROUP, NEXT_TO, SAME_SLOT } from "./list-layout.js";
 import { OFF_LIST } from "./stories/version.js";
@@ -27,6 +27,7 @@ import { fitOpts, GLIDE_REDUCED, toggleGlide, lockedFromAfar, hideLocked, BAND_P
   shownHeads, syncHeads, syncGroups, foldAway, mergeZonePreview, ULK_MS, unlocking, unlockBatch, unlockFx, relockFx,
   offScreen, carryUnlocks } from "./list-glide.js";
 import { withLock, stripUnlock } from "./list-lock.js";
+import { pinDrawn } from "./list-pin.js";
 import { readyClear } from "./ready.js";
 import { searching, renderSearch } from "./list-search.js";
 import { afterBusy, fitSums } from "./interactions.js";
@@ -67,9 +68,9 @@ function rowHTML(k, live, pop) {
   else if (pickable(k)) ctl = pickControl(k, dis ? "disabled" : ""); // (one of Morphe's pick lists, list-dialogs.js pickDialog)
   else if (isBool && design === "clean" && cleanOf(k)) right = toggleHTML(k);
   else if (isBool) right = swHTML(); // the Morphe design, and a setting the Clean design can't read: a switch
+  else if (info && ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit
   else if (live && a.kind !== "scenario") ctl = controlFor(k);
   else if (!info) ctl = controlFor(k);
-  else if (ACTION_ROWS[k]) right = actionFor(k); // a compact pill on the right, where the toggles sit
   else ctl = linkFor(k);
   if (ROW_TOGGLES[k]) { ctl = ""; right = wwToggle(k); }
   // A list setting (speeds, filter words): the chips are the control, so nothing sits on the right and
@@ -149,7 +150,8 @@ const SB_SUM = "What SponsorBlock does with this kind of segment", SB_SAYS = "Wh
 // else (another setting, another tab) keep their own line.
 const GROUP_MIN = 2;
 const parentNeed = k => { const P = PARENT_OF[k]; if (!P || PREF[P]?.type !== "boolean") return null; return (PREF[k].parents || []).find(x => x.key === P) || { key: P, mode: "" }; }; // (a Morphe availability rule names it too: DeepL API key)
-const lockedByParent = k => !!PREF[k] && !parentsOk(k) && !!parentNeed(k) && blockerOf(k) === PARENT_OF[k];
+// (and only while that setting is not yet as they need it: a notice never asks to turn on what is on, whatever else locks them, Dec 28)
+const lockedByParent = k => { if (!PREF[k] || parentsOk(k)) return false; const n = parentNeed(k); return !!n && !!state[n.key] === (n.mode === "not") && blockerOf(k) === n.key; };
 // (and their notice is only there where the setting that unlocks them is: the New tab lists Discord's new settings
 // without Discord Rich Presence, and they had neither line nor button, Dec 27)
 const listsKey = k => [...MEMBERS[section].live, ...MEMBERS[section].misc].includes(k);
@@ -317,7 +319,25 @@ const foldingKids = new Map(); // sub-option groups still folding away: their ol
 let peekKid = null, peekPar = null, lastOpen = new Set(), lastDis = { sec: null, keys: new Set() };
 function setPeekKid(v) { return (peekKid = v); } // set from another file
 function setPeekPar(v) { return (peekPar = v); } // set from another file
-const collapsed = new Set();
+// What the user folds, a card's sub-settings (collapsed) or a section under its name (list-glide.js folded), stays folded
+// on every later visit, after a restart and after an update (Dec 28, Max: "dropdown state should be remembered locally").
+// A card that is sought (search, Take me, a part pressed in the preview) opens what it is in for that visit only: the
+// next screen opened puts back what the user chose (foldsBack).
+const FOLDS_KEY = LS_STATE + "-folded", keptFolds = { kids: [], bands: [] };
+try { const kept = JSON.parse(localStorage.getItem(FOLDS_KEY)) || {}; for (const n in keptFolds) if (Array.isArray(kept[n])) keptFolds[n] = kept[n]; } catch { /* storage unavailable */ }
+const collapsed = new Set(keptFolds.kids), folded = new Set(keptFolds.bands);
+function keepFold(which, id, shut) {
+  const live = which === "kids" ? collapsed : folded; shut ? live.add(id) : live.delete(id);
+  keptFolds[which] = keptFolds[which].filter(x => x !== id).concat(shut ? id : []);
+  try { localStorage.setItem(FOLDS_KEY, JSON.stringify(keptFolds)); } catch { /* storage unavailable */ }
+}
+// true when something was put back
+function foldsBack() {
+  return [[collapsed, keptFolds.kids], [folded, keptFolds.bands]].filter(([live, kept]) => {
+    if (live.size === kept.length && kept.every(x => live.has(x))) return false;
+    live.clear(); kept.forEach(x => live.add(x)); return true;
+  }).length > 0;
+}
 // a screen whose settings come from all over (SECTIONS entry with byPlace) lists them under where each one lives
 const byPlaceOf = id => !!SECTIONS.find(s => s.id === id)?.byPlace;
 // A tab with one main switch (MAIN_SWITCH): the switch first, then its notes, the settings it unlocks in the order they
@@ -348,6 +368,7 @@ function mainPlan(sec, pos) {
 function markUnder(list) {
   const m = mainSwitch(), out = !!m && !!state[m] === isHideKey(m); // (off: all of them, also one Morphe leaves usable)
   list.querySelectorAll(".row.under").forEach(r => { const off = out || !parentsOk(r.dataset.row); r.classList.toggle("asleep", off); r.setAttribute("aria-disabled", off); });
+  pinDrawn(); // (before the redraw measures what is in view: the switch held there glides)
 }
 // Settings Morphe added that have not been reviewed for the editor yet (isNewKey, core.js) are pinned to the top
 // of their screen under "New settings", with their sub-settings, instead of going to the end under "More
@@ -356,6 +377,13 @@ function markUnder(list) {
 function planNew(sec) {
   const m = MEMBERS[sec];
   return byPlaceOf(sec) || mainSwitch(sec) ? [] : [...m.live, ...m.misc].filter(k => isNewKey(k) && !PARENT_OF[k]);
+}
+// New settings that Morphe keeps on a small screen of its own stand under that screen's name while they are New, as they do
+// at their place once they left it (LAYOUT): "Height" and "Photo size" say little alone (Shorts seekbar, Shorts liked heart)
+const smallScreen = k => (LAYOUT[sectionOf(k)] || []).some(([cap]) => cap === PREF[k].subScreenTitle) ? PREF[k].subScreenTitle : "";
+function capNew(ks) {
+  const groups = Map.groupBy(ks, smallScreen);
+  return [...groups].sort(([a], [b]) => !!a - !!b).flatMap(([cap, g]) => cap ? [{ cap, still: true }, ...g] : g);
 }
 // The order of a screen's list below its New settings (unreviewed, planNew), without drawing anything or
 // touching the page: the parts renderList draws, in order. A part is a heading ({ head: "all" } Settings,
@@ -370,7 +398,7 @@ function planList(sec, unreviewed, pos) {
   if (byPlaceOf(sec)) {
     // a screen listing settings from all over (byPlace): each group is headed by where its settings live
     const groups = Object.groupBy(m.misc.filter(k => !PARENT_OF[k] || !m.misc.includes(PARENT_OF[k])), k => placeLabel(sectionOf(k)));
-    for (const g of Object.keys(groups).sort()) plan.push({ place: g, n: groups[g].length }, { cards: groups[g] });
+    for (const g of Object.keys(groups).sort()) plan.push({ place: g, n: groups[g].length }, { cards: capNew(groups[g]) });
   } else if (sec !== "misc") {
     const top = m.live.filter(k => !PARENT_OF[k] && notNew(k));
     // in the clean design a setting whose title can't be converted keeps Morphe's look, at the end
@@ -543,11 +571,12 @@ function renderList() {
   const unreviewed = planNew(section);
   // (the note says "no preview yet" only while none of them has one: a new setting given its animation stays here
   // until it has been reviewed)
-  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, (shareWords(unreviewed), shareCards(unreviewed.map(withKids))));
+  const capped = c => typeof c === "string" ? withKids(c) : c.still ? `<div class="subhead" data-h="${esc(c.cap)}">${esc(c.cap)}</div>` : `<div class="subhead${bandAttrs(c.cap)}" data-h="${esc(c.cap)}">${esc(c.cap)}${BAND_PILL}</div>`;
+  if (unreviewed.length) parts.push(`<div class="sechead newhead" data-h="new">New settings<span class="nolive">${unreviewed.some(k => m.live.includes(k)) ? "Added by Morphe" : "Added by Morphe, no preview yet"}</span></div>`, (shareWords(unreviewed), shareCards(capNew(unreviewed).map(capped))));
   // the preview's places, measured here for the screens ordered by them (stagePositions reads the page)
   const pos = !byPlaceOf(section) && section !== "misc" ? stagePositions() : null;
   for (const pt of planList(section, unreviewed, pos)) {
-    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(c => typeof c === "string" ? withKids(c) : `<div class="subhead${bandAttrs(c.cap)}" data-h="${esc(c.cap)}">${esc(c.cap)}${BAND_PILL}</div>`)));
+    if (pt.cards) shareWords(pt.cards), parts.push((mainSwitch() ? x => x : shareCards)(pt.cards.map(capped)));
     else if (pt.head === "all") parts.push(`<div class="sechead" data-h="all">Settings</div>`);
     else if (pt.head === "more") parts.push(`<div class="sechead" data-h="more">More settings<span class="nolive">No live preview or animation</span></div>`);
     else parts.push(`<div class="gtitle${bandAttrs(pt.place)}" data-h="${esc(pt.place)}">${esc(pt.place)} · <span class="gn">${pt.n}</span>${BAND_PILL}</div>`);
@@ -815,8 +844,9 @@ function syncLocked(k) {
 }
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
-export { rowHTML, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, setPeekPar, collapsed, relockRedraw,
-  rowHid, renderList, duoGoing, duoPlaces, duoGlide, drawnState, syncLocked };
+export { rowHTML, lockedByParent, overOf, pickedFiles, peekKid, peekPar, lastOpen, setPeekKid, setPeekPar, folded,
+  collapsed, keepFold, foldsBack, byPlaceOf, smallScreen, relockRedraw, rowHid, renderList, duoGoing, duoPlaces,
+  duoGlide, drawnState, syncLocked };
 expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => lresetHTML, rowHTML: () => rowHTML,
   titleTwins: () => titleTwins, titleTwinsOf: () => titleTwinsOf, twinTitled: () => twinTitled,
   OVER_AWAY: () => OVER_AWAY, SB_SUM: () => SB_SUM, SB_SAYS: () => SB_SAYS, GROUP_MIN: () => GROUP_MIN,
@@ -830,11 +860,13 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   condOf: () => condOf, alike: () => alike, placeDependents: () => placeDependents, swKey: () => swKey,
   lastVis: () => lastVis, pickedFiles: () => pickedFiles, KID_TURN_MS: () => KID_TURN_MS,
   foldingKids: () => foldingKids, peekKid: () => peekKid, peekPar: () => peekPar, lastOpen: () => lastOpen,
-  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, collapsed: () => collapsed,
-  byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan, markUnder: () => markUnder,
-  planNew: () => planNew, planList: () => planList, KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf,
-  keyWords: () => keyWords, relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys,
-  noteEntry: () => noteEntry, mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
+  lastDis: () => lastDis, setPeekKid: () => setPeekKid, setPeekPar: () => setPeekPar, FOLDS_KEY: () => FOLDS_KEY,
+  keptFolds: () => keptFolds, collapsed: () => collapsed, folded: () => folded, keepFold: () => keepFold,
+  foldsBack: () => foldsBack, byPlaceOf: () => byPlaceOf, underNeed: () => underNeed, mainPlan: () => mainPlan,
+  markUnder: () => markUnder, planNew: () => planNew, smallScreen: () => smallScreen, capNew: () => capNew,
+  planList: () => planList, KEY_SKIP: () => KEY_SKIP, keyWordsOf: () => keyWordsOf, keyWords: () => keyWords,
+  relatedness: () => relatedness, REL_MIN: () => REL_MIN, entryKeys: () => entryKeys, noteEntry: () => noteEntry,
+  mergeRest: () => mergeRest, notesFirst: () => notesFirst, relockHold: () => relockHold,
   relockRedraw: () => relockRedraw, relockHeld: () => relockHeld, holdRelocks: () => holdRelocks,
   relockFold: () => relockFold, rowHid: () => rowHid, relockQuiet: () => relockQuiet, relockWoke: () => relockWoke,
   renderList: () => renderList, DUO: () => DUO, duoRead: () => duoRead, duoGoing: () => duoGoing, duoId: () => duoId,
@@ -848,7 +880,8 @@ expose({ rowTitle: () => rowTitle, soleList: () => soleList, lresetHTML: () => l
   relate: v => (relate = v), keepTogether: v => (keepTogether = v), placeDependents: v => (placeDependents = v),
   lastVis: v => (lastVis = v), peekKid: v => (peekKid = v), peekPar: v => (peekPar = v), lastOpen: v => (lastOpen = v),
   lastDis: v => (lastDis = v), setPeekKid: v => (setPeekKid = v), setPeekPar: v => (setPeekPar = v),
-  mainPlan: v => (mainPlan = v), markUnder: v => (markUnder = v), planNew: v => (planNew = v),
+  keepFold: v => (keepFold = v), foldsBack: v => (foldsBack = v), mainPlan: v => (mainPlan = v),
+  markUnder: v => (markUnder = v), planNew: v => (planNew = v), capNew: v => (capNew = v),
   planList: v => (planList = v), relatedness: v => (relatedness = v), mergeRest: v => (mergeRest = v),
   notesFirst: v => (notesFirst = v), relockRedraw: v => (relockRedraw = v), holdRelocks: v => (holdRelocks = v),
   relockFold: v => (relockFold = v), renderList: v => (renderList = v), duoGlide: v => (duoGlide = v),

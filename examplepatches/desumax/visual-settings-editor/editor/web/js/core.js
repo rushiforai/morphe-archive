@@ -237,7 +237,9 @@ const STALE_VALUES = {}; // key -> Set of values (as strings) the hints don't kn
 const REDESIGN_OMITS = new Set(["morphe_settings_search_bar", "morphe_liquid_glass_settings"]);
 function omitFromRedesign(cat) {
   if (!cat) return;
-  cat.preferences = (cat.preferences || []).filter(p => !REDESIGN_OMITS.has(p.key));
+  // (nor the picture at the top of one of Morphe's screens: a row with no words and nothing drawn for it, Shorts liked heart's)
+  const picture = p => !p.type && !p.title && !p.summary && /_preview$/.test(p.key) && !A[p.key];
+  cat.preferences = (cat.preferences || []).filter(p => !REDESIGN_OMITS.has(p.key) && !picture(p));
   const n = cat.newSince;
   if (n) for (const f of ["keys", "reviewed"]) if (Array.isArray(n[f])) n[f] = n[f].filter(k => !REDESIGN_OMITS.has(k));
 }
@@ -271,7 +273,8 @@ function newSince() {
 }
 // (an info row Morphe added with a new screen, "About Duration filter", is no setting to review: it is drawn as a plain
 // note with the settings it explains, never listed or tagged on its own)
-const isNewKey = k => newSince().keys.has(k) && !isNote(k);
+// (nor is one a newer Morphe took out again: Unblurred thumbnails became Uncensor thumbnails before its week was over)
+const isNewKey = k => newSince().keys.has(k) && !isNote(k) && !PREF[k]?.removedIn;
 const isNewVal = (k, v) => !!newSince().vals[k]?.has(String(v));
 const NEW_TAG = '<span class="tag new">New</span>';
 const BROKEN = new Set(); // keys whose story threw
@@ -442,6 +445,8 @@ let rowlessOf = null;
 const rowless = () => rowlessOf && rowlessOf.cat === CAT ? rowlessOf.keys : (rowlessOf = { cat: CAT, keys: new Map([
   ...Object.values(CAT?.captionEditor?.settings || {}).map(x => [x.key, { def: x.default, owner: "morphe_caption_appearance_editor" }]),
   ...(CAT?.preferences || []).flatMap(x => x.pick ? [[x.pick.save, { def: x.pick.saveDefault ?? "", owner: x.key }], ...(x.pick.extras || []).map(e => [e.key, { def: e.default, owner: x.key }])] : []),
+  ...Object.entries({ dark: "PURE_BLACK", light: "WHITE", dark_custom: "#0F0F0F", light_custom: "#FFFFFF", dark_foreground: "#FFFFFF", light_foreground: "#000000", dark_accent: "#FF0000", light_accent: "#FF0000" })
+    .map(([k, def]) => ["morphe_theme_color_" + k, { def, owner: "morphe_theme_colors" }]), // (what Morphe's Theme colors dialog picks)
   ["morphe_settings_menu_filter_strings", { def: "", owner: "morphe_settings_menu_filter" }],
   ["morphe_series_tracker_completion_percent", { def: 92, owner: "morphe_series_tracker_completion" }],
   ["morphe_series_tracker_completion_seconds", { def: 30, owner: "morphe_series_tracker_completion" }],
@@ -647,7 +652,8 @@ function cleanOf0(k) {
   // (Show only = hidden elsewhere), so such a title keeps its words and Off / On
   // The same for a title that chooses how something is shown, not whether: "Show dislikes as percentage"
   // (Hide would hide no dislikes) and the snackbar setting (the messages show either way).
-  if (/^only\b/i.test(rest) || (/^show$/i.test(m[1]) && /\sas\s/i.test(rest)) || CLEAN_MODE.has(k)) return { title: t, labels: ["Off", "On"] };
+  // (nor a place: "Show on Shorts", the switch of Shorts liked heart)
+  if (/^(only|on)\b/i.test(rest) || (/^show$/i.test(m[1]) && /\sas\s/i.test(rest)) || CLEAN_MODE.has(k)) return { title: t, labels: ["Off", "On"] };
   const nice = rest.charAt(0).toUpperCase() + rest.slice(1);
   const verb = m[1].toLowerCase();
   const labels = verb === "hide" ? ["Show", "Hide"] : verb === "show" ? ["Hide", "Show"]

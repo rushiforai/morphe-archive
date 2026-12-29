@@ -84,16 +84,37 @@ public final class LikeHeartGrowth {
     public static void played(@Nullable Object drawable) {
         try {
             if (!isHeart(drawable)) return;
-            HookStatus.invoked(FamilyNames.LIKE_ANIMATION);
-            // Burn-in guard draws it bright over dimmed controls (#937), whatever this switch says.
-            BurnInGuard.heartPlayed(drawable);
-            // A picture of yours (#937) plays in the heart's place whatever this switch says.
-            LikePicture.played(drawable);
-            if (!enabled()) return;
-            tap(drawable, clock.getAsLong());
+            started(drawable);
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LIKE_ANIMATION, PLAYED, failure);
         }
+    }
+
+    /**
+     * Injected right before Instagram starts its plain heart, the one shown when no animation is picked (#1280), with
+     * that heart. It isn't the keyframes kind {@link #played} hears of, and only the heart's own spring reaches this
+     * call. Never throws.
+     */
+    public static void plainPlayed(@Nullable Object drawable) {
+        try {
+            if (!(drawable instanceof Drawable)) return;
+            started(drawable);
+        } catch (Throwable failure) {
+            HookStatus.threw(FamilyNames.LIKE_ANIMATION, PLAYED, failure);
+        }
+    }
+
+    /** A double tap's heart started playing: everything that follows the heart hears of it. */
+    private static void started(Object drawable) {
+        HookStatus.invoked(FamilyNames.LIKE_ANIMATION);
+        // Burn-in guard draws it bright over dimmed controls (#937), whatever this switch says.
+        BurnInGuard.heartPlayed(drawable);
+        // A picture of yours (#937) plays in the heart's place whatever this switch says.
+        LikePicture.played(drawable);
+        // Fly the heart to the Like button (#1280) has a switch of its own.
+        LikeHeartFlight.played(drawable);
+        if (!enabled()) return;
+        tap(drawable, clock.getAsLong());
     }
 
     /**
@@ -153,6 +174,9 @@ public final class LikeHeartGrowth {
      * yours cover the heart inside that ({@link LikePicture#cover}, #937). Never throws.
      */
     public static void begin(@Nullable Object heart, @Nullable Canvas canvas) {
+        // Outermost, so a heart that's flying is clipped whatever grows or covers it. It may draw the heart
+        // once into a picture through this same draw, so it goes before anything here is set.
+        LikeHeartFlight.begin(heart, canvas);
         scaled = null;
         try {
             grow(heart, canvas);
@@ -190,6 +214,7 @@ public final class LikeHeartGrowth {
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.LIKE_ANIMATION, DRAW, failure);
         }
+        LikeHeartFlight.end();
     }
 
     static void clockForTests(@Nullable LongSupplier replacement) {

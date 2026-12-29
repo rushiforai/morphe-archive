@@ -1,3 +1,50 @@
+## [1.2.0](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.1...v1.2.0) (2026-12-28)
+
+### ✨ New Features
+
+* add customizable Library header setting ([966f9bc](https://github.com/happymanv-1/samsung-music-custom-patches/commit/966f9bc56e4a73de4c7a28664691725b19a26841))
+* add customizable Library header setting ([97ad695](https://github.com/happymanv-1/samsung-music-custom-patches/commit/97ad6954ae7508015965f98fc396af3f299466cf))
+* fingerprint My Music title lifecycle ([9621f41](https://github.com/happymanv-1/samsung-music-custom-patches/commit/9621f418429ec2f2855cd02ad6f67200c49e97c7))
+
+### 🐛 Bug Fixes
+
+* add temporary runtime hierarchy audit for Library header ([58c9bdd](https://github.com/happymanv-1/samsung-music-custom-patches/commit/58c9bdd5f8cffe9964965d079e3fb365bf4c2437))
+* hook the native My Music ActionBar title lifecycle ([08ad6d7](https://github.com/happymanv-1/samsung-music-custom-patches/commit/08ad6d7e8c9e4fe79786964d1ea88e4224b66643))
+* remove duplicate reflection helper ([5e55597](https://github.com/happymanv-1/samsung-music-custom-patches/commit/5e555975e8e08b38732087e8ccd9a3be6dc046a9))
+* replace the native Library title in place ([023b19c](https://github.com/happymanv-1/samsung-music-custom-patches/commit/023b19c2d2019c5a42805ffb6425c344af65c925))
+* use Samsung's native ActionBar title bridge ([9095ab2](https://github.com/happymanv-1/samsung-music-custom-patches/commit/9095ab2d6a599fbadb58d4c28ba1dab0c19939b5))
+
+## [1.2.0-dev.4](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.2.0-dev.3...v1.2.0-dev.4) (2026-12-28)
+
+### ✨ New Features
+
+* fingerprint My Music title lifecycle ([9621f41](https://github.com/happymanv-1/samsung-music-custom-patches/commit/9621f418429ec2f2855cd02ad6f67200c49e97c7))
+
+### 🐛 Bug Fixes
+
+* hook the native My Music ActionBar title lifecycle ([08ad6d7](https://github.com/happymanv-1/samsung-music-custom-patches/commit/08ad6d7e8c9e4fe79786964d1ea88e4224b66643))
+* remove duplicate reflection helper ([5e55597](https://github.com/happymanv-1/samsung-music-custom-patches/commit/5e555975e8e08b38732087e8ccd9a3be6dc046a9))
+* use Samsung's native ActionBar title bridge ([9095ab2](https://github.com/happymanv-1/samsung-music-custom-patches/commit/9095ab2d6a599fbadb58d4c28ba1dab0c19939b5))
+
+## [1.2.0-dev.3](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.2.0-dev.2...v1.2.0-dev.3) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* add temporary runtime hierarchy audit for Library header ([58c9bdd](https://github.com/happymanv-1/samsung-music-custom-patches/commit/58c9bdd5f8cffe9964965d079e3fb365bf4c2437))
+
+## [1.2.0-dev.2](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.2.0-dev.1...v1.2.0-dev.2) (2026-12-28)
+
+### 🐛 Bug Fixes
+
+* replace the native Library title in place ([023b19c](https://github.com/happymanv-1/samsung-music-custom-patches/commit/023b19c2d2019c5a42805ffb6425c344af65c925))
+
+## [1.2.0-dev.1](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.1...v1.2.0-dev.1) (2026-12-28)
+
+### ✨ New Features
+
+* add customizable Library header setting ([966f9bc](https://github.com/happymanv-1/samsung-music-custom-patches/commit/966f9bc56e4a73de4c7a28664691725b19a26841))
+* add customizable Library header setting ([97ad695](https://github.com/happymanv-1/samsung-music-custom-patches/commit/97ad6954ae7508015965f98fc396af3f299466cf))
+
 ## [1.1.1](https://github.com/happymanv-1/samsung-music-custom-patches/compare/v1.1.0...v1.1.1) (2026-12-27)
 
 ### 🐛 Bug Fixes

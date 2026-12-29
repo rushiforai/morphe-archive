@@ -11,9 +11,9 @@ internal const val MORPHE_MENU_PROVIDER =
 
 /**
  * Registers the shared native-themed Morphe settings screen and the startup provider
- * that publishes the launcher long-press shortcut and attaches the Morphe "M" FAB on
- * the app's settings screen. Idempotent, so it can be called from resource patches
- * that also update the manifest.
+ * that publishes the launcher long-press shortcut and attaches the Morphe "M" FAB only
+ * on host native settings surfaces, never on main/home screens. Idempotent, so it can
+ * be called from resource patches that also update the manifest.
  */
 internal fun installMorpheMenuManifest(
     doc: Document,

@@ -1,2 +1,2 @@
-fabf9a2151b5b7ccbffbc8ed445046c5fff3f40e1feb46e629fc7f3392a6424c  morphe-wireguard-youtube-music-preview-2.8.0.mpp
-5516f6d540aea207a44e1acec21722d67bf08cd1255d061c3a99fcb19b06a4e9  morphe-wireguard-prototype-source.zip
+b5c039ec5b88cdf607b52f110258220793451314f78ff87dcfad043c862ee909  morphe-wireguard-youtube-music-preview-2.8.1.mpp
+95c64a242bf5986caef598c399f1563c79c0107d1c5d70ba3f87056f572f5abd  morphe-wireguard-prototype-source.zip

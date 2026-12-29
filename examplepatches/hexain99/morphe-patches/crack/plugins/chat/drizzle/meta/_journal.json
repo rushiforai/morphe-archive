@@ -15,6 +15,13 @@
       "when": 1798022854933,
       "tag": "0001_room_scoped_messages",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798284002639,
+      "tag": "0002_tried_edit",
+      "breakpoints": true
     }
   ]
 }

@@ -14,6 +14,7 @@ import java.io.StringWriter;
 
 import app.morphe.extension.shared.diagnostics.DiagnosticCategory;
 import app.morphe.extension.shared.settings.BaseSettings;
+import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.settings.preference.LogBufferManager;
 
 /**
@@ -148,18 +149,24 @@ public class Logger {
         }
     }
 
+    // SharedPrefCategory can log while Setting.preferences is being constructed.
+    // Avoid entering BaseSettings then. Its own fields may also still be initializing.
+    private static boolean canReadSettings() {
+        return Utils.context != null && Setting.preferences != null;
+    }
+
     private static boolean shouldLogDebug() {
         // If the app is still starting up and the context is not yet set,
         // then allow debug logging regardless what the debug setting actually is.
-        return Utils.context == null || DEBUG.get();
+        return Utils.context == null || (canReadSettings() && DEBUG != null && DEBUG.get());
     }
 
     private static boolean shouldShowErrorToast() {
-        return Utils.context != null && DEBUG_TOAST_ON_ERROR.get();
+        return canReadSettings() && DEBUG_TOAST_ON_ERROR != null && DEBUG_TOAST_ON_ERROR.get();
     }
 
     private static boolean includeStackTrace() {
-        return Utils.context != null && DEBUG_STACKTRACE.get();
+        return canReadSettings() && DEBUG_STACKTRACE != null && DEBUG_STACKTRACE.get();
     }
 
     /**

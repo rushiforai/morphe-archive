@@ -321,6 +321,7 @@ public final class FloatingMaps {
         }
     }
 
+    // The map on the instrument cluster is left out: Maps itself can be covered all the same.
     private static final class Lifecycle implements Application.ActivityLifecycleCallbacks {
         @Override
         public void onActivityCreated(Activity activity, Bundle state) {
@@ -336,6 +337,7 @@ public final class FloatingMaps {
 
         @Override
         public void onActivityStarted(Activity activity) {
+            if (ClusterMap.hosts(activity)) return;
             if (isOurCard(activity)) {
                 if (card() == activity) cardStopped = false;
                 return;
@@ -346,6 +348,7 @@ public final class FloatingMaps {
 
         @Override
         public void onActivityStopped(Activity activity) {
+            if (ClusterMap.hosts(activity)) return;
             if (isOurCard(activity)) {
                 if (card() == activity) cardStopped = true;
                 return;
@@ -365,6 +368,7 @@ public final class FloatingMaps {
 
         @Override
         public void onActivityDestroyed(Activity activity) {
+            if (ClusterMap.hosts(activity)) return;
             Activity current = card != null ? card.get() : null;
             if (current == activity) {
                 card = null;
@@ -394,6 +398,7 @@ public final class FloatingMaps {
 
         @Override
         public void onActivityResumed(Activity activity) {
+            if (ClusterMap.hosts(activity)) return;
             paused.remove(activity);
             // Back from a page that only paused Maps (the system's permission page can): a look at once.
             if (!isOurCard(activity) && inFront.contains(activity)) {
@@ -405,6 +410,7 @@ public final class FloatingMaps {
         }
         @Override
         public void onActivityPaused(Activity activity) {
+            if (ClusterMap.hosts(activity)) return;
             if (isOurCard(activity)) holdCardLater();
             else paused.add(activity);
             // Entering PiP pauses Maps.

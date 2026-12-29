@@ -1723,8 +1723,8 @@ The feed won't hide posts for how many reactions they have.	Лента не бу
 The feed will hide posts with more than %1$s reactions.	Лента будет скрывать публикации, у которых больше %1$s реакций.
 # context: switch title under News feed; it keeps posts you scrolled past out of the feed on later loads
 Hide posts you've already seen	Скрывать уже просмотренные публикации
-# context: description of that switch; Facebook decides what counts as seen, the list never leaves the phone; turning the switch off empties the list
-Posts you've scrolled past stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Публикации, мимо которых вы прокрутили Ленту, не будут появляться в ней при следующей загрузке. Список хранится на этом телефоне. При отключении настройки он очищается.
+# context: description of that switch; Facebook decides what counts as seen, and a post you reacted to (Like or any other reaction) counts as seen too; the list never leaves the phone; turning the switch off empties the list
+Posts you've scrolled past or reacted to stay out of the feed when it loads again. The list stays on this phone. Turning this off empties it.	Публикации, мимо которых вы прокрутили Ленту или на которые отреагировали, не будут появляться в ней при следующей загрузке. Список хранится на этом телефоне. При отключении настройки он очищается.
 # context: title of the row under that switch that picks how many days a seen post stays hidden
 Keep seen posts hidden for	Как долго скрывать просмотренные публикации
 Turn on %1$s to use this.	Включите %1$s, чтобы использовать эту настройку.
@@ -2011,7 +2011,7 @@ Hides the Facebook logo in the top bar. The empty spot is the same size and stil
 # context: switch title under Tabs and navigation, Top bar; the top bar is the strip at the top of Home with the logo, search and Messenger
 Hide the top bar	Скрывать верхнюю панель
 # context: summary of that switch; Hushfacebook is the app's name and stays as it is; Menu is Facebook's Menu button; the shortcut is the one shown when you press and hold the app icon
-Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. The bar stays if Menu is in it. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Убирает всю верхнюю панель вкладки «Главная» вместе с занятым ею местом, чтобы лента начиналась от верхнего края экрана. Всё, что было на панели, исчезает вместе с ней, а вкладки, если они сверху, остаются. Панель остается, если на ней есть «Меню». Настройки Hushfacebook по-прежнему открываются из ярлыка на значке Facebook. Перезапустите Facebook, чтобы увидеть изменение.
+Takes Home's whole top bar away, the space it took too, so the feed starts at the top of the screen. Everything in the bar goes with it, and with the tabs at the top they stay. Menu goes too, and every other tab still has it at the top. Hushfacebook settings still open from the shortcut on Facebook's app icon. Restart Facebook to see the change.	Убирает всю верхнюю панель вкладки «Главная» вместе с занятым ею местом, чтобы лента начиналась от верхнего края экрана. Всё, что было на панели, исчезает вместе с ней, а вкладки, если они сверху, остаются. «Меню» тоже исчезает, но остается вверху каждой другой вкладки. Настройки Hushfacebook по-прежнему открываются из ярлыка на значке Facebook. Перезапустите Facebook, чтобы увидеть изменение.
 Hide the Create button	Скрывать кнопку «Создать»
 Takes the + button for making a post, reel or story out of the top bar. Restart Facebook to see the change.	Удаляет кнопку «+» для создания публикации, Reels или Истории из верхней панели. Перезапустите Facebook, чтобы увидеть изменения.
 Hide the search button	Скрывать кнопку поиска
@@ -2623,6 +2623,10 @@ None picked. Hides posts and cards by Facebook's own type name, as Debug logging
 No types seen yet. Scroll Home and come back.	Типы пока не обнаружены. Прокрутите Главную и вернитесь сюда.
 # context: import preview and toast, no feed type will be in that list after the import
 Your list of feed types to hide will be empty.	Список типов содержимого Ленты для скрытия будет пуст.
+# context: import preview and message after it, the file leaves no reaction out of the faces stacked under posts, at the top of comments and on comments
+Every reaction will show in the reaction previews.	В предварительном просмотре будут видны все реакции.
+# context: import preview and message after it; %1$s is a list of reaction names (Like, Haha, ...) the faces stacked under posts and comments will leave out after the import
+The reaction previews will leave out %1$s.	В предварительном просмотре будут скрыты: %1$s.
 # context: import preview and toast, one feed type will be in that list after the import
 Your list of feed types to hide will hold %1$d type.	В списке типов содержимого Ленты для скрытия будет %1$d тип.
 # context: import preview and toast, several feed types will be in that list after the import
@@ -2856,6 +2860,8 @@ Block	Заблокировать
 Couldn't open Block for this comment.	Не открылось «Заблокировать» для комментария.
 Block button on reaction lists	Кнопка блокировки в списках реакций
 In the list of people who reacted to a post, the button on each row, like Add friend or Message, becomes Block. One tap opens Facebook's own block screen.	В списке людей, отреагировавших на публикацию, кнопка в каждой строке, например «Добавить в друзья» или «Написать», заменяется кнопкой «Заблокировать». Одно нажатие открывает экран блокировки Facebook.
+Hold a profile picture to see it bigger	Удерживайте фото профиля, чтобы увидеть его крупнее
+In the list of people who reacted to a post, hold a person's picture to see it big. A tap or Back closes it, and a plain tap still opens their profile. The list loads bigger pictures while this is on.	В списке людей, отреагировавших на публикацию, удерживайте фото человека, чтобы увидеть его крупно. Нажатие или «Назад» закрывает его, а обычное нажатие по-прежнему открывает профиль. Пока это включено, список загружает фото побольше.
 Couldn't open Block for this person.	Не открылось «Заблокировать» для этого человека.
 this person	этого человека
 Most viewed on profile Reels	Самые просматриваемые Reels в профиле
@@ -2954,7 +2960,6 @@ Open in Facebook from the share menu	Open in Facebook в меню «Подели
 Share a Facebook link from Messenger's browser or any other app and pick Open in Facebook, and it opens here.	Поделитесь ссылкой на Facebook из браузера Messenger или другого приложения и выберите Open in Facebook, чтобы открыть её здесь.
 GmsCore support	Поддержка GmsCore
 Clone install under another package name	Установка клона под другим именем пакета
-Version %1$s for Facebook %2$s	Версия %1$s для Facebook %2$s
 Show all settings as a list	Показать все настройки списком
 Show settings by category	Показать настройки по категориям
 Story play button	Кнопка воспроизведения в Историях
@@ -3646,8 +3651,8 @@ Sections as tiles	Разделы плитками
 Descriptions behind an info button	Описания за кнопкой информации
 # context: title of the notice under the settings header on the main page, about Facebook's rules and what Meta can see
 About your account	О вашем аккаунте
-# context: the notice's text under About your account; a red ! marks the switches that change what the app tells Meta
-Facebook doesn't allow changed versions of its app. So far we haven't seen any reports of Facebook accounts being banned for using these patches. Switches with a red ! change what the app tells Meta, so Meta can see when they're on. Leave those off if you'd rather keep that private.	Facebook не разрешает изменённые версии своего приложения. Пока мы не видели сообщений о блокировке аккаунтов Facebook из-за этих патчей. Переключатели с красным ! меняют то, что приложение сообщает Meta, поэтому Meta видит, когда они включены. Оставьте их выключенными, если хотите сохранить это в тайне.
+# context: the risk notice's one sentence under About your account, beside See them and Got it; a red ! marks the switches Meta can see
+No Facebook bans reported so far, but Meta can see the switches with a red ! when they're on.	Пока нет сообщений о блокировках в Facebook, но Meta видит переключатели с красным !, когда они включены.
 # context: button that closes the notice under the settings header for good
 Got it	Понятно
 Show About your account	Показать «О вашем аккаунте»
@@ -3839,7 +3844,7 @@ Upload photos in HD	Загружать фото в HD
 Photos you post to your feed go up through Facebook's own HD upload, up to 6144 pixels on the long side instead of 2048. Applies to the next photo you post.	Фото, которые вы публикуете в ленте, загружаются через собственную HD-загрузку Facebook, до 6144 пикселей по длинной стороне вместо 2048. Действует со следующего фото, которое вы опубликуете.
 Appear offline	Казаться не в сети
 Your friends don't see you as active while you're using Facebook, and you still see who's active. Takes hold the next time Facebook goes to the background or comes back.	Друзья не видят, что вы в сети, пока вы пользуетесь Facebook, а вы по-прежнему видите, кто в сети. Срабатывает, когда Facebook в следующий раз уходит в фон или возвращается.
-Show them	Показать
+See them	Показать
 Turn them all off	Выключить все
 None of them are on.	Ни один не включен.
 Switches Meta can see are off.	Переключатели, которые видит Meta, выключены.
@@ -4105,6 +4110,10 @@ Facebook's AV1 videos sometimes don't tell the screen their color range, so they
 Hide reels you've already watched	Скрывать уже просмотренные Reels
 # context: description of the switch Hide reels you've already watched
 Reels you've played for a few seconds stay out of the reels that load next, on the Reels tab and after one you open from Home. The reel you opened and the one playing are kept.	Reels, которые вы смотрели несколько секунд, не появятся среди следующих загруженных Reels: на вкладке Reels и после ролика, открытого с Главной. Открытый ролик и тот, что играет сейчас, остаются.
+# context: switch title under Hide reels you've already watched, under Hide posts you've already seen in News feed
+Count reels you swipe past	Считать пролистанные Reels
+# context: description of the switch Count reels you swipe past
+A reel that plays on your screen for about a second counts as watched too, so one you swipe past after a look stays out as well.	Ролик, который проиграл на экране около секунды, тоже считается просмотренным, поэтому пролистанный после беглого взгляда тоже не вернётся.
 # context: added after Don't send reel watch history's description; %1$s is the switch Hide reels you've already watched
 Turn on %1$s in News feed to keep them out of Reels.	Включите %1$s в разделе «Лента новостей», чтобы они не появлялись в Reels.
 # context: the title of a settings row and its dialog: a color for the unread count on the Messenger button at the top of Home
@@ -4180,3 +4189,15 @@ Shows how many saved a post on its Save button, as Like, Comment and Share show 
 %1$s saves	%1$s сохранения
 %1$s saves|few	%1$s сохранения
 %1$s saves|many	%1$s сохранений
+Run Reels behind the tab bar	Reels за панелью вкладок
+With See-through bars or Rounded tab bar on and the tabs at the bottom, a reel sits on the bottom edge of the screen, behind the tab bar, and Facebook's black band goes above it instead of under the caption. A reel waiting for a tap shows its cover where Facebook puts it until it plays. With Fill the screen with reels on, a reel that fills the screen already runs behind the tab bar, so this only moves the reels that don't fill it.	Когда включены Прозрачные панели или Скруглённая панель вкладок, а вкладки внизу, ролик опирается на нижний край экрана за панелью вкладок, и чёрная полоса Facebook переходит наверх, а не остаётся под подписью. Ролик, который ждёт касания, показывает обложку там, где её ставит Facebook, пока не начнёт воспроизводиться. Когда включено «Растягивать Reels на весь экран», ролик, который заполняет экран, уже находится за панелью вкладок, поэтому этот параметр сдвигает только ролики, которые не заполняют экран.
+# context: the row in Feed settings that picks which reactions the stacked reaction faces under posts and comments leave out
+Reactions to leave out of previews	Реакции, скрытые в предварительном просмотре
+None picked. Every reaction shows in the previews.	Ничего не выбрано. В предварительном просмотре видны все реакции.
+Left out: %s	Скрыты: %s
+# context: the line under a greyed-out switch, in place of its description; %1$s is the name of the switch above it that's off
+Turn on %1$s first.	Сначала включите %1$s.
+# context: number row title under News feed, right under Reactions to leave out of previews; how big the reaction emoji faces under posts and comments are
+Reaction face size	Размер значков реакций
+How big the reaction faces under posts, at the top of comments and on comments are, in percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on the posts drawn after it.	Насколько большие значки реакций под публикациями, вверху комментариев и на комментариях, в процентах от размера Facebook, от %1$s до %2$s. Оставьте поле пустым для %3$s. Изменение видно на публикациях, показанных после него.
+Reaction faces show at %1$s percent of Facebook's size.	Значки реакций показываются в %1$s процентах от размера Facebook.

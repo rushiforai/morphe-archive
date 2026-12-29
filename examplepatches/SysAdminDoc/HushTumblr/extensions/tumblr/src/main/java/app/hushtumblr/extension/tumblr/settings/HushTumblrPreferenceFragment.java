@@ -48,6 +48,7 @@ import android.text.InputType;
 import android.text.Layout;
 import android.text.SpannableStringBuilder;
 import android.text.Spanned;
+import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 import android.text.util.Linkify;
@@ -453,6 +454,8 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
     /** Keys for rows that store no setting but can still hold a result. */
     static final String SOURCE_ROW = "action_source_code";
     static final String STATUS_CARD = "hushtumblr_status";
+    /** About your Tumblr account under About, which opens the whole note. It stores nothing. */
+    static final String ABOUT_ACCOUNT = "action_about_your_account";
 
     static void forEachFeedback(PreferenceGroup group, java.util.function.BiConsumer<String, SettingsFeedback> each) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
@@ -781,6 +784,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                     L10n.t("Hide text posts in communities"),
                     L10n.t("Takes text posts shared to a community out of your dashboard and keeps the community's "
                         + "photo and video posts."), SettingsIcons.BLOCK);
+            patchToggle(feed, context, build, PatchFamily.HIDE_ASKS, Settings.HIDE_ASKS,
+                    L10n.t("Hide asks"), L10n.t("Takes answered asks, and reblogs of them, out of your dashboard. "
+                        + "Blogs, tags, search and your inbox still show them."), SettingsIcons.BLOCK);
             patchToggle(feed, context, build, PatchFamily.HIDE_POSTS_WITH_WORDS, Settings.HIDE_POSTS_WITH_WORDS,
                     L10n.t("Hide posts with these words"), L10n.t("Takes posts out of your feeds when a hidden word "
                         + "matches one of the selected fields below."), SettingsIcons.BLOCK);
@@ -921,6 +927,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             patchToggle(posts, context, build, PatchFamily.HIDE_SAVE_BUTTON, Settings.HIDE_SAVE_BUTTON,
                     L10n.t("Hide the Save button"), L10n.t("Takes the Save button out of the footer under posts, "
                         + "when Tumblr shows one."), SettingsIcons.BLOCK);
+            patchToggle(posts, context, build, PatchFamily.FOOTER_BUTTONS_RIGHT, Settings.FOOTER_BUTTONS_RIGHT,
+                    L10n.t("Footer buttons on the right"), L10n.t("Groups the reply, reblog and like buttons together "
+                        + "at the right of the footer under posts, the way older Tumblr versions did, instead of "
+                        + "spreading them across it."), SettingsIcons.POSTS);
         }
 
         // Tabs, buttons, prompts and pop-ups. A switch that answers one of Tumblr's own feature flags is
@@ -1245,6 +1255,20 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
                 + "accounts in this Tumblr app, not only the one you have open.")), SettingsIcons.ABOUT));
 
         about.addPreference(mark(new SetupGuidancePreference(context), SettingsIcons.ABOUT));
+
+        // The whole note the main page's notice puts in one line, here for good, Got it or not.
+        Row account = new Row(context);
+        account.setKey(ABOUT_ACCOUNT);
+        account.setTitle(L10n.t("About your Tumblr account"));
+        account.setPersistent(false);
+        account.setOnPreferenceClickListener(p -> {
+            show(new AlertDialog.Builder(context)
+                    .setTitle(L10n.t("About your Tumblr account"))
+                    .setMessage(SettingsDialog.riskText())
+                    .setPositiveButton(L10n.t("OK"), null));
+            return true;
+        });
+        about.addPreference(mark(account, SettingsIcons.ABOUT));
 
         Row source = new Row(context);
         // Keyed so a link that couldn't open still says where to go after Android rebuilds the screen.
@@ -1657,6 +1681,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         row.setTitle(L10n.t("Collapsed post length"));
         row.setPersistent(false);
         row.setSummary(longPostSizeSummary(TextSettings.LONG_POST_SIZE.savedValue()));
+        row.holdsValue = true;
         row.setOnPreferenceClickListener(p -> {
             showLongPostSizes(context);
             return true;
@@ -1664,8 +1689,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return row;
     }
 
+    /** The saved length alone, which sits at the end of the row's title line. */
     private static String longPostSizeSummary(String saved) {
-        return L10n.f("%1$s. Tap to change.", longPostSizeShown(saved));
+        return longPostSizeShown(saved);
     }
 
     /** About how much of a long post [size] keeps, read as {@link app.hushtumblr.extension.tumblr.timeline.LongPosts} reads it. */
@@ -1783,6 +1809,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         row.setTitle(L10n.t("Start tab"));
         row.setPersistent(false);
         row.setSummary(startTabSummary(TextSettings.START_TAB_CHOICE.savedValue()));
+        row.holdsValue = true;
         row.setOnPreferenceClickListener(p -> {
             showStartTabs(context);
             return true;
@@ -1790,8 +1817,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return row;
     }
 
+    /** The saved tab alone, which sits at the end of the row's title line. */
     private static String startTabSummary(String saved) {
-        return L10n.f("%1$s. Tap to change.", startTabShown(saved));
+        return startTabShown(saved);
     }
 
     /** The tab [saved] names. One its row never offers reads as the default. */
@@ -1839,6 +1867,7 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         row.setTitle(L10n.t("Size"));
         row.setPersistent(false);
         row.setSummary(textSizeSummary(TextSettings.TEXT_SIZE_PERCENT.savedValue()));
+        row.holdsValue = true;
         row.setOnPreferenceClickListener(p -> {
             showTextSizes(context);
             return true;
@@ -1846,8 +1875,9 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return row;
     }
 
+    /** The saved percentage alone, as the list of sizes names it, at the end of the row's title line. */
     private static String textSizeSummary(String saved) {
-        return L10n.f("%1$s of your phone's text size. Tap to change.", textSizeShown(saved));
+        return textSizeShown(saved);
     }
 
     /** The size [saved] names as the phone writes a percentage. One its row never offers reads as the default. */
@@ -2229,6 +2259,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         return preference;
     }
 
+    /**
+     * Gives [row] its icon. A category's rows start with their names and don't draw it
+     * ({@link ScreenColors#paintRow}); Export and Import show theirs as the main page's grey glyph.
+     */
     private static Preference mark(Preference row, String icon) {
         row.setIcon(SettingsIcons.icon(row.getContext(), icon, ScreenColors.DEFAULT.heading));
         return row;
@@ -2278,6 +2312,14 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
         final SettingsFeedback feedback = new SettingsFeedback(this::notifyChanged);
         /** Set on a row whose tap does what it says at once, which then goes without a chevron. */
         boolean actsAtOnce;
+        /** Set on a row whose line is the choice it holds, shown at the end of the title's line when short. */
+        boolean holdsValue;
+        /**
+         * What the row is for, on Report a problem under the main page's categories. While it's the
+         * summary it goes behind the row's "?", so the row is its title alone (the 2026-12-28
+         * review). A line put there later shows as before.
+         */
+        @Nullable CharSequence explained;
 
         Row(Context context) {
             super(context);
@@ -2296,8 +2338,10 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             view.setAccessibilityDelegate(isSelectable() ? new RowSemantics(this, Button.class) : null);
             feedback.bind(view);
             // A row of choices with a picture (Size, Collapsed post length) gets a "?" for it; its
-            // summary names the saved choice, so it stays in sight. Others are put back as drawn.
-            DescriptionInfo.bind(view, null, getKey());
+            // summary names the saved choice, so it stays in sight. Report a problem keeps what it's
+            // for behind its "?". Others are put back as drawn.
+            boolean behind = explained != null && TextUtils.equals(explained, getSummary());
+            DescriptionInfo.bind(view, behind ? getSummary() : null, getKey());
         }
     }
 
@@ -2421,8 +2465,13 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             if (drawn != null) drawn.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             feedback.bind(view);
             // The description waits behind a "?" after the title. A save in progress, and a row
-            // that can't be used yet, keep their line in view, since it says what's happening.
-            DescriptionInfo.bind(view, isSaving() || !isEnabled() ? null : getSummary(), getKey());
+            // that can't be used yet, keep their line in view, since it says what's happening. A
+            // switch waiting on another one says which under its title, its description behind the "?".
+            if (!isEnabled() && ScreenColors.restingLine(this) != getSummary()) {
+                DescriptionInfo.bindResting(view, getSummary(), getKey());
+            } else {
+                DescriptionInfo.bind(view, isSaving() || !isEnabled() ? null : getSummary(), getKey());
+            }
         }
     }
 
@@ -2510,12 +2559,19 @@ public final class HushTumblrPreferenceFragment extends AbstractPreferenceFragme
             super(page, context, action, title, summary);
         }
 
+        /**
+         * What Export or Import does goes behind the row's "?" while it's the whole line, so the
+         * main page's bottom rows are their names alone (the 2026-12-28 review). A run's line or
+         * result shows under the title as before.
+         */
         @Override
         protected void onBindView(View view) {
             super.onBindView(view);
             showAllText(view);
             ScreenColors.row(view, this);
             view.setAccessibilityDelegate(new RowSemantics(this, Button.class));
+            boolean behind = action() != UNDO && isEnabled() && TextUtils.equals(restingSummary(), getSummary());
+            DescriptionInfo.bind(view, behind ? getSummary() : null, getKey());
         }
     }
 

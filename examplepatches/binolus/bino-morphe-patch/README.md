@@ -20,7 +20,8 @@ Or download the latest `.mpp` from [Releases](https://github.com/binolus/bino-mo
 | --- | --- | --- | --- |
 | Badminton 27 | `com.projecthibiya.badminton` | 1.2.1 (XAPK) | Remove paywall and ads; Google login via MicroG-RE |
 | Yoga for Weight Loss | `yogaworkout.dailyyoga.go.weightloss.loseweight` | 1.10.8 (APK) | Unlock Premium; Google login via MicroG-RE |
-| Lose Weight App for Men | `menloseweight.loseweightappformen.weightlossformen` | 2.4.45 (XAPK) | Unlock Premium; Google login via MicroG-RE (experimental) |
+| Lose Weight App for Men | `menloseweight.loseweightappformen.weightlossformen` | 2.4.45 (XAPK) | Unlock Premium; Google login via MicroG-RE |
+| Warung Life Simulator | `com.neopawstudio.warunglife` | 2.0 (APK) | Clone; Instant ad rewards; Legendary fish chance; Google login via MicroG-RE; Disable analytics; Skip intro; Warga Peduli status (local) |
 
 More apps will be added over time.
 

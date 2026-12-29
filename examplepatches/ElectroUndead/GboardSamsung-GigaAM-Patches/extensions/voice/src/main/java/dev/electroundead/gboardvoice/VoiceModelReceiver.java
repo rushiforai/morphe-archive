@@ -28,6 +28,11 @@ public final class VoiceModelReceiver extends BroadcastReceiver {
             VoiceSettings.setModelVariant(context, variant);
             Log.i(TAG, "Variant set to " + variant);
         }
+        String multiLang = intent.getStringExtra("multi_lang");
+        if (multiLang != null && !multiLang.isEmpty()) {
+            VoiceSettings.setGigaAmMultiLanguage(context, multiLang);
+            Log.i(TAG, "Multilingual lang set to " + multiLang);
+        }
         if (intent.hasExtra("shared")) {
             VoiceSettings.setUseSharedFolder(context, intent.getBooleanExtra("shared", false));
         }

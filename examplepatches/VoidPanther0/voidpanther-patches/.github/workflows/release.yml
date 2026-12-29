@@ -25,6 +25,23 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-34 build-tools;34.0.0'
+
+      - name: Build mlbb-patch-settings.mpe
+        run: |
+          set -euo pipefail
+          ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          D8_BIN="$ANDROID_HOME/build-tools/34.0.0/d8"
+          mkdir -p build/mpe-classes build/mpe-dex
+          javac --release 8 -cp "$ANDROID_JAR" -d build/mpe-classes \
+            extensions/mlbb/src/main/java/app/morphe/extension/mlbb/MlbbPatchSettings.java
+          "$D8_BIN" --min-api 21 --lib "$ANDROID_JAR" --output build/mpe-dex \
+            $(find build/mpe-classes -name '*.class')
+          cp build/mpe-dex/classes.dex patches/src/main/resources/mlbb-patch-settings.mpe
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:

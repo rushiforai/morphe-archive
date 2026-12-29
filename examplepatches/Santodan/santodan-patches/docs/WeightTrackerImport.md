@@ -1,10 +1,12 @@
 # Import weights into Simple Weight Tracker
 
-**Simple Weight Tracker 4.0.0 (code 392)** is supported. Patch name:
+**Simple Weight Tracker 4.3.1 (code 399)** and **4.0.0 (code 392)** are supported. Patch name:
 **Simple Weight Tracker - Import weights from JSON**. Independent of the premium
-unlock patch; select either or both.
+unlock patch, which also supports both releases.
 
-Simple Weight Tracker has no native import or export. This patch adds one, reading
+Simple Weight Tracker 4.0.0 has no native import or export. **4.3.1 has its own backup import**
+that reads the same JSON but skips dates that already have a record, so there the patch is only
+needed to add entries on such dates. The patch adds an importer, reading
 the repo's SWT/Pillo interchange JSON and writing native `Weight` records through
 the app's own Realm.
 
@@ -59,10 +61,36 @@ into the app and injected at `RecordsActivity.onCreate`:
   closes the Realm instance; on any error the transaction is cancelled.
 
 The patch validates every one of those descriptors on the target before injecting,
-is pinned to 4.0.0 and the XAPK input, and fails (without mutating) if the importer
+is pinned to 4.3.1/4.0.0 and the XAPK input, and fails (without mutating) if the importer
 is already installed or the contracts differ.
 
+On 4.3.1 the save-weight handler is `Le1/F;->b` and four `Lio/realm/f;` names differ:
+
+| Role | 4.0.0 | 4.3.1 |
+| --- | --- | --- |
+| getDefaultInstance | `q0` | `o0` |
+| beginTransaction | `i` | `j` |
+| createObject | `j0` | `g0` |
+| where | `K0` | `N0` |
+
+The runtime picks the table by whether `q0()` returns the Realm type.
+
+## Experimental, any version
+
+**Simple Weight Tracker - Import weights from JSON (Experimental, any version)** has no version
+restriction. Instead of the tables above it finds the Realm names in the APK being patched: the
+Realm class from the superclass of `Weight`, begin/commit/cancel from the Realm native calls they
+reach, and equalTo/count from `nativeEqual`/`nativeCount`. Each lookup needs exactly one match, or
+patching stops before anything is changed. The result is written into the runtime's `resolved()`.
+
+It resolves the reviewed names on both 4.3.1 and 4.0.0 (`verifySwtAnyVersion`) and applies to both
+originals with Morphe Desktop 2.8.0. Other releases are untested, and a release that restructures
+this code may be rejected. Use either this patch or the regular one, not both.
+
 ## Verification status
+
+Both originals patch with Morphe Desktop 2.6.3, and `attach` is the first instruction of
+`RecordsActivity.onCreate` in both APKs. The 4.0.0 details:
 
 Built and statically verified against the real input: the module compiles; the
 patch's descriptor validation passes; the bundle applies to the original arm64 XAPK

@@ -185,3 +185,71 @@ When opening \Route my list\ / tapping \PLAN MY ROUTE\:
      - `onCarouselItemFocused: itemId=807698057 matchedIndex=2` executed cleanly.
      - Route connectors re-rendered, turning completed leg 0 grey (`#8a93a3`) and keeping active leg blue.
      - "Resume route" button remained suppressed throughout.
+
+## 2026-12-28: Update to Walmart 26.49.1 (versionCode 26490119)
+
+- Source XAPK kept locally in `apks/` (gitignored, with `*.xapk` / `*.apkm`).
+- Compatibility target is now `26.49.1`. Fingerprints that broke on R8 renames are now structural matchers:
+  - Route view model `viewmodel/j.Me` became `viewmodel/t.of`. It is matched by its call to the view model's own `(InstoreMapsItemDetails)Z` shelf-label check (`ef`, was `Ee`).
+  - Carousel listener `view/d0` became `view/C0`. It is matched as an `instoremaps/view` class implementing `adapter/c$a`, methods `d` / `g`.
+  - The focus lambda `view/W` was merged by R8 into a shared lambda class. The patch now hooks `ItemCarouselView.setOnItemFocused` and wraps the callback (`WalmartRouteMyList.wrapOnItemFocused`).
+  - Nav map `integration/navigation/b.i()` became `d.j()`. It is matched as the implementation of `glass.platform.bottom.nav.a`. The startup tab helper `RootActivity.G` became `S`, and the tab enum `navigation/api/i` became `j`, passed to `getTab2(Class)`.
+  - Checklist bind `lists/view/lists/V1.F` became `I2.H`. It is matched by its `(ListItem$ChecklistItem)V` signature.
+- Extension reflection names were remapped. See the class doc in `WalmartRouteMyList.java`. Hardcoded fallback resource IDs were refreshed from the 26.49.1 resource table.
+- Verified: build, unit tests, connector test, all 6 patches applied by morphe-desktop with each hook confirmed in the patched dex. On the device (installed in place, same signing key), Shop tab removal and opening My Items → Lists by default were confirmed. On the list screen, the stock highlight, Flash tag pill and Find item button showed. On the checklist, the map icon was injected. Route My List opened with all pins, ESL fetch, map geometry and connectors. The carousel focus wrapper fired on swipe. Add back and checkbox synced back to the checklist (17 found before and after).
+- Known, also present in 26.38: after a map toggle, `ChecklistFragment` k/l lambdas throw `UninitializedPropertyAccessException`. This is from their post-update announcement reading the destroyed binding. The view-model update runs first, so state is correct.
+- Not exercised on the device: reordering and connectors with several unchecked stops (the test list was already shopped).
+
+## 2026-12-29: Cart-mode card for Route My List (`RouteCartCard.java`)
+
+- A big card overlays Walmart's item carousel on the map screen. It shows:
+  - segmented progress (a smooth bar above 20 stops);
+  - the photo, loaded full-size from `thumbnailUrl` with `odnHeight`/`odnWidth`;
+  - the name;
+  - a red/yellow aisle and section tag, built from `PinOptions` zone + aisle and section;
+  - a big FLASH button and a big check button.
+- The native carousel stays laid out at alpha 0 and does the real work:
+  - the check button clicks its checkbox or "Add back" button;
+  - FLASH clicks its flash button in store mode, otherwise falls back to `flashShelfTagDirectly` with a local 30 s countdown;
+  - swipes call `smoothScrollToPosition`, so the existing hooks, checklist sync and map pin focus all still run.
+- The card is added to the fragment's ConstraintLayout using params copied from `instoremaps_user_feedback_view`. R8 renames the ConstraintLayout.LayoutParams fields, so they can't be set by name.
+- The carousel container gets `minHeight` equal to the card height, so the map's bottom barrier shrinks the map instead of the card covering it.
+- The bottom tab bar is left visible: hiding it leaves a blank strip, because the fragment container doesn't grow into the freed space.
+- Swipe: the content follows the finger; past a third of the width, or on a fling, it commits. The first and last stops resist. A `settle()` safety net in the 500 ms tick snaps the content back if an animation was cancelled.
+- Verified on the device: render, flash enabled with direct fallback, drag animation, stop change with map follow, add-back via the card.
+- Not exercised on the device: checking an unchecked item via the card (the user asked to leave the list alone), and actually flashing a tag.
+
+
+### 2026-12-29 follow-ups: no flash cooldown, no "marked as found" snackbar, add back from the card
+
+- **No cooldown** (`FlashRunningStateConstructorFingerprint` in `RouteMyListPatch.kt`). Walmart's flash state `instoremaps/repository/D$a$b` is `Running(itemId, storeId, startMs, flashDurationMs, cooldownDurationMs)`. The patch puts `const-wide/16 p7, 0x0` at the start of its constructor, so the cooldown is always 0. Every reader (the flash button, the single-item locator, and the route view model) therefore re-enables flash as soon as the light stops. Server-side rate limits, if any, still apply. The Flash Everywhere pills never had a cooldown.
+- **Direct flash** (used by the cart card outside store mode): `WalmartRouteMyList.DIRECT_FLASH_SECONDS = 30` is both the requested flash length and the card's button countdown.
+- **Snackbar removed** (`MarkedAsFoundSnackbarFingerprint`): `instoremaps/view/D0$a$d$a.emit` (shows string "Item was marked as found" with Undo) now returns `Unit` right away. Other snackbars come from other collectors and are unaffected.
+- **Card ✓ on a checked item adds it back:** it clicks Walmart's `add_back_button` if one is visible. Otherwise it calls the carousel click listener's `g(item, view)` by reflection (`invokeAddBackListener`). Tested on the phone: the log shows `onNativeRouteAddBack` and the item is unchecked.
+
+## 2026-12-29: List and checklist rows restyled to match the cart card
+
+- **`ListRowStyle.java` (new):** the shared pieces.
+  - Shelf tag: a blue-outlined `[pin | AISLE red | SECTION yellow]` with a press ripple.
+  - FLASH chip (orange) and FIND chip (blue, magnifier icon).
+  - `EdgeStripDrawable` for the stock strip.
+- **Aisle row (`WalmartFlashEverywhere.onBindAisle`):**
+  - Walmart's aisle link (`lists_item_detail_aisle_button_description`) is wrapped in our row at 0×0 size. The shelf tag's click calls its `performClick()`, which opens Walmart's store map.
+  - Walmart's own pin (`lists_item_detail_aisle_imageview`) is shrunk to 1px and alpha 0. `restorePin` undoes this when a row has no aisle.
+  - Aisle and section come from `ListItemProduct` → `ProductLocation` (`E3()`) → `Aisle(zone a, aisle b, section c)`. If that is missing, they are parsed from the link text.
+  - The FLASH chip counts down from the shared `WalmartRouteMyList.FLASH_UNTIL`, which the cart card uses too. `flashShelfTagDirectly` sets the entry and clears it on failure.
+- **FIND chip (`WalmartFindItemButton`):**
+  - For a linked item whose row shows, the native Find item button is set to GONE, Walmart's bottom-right buttons go back to their default layout, and tile tag `0x7e000003` = TRUE makes `updateFindChip` show FIND.
+  - Unlinked (FIND_ITEM) items, and items with no aisle row, keep the native button.
+- **Stock (`WalmartStockBadge`):** only rows that probably can't be bought in the store are marked:
+  - the whole row gets a light red wash (`ListRowStyle.RowTintDrawable`, `0x1FD93025`). It is drawn in the tile's **ViewOverlay**, because the checklist tile replaces its foreground;
+  - the title gets a red "Out of stock · " / "Unavailable · " / "No aisle · " prefix and is made bold;
+  - "No aisle" means the item has no `ProductLocation.aisle` and Walmart's aisle link is hidden; you asked for it to count as no stock;
+  - in-stock and low-stock rows look normal; long-press the name for details;
+  - an earlier version drew green/red/amber edge strips; you preferred only the red wash.
+- **Checklist header:** the map icon next to "Reset checklist" is now a blue "Map" pill.
+- **Phone-tested:**
+  - List: tag "AC1 | 8" opens Walmart's store map at Aisle AC1 Section 8; FIND opens the "Select an item" panel; the strip shows.
+  - Checklist: tag and FLASH show, the Map pill shows, the strip shows.
+  - The red wash was checked with a throwaway build that forced Watkins to out of stock (since removed).
+  - Not seen: the "No aisle" wash on the phone (the user was using the phone) and the FLASH countdown (I didn't flash).

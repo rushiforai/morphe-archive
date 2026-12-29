@@ -247,7 +247,8 @@ public class ShimmerTitleTest {
             Settings.preferences.edit().putBoolean("light", light).commit();
             try (var screen = Robolectric.buildActivity(SettingsActivity.class).setup()) {
                 View root = screen.get().getWindow().getDecorView();
-                assertTrue(ShimmerTitle.wears(root.findViewWithTag("wordmark")));
+                // The bar's names are plain since the 2026-12-28 redesign; the titles that stand alone keep the gradient.
+                assertFalse(ShimmerTitle.wears(root.findViewWithTag(SettingsHeader.NAME)));
                 assertTrue(ShimmerTitle.wears(root.findViewWithTag("empty_title")));
                 SettingsDialog sheet = new SettingsDialog(screen.get(), new SettingsUi(screen.get(), light),
                     new SettingsText(screen.get()), "Message log", "hint");

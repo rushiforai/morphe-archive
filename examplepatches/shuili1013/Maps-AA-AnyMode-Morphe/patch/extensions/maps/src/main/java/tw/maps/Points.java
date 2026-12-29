@@ -41,6 +41,8 @@ final class Points {
     private static final int MAX_TEXT = 24_000_000, MIN_POINTS = 1000, MAX_POINTS = 50_000;
     private static final double MAX_BROKEN_SHARE = 0.05;
     private static final String NATIONAL = "7320";
+    /** The layers read here: what the agencies published, and what users reported. */
+    static final String OFFICIAL = "official", COMMUNITY = "community";
     /** Those that are announced. Whatever else a point may be one day, "pending" above all, it is not by itself. */
     private static final Set<String> ANNOUNCED = new HashSet<>(Arrays.asList("official", "confirmed", "maybe_removed"));
     private static final Set<String> ITEMS = new HashSet<>(Arrays.asList("speed", "average", "red", "pedestrian", "wrongway",
@@ -112,6 +114,22 @@ final class Points {
         this.zones = new SpeedZones(zones);
     }
 
+    /** These and those of another layer. What tells one file from the next stays that of this one. */
+    Points with(Points other) {
+        if (other == null || other.points.isEmpty() && other.later.isEmpty()) return this;
+        List<Point> points = new ArrayList<>(this.points), later = new ArrayList<>(this.later);
+        points.addAll(other.points);
+        later.addAll(other.later);
+        return new Points(points, later, quiet, made, hash, listAt, from);
+    }
+
+    /** Those that only users reported. */
+    private int reported() {
+        int n = 0;
+        for (Point p : points) if (!p.cameras.isEmpty() && !p.cameras.get(0).national && !p.cameras.get(0).county) n++;
+        return n;
+    }
+
     /** These with what begins by [now], or the same if nothing does. */
     Points on(long now) {
         List<Point> points = new ArrayList<>(this.points), later = new ArrayList<>();
@@ -121,7 +139,7 @@ final class Points {
 
     @Override public String toString() {
         return from + ", made " + made + ": " + points.size() + " points, " + cameras.cameras.size() + " in the national list, "
-                + tech.cameras.size() + " in local ones, " + zones.zones.size() + " zones, " + later.size() + " not in use yet";
+                + tech.cameras.size() + " in local ones, " + zones.zones.size() + " zones, " + reported() + " reported by users, " + later.size() + " not in use yet";
     }
 
     // ---- reading -------------------------------------------------------------------------
@@ -129,7 +147,11 @@ final class Points {
     /** Throws whenever the file is not to be used: cut off, damaged, of an unknown version, or too little in it. */
     static Points read(byte[] file, String from) throws IOException { return read(file, from, System.currentTimeMillis()); }
 
-    static Points read(byte[] file, String from, long now) throws IOException {
+    static Points read(byte[] file, String from, long now) throws IOException { return read(file, from, OFFICIAL, now); }
+
+    /** The file of one layer. */
+    static Points read(byte[] file, String from, String layer, long now) throws IOException {
+        boolean official = layer.equals(OFFICIAL);
         if (file.length > MAX_BYTES) throw new IOException("too large");
         String text;
         try (InputStream in = new GZIPInputStream(new ByteArrayInputStream(file))) {
@@ -140,6 +162,7 @@ final class Points {
             if (!FORMAT.equals(o.optString("format")) || o.optInt("version") != VERSION) {
                 throw new IOException("version " + o.optString("version") + " of " + o.optString("format"));
             }
+            if (!layer.equals(o.optString("layer", OFFICIAL))) throw new IOException("the layer " + o.optString("layer") + ", not " + layer);
             JSONArray all = o.getJSONArray("points");
             if (all.length() > MAX_POINTS) throw new IOException(all.length() + " points");
             List<Point> points = new ArrayList<>(all.length()), later = new ArrayList<>();
@@ -147,14 +170,15 @@ final class Points {
             int broken = 0;
             for (int i = 0; i < all.length(); i++) {
                 try {
-                    Point p = point(all.getJSONObject(i));
+                    Point p = point(all.getJSONObject(i), !official);
                     if (p != null) (p.since <= now ? points : later).add(p);
                     else for (String[] row : rows(all.getJSONObject(i).optJSONArray("rows"))) quiet.add(row[1]);
                 } catch (JSONException | RuntimeException e) {
                     broken++;
                 }
             }
-            if (points.size() < MIN_POINTS || broken > all.length() * MAX_BROKEN_SHARE) {
+            // Of reports there may be few, or none.
+            if (official ? points.size() < MIN_POINTS || broken > all.length() * MAX_BROKEN_SHARE : broken > 0 && points.isEmpty() && later.isEmpty()) {
                 throw new IOException(points.size() + " points, " + broken + " broken");
             }
             JSONObject sources = o.optJSONObject("sources"), list = sources == null ? null : sources.optJSONObject(NATIONAL);
@@ -169,7 +193,7 @@ final class Points {
     }
 
     /** Null for one that is not to be announced, or of a kind not known. */
-    private static Point point(JSONObject p) throws JSONException {
+    private static Point point(JSONObject p, boolean community) throws JSONException {
         String kind = p.getString("kind"), id = p.getString("id");
         boolean zone = kind.equals("zone"), speed = kind.equals("speed");
         if (!zone && !speed && !kind.equals("enforcement")) return null;
@@ -183,27 +207,30 @@ final class Points {
         String own = zone ? "average" : speed ? "speed" : "junction";
 
         // A county's own announcement may be behind what the national list says there, or be all there is.
-        boolean county = p.optBoolean("county");
+        boolean county = p.optBoolean("county"), reported = community || p.optBoolean("reported");
+        // Not that of a car or a lorry: the slow lane's, which is always below the other.
+        int slow = SpeedCameraData.limit(p.optDouble("limit_slow"));
+        if (slow >= limit) slow = 0;
 
         List<Camera> cameras = new ArrayList<>(2);
         JSONArray poles = z == null ? null : z.optJSONArray("poles");
         for (int i = 0; zone && poles != null && i < poles.length(); i++) {
             JSONObject pole = poles.getJSONObject(i);
             boolean local = !"npa".equals(pole.optString("list"));
-            cameras.add(camera(id + (local ? "/local" : "") + "/" + i, local, !local, local || county, new double[] {pole.getDouble("lat"), pole.getDouble("lng")}, pole,
-                    SpeedCameraData.limit(pole.optDouble("limit")), pole.optString("road"), SpeedCameraData.level(pole.optString("address")), items(pole, own)));
+            cameras.add(camera(id + (local ? "/local" : "") + "/" + i, local, !local, local || county, reported, new double[] {pole.getDouble("lat"), pole.getDouble("lng")}, pole,
+                    SpeedCameraData.limit(pole.optDouble("limit")), 0, pole.optString("road"), SpeedCameraData.level(pole.optString("address")), items(pole, own)));
         }
         for (String list : new String[] {"npa", "local"}) {
             JSONObject in = lists == null ? null : lists.optJSONObject(list);
             if (in == null || poles != null && zone) continue;
             boolean local = list.equals("local");
-            cameras.add(camera(id + (local ? "/local" : ""), local, !local, local || county, at, in.has("to") ? in : one(dir), limit, name, level,
+            cameras.add(camera(id + (local ? "/local" : ""), local, !local, local || county, reported, at, in.has("to") ? in : one(dir), limit, slow, name, level,
                     items(in, local ? own : zone ? "average" : "speed")));
         }
         if (cameras.isEmpty()) {
-            // Of neither list: it goes with those it is like.
+            // Of neither list, as what only users reported: it goes with those it is like.
             boolean local = !zone && !speed;
-            cameras.add(camera(id + (local ? "/local" : ""), local, !local && !county, local || county, at, one(dir), limit, name, level, items(p, own)));
+            cameras.add(camera(id + (local ? "/local" : ""), local, !community && !local && !county, !community && (local || county), reported, at, one(dir), limit, slow, name, level, items(p, own)));
         }
         List<String> rows = new ArrayList<>();
         for (String[] row : rows(p.optJSONArray("rows"))) Collections.addAll(rows, row);
@@ -236,10 +263,11 @@ final class Points {
         return heading % 360;
     }
 
-    private static Camera camera(String id, boolean local, boolean national, boolean county, double[] at, JSONObject dir, int limit, String road, CameraRoad level, List<String> items) throws JSONException {
+    private static Camera camera(String id, boolean local, boolean national, boolean county, boolean reported, double[] at, JSONObject dir, int limit, int slow,
+                                 String road, CameraRoad level, List<String> items) throws JSONException {
         if (!SpeedCameraData.inTaiwan(at[0], at[1])) throw new JSONException("position");
         int heading = heading(dir), width = heading < 0 ? 0 : Math.max(30, Math.min(180, dir.optInt("width", 90)));
-        return new Camera(id, local, national, county, at[0], at[1], heading, width, limit, road, level, items);
+        return new Camera(id, local, national, county, reported, at[0], at[1], heading, width, limit, slow, road, level, items);
     }
 
     /** The words known here, and [own], which its kind stands for, whatever they are. */

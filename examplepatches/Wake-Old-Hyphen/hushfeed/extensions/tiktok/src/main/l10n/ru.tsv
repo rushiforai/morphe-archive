@@ -670,7 +670,7 @@ Hide comments that contain any of the words below, or that come from the account
 Hide controls after each video starts. Tap to restore them.	Скрывать элементы управления после начала каждого видео. Нажмите, чтобы вернуть их.
 Hide conversations	Скрывать переписки
 Hide every direct message conversation. Leaves the Inbox empty apart from whatever else is still turned on.	Скрывать все переписки в личных сообщениях. Входящие останутся пустыми, если не включено что-то ещё.
-Hide the save button on the feed	Скрывать кнопку сохранения в ленте
+Hide the Favorites button on the feed	Скрывать кнопку сохранения в ленте
 Hide the search button on the feed	Скрывать кнопку поиска в ленте
 Hide the tab names above the feed	Скрывать названия вкладок над лентой
 The Following and For You names above the feed go away. Swiping between the feeds and the search button stay as they are.	Названия Подписки и Рекомендации над лентой исчезают. Переключение между лентами свайпом и кнопка поиска остаются как есть.
@@ -740,7 +740,7 @@ Hide the question cards TikTok slides over a video near its end, and the Not int
 Hide the rewards shortcut	Скрывать ярлык наград
 Hide the right column	Скрывать правую колонку
 The row of story avatars across the top of the Inbox goes. Stories still play from the feed and from profiles.	Строка аватаров историй вверху Входящих исчезает. Истории по-прежнему можно смотреть из ленты и с профилей.
-Hide the save button in the right column. Ticking Save in the list above hides it too.	Скрывать кнопку сохранения в правой колонке. Если отметить пункт «Сохранить» в списке выше, она тоже скрывается.
+Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.	Скрывать кнопку сохранения в правой колонке. Если отметить пункт «Сохранить» в списке выше, она тоже скрывается.
 Hide the magnifying glass at the top right of the feed and the one over the video while comments are open. Search in Inbox and suggestions above comments stay unchanged.	Скрывать значок лупы в правом верхнем углу ленты и над видео при открытых комментариях. Поиск во Входящих и подсказки над комментариями не меняются.
 Hide the magnifying glass at the top of Inbox. Search on the feed and in comments is unchanged.	Скрывать значок лупы вверху Входящих. Поиск в ленте и в комментариях не меняется.
 Hide recommended searches before you type on TikTok's search page. Your search history stays. This doesn't hide suggestions above comments.	Скрывать рекомендованные запросы на странице поиска TikTok, пока вы ничего не ввели. История поиска сохраняется. Это не скрывает подсказки над комментариями.
@@ -2308,7 +2308,7 @@ When Copy link gives a short vt.tiktok.com or vm.tiktok.com link, Hushfeed opens
 Full link copied	Полная ссылка скопирована
 Mark saved videos	Отмечать сохранённые видео
 Puts a ✓ by videos and photo posts you saved with Hushfeed, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.	Ставит ✓ у видео и фотопостов, сохранённых через Hushfeed, в сетках профилей и рядом со временем в ленте. Работает только при включённом параметре «Проверять уже сохранённые видео».
-Also replaces the saved region and country code TikTok sends with every request. Signing in still sends your real region. Your IP address and your account's own rules still apply.	Также подменяет сохранённый регион и код страны, которые TikTok отправляет с каждым запросом. При входе по-прежнему отправляется ваш настоящий регион. IP-адрес и собственные правила вашего аккаунта продолжают действовать.
+Also replaces the saved region and country code TikTok sends with every request. Signing in and TikTok Rewards still send your real region. Your IP address and your account's own rules still apply.	Также подменяет сохранённый регион и код страны, которые TikTok отправляет с каждым запросом. При входе и в TikTok Rewards по-прежнему отправляется ваш настоящий регион. IP-адрес и собственные правила вашего аккаунта продолжают действовать.
 Turn off double tap to react	Отключить двойное касание для реакции
 A double tap on a message no longer adds a heart to it. A single tap and a long press work as before.	Двойное касание сообщения больше не ставит на него сердечко. Одиночное касание и долгое нажатие работают как раньше.
 Turn off swipe to reply	Отключить свайп для ответа
@@ -2841,8 +2841,8 @@ Proxy %1$s needs a user name and password	Прокси %1$s требует ло�
 Proxy %1$s refused your user name or password	Прокси %1$s отклонил логин или пароль
 Save this video	Сохранить это видео
 Show the save button on videos	Показывать кнопку сохранения на видео
-Hold TikTok's save button to download	Удерживать кнопку сохранения TikTok для загрузки
-Press and hold the save button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Удерживайте кнопку сохранения в правой колонке, чтобы сохранить видео с вашими настройками загрузки. Обычное нажатие по-прежнему добавляет его в Избранное. Этот переключатель главнее, чем Скорость удержания на «Избранное».
+Hold TikTok's Favorites button to download	Удерживать кнопку сохранения TikTok для загрузки
+Press and hold the Favorites button in the right column to save the video with your download settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.	Удерживайте кнопку сохранения в правой колонке, чтобы сохранить видео с вашими настройками загрузки. Обычное нажатие по-прежнему добавляет его в Избранное. Этот переключатель главнее, чем Скорость удержания на «Избранное».
 Size of the buttons on videos	Размер кнопок на видео
 Size of the LIVE buttons	Размер кнопок LIVE
 Smallest	Самые маленькие
@@ -3793,7 +3793,7 @@ System and other notices	Системные и прочие уведомлени
 Keep out of the Inbox	Не показывать во «Входящих»
 # context: Summary of the row above; the Activity page is the one TikTok's Activity row in the Inbox opens, with a tab per kind, and the badge is the red count or dot on the Inbox tab
 Pick which notifications never show in your Inbox. Their rows leave the Inbox, the Activity page leaves them out of every list but their own tab, and the Inbox badge stops counting them.	Выберите уведомления, которые никогда не появятся во «Входящих». Их строки пропадут из «Входящих», страница «Активность» уберёт их из всех списков, кроме их собственной вкладки, а значок «Входящих» перестанет их учитывать.
-# context: Settings row title under Hold TikTok's save button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
+# context: Settings row title under Hold TikTok's Favorites button to download. It picks where a hold on the save button sends the video: the same place as Download, Hushfeed itself, or the other app set in Send links to another app
 Hold saves with	Удержание сохраняет через
 # context: Choice in the Hold saves with list. The hold goes wherever the share sheet's Download button goes
 Same as Download	Как «Скачать»
@@ -4634,7 +4634,7 @@ Hide the bubble above Inbox and keep the count on the tab.	Скрыть вспл
 Show full Activity text	Показывать весь текст в разделе «Активность»
 Read long notifications in Activity without opening them.	Читайте длинные уведомления в разделе «Активность», не открывая их.
 Move video buttons to the bottom	Перенести кнопки видео вниз
-Put Like, Comments, Save and Share below the caption on the main feed.	Показывать лайки, комментарии, сохранение и отправку под описанием в основной ленте.
+Put Like, Comments, Favorites and Share below the caption on the main feed.	Показывать лайки, комментарии, сохранение и отправку под описанием в основной ленте.
 Delay video covers	Показывать обложки видео с задержкой
 Stop cover images from flashing as you swipe. They still appear if a video takes a while to load.	Обложки не будут мелькать при пролистывании. Если видео загружается долго, обложка всё же появится.
 Saved collections	Сохранённые коллекции
@@ -4857,7 +4857,7 @@ Turn off the pull-down speed lock	Отключить закрепление ск
 Pulling down while you hold a video won't lock its speed anymore. Holding still speeds it up, and letting go always ends it. Turns off Lock the hold speed with a pull down in Feed screen.	Свайп вниз при удержании видео больше не закрепит скорость. Удержание по-прежнему ускоряет видео, а если отпустить палец, ускорение всегда закончится. Отключает «Закреплять скорость удержания свайпом вниз» в разделе «Экран ленты».
 # context: Interface page: a switch that draws the Like, Comments, Save and Share buttons beside a video as outlines (#760)
 Outlined video buttons	Контурные кнопки видео
-Draw Like, Comments, Save and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Рисует кнопки «Нравится», «Комментарии», «Сохранить» и «Поделиться» контуром. У видео, которое вы лайкнули или сохранили, кнопка заливается обычным цветом. Работает вместе с цветами правой колонки.
+Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved fills its button in with the usual color. Works with Right column colors.	Рисует кнопки «Нравится», «Комментарии», «Сохранить» и «Поделиться» контуром. У видео, которое вы лайкнули или сохранили, кнопка заливается обычным цветом. Работает вместе с цветами правой колонки.
 # context: Playback page: a switch that moves each landscape or square video a little up or down, against OLED burn-in (#756)
 Shift wide videos	Сдвигать широкие видео
 For OLED screens. Each landscape or square video sits a little higher or lower than the last, so its edges don't stay on the same pixels. The buttons and the caption stay put.	Для OLED-экранов. Каждое горизонтальное или квадратное видео стоит чуть выше или ниже предыдущего, поэтому его края не остаются на одних и тех же пикселях. Кнопки и описание не двигаются.
@@ -4991,3 +4991,62 @@ Image search is off for this post	Поиск по изображению зде�
 Hide the + on my profile photo	Скрыть + на моём фото профиля
 # context: Help under that switch
 Take the small blue plus button off your picture on your own profile.	Убирает маленькую синюю кнопку с плюсом с вашего фото в вашем профиле.
+Keep your LIVE going in a small window	Продолжать свой LIVE в маленьком окне
+Before you go LIVE, turn on the small window in TikTok's LIVE settings and let TikTok show over other apps. Your camera LIVE then keeps going in a small window while you use another app. It doesn't work with guests, a co-host or Shop LIVEs.	Перед началом LIVE включите маленькое окно в настройках LIVE в TikTok и разрешите TikTok показываться поверх других приложений. Тогда LIVE с камеры продолжится в маленьком окне, пока вы пользуетесь другим приложением. Не работает с гостями, соведущим и LIVE в Shop.
+Mark with a bin instead	Отмечать значком корзины
+A kept message ends with a small bin instead of the word (unsent), so it takes less room.	Сохранённое сообщение заканчивается маленьким значком корзины вместо слова (отозвано), так оно занимает меньше места.
+My profile photo on this phone	Моё фото профиля на этом телефоне
+Pick a picture to show as your profile photo, only on this phone. It's never uploaded, so everyone else still sees your real one.	Выберите картинку, которая будет фото вашего профиля только на этом телефоне. Она никуда не загружается, поэтому остальные по-прежнему видят настоящее фото.
+Remove my photo on this phone	Убрать моё фото на этом телефоне
+Your real profile photo shows again on this phone.	На этом телефоне снова видно ваше настоящее фото профиля.
+Your real photo is back	Настоящее фото вернулось
+Keep a notification log	Вести журнал уведомлений
+Keeps the time, title and text of each notification TikTok shows, on this phone only. A like or follow request that's taken back stays in the log after TikTok removes its notification. Uploads, LIVEs and other ongoing ones are left out.	Сохраняет время, заголовок и текст каждого уведомления TikTok, только на этом телефоне. Отменённый лайк или запрос на подписку остаётся в журнале, даже когда TikTok убирает уведомление. Загрузки, LIVE и другие текущие уведомления не сохраняются.
+Show the notification log	Показать журнал уведомлений
+Lists the notifications kept, newest first.	Показывает сохранённые уведомления, сначала новые.
+The notification log is empty	Журнал уведомлений пуст
+Notification log	Журнал уведомлений
+Notification log cleared	Журнал уведомлений очищен
+Italic	Курсив
+Bold italic	Жирный курсив
+Bold without serifs	Жирный без засечек
+Typewriter	Пишущая машинка
+Outlined	Контурный
+Comment font	Шрифт комментариев
+Letters and numbers you type in a comment change to this style as you write, and everyone sees them that way. @mentions, #hashtags and links stay as typed. Styled letters take twice the room, so a long comment fits less.	Буквы и цифры, которые вы вводите в комментарии, по ходу набора меняются на этот стиль, и все видят их так. @упоминания, #хештеги и ссылки остаются как есть. Стилизованные буквы занимают вдвое больше места, поэтому в длинный комментарий поместится меньше.
+No room left in this comment for the font	В этом комментарии не осталось места для шрифта
+You're watching unseen	Вы смотрите незаметно
+Tap the eye to join, chat and share	Нажмите на глаз, чтобы войти, писать и делиться
+Double tap to join, chat and share	Нажмите дважды, чтобы войти, писать и делиться
+# context: Comments page: switch that stops a tap on a comment's text, or a tap that misses the heart, from opening the reply box; only TikTok's Reply button under the comment does (#827)
+Reply only from the Reply button	Отвечать только кнопкой «Ответить»
+# context: note under 'Reply only from the Reply button' (#827). 'Reply' is TikTok's own button label under each comment
+A tap on a comment's text, or one that misses the heart, no longer opens the reply box. Tap Reply under the comment to answer it. Holding a comment still opens its menu, and with a screen reader on, rows work as before.	Нажатие на текст комментария или мимо сердечка больше не открывает поле ответа. Чтобы ответить, нажмите «Ответить» под комментарием. Долгое нажатие по-прежнему открывает меню, а с программой чтения с экрана всё работает как раньше.
+Force this country	Закрепить эту страну
+Region forced to %1$s	Регион закреплён: %1$s
+Already forced to %1$s	Уже закреплено: %1$s
+Unfollow everyone except the ones you keep	Отписаться от всех, кроме тех, кого оставите
+Lists everyone you follow so you can pick who to keep, then unfollows the rest one at a time.	Показывает всех, на кого вы подписаны, чтобы вы выбрали, кого оставить, а затем по одному отписывается от остальных.
+Pick who to keep	Выберите, кого оставить
+Unfollow the rest (%1$d)	Отписаться от остальных (%1$d)
+You don't follow anyone	Вы ни на кого не подписаны
+Couldn't read who you follow. Try again.	Не удалось прочитать, на кого вы подписаны. Попробуйте ещё раз.
+Auto-advance slide speed	Скорость прокрутки при автопереключении
+Fast	Быстро
+Slow	Медленно
+How quickly the next video slides in when Auto-advance or Auto scroll moves on by itself. Your own swipes keep their speed.	Как быстро въезжает следующее видео, когда автопереключение или автопрокрутка переходит сама. Ваши собственные свайпы сохраняют свою скорость.
+Resource and battery governor, battery saver	Управление ресурсами и батареей, экономия батареи
+launcher shortcut, home screen shortcut	ярлык лаунчера, ярлык главного экрана
+Smaller (0.75x)	Мельче (0,75x)
+Small (0.85x)	Мелкие (0,85x)
+Hide your own videos in For You	Скрывать свои видео в Рекомендациях
+Your own posts that TikTok slips into For You stay out of it. Your profile, Following and posts you open from a link or a notification keep them.	Ваши публикации, которые TikTok подкладывает в Рекомендации, туда не попадают. В профиле, Подписках и публикациях, открытых по ссылке или из уведомления, они остаются.
+You're offline. It'll send once you're online.	Нет сети. Уйдёт, когда появится связь.
+Hushfeed is paused: TikTok kept closing at start	Hushfeed на паузе: TikTok закрывался при запуске
+Hushfeed is paused by the hushfeed-safe-mode file	Файл hushfeed-safe-mode поставил Hushfeed на паузу
+Turn it back on in Hushfeed settings	Снова включите его в настройках Hushfeed
+Proxy not in use: its host is empty	Прокси не используется: хост не указан
+Proxy not in use: its port is empty	Прокси не используется: порт не указан
+Proxy not in use: its host isn't valid	Прокси не используется: неверный хост
+Proxy not in use: its port isn't valid	Прокси не используется: неверный порт
+Proxy not in use: its type isn't valid	Прокси не используется: неверный тип

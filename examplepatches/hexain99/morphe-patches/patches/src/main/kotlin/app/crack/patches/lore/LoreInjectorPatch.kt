@@ -21,6 +21,7 @@ val loreInjectorPatch = patch(
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_CRACK)
+    category("Long-term memory")
 
     dependsOn(palacePatch)
 

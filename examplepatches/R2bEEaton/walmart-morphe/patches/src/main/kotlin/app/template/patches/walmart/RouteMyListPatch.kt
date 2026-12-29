@@ -11,19 +11,37 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.ClassDef
+import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val EXTENSION_CLASS = "Lapp/template/extension/extension/WalmartRouteMyList;"
+private const val INSTOREMAPS = "Lcom/walmart/glass/instoremaps"
+private const val ITEM_DETAILS = "$INSTOREMAPS/api/model/InstoreMapsItemDetails;"
+
+// Route My List's shop-to-light capability check: a (InstoreMapsItemDetails)Z method on the
+// route view model itself (Ee in 26.38, ef in 26.49.1).
+private fun MethodReference.isShelfLabelCheck(viewModel: String) =
+    definingClass == viewModel && returnType == "Z" &&
+        parameterTypes.size == 1 && parameterTypes[0].toString() == ITEM_DETAILS
+
+private fun Method.findShelfLabelCheckCall(): Int =
+    implementation?.instructions?.indexOfFirst { insn ->
+        ((insn as? ReferenceInstruction)?.reference as? MethodReference)?.isShelfLabelCheck(definingClass) == true
+    } ?: -1
+
+private fun ClassDef.isCarouselClickListener() =
+    type.startsWith("$INSTOREMAPS/view/") && interfaces.contains("$INSTOREMAPS/adapter/c\$a;")
 
 val walmartCompatibility = Compatibility(
     name = "Walmart",
     packageName = "com.walmart.android",
     appIconColor = 0x0071CE,
-    // Must match the file type on APKMirror (walmart-shopping-savings-26-38-android-apk-download),
-    // otherwise Morphe Manager won't send the user there.
+    // Preferred download type for Morphe Manager's APKMirror link.
     apkFileType = ApkFileType.APK,
     targets = listOf(
-        AppTarget(version = "26.38"),
+        AppTarget(version = "26.49.1"),
     ),
 )
 
@@ -39,17 +57,19 @@ object ChecklistFragmentViewCreatedFingerprint : Fingerprint(
 // Route My List's native fragment owns both the real shelf-label capability check and its
 // timer/cooldown state. Hook it after its layout is created so the extension can ask that
 // state machine to render, then present the native action as a compact affordance.
-// In Route My List's ViewModel (j), Walmart hardcoded ESL flashing so that only the very
-// first item on the route (loop index == 0, isFirstItem) has showFlash set to true. For all
-// subsequent items (index > 0), showFlash is forced to false. Nop-ing the if-nez check right
-// before the shop-to-light Ee() call makes isFirstItem evaluate to true for every item in the
-// route so any stop with an ESL tag can flash.
-object RouteMyListViewModelMeFingerprint : Fingerprint(
-    definingClass = "Lcom/walmart/glass/instoremaps/viewmodel/j;",
-    name = "Me",
+// In Route My List's ViewModel (viewmodel/t in 26.49.1, j in 26.38), Walmart hardcoded ESL
+// flashing so that only the very first item on the route (loop index == 0, isFirstItem) has
+// showFlash set to true. For all subsequent items (index > 0), showFlash is forced to false.
+// Nop-ing the if-nez check right before the shop-to-light capability call (ef, was Ee) makes
+// isFirstItem evaluate to true for every item in the route so any stop with an ESL tag can flash.
+// Matched structurally, since R8 renames the class and method every release.
+object RouteMyListViewModelPinsFingerprint : Fingerprint(
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = emptyList(),
+    custom = { method, classDef ->
+        classDef.type.startsWith("$INSTOREMAPS/viewmodel/") && method.findShelfLabelCheckCall() >= 0
+    },
 )
 
 object NativeRouteMyListViewCreatedFingerprint : Fingerprint(
@@ -68,33 +88,72 @@ object InStoreMapsBaseFragmentDestroyViewFingerprint : Fingerprint(
     parameters = emptyList(),
 )
 
-// d0 is the native carousel callback. Its checkbox handler (d) mutates the view model synchronously;
+// The native carousel callback (view/C0 in 26.49.1, d0 in 26.38) implements the item carousel
+// adapter's listener interface. Its checkbox handler (d) mutates the view model synchronously;
 // adding our callback immediately after it lets the extension advance only after that mutation.
 object NativeRouteMyListCheckboxFingerprint : Fingerprint(
-    definingClass = "Lcom/walmart/glass/instoremaps/view/d0;",
     name = "d",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = listOf("Lcom/walmart/glass/instoremaps/model/c;", "Landroid/view/View;"),
+    parameters = listOf("$INSTOREMAPS/model/c;", "Landroid/view/View;"),
+    custom = { _, classDef -> classDef.isCarouselClickListener() },
 )
 
-// d0.g is the "Add back to list" callback when an item is uncompleted in the map carousel.
+// g is the "Add back to list" callback when an item is uncompleted in the map carousel.
 object NativeRouteMyListAddBackFingerprint : Fingerprint(
-    definingClass = "Lcom/walmart/glass/instoremaps/view/d0;",
     name = "g",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
-    parameters = listOf("Lcom/walmart/glass/instoremaps/model/c;", "Landroid/view/View;"),
+    parameters = listOf("$INSTOREMAPS/model/c;", "Landroid/view/View;"),
+    custom = { _, classDef -> classDef.isCarouselClickListener() },
 )
 
-// W is the Function2<ItemCarouselItem, ItemCarouselItem, Unit> installed via
-// itemCarouselView.setOnItemFocused(new W(this)) in InStoreMapsMultiItemLocatorFragment.
-object ItemCarouselFocusChangedFingerprint : Fingerprint(
-    definingClass = "Lcom/walmart/glass/instoremaps/view/W;",
-    name = "invoke",
+// Route My List installs its focus-change Function2 via itemCarouselView.setOnItemFocused(...).
+// Since 26.49 R8 merges that lambda into a class shared with unrelated screens, so the extension
+// wraps the callback here instead of hooking the lambda.
+object ItemCarouselSetOnItemFocusedFingerprint : Fingerprint(
+    definingClass = "$INSTOREMAPS/view/ItemCarouselView;",
+    name = "setOnItemFocused",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "V",
+    parameters = listOf("Lkotlin/jvm/functions/Function2;"),
+)
+
+// Walmart's shop-to-light flash state, Running(itemId, storeId, startElapsedRealtimeMs,
+// flashDurationMs, cooldownDurationMs) (repository/D$a$b in 26.49.1). Every consumer (the flash
+// button, its countdown, the route view model) waits flash + cooldown before allowing another
+// flash. Zeroing the cooldown in the constructor makes the button come back as soon as the light
+// stops flashing.
+object FlashRunningStateConstructorFingerprint : Fingerprint(
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "J", "J", "J"),
+    custom = { _, classDef ->
+        classDef.type.startsWith("$INSTOREMAPS/repository/") && classDef.methods.any { m ->
+            m.name == "toString" && m.implementation?.instructions?.any { insn ->
+                ((insn as? ReferenceInstruction)?.reference as? StringReference)?.string == "Running(itemId="
+            } == true
+        }
+    },
+)
+
+// The map screen's "Item was marked as found" + Undo snackbar after every check. It is the only
+// flow collector on the map fragment that both reads the route's item details array and shows a
+// snackbar (D0$a$d$a.emit in 26.49.1); the other snackbars there are error messages and stay.
+object MarkedAsFoundSnackbarFingerprint : Fingerprint(
+    name = "emit",
     returnType = "Ljava/lang/Object;",
-    parameters = listOf("Ljava/lang/Object;", "Ljava/lang/Object;"),
+    parameters = listOf("Ljava/lang/Object;", "Lkotlin/coroutines/Continuation;"),
+    custom = { method, classDef ->
+        classDef.type.startsWith("$INSTOREMAPS/view/") && method.implementation?.instructions?.let { insns ->
+            val refs = insns.mapNotNull { ((it as? ReferenceInstruction)?.reference as? MethodReference) }
+            refs.any { it.name == "show" && it.definingClass.endsWith("/BaseTransientBottomBar;") } &&
+                refs.any {
+                    it.definingClass == "$INSTOREMAPS/view/InStoreMapsMultiItemLocatorFragment;" &&
+                        it.returnType == "[$ITEM_DETAILS"
+                }
+        } == true
+    },
 )
 
 val routeMyListPatch = bytecodePatch(
@@ -126,18 +185,24 @@ val routeMyListPatch = bytecodePatch(
             "invoke-static {}, $EXTENSION_CLASS->onNativeRouteMyListViewDestroyed()V",
         )
 
-        val meMethod = RouteMyListViewModelMeFingerprint.method
-        val eeCallIndex = meMethod.instructions.indexOfFirst { insn ->
-            insn is ReferenceInstruction &&
-                (insn.reference as? MethodReference)?.let { ref ->
-                    ref.name == "Ee" && ref.definingClass == "Lcom/walmart/glass/instoremaps/viewmodel/j;"
-                } == true
+        val pinsMethod = RouteMyListViewModelPinsFingerprint.method
+        val shelfCheckIndex = pinsMethod.findShelfLabelCheckCall()
+        check(shelfCheckIndex >= 0) { "Could not find the shelf-label check in the route view model" }
+        val ifNezIndex = (shelfCheckIndex - 1 downTo 0).first { i ->
+            pinsMethod.instructions[i].opcode == Opcode.IF_NEZ
         }
-        check(eeCallIndex >= 0) { "Could not find Ee call in viewmodel.j.Me" }
-        val ifNezIndex = (eeCallIndex - 1 downTo 0).first { i ->
-            meMethod.instructions[i].opcode == Opcode.IF_NEZ
-        }
-        meMethod.replaceInstruction(ifNezIndex, "nop")
+        pinsMethod.replaceInstruction(ifNezIndex, "nop")
+
+        MarkedAsFoundSnackbarFingerprint.method.addInstructions(
+            0,
+            """
+                sget-object v0, Lkotlin/Unit;->INSTANCE:Lkotlin/Unit;
+                return-object v0
+            """.trimIndent(),
+        )
+
+        // p7..p8 is cooldownDurationMs (p0 this, p1/p2 strings, p3-p4 start, p5-p6 flash duration).
+        FlashRunningStateConstructorFingerprint.method.addInstructions(0, "const-wide/16 p7, 0x0")
 
         val checkboxMethod = NativeRouteMyListCheckboxFingerprint.method
         checkboxMethod.addInstructions(
@@ -151,10 +216,13 @@ val routeMyListPatch = bytecodePatch(
             "invoke-static/range {p0 .. p1}, $EXTENSION_CLASS->onNativeRouteAddBack(Ljava/lang/Object;Ljava/lang/Object;)V",
         )
 
-        val focusMethod = ItemCarouselFocusChangedFingerprint.method
-        focusMethod.addInstructions(
-            focusMethod.instructions.size - 1,
-            "invoke-static/range {p2 .. p2}, $EXTENSION_CLASS->onCarouselItemFocused(Ljava/lang/Object;)V",
+        ItemCarouselSetOnItemFocusedFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static {p0, p1}, $EXTENSION_CLASS->wrapOnItemFocused(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object p1
+                check-cast p1, Lkotlin/jvm/functions/Function2;
+            """.trimIndent(),
         )
     }
 }

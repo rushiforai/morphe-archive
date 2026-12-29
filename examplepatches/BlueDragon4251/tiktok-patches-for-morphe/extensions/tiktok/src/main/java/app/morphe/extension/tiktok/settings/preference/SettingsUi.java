@@ -320,7 +320,18 @@ public final class SettingsUi {
         } else if (view instanceof CheckedTextView) {
             CheckedTextView checkedTextView = (CheckedTextView) view;
             checkedTextView.setTextColor(textPrimary());
-            checkedTextView.setCheckMarkDrawable(new DialogCheckMarkDrawable(checkedTextView.getContext()));
+            // Samsung's single-choice row already presents a radio at the start.
+            // Adding a second mark to the end looks like a separate checkbox.
+            android.view.ViewParent parent = view.getParent();
+            while (parent instanceof View && !(parent instanceof ListView)) parent = parent.getParent();
+            if (parent instanceof ListView
+                    && ((ListView) parent).getChoiceMode() == ListView.CHOICE_MODE_SINGLE) {
+                checkedTextView.setCheckMarkTintList(new ColorStateList(
+                        new int[][] { {android.R.attr.state_checked}, {} },
+                        new int[] {accent(), textSecondary()}));
+            } else if (!(checkedTextView.getCheckMarkDrawable() instanceof DialogCheckMarkDrawable)) {
+                checkedTextView.setCheckMarkDrawable(new DialogCheckMarkDrawable(checkedTextView.getContext()));
+            }
         } else if (view instanceof Button) {
             ((Button) view).setTextColor(accent());
         } else if (view instanceof TextView) {

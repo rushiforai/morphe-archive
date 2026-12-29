@@ -10,19 +10,19 @@ whole `AI_Guide.md` (~1000 lines): run `rg -n '^##' santodan-patches/AI_Guide.md
 and read only the target app's section plus `### Scope and evidence`. Then read the
 app's newest `docs/<App><version>.md`. Check `git status --short`.
 
-## Inputs (recheck each task; hints as of 2026-11-23)
+## Inputs (recheck each task; hints as of 2026-12-26)
 
 Originals are in `OriginalApps/` (`Apps/` holds outputs only). Confirm package and
 version from the manifest, not the filename. Latest originals and repo targets:
 NuvioTV 1.1.1 (`NuvioTV-1.1.1.apk`; `OriginalApps/NuvioTV/` is the upstream source
-checkout, not proof of release DEX), Monet 1.1.2 (port tools in
-`.inspect-monet-1.1.2`), Pillo 0.6.30 (`Pillo-Pill-Reminder-Alarm_0.6.30_apkcube.apks`;
-evidence `.inspect-pillo-630`),
-Car Scanner 2.2.52 (arm64 only; evidence in
-`.inspect-carscanner-2.2.52`, porting recipe in `docs/CarScanner252.md`), TFD Companion 1.1.6 (`.apks`), Fylo 2.9, MEO 5.7.0.
-Reddit: the latest original is 2026.47.0. Content filters and home flairs target it
-(fixtures in `reddit-2026.47.0`); Start as guest still targets 2026.37.0. Ask before
-porting guest. Preserve older support without extending it.
+checkout, not proof of release DEX), Monet 1.1.10 (evidence
+`.inspect-monet-1.1.10`, port tools in `.inspect-monet-1.1.2`), Pillo 0.6.31
+(`Pillo-Pill-Reminder-Alarm_0.6.31.xapk`; evidence `.inspect-pillo-631`), Simple Weight
+Tracker 4.3.1 (`.inspect-swt-4.3.1`),
+Car Scanner 2.2.64 (arm64 only; evidence in
+`.inspect-carscanner-2.2.64`, porting recipe in `docs/CarScanner264.md`), TFD Companion 1.1.6 (`.apks`), Fylo 3.3 (`.xapk`), MEO 5.7.0.
+Reddit: the latest original is 2026.52.0, targeted by all the Reddit patches (fixtures in
+`reddit-2026.52.0`); Start as guest also retains 2026.37.0. Preserve older support without extending it.
 
 ## Evidence
 

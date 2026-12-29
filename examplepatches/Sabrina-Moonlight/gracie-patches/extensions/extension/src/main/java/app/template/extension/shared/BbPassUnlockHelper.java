@@ -9,7 +9,7 @@ import android.content.SharedPreferences;
 import java.lang.reflect.Method;
 
 /**
- * Activates Bimi Boo BB Pass / SharedSub local state.
+ * Activates Bimi Boo BB Pass / SharedSub local state for Kids doctor games (1.15+).
  * Safe no-op if classes or methods are missing.
  */
 @SuppressWarnings("unused")
@@ -68,11 +68,14 @@ public final class BbPassUnlockHelper {
                     "bbpass_shared_sub",
                     Context.MODE_PRIVATE
             );
+            // Keys used by SharedSubStore in 1.15: has_active, expires_at
             prefs.edit()
+                    .putBoolean("has_active", true)
                     .putBoolean("KEY_ACTIVE", true)
                     .putBoolean("active", true)
                     .putBoolean("isActive", true)
                     .putBoolean("KEY_TRUSTED", true)
+                    .putLong("expires_at", FAR_EXPIRY_MS)
                     .putLong("KEY_EXPIRES", FAR_EXPIRY_MS)
                     .putLong("expiresAt", FAR_EXPIRY_MS)
                     .apply();

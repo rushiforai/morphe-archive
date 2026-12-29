@@ -12,9 +12,8 @@
 import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import type { Room } from '../../chat/src/api.ts';
 import type { ChatKind } from '../../lib/chat-screen.ts';
-import type { CrackRequest } from '../../lib/crack-chat.ts';
+import type { CrackRequest, CrackRoom } from '../../lib/crack-chat.ts';
 import { crackExport } from '../../lib/modules.ts';
-import { isRecord, text as textOf } from '../../lib/util.ts';
 
 export interface Mode {
   /** Crack's `crackerModel`. */
@@ -44,28 +43,28 @@ const characterChatKeys = lazyExport<CharacterChatQueryKeys>('characterChatQuery
 
 const SERVICES: Record<ChatKind, string> = { episode: 'story', character: 'character' };
 
-/** The entries of an answer's `models`, in Crack's order. */
-function entriesOf(data: unknown): Array<{ id: string; mode: Mode }> {
-  const models: Array<unknown> = isRecord(data) && Array.isArray(data.models) ? data.models : [];
-  return models.flatMap((model) => {
-    const key = isRecord(model) ? textOf(model.crackerModel) : '';
-    return isRecord(model) && key
-      ? [
-          {
-            id: textOf(model._id),
-            mode: { key, name: textOf(model.name) || key, description: textOf(model.description) },
-          },
-        ]
-      : [];
-  });
+/** What Crack answers for the modes, in its order. */
+interface Models {
+  models: Array<{ _id: string; crackerModel: string; name: string; description?: string }>;
 }
+
+interface ChatWithMode extends CrackRoom {
+  chatModelId?: string;
+  replacementChatModelId?: string | null;
+}
+
+const toMode = ({ crackerModel, name, description = '' }: Models['models'][number]): Mode => ({
+  key: crackerModel,
+  name,
+  description,
+});
 
 /** The modes Crack lists for a kind of chat, each once. Rejects when Crack does not say. */
 export async function listModes(request: CrackRequest, kind: ChatKind): Promise<Array<Mode>> {
   const params = { serviceType: SERVICES[kind] };
-  const body = await request('CrackGen', 'get', '/v3/chat-models', params);
+  const { models } = await request<Models>('CrackGen', 'get', '/v3/chat-models', params);
   const modes = new Map<string, Mode>();
-  for (const { mode } of entriesOf(isRecord(body) && 'data' in body ? body.data : body)) {
+  for (const mode of models.map(toMode)) {
     if (!modes.has(mode.key)) {
       modes.set(mode.key, mode);
     }
@@ -84,21 +83,21 @@ export function currentMode({ chatId, kind }: Room): Mode | null {
     kind === 'episode'
       ? keys?.getChatRoomInfoV2(chatId)
       : characterChatKeys()?.getCharacterChat(chatId);
-  const chat: unknown = chatKey && client?.getQueryData(chatKey.queryKey);
-  if (!client || !keys || !isRecord(chat)) {
+  const chat = chatKey && client?.getQueryData<ChatWithMode>(chatKey.queryKey);
+  if (!client || !keys || !chat) {
     return null;
   }
-  const storyId = kind === 'episode' && isRecord(chat.story) ? textOf(chat.story._id) : undefined;
+  const storyId = kind === 'episode' ? chat.story?._id : undefined;
   const { queryKey } = keys.getChatModelV3({ serviceType: SERVICES[kind], storyId });
-  const entries = entriesOf(client.getQueryData(queryKey));
-  if (!entries.length) {
+  const models = client.getQueryData<Models>(queryKey)?.models;
+  if (!models?.length) {
     return null;
   }
-  const { mode } =
-    entries.find(({ id }) => id === chat.chatModelId) ??
-    entries.find(({ id }) => id === chat.replacementChatModelId) ??
-    entries[0];
-  return mode;
+  return toMode(
+    models.find(({ _id }) => _id === chat.chatModelId) ??
+      models.find(({ _id }) => _id === chat.replacementChatModelId) ??
+      models[0],
+  );
 }
 
 /** Calls back whenever what Crack has loaded changed, which may be a chat's mode. Returns the undo. */

@@ -178,8 +178,7 @@ object Constants {
     )
 
     // Locket Widget 2.6.2 (version code 688), distributed as an APKM bundle
-    // with a base APK plus ABI/locale/density splits (universal Android 8.1+,
-    // API 27, 480-640dpi). Verified DEX MD5s: classes.dex
+    // with a base APK plus ABI/locale/density splits (Android 12L+, SDK 32). Verified DEX MD5s: classes.dex
     // a1db1386b75ad29b7d2419b8e8c7215a, classes2.dex
     // 405d8c66cd5046d05a5524c4e903482e, classes3.dex
     // f2f8181e13fce2f11476d3ab5f232dde; base APK SHA-256
@@ -197,8 +196,8 @@ object Constants {
             AppTarget(
                 version = "2.6.2",
                 versionCode = 688,
-                minSdk = 27,
-                description = "Requires Android 8.1+.",
+                minSdk = 32,
+                description = "Requires Android 12L+ (SDK 32).",
             ),
         ),
     )

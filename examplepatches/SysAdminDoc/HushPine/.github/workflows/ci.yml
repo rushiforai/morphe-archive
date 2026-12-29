@@ -42,6 +42,27 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Robolectric fetches one Android jar per API level the tests ask for (about 1.5 GB in all)
+      # from Maven Central into ~/.m2 the first time a test class needs it, outside Gradle and its
+      # cache. On 2026-12-28 Maven Central refused those downloads partway through a run, and the
+      # 54 classes that needed a missing jar failed before any test in them ran. The jars only
+      # change with the Robolectric version or the set of API levels, so the key is those two.
+      - name: Name the Robolectric jar cache
+        id: robolectric
+        run: |
+          version=$(grep -oE 'org\.robolectric:robolectric:[0-9.]+' extensions/pinedrama/build.gradle.kts | cut -d: -f3)
+          levels=$(grep -rhoE 'sdk *= *(\{[0-9, ]+\}|[0-9]+)' extensions/pinedrama/src/test | grep -oE '[0-9]+' | sort -un | paste -sd- -)
+          echo "key=robolectric-android-all-v1-$version-$levels" >> "$GITHUB_OUTPUT"
+          echo "prefix=robolectric-android-all-v1-$version-" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Robolectric's Android jars
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.key }}
+          restore-keys: |
+            ${{ steps.robolectric.outputs.prefix }}
+
       - name: Verify patch defaults catalog
         shell: pwsh
         run: pwsh -NoProfile -File scripts/gen-patch-defaults.ps1 -Check

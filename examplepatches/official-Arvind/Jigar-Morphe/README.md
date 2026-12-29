@@ -2,66 +2,33 @@
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/readme/banner-dark.svg">
-  <img src=".github/readme/banner-light.svg" alt="Jigar Morphe — No ads. Pro unlocked. One clean menu in every patched app." width="820">
+  <img src=".github/readme/banner-light.svg" alt="Jigar Morphe" width="700">
 </picture>
 
-<br/>
-
-[![Latest release](https://img.shields.io/github/v/release/official-Arvind/Jigar-Morphe?sort=semver&style=for-the-badge&label=release&labelColor=0d1117&color=22d3ee)](https://github.com/official-Arvind/Jigar-Morphe/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/official-Arvind/Jigar-Morphe/total?style=for-the-badge&labelColor=0d1117&color=0ea5e9)](https://github.com/official-Arvind/Jigar-Morphe/releases)
-[![Stars](https://img.shields.io/github/stars/official-Arvind/Jigar-Morphe?style=for-the-badge&labelColor=0d1117&color=eab308)](https://github.com/official-Arvind/Jigar-Morphe/stargazers)
 <!-- BADGES_START -->
-[![apps](https://img.shields.io/badge/apps-18-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-99-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
+[![apps](https://img.shields.io/badge/apps-18-2563eb?style=for-the-badge&labelColor=0d1117)](#apps) [![patches](https://img.shields.io/badge/patches-100-14b8a6?style=for-the-badge&labelColor=0d1117)](#apps)
 <!-- BADGES_END -->
-[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0%20%2B%20NOTICE-22c55e?style=for-the-badge&labelColor=0d1117)](#license)
-
-<br/>
+[![release](https://img.shields.io/github/v/release/official-Arvind/Jigar-Morphe?sort=semver&style=for-the-badge&label=release&labelColor=0d1117&color=22d3ee)](https://github.com/official-Arvind/Jigar-Morphe/releases/latest)
+[![downloads](https://img.shields.io/github/downloads/official-Arvind/Jigar-Morphe/total?style=for-the-badge&logo=github&labelColor=0d1117&color=0ea5e9)](https://github.com/official-Arvind/Jigar-Morphe/releases)
+[![stars](https://img.shields.io/github/stars/official-Arvind/Jigar-Morphe?style=for-the-badge&labelColor=0d1117&color=eab308)](https://github.com/official-Arvind/Jigar-Morphe/stargazers)
 
 <a href="https://morphe.software/add-source?github=official-Arvind/Jigar-Morphe&name=Jigar%20Morphe" title="Add Jigar Morphe to Morphe Manager">
-  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="54"/>
+  <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="44"/>
 </a>
 
-<br/>
+Open-source Android app patches for [Morphe](https://morphe.software).
 
-<sub>Works on both <b>Non-Root</b> and <b>Root Mount</b> · Signed GitHub build provenance on every release</sub>
-
-<br/><br/>
-
-<p align="center">
-<a href="#install"><picture><source media="(min-width: 768px)" srcset=".github/readme/install.svg" width="296" height="76"><img src=".github/readme/install.svg" width="46%" alt="Install"></picture></a>&nbsp;<a href="#apps"><picture><source media="(min-width: 768px)" srcset=".github/readme/apps.svg" width="296" height="76"><img src=".github/readme/apps.svg" width="46%" alt="Apps"></picture></a><br>
-<a href="#jigar-morphe-menu"><picture><source media="(min-width: 768px)" srcset=".github/readme/menu.svg" width="296" height="76"><img src=".github/readme/menu.svg" width="46%" alt="Jigar Menu"></picture></a>&nbsp;<a href="#requests--bug-reports"><picture><source media="(min-width: 768px)" srcset=".github/readme/request.svg" width="296" height="76"><img src=".github/readme/request.svg" width="46%" alt="Requests"></picture></a><br>
-<a href="CONTRIBUTING.md"><picture><source media="(min-width: 768px)" srcset=".github/readme/contribute.svg" width="296" height="76"><img src=".github/readme/contribute.svg" width="46%" alt="Contribute"></picture></a>&nbsp;<a href="#license"><picture><source media="(min-width: 768px)" srcset=".github/readme/license.svg" width="296" height="76"><img src=".github/readme/license.svg" width="46%" alt="License"></picture></a>
-</p>
-
-<p align="center">
-  <a href="https://github.com/official-Arvind/Jigar-Morphe/releases">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset=".github/readme/tape-dark.svg">
-      <img src=".github/readme/tape-light.svg" width="680" alt="Latest Jigar Morphe highlights">
-    </picture>
-  </a>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme/showcase-dark.svg">
+  <img src=".github/readme/showcase-light.svg" width="780" alt="Gemini XHigh thinking and native menu alongside Chess.com Stockfish 19 HUD">
+</picture>
 
 </div>
 
-&nbsp;
-
-## <img src=".github/readme/icons/apps.svg" height="32" align="absmiddle" alt=""> Apps
-
-### Hot patch: Live Stockfish 19 HUD for Chess.com
-
-<p align="center">
-  Instant best-move arrows, threat warnings, live eval bar, opening names, and one-tap PGN copy — built straight into <a href="docs/apps/chess.md"><b>Chess.com</b></a> with optional offline Stockfish 19.
-</p>
-
-<p align="center">
-  <a href="docs/apps/chess.md">
-    <img src=".github/readme/chess-hud-demo.svg" width="560" alt="Chess.com Live Stockfish 19 HUD preview">
-  </a>
-</p>
+## Apps
 
 <!-- APPS_START -->
-> **[v1.14.1](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.14.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**99** patches
+> **[v1.15.0](https://github.com/official-Arvind/Jigar-Morphe/releases/tag/v1.15.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;**18** apps&nbsp;&nbsp;•&nbsp;&nbsp;**100** patches
 
 ### Featured
 
@@ -88,7 +55,7 @@
 | <img src="assets/icons/com.cricbuzz.android.png" width="20" height="20" align="top" alt=""> [**Cricbuzz**](docs/apps/cricbuzz.md) | 🚫 | 1 | `16.13.00` | **APK** | More tab |
 | <img src="assets/icons/com.cv.docscanner.png" width="20" height="20" align="top" alt=""> [**Doc Scanner**](docs/apps/doc-scanner.md) | 💎 🧹 👯 🔑 | 5 | `6.9.16` | **APKM** | Side menu |
 | <img src="assets/icons/com.google.android.inputmethod.latin.png" width="20" height="20" align="top" alt=""> [**Gboard**](docs/apps/gboard.md) | ✨ 🎨 📋 | 7 | `18.8.4.1022711984-release-arm64-v8a` | **APKM** | Jigar Morphe in the app list |
-| <img src="assets/icons/com.google.android.googlequicksearchbox.png" width="20" height="20" align="top" alt=""> [**Gemini**](docs/apps/gemini.md) | ✨ 🌍 🎬 | 6 | `17.83.19.ve.arm64` | **APK** | Gemini Settings |
+| <img src="assets/icons/com.google.android.googlequicksearchbox.png" width="20" height="20" align="top" alt=""> [**Gemini**](docs/apps/gemini.md) | ✨ 🌍 🎬 | 7 | `17.83.19.ve.arm64` | **APK** | Gemini Settings |
 | <img src="assets/icons/com.google.android.apps.photos.png" width="20" height="20" align="top" alt=""> [**Google Photos**](docs/apps/google-photos.md) | 💾 🔑 👯 | 8 | `8.4.0.1038368332` | **APKM (Android 8+)** | Account menu |
 | <img src="assets/icons/com.imo.android.imoimhd.png" width="20" height="20" align="top" alt=""> [**IMO HD**](docs/apps/imo-hd.md) | 🚫 📸 🔑 | 9 | `2026.10.1048` | **APKM** | Settings page |
 | <img src="assets/icons/com.linkedin.android.svg" width="20" height="20" align="top" alt=""> [**LinkedIn**](docs/apps/linkedin.md) | 🚫 🛡️ 🎨 ⬇️ 🔑 | 25 | `4.1.1283` | **APK (Android 10+)** | Me panel |
@@ -111,99 +78,66 @@ Off by default; tick them in Manager for any app.
 
 <!-- APPS_END -->
 
-&nbsp;
+## Install
 
-## <img src=".github/readme/icons/install.svg" height="32" align="absmiddle" alt=""> Install
+1. Install [Morphe Manager](https://morphe.software) and tap [Add to Morphe](https://morphe.software/add-source?github=official-Arvind/Jigar-Morphe&name=Jigar%20Morphe) (or add `https://github.com/official-Arvind/Jigar-Morphe` under **Sources**).
+2. Grab the exact version listed in the table above from APKMirror — match the **File** column (`APK` or `APKM`).
+3. Pick your patches, tap **Patch**, and turn off Play Store auto-updates for that app.
 
-1. Install **[Morphe Manager](https://morphe.software)** and tap **[Add to Morphe](https://morphe.software/add-source?github=official-Arvind/Jigar-Morphe&name=Jigar%20Morphe)** (or add `https://github.com/official-Arvind/Jigar-Morphe` manually under Sources).
-2. Pick an app and download the recommended version from APKMirror — match the **File** column above (**APK** = single file, **APKM** = bundle).
-3. Choose your patches and tap **Patch** (works with both **Standard** and **Root Mount** installs).
-4. Turn off **Auto-update** for that app in the Play Store so updates don't overwrite your patched app.
+> [!WARNING]
+> Don't mix patch bundles on the same APK. One source per package.
 
-> [!IMPORTANT]
-> Use **one** patch source per app. Mixing two sources on the same app can cause crashes or install errors. Share this repo link instead of redistributing patched APKs.
+<details>
+<summary><b>CLI (<code>morphe-desktop</code>) &amp; Root Mount</b></summary>
 
-&nbsp;
-
-## <img src=".github/readme/icons/menu.svg" height="32" align="absmiddle" alt=""> Jigar Morphe menu
-
-Every patched app gets the same clean **Jigar Morphe** settings menu. Open it from inside the app (see the **Jigar Morphe menu** column above) or long-press the app icon on your home screen.
-
-| Page | What it does |
-|---|---|
-| *App settings* | Turn features on or off, pick themes, and tweak app options |
-| Patch status | See which patches are active in this install |
-| Backup & restore | Save your settings and restore them anytime |
-| Diagnostics | Copy or share a clean bug report (personal info is stripped automatically) |
-| General | Add a shortcut icon in your app drawer if you want one |
-| About | Check your version, look for updates, and view legal notices |
-
-&nbsp;
-
-## <img src=".github/readme/icons/faq.svg" height="32" align="absmiddle" alt=""> FAQ
-
-**I can't find the Jigar Morphe menu.**
-Open the app once first so the home-screen shortcut appears. If your launcher hides shortcuts, use the in-app entry from the table above or enable **General → Show in the app drawer**.
-
-**I can't sign in with Google.**
-On non-root installs, tick the app's **GmsCore support** patch and install [MicroG-RE](https://github.com/MorpheApp/microg-RE).
-
-**My patched app went back to normal.**
-The Play Store auto-updated it. Turn off auto-update for that app in Play Store and patch it again.
-
-**A patch stopped working after an app update.**
-Use the exact version shown in the [Apps](#apps) table — only listed versions are tested.
-
-&nbsp;
-
-## <img src=".github/readme/icons/requests.svg" height="32" align="absmiddle" alt=""> Requests & bug reports
-
-- **Something broken?** Open **Jigar Morphe → Diagnostics**, turn on **Diagnostic logging**, reproduce the issue, tap **Copy report**, and open a [bug report](https://github.com/official-Arvind/Jigar-Morphe/issues/new/choose).
-- **Want an app or feature?** Check [open issues](https://github.com/official-Arvind/Jigar-Morphe/issues) first, then submit a [feature request](https://github.com/official-Arvind/Jigar-Morphe/issues/new/choose) with the Play Store link. Server-side paywalls and cloud-only features can't be unlocked on-device.
-
-&nbsp;
-
-## <img src=".github/readme/icons/build.svg" height="32" align="absmiddle" alt=""> Building & contributing
-
-Want to build the bundle yourself or contribute a patch? You need **JDK 21**, the Android SDK, and a GitHub token with `read:packages`:
+Download the latest `.mpp` from [Releases](https://github.com/official-Arvind/Jigar-Morphe/releases/latest):
 
 ```bash
+java -jar morphe-desktop.jar list-patches \
+  --patches=patches-1.15.0.mpp -f com.google.android.googlequicksearchbox -p -v
+
+java -Xmx2g -jar morphe-desktop.jar patch \
+  --patches=patches-1.15.0.mpp \
+  -e "Native Jigar Morphe settings (Gemini)" \
+  -e "Unlock Gemini thinking levels (Normal & Task)" \
+  --exclusive --unsigned -o patched.apk base.apk
+```
+
+Root mounts need `zygisk-detach` so Play Store doesn't overwrite them. Non-root Google sign-in requires [MicroG-RE](https://github.com/MorpheApp/microg-RE).
+
+</details>
+
+## Menu
+
+Every patched app includes a **Jigar Morphe** menu — open it from the **Jigar Morphe menu** column above or long-press the app icon. Toggle patches, check patch status, back up/restore settings, or copy a scrubbed log from **Diagnostics** when filing a [bug report](https://github.com/official-Arvind/Jigar-Morphe/issues/new/choose).
+
+## Troubleshooting
+
+- **Menu missing:** Open the app once so shortcuts register, or use the in-app entry from the table above.
+- **Google sign-in fails:** Enable the app's **GmsCore support** patch and install [MicroG-RE](https://github.com/MorpheApp/microg-RE).
+- **App reverted to stock:** Play Store auto-updated it. Disable auto-update (or use `zygisk-detach` on root) and re-patch.
+- **Patch broke after update:** Only the exact versions in the table above are supported.
+
+## Build
+
+Requires JDK 21, Android SDK, and a GitHub token with `read:packages`:
+
+```bash
+git clone https://github.com/official-Arvind/Jigar-Morphe.git
+cd Jigar-Morphe
 ./gradlew spotlessCheck :patches:buildAndroid
 ```
 
-Read **[CONTRIBUTING.md](CONTRIBUTING.md)** for full architecture, testing, and PR guidelines.
+Run `python3 tools/audit.py` before opening a PR. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-&nbsp;
+## License
 
-## <img src=".github/readme/icons/disclaimer.svg" height="32" align="absmiddle" alt=""> Disclaimer
+[GPL-3.0](LICENSE) with Section 7 terms ([`NOTICE`](NOTICE)) — keep forks open-source under GPL-3.0, keep copyright/NOTICE intact, and don't rebrand as your own.
 
-Provided **as is**, without warranty, for **educational and personal use only**.
+Provided as is for personal use. No APKs are hosted here. Not affiliated with Google, Morphe, or any app developer.
 
-- **No APKs hosted here.** This repository only holds open-source patch code — never modified apps.
-- **100% free & non-commercial.** Never pay anyone for these patches or patched APKs.
-- **Use at your own risk.** Modifying apps can go against their terms of service; you use them at your own responsibility.
-- **No affiliation.** Independent project not connected to Google, Morphe, ReVanced, or any app developer. All trademarks belong to their owners.
-- **Takedown requests.** Rights holders can [open an issue](https://github.com/official-Arvind/Jigar-Morphe/issues) naming the exact file for prompt, good-faith review.
+<div align="center">
 
-&nbsp;
+[Issues](https://github.com/official-Arvind/Jigar-Morphe/issues) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changelog](CHANGELOG.md)
 
-## <img src=".github/readme/icons/license.svg" height="32" align="absmiddle" alt=""> License
-
-**Jigar Morphe** is licensed under the **[GNU General Public License v3.0](LICENSE)** with **Additional Terms under Section 7** (see **[`NOTICE`](NOTICE)**):
-
-- **Open-source copyleft (GPL-3.0):** Any fork or redistribution must stay open-source under GPL-3.0.
-- **Mandatory credit (7b):** Keep all file headers, [`LICENSE`](LICENSE), and [`NOTICE`](NOTICE). Apps using these patches must retain `"Copyright (C) Arvind Ji — Jigar Morphe"` or `"Contains material by Arvind Ji (Jigar Morphe)"`.
-- **No copying as your own / no rebranding (7c & 7e):** Do not pass these patches off as your own work or use the **"Jigar Morphe"** name or logo for forks or derivative bundles.
-
-Third-party credits and Morphe notices are listed in [`NOTICE`](NOTICE).
-
----
-
-<p align="center">
-  Built and maintained by <b>Arvind Ji</b> (<a href="https://github.com/official-Arvind">@official-Arvind</a>) ·
-  <a href="https://github.com/official-Arvind/Jigar-Morphe/issues">Issues</a> ·
-  <a href="CONTRIBUTING.md">Contributing</a> ·
-  <a href="SECURITY.md">Security</a> ·
-  <a href="CODE_OF_CONDUCT.md">Code of Conduct</a> ·
-  <a href="CHANGELOG.md">Changelog</a>
-</p>
+</div>

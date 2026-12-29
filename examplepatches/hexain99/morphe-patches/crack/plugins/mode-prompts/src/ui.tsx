@@ -48,7 +48,10 @@ export function installSettingsUi({ prompts, list, warn }: SettingsUiDeps): {
 } {
   function usePrompts(): void {
     const [, setTick] = useState(0);
-    useEffect(() => prompts.onChange(() => setTick((tick) => tick + 1)), []);
+    useEffect(() => {
+      prompts.read();
+      return prompts.onChange(() => setTick((tick) => tick + 1));
+    }, []);
   }
 
   const editor = defineScreen<{ mode: Mode }>('mode-prompts/prompt', ({ navigation, route }) => {
@@ -151,7 +154,7 @@ export function installSettingsUi({ prompts, list, warn }: SettingsUiDeps): {
   const undos = [
     screen.register(),
     editor.register(),
-    registerSettingRow(TITLE, () => screen.open(), AFTER),
+    registerSettingRow(TITLE, () => screen.open(), { after: AFTER }),
   ];
   return {
     open: () => screen.open(),

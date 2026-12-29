@@ -85,6 +85,11 @@ final class InterfacePage {
                             + "conversations, with a red dot on it when you have unread messages. The change shows "
                             + "the next time the bar updates.")), SettingsIcons.MENU));
             }
+            if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.BAR_NAMES.installed()) {
+                ui.addPreference(mark(toggle(context, Settings.HIDE_BAR_NAMES, L10n.t("Hide bottom bar names"),
+                        L10n.t("Takes the names out from under the icons in the bottom bar, so the bar is icons only "
+                            + "and shorter again. Restart Pinterest to see the change.")), SettingsIcons.BLOCK));
+            }
             if (build.contains(PatchFamily.HIDE_NAVIGATION_BUTTONS) && PatchFamily.Capability.HOME_TABS.installed()) {
                 ui.addPreference(mark(toggle(context, Settings.HIDE_HOME_TABS, L10n.t("Hide Home tabs"),
                         L10n.t("Takes the row of tabs, All and your board names, off the top of Home. The change "

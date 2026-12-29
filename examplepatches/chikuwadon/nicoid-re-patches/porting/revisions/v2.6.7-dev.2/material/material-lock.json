@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "baseline": {
+    "slider": {"bytes": 335464, "sha256": "063019d6a7fe94ef56030ca37c568d2fa9a4c61ac9b9fe73b791697f473e3c80"},
+    "stable": {"bytes": 603600, "sha256": "26339d4a040e49b547708d63956ffdbdac09889c1c6beda4e1dd345c8d028766"},
+    "jvm": {"bytes": 2801, "sha256": "0566e89204cd03cd415c5eb66901834333443a266582c16c58d42c7db1b3438b"},
+    "root": {"bytes": 603756, "sha256": "dcfef4db6a453ec208e32d9f044897696e7daada2d5fabbf3dccc190a901abc5"},
+    "manager_owner_sha256": "f8d0afe78369619d948653a1168b2604cc57bd35c94b058e94967241d4f5bb13",
+    "root_types": 43
+  },
+  "expected": {
+    "slider": {"bytes": 335464, "sha256": "063019d6a7fe94ef56030ca37c568d2fa9a4c61ac9b9fe73b791697f473e3c80"},
+    "stable": {"bytes": 603600, "sha256": "26339d4a040e49b547708d63956ffdbdac09889c1c6beda4e1dd345c8d028766"}
+  }
+}

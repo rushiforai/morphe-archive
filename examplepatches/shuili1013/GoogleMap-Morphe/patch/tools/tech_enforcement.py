@@ -27,6 +27,9 @@ import time
 import urllib.parse
 import urllib.request
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "camera_points"))
+from roads import lane_limits  # noqa: E402
+
 RESOURCES = pathlib.Path(__file__).resolve().parents[1] / "patches/src/main/resources"
 OUT, NATIONAL = RESOURCES / "tw_tech_enforcement", RESOURCES / "tw_speed_cameras"
 
@@ -73,6 +76,9 @@ SOURCES = [
     (178121, "金門縣", 0, "tech"), (178120, "金門縣", 0, "zone"), (178119, "金門縣", 0, "poles"),
 ]
 
+# Where two limits, "60/40", are those of the fast and of the slow lane. Elsewhere they may be of cars and lorries.
+LIMIT_BY_LANE = {176549}
+
 # ---- fetching --------------------------------------------------------------------------
 
 TLS = ssl.create_default_context()
@@ -118,6 +124,12 @@ def table(dataset, which, folder):
     else:
         sys.exit(f"{dataset}: unknown encoding")
     return meta, [r for r in csv.reader(io.StringIO(text)) if any(c.strip() for c in r)]
+
+
+def limits(dataset, row):
+    """The limit, that of the fast lane where there are two, and the limit of the slow lane; 0 for none."""
+    first = re.match(r"\d{2,3}", row["limit"])
+    return lane_limits(row["limit"], row["place"], dataset in LIMIT_BY_LANE) or (int(first[0]) if first else 0, 0)
 
 
 # ---- reading ---------------------------------------------------------------------------
@@ -335,6 +347,8 @@ def merge(points):
         if same:
             same["kinds"] |= p["kinds"]
             same["limit"] = same["limit"] or p["limit"]
+            if same["limit"] == p["limit"]:
+                same["limit_slow"] = same["limit_slow"] or p["limit_slow"]
             same["sources"] |= p["sources"]
         else:
             kept.append(p)
@@ -459,7 +473,7 @@ def main(folder):
                 count["end of a stretch"] += 1
                 continue
             seen.add(stretch)
-            limit = re.match(r"\d{2,3}", row["limit"])
+            limit, slow = limits(dataset, row)
             used = 0
             for at, end in found:
                 if not within(county, at) and within(county, at[::-1]):
@@ -487,7 +501,7 @@ def main(folder):
                 used += 1
                 points.append({
                     "at": at, "heading": None if way is None else round(way) % 360, "width": off, "kinds": what - {"parking"},
-                    "limit": int(limit[0]) if limit else 0, "county": county, "sources": {dataset},
+                    "limit": limit, "limit_slow": slow, "county": county, "sources": {dataset},
                     "place": (row["area"] if row["area"] not in row["place"] else "") + row["place"],
                 })
             count["used"] += used > 0
@@ -500,10 +514,10 @@ def main(folder):
     OUT.mkdir(parents=True, exist_ok=True)
     with open(OUT / "points.csv", "w", encoding="utf-8", newline="") as f:
         out = csv.writer(f, lineterminator="\n")
-        out.writerow(["Longitude", "Latitude", "heading", "width", "limit", "kinds", "county", "datasets", "Address"])
+        out.writerow(["Longitude", "Latitude", "heading", "width", "limit", "limit_slow", "kinds", "county", "datasets", "Address"])
         for p in merged:
             out.writerow([f"{p['at'][1]:.6f}", f"{p['at'][0]:.6f}", -1 if p["heading"] is None else p["heading"],
-                          0 if p["heading"] is None else p["width"], p["limit"] or "",
+                          0 if p["heading"] is None else p["width"], p["limit"] or "", p["limit_slow"] or "",
                           " ".join(k for k, _ in KINDS + [("junction", "")] if k in p["kinds"]), p["county"],
                           " ".join(map(str, sorted(p["sources"]))), p["place"]])
     when = datetime.date.fromtimestamp(max(f.stat().st_mtime for f in folder.iterdir()))

@@ -1,26 +1,22 @@
 package app.mapsvoice.extension.maps.display;
 
 import android.app.Activity;
-import android.app.AlarmManager;
 import android.app.AlertDialog;
-import android.app.PendingIntent;
 import android.content.Context;
 import android.content.ContextWrapper;
-import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.AssetManager;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.Point;
 import android.hardware.display.DisplayManager;
-import android.os.Process;
-import android.os.SystemClock;
 import android.util.Log;
 import android.view.Display;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import app.mapsvoice.extension.settings.RestartPrompt;
 import app.mapsvoice.extension.settings.SettingsPage;
 
 /**
@@ -214,7 +210,7 @@ public final class DisplaySize {
                 .setPositiveButton("Restart", (dialog, which) -> {
                     // commit, not apply: the process ends right after.
                     host.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE).edit().putInt(KEY_DPI, dpi).commit();
-                    restart(host);
+                    RestartPrompt.restart(host);
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -229,22 +225,5 @@ public final class DisplaySize {
                 : shown == CHOICES[CHOICES.length - 1] ? "smallest"
                 : shown < DEFAULT_DPI ? "smaller" : null;
         return hint == null ? name : name + " · " + hint;
-    }
-
-    private static void restart(Activity host) {
-        try {
-            Intent launch = host.getPackageManager().getLaunchIntentForPackage(host.getPackageName());
-            if (launch != null) {
-                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                PendingIntent pending = PendingIntent.getActivity(host, 0, launch,
-                        PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                AlarmManager alarms = (AlarmManager) host.getSystemService(Context.ALARM_SERVICE);
-                if (alarms != null) alarms.set(AlarmManager.ELAPSED_REALTIME, SystemClock.elapsedRealtime() + 500, pending);
-            }
-        } catch (Throwable t) {
-            Log.w(TAG, "restart scheduling failed", t);
-        }
-        host.finishAffinity();
-        Process.killProcess(Process.myPid());
     }
 }

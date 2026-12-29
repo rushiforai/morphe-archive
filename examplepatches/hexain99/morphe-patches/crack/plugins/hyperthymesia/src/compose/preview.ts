@@ -92,7 +92,8 @@ export const isListed = (chip: Chip): boolean => chip.why?.by === 'standing';
  * The preview of the draft with the picks and the automatic reminders. A pick counts only at the
  * revision picked, as the room's view holds it now. An automatic reminder that does not fit is left
  * out and the ones after it are still tried. The standing list goes with any text but an empty one,
- * without the memories whose node IDs `without` holds, or not at all when it holds `LIST_ID`.
+ * without the memories whose node IDs `without` holds, or not at all when it holds `LIST_ID`. With
+ * `inReply` the reply before the draft's message holds the addition, so it takes no space of the draft's message.
  */
 export function preview(
   view: RoomView,
@@ -101,16 +102,15 @@ export function preview(
   automatic: ReadonlyArray<Recalled>,
   note: string,
   without: ReadonlyArray<string> = [],
+  inReply = false,
 ): Preview {
+  const hasRoom = (addition: string) => inReply || draft.length + addition.length <= MESSAGE_LIMIT;
   const held = new Map(view.entries.map((entry) => [entry.revision, entry]));
   const included: Array<Entry> = [];
   const repeats = (entry: Entry) => included.some((other) => sameClaim(other, entry));
   const fits = (entry: Entry) => {
     const lines = [...included, entry].map(statement);
-    return (
-      size(lines.join('\n')) <= ADDITION_BUDGET &&
-      draft.length + render(lines, note).length <= MESSAGE_LIMIT
-    );
+    return size(lines.join('\n')) <= ADDITION_BUDGET && hasRoom(render(lines, note));
   };
 
   const chips: Array<Chip> = [];
@@ -154,7 +154,7 @@ export function preview(
       !repeats(entry) &&
       !without.includes(entry.nodeId) &&
       size(next.join('\n')) <= LIST_BUDGET &&
-      draft.length + render(included.map(statement), note, next).length <= MESSAGE_LIMIT
+      hasRoom(render(included.map(statement), note, next))
     ) {
       lines.push(statement(entry));
       chips.push({

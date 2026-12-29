@@ -49,7 +49,7 @@ private object PurchaseFlagFingerprint : Fingerprint(
 @Suppress("unused")
 val unlockPremiumPatch = bytecodePatch(
     name = "Unlock all levels",
-    description = "Forces purchase flag true so every puzzle pack is available.",
+    description = "Unlocks all levels.",
     default = true,
 ) {
     compatibleWith(PUZZLE_FOR_CHILDREN)

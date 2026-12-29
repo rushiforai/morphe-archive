@@ -1,0 +1,211 @@
+name: Build and Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (leave blank to use version in gradle.properties)'
+        required: false
+        type: string
+        default: ''
+      force_release:
+        description: 'Overwrite/update release assets if v<version> already exists'
+        required: false
+        type: boolean
+        default: false
+      prerelease:
+        description: 'Mark GitHub Release as pre-release'
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches:
+      - main
+      - dev
+  pull_request:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-release:
+    name: Build & Release
+    permissions:
+      contents: write
+      packages: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version
+        id: version
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          INPUT_VERSION: ${{ inputs.version }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          FORCE_RELEASE: ${{ inputs.force_release }}
+          PRERELEASE_INPUT: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [ -n "$INPUT_VERSION" ]; then
+            VERSION="${INPUT_VERSION#v}"
+            sed -i -E "s/^version[[:space:]]*=.*/version = ${VERSION}/" gradle.properties
+          else
+            VERSION="$(grep -E '^version[[:space:]]*=' gradle.properties | head -n1 | sed -E 's/^version[[:space:]]*=[[:space:]]*//' | tr -d '\r ')"
+          fi
+
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not determine version from gradle.properties"
+            exit 1
+          fi
+
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+          PRERELEASE="false"
+          if [ "$PRERELEASE_INPUT" = "true" ] || [ "$REF_NAME" = "dev" ] || [[ "$VERSION" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+          echo "prerelease=${PRERELEASE}" >> "$GITHUB_OUTPUT"
+
+          SHOULD_RELEASE="false"
+          RELEASE_EXISTS="false"
+          if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            RELEASE_EXISTS="true"
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$RELEASE_EXISTS" = "false" ] || [ "$FORCE_RELEASE" = "true" ]; then
+              SHOULD_RELEASE="true"
+            else
+              echo "Release ${TAG} already exists; re-run with force_release=true or a new version to publish."
+            fi
+          elif [ "$EVENT_NAME" = "push" ] && { [ "$REF_NAME" = "main" ] || [ "$REF_NAME" = "dev" ]; }; then
+            if [ "$RELEASE_EXISTS" = "false" ]; then
+              SHOULD_RELEASE="true"
+            else
+              echo "Release ${TAG} already exists; running build verification only."
+            fi
+          fi
+          echo "should_release=${SHOULD_RELEASE}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version=${VERSION}, tag=${TAG}, prerelease=${PRERELEASE}, should_release=${SHOULD_RELEASE}"
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
+
+      - name: Build patches bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew clean generatePatchesList --no-daemon
+          ./gradlew buildAndroid --no-daemon
+
+      - name: Verify bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/update_release_metadata.py \
+            --repo "${{ github.repository }}" \
+            --version "${{ steps.version.outputs.version }}" \
+            --mpp "patches/build/libs/patches-${{ steps.version.outputs.version }}.mpp" \
+            --verify-only
+
+      - name: Upload bundle artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: patches-bundle-${{ steps.version.outputs.version }}
+          path: patches/build/libs/patches-${{ steps.version.outputs.version }}.mpp
+          if-no-files-found: error
+
+      - name: Update release metadata and publish GitHub Release
+        if: steps.version.outputs.should_release == 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.version.outputs.tag }}
+          PRERELEASE: ${{ steps.version.outputs.prerelease }}
+          FORCE_RELEASE: ${{ inputs.force_release }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          MPP_FILE="patches/build/libs/patches-${VERSION}.mpp"
+          NOTES_FILE="$(mktemp)"
+
+          META_ARGS=(
+            --repo "$REPO"
+            --version "$VERSION"
+            --mpp "$MPP_FILE"
+            --notes-out "$NOTES_FILE"
+          )
+          if [ "$PRERELEASE" = "true" ]; then
+            META_ARGS+=(--prerelease)
+          fi
+
+          python3 .github/scripts/update_release_metadata.py "${META_ARGS[@]}"
+          python3 .github/scripts/generate_patches_readme.py "$REPO" "$BRANCH" patches-list.json README.md
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add gradle.properties patches-bundle.json stable/patches-bundle.json patches-list.json README.md
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: release ${TAG} [skip ci]"
+            git push origin "HEAD:${BRANCH}"
+          fi
+
+          if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+            if [ "$FORCE_RELEASE" = "true" ]; then
+              git tag -f "${TAG}" HEAD
+              git push -f origin "refs/tags/${TAG}"
+            fi
+          else
+            git tag "${TAG}" HEAD
+            git push origin "refs/tags/${TAG}"
+          fi
+
+          if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            if [ "$FORCE_RELEASE" = "true" ]; then
+              gh release upload "${TAG}" "${MPP_FILE}" --repo "${REPO}" --clobber
+              gh release edit "${TAG}" --repo "${REPO}" --title "${TAG}" --notes-file "${NOTES_FILE}"
+            else
+              echo "Release ${TAG} already exists and force_release is false; skipping release overwrite."
+            fi
+          else
+            CREATE_ARGS=(
+              "${TAG}"
+              "${MPP_FILE}"
+              --repo "${REPO}"
+              --title "${TAG}"
+              --notes-file "${NOTES_FILE}"
+            )
+            if [ "$PRERELEASE" = "true" ]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            gh release create "${CREATE_ARGS[@]}"
+          fi

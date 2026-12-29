@@ -14,6 +14,8 @@ import com.android.tools.smali.dexlib2.iface.ClassDef
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.value.StringEncodedValue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -26,12 +28,14 @@ import org.junit.Test
  * <p>The two chunk fingerprints take one method each and the whole-response one takes its one or
  * two copies, all different methods, each void with a local for the switch's answer and nothing
  * jumping to its first instruction, so the guard in front of it can't be stepped over. The optimized chunk store is called only from the chunk observer and the two
- * lambdas that hand it a chunk, so holding it holds every optimized chunk and nothing else.
+ * lambdas that hand it a chunk, so holding it holds every optimized chunk and nothing else. The
+ * request_combine store is one static method, fed only by the cold-launch request's response, and
+ * so is the TTSetting store, fed only by /service/settings/v2/'s.
  */
 class RemoteConfigStoreAnchorsTest {
     private companion object {
         /** How many copies of the whole-response store each declared build has, read from its dex. */
-        val RESPONSE_STORE_COPIES = mapOf("48.3.3" to 2)
+        val RESPONSE_STORE_COPIES = mapOf("48.4.2" to 2)
     }
 
     @Test
@@ -60,9 +64,68 @@ class RemoteConfigStoreAnchorsTest {
                 assertEquals("$version: ${fingerprint.javaClass.simpleName} takes ${named(methods)}", 1, methods.size)
                 methods.single()
             }
-            val stores = responses + chunks
+            val combine = taken(CombineStoreFingerprint)
+            assertEquals("$version: CombineStoreFingerprint takes ${named(combine)}", 1, combine.size)
+            val ttSetting = taken(TTSettingStoreFingerprint)
+            assertEquals("$version: TTSettingStoreFingerprint takes ${named(ttSetting)}", 1, ttSetting.size)
+            val stores = responses + chunks + combine + ttSetting
             stores.forEach { assertGuardable(version, it) }
             assertEquals("$version: two fingerprints take the same store", stores.size, named(stores).toSet().size)
+
+            // Holding request_combine holds only network responses: every call to its store comes
+            // from the cold-launch request's onNext or the runnable that onNext posts.
+            val combineStore = combine.single()
+            val combineCallers = sortedSetOf<String>()
+            for (classDef in classes.values) {
+                for (method in classDef.methods) {
+                    val calls = method.implementation?.instructions ?: continue
+                    if (calls.any { instruction ->
+                            instruction.getReference<MethodReference>()?.let {
+                                it.definingClass == combineStore.definingClass && it.name == combineStore.name &&
+                                    it.parameterTypes.map(CharSequence::toString) == combineStore.parameterTypes.map(CharSequence::toString)
+                            } == true
+                        }
+                    ) combineCallers += "${method.definingClass}->${method.name}"
+                }
+            }
+            assertEquals("$version: the request_combine store is called from $combineCallers", 2, combineCallers.size)
+            assertTrue("$version: the request_combine store is called from $combineCallers",
+                combineCallers.all { it.endsWith("->onNext") || it.endsWith("->run") })
+
+            // /service/settings/v2/ (TTSettingDataApi's one request) lands in the TTSetting store,
+            // and only from that request's onResponse. Held, it hands off to the loader of the
+            // saved copy, the method TikTok's own onFailure runs.
+            val api = classes.getValue("Lcom/bytedance/ies/ugc/aweme/ttsetting/TTSettingDataApi\$SettingApi;")
+            assertTrue("$version: TTSettingDataApi no longer asks for /service/settings/v2/",
+                api.methods.any { method ->
+                    method.annotations.any { annotation ->
+                        annotation.elements.any { (it.value as? StringEncodedValue)?.value == "/service/settings/v2/" }
+                    }
+                })
+            val ttStore = ttSetting.single()
+            fun stringsOf(classDef: ClassDef) = classDef.methods.flatMap { method ->
+                method.implementation?.instructions?.mapNotNull { it.getReference<StringReference>()?.string } ?: emptyList()
+            }
+            fun callersOf(target: Method) = classes.values.filter { classDef ->
+                classDef.methods.any { method ->
+                    method.implementation?.instructions?.any { instruction ->
+                        instruction.getReference<MethodReference>()?.let {
+                            it.definingClass == target.definingClass && it.name == target.name &&
+                                it.parameterTypes.map(CharSequence::toString) == target.parameterTypes.map(CharSequence::toString)
+                        } == true
+                    } == true
+                }
+            }
+            val storeCallers = callersOf(ttStore)
+            assertEquals("$version: the TTSetting store is called from ${storeCallers.map { it.type }}", 2, storeCallers.size)
+            assertTrue("$version: the TTSetting store is called from ${storeCallers.map { it.type }}",
+                storeCallers.all { caller -> stringsOf(caller).any { "getTTSettingDataFromNet" in it && "onResponse" in it } })
+            val loaders = ttSettingCacheLoads(classes.getValue(ttStore.definingClass))
+            assertEquals("$version: loaders of the saved TTSetting copy ${named(loaders)}", 1, loaders.size)
+            assertTrue("$version: TikTok's onFailure doesn't load ${named(loaders)}",
+                callersOf(loaders.single()).any { caller ->
+                    stringsOf(caller).any { "getTTSettingDataFromNet" in it && "onFailure" in it }
+                })
 
             val optimized = chunks[1]
             assertNotEquals("$version: the optimized store sits in the chunk store's class",

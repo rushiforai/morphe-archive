@@ -1,0 +1,137 @@
+{
+  "com/sauzask/nicoid/NicoidActivity": [
+    ".class public Lcom/sauzask/nicoid/NicoidActivity;",
+    ".super Landroidx/appcompat/app/AppCompatActivity;"
+  ],
+  "com/sauzask/nicoid/NicoidVideoActivity": [
+    ".class public Lcom/sauzask/nicoid/NicoidVideoActivity;",
+    ".super Landroidx/appcompat/app/AppCompatActivity;",
+    ".field public u:Ljava/lang/String;",
+    ".field public v:Lcom/sauzask/nicoid/NicoidVideoFragment;"
+  ],
+  "com/sauzask/nicoid/NicoidVideoFragment": [
+    ".class public Lcom/sauzask/nicoid/NicoidVideoFragment;",
+    ".super Landroidx/fragment/app/Fragment;",
+    ".implements Le/e/a/l3/g;",
+    ".implements Le/e/a/l3/l;",
+    ".implements Le/e/a/l3/j;",
+    ".implements Le/e/a/l3/m;",
+    ".implements Le/e/a/l3/c;",
+    ".implements Le/e/a/l3/f;",
+    ".field public b0:Ljava/lang/String;",
+    ".field public c0:Ljava/lang/String;"
+  ],
+  "com/sauzask/nicoid/NicoidVideoInfoActivity": [
+    ".class public Lcom/sauzask/nicoid/NicoidVideoInfoActivity;",
+    ".super Lcom/sauzask/nicoid/NicoidActivity;",
+    ".implements Le/e/a/l3/l;",
+    ".field public E:Ljava/lang/String;",
+    ".field public F:Ljava/lang/String;"
+  ],
+  "com/sauzask/nicoid/NicoidVideoPlayerMenuFragment": [
+    ".class public Lcom/sauzask/nicoid/NicoidVideoPlayerMenuFragment;",
+    ".super Landroidx/fragment/app/Fragment;",
+    ".field public Z:Landroid/app/Activity;",
+    ".field public a0:Le/e/a/l3/g;"
+  ],
+  "e/e/a/CommentMotionRules": [
+    ".class public final Le/e/a/CommentMotionRules;",
+    ".super Ljava/lang/Object;",
+    ".field private actual:I",
+    ".field private advance:J",
+    ".field private generation:J",
+    ".field private now:J",
+    ".field private playing:Z",
+    ".field private rate:F",
+    ".field private final starts:Ljava/util/WeakHashMap;",
+    ".field private syncSpeed:Z",
+    ".field private visual:F",
+    ".method public frame(JIFZ)V",
+    ".method public declared-synchronized frame(JIFZZ)V"
+  ],
+  "e/e/a/MultiTabs227": [
+    ".class public final Le/e/a/MultiTabs227;",
+    ".super Ljava/lang/Object;",
+    ".field static final HOSTS:Ljava/util/Map;",
+    ".method static data()Le/e/a/SavedTabs227;"
+  ],
+  "e/e/a/MultiTabs227$Host": [
+    ".class final Le/e/a/MultiTabs227$Host;",
+    ".super Ljava/lang/Object;",
+    ".field currentId:Ljava/lang/String;",
+    ".field generation:I"
+  ],
+  "e/e/a/PanelUi": [
+    ".class final Le/e/a/PanelUi;",
+    ".super Ljava/lang/Object;",
+    ".method static tr(Landroid/content/Context;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;"
+  ],
+  "e/e/a/SavedTabs227": [
+    ".class final Le/e/a/SavedTabs227;",
+    ".super Ljava/lang/Object;",
+    ".method find(Ljava/lang/String;)Le/e/a/SavedTabs227$Tab;"
+  ],
+  "e/e/a/SavedTabs227$Tab": [
+    ".class final Le/e/a/SavedTabs227$Tab;",
+    ".super Ljava/lang/Object;",
+    ".field videoHistory248:Le/e/a/VideoTabHistory248;"
+  ],
+  "e/e/a/VideoDescriptionLinks248": [
+    ".class public final Le/e/a/VideoDescriptionLinks248;",
+    ".super Le/e/a/j3;"
+  ],
+  "e/e/a/VideoDescriptionLinks248$Host": [
+    ".class public interface abstract Le/e/a/VideoDescriptionLinks248$Host;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/VideoTabHistory248": [
+    ".class public final Le/e/a/VideoTabHistory248;",
+    ".super Ljava/lang/Object;",
+    ".method public static isVideoId(Ljava/lang/String;)Z",
+    ".method public current()Le/e/a/VideoTabHistory248$Entry;"
+  ],
+  "e/e/a/VideoTabHistory248$Entry": [
+    ".class public final Le/e/a/VideoTabHistory248$Entry;",
+    ".super Ljava/lang/Object;",
+    ".field public final page:I",
+    ".field public final title:Ljava/lang/String;",
+    ".field public final videoId:Ljava/lang/String;"
+  ],
+  "e/e/a/VideoTabInlineController248": [
+    ".class public final Le/e/a/VideoTabInlineController248;",
+    ".super Ljava/lang/Object;",
+    ".implements Le/e/a/VideoTabMenu248$Navigator;",
+    ".implements Le/e/a/VideoDescriptionLinks248$Host;",
+    ".method public static switchPlayer248(Landroid/app/Activity;)Ljava/lang/Object;",
+    ".method public static videoChromeActive(Landroid/app/Activity;)Z"
+  ],
+  "e/e/a/VideoTabMenu248": [
+    ".class final Le/e/a/VideoTabMenu248;",
+    ".super Ljava/lang/Object;",
+    ".implements Ljava/lang/Runnable;"
+  ],
+  "e/e/a/VideoTabMenu248$Navigator": [
+    ".class interface abstract Le/e/a/VideoTabMenu248$Navigator;",
+    ".super Ljava/lang/Object;"
+  ],
+  "e/e/a/j3": [
+    ".class public Le/e/a/j3;",
+    ".super Landroid/text/method/ScrollingMovementMethod;"
+  ],
+  "e/e/a/v0": [
+    ".class public Le/e/a/v0;",
+    ".super Ljava/lang/Object;",
+    ".method public static a(ILorg/json/JSONArray;Landroid/content/Context;)I",
+    ".method public static a(Lorg/json/JSONObject;Landroid/content/Context;)I",
+    ".method public static a(Landroid/app/AlertDialog$Builder;)Landroid/app/AlertDialog;",
+    ".method public static a(Landroid/app/Activity;Landroid/widget/LinearLayout;Landroid/content/SharedPreferences;Z)Lcom/google/android/gms/ads/AdView;",
+    ".method public static a(Landroid/content/Context;Ljava/lang/String;Lorg/apache/http/client/CookieStore;)Ljava/lang/String;",
+    ".method public static a([ILjava/lang/String;)Ljava/lang/String;",
+    ".method public static a(Landroid/content/Context;Ljava/lang/String;Ljava/util/List;Lorg/apache/http/client/CookieStore;)Lorg/apache/http/HttpResponse;",
+    ".method public static a(ILandroid/content/Context;)Lorg/json/JSONArray;",
+    ".method public static a(Landroid/content/Context;Landroid/content/Intent;)V",
+    ".method public static a(Landroid/content/Context;Ljava/lang/String;[I)V",
+    ".method public static a(Ljava/lang/String;ILandroid/content/Context;)V",
+    ".method public static a(Landroid/content/SharedPreferences;)Z"
+  ]
+}

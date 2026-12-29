@@ -71,6 +71,20 @@ internal object AccountFlagsConstructorFingerprint : Fingerprint(
     parameters = listOf("Z", "Z", "Z"),
 )
 
+/** Compares the Pro flag with the stored account token when an app entry is updated. The strings are `pro":true` in base64. */
+internal object ProTokenCheckFingerprint : Fingerprint(
+    filters = listOf(
+        fieldAccess(
+            opcode = Opcode.IGET_BOOLEAN,
+            definingClass = { AccountFlagsConstructorFingerprint.originalClassDef.type },
+            type = "Z",
+        ),
+        string("byI6dHJ1"),
+        string("cm8iOnRy"),
+        string("cHJvIjp0"),
+    ),
+)
+
 /** `DynamicAnimation.cancel()` from AndroidX. */
 internal object CancelSpringFingerprint : Fingerprint(
     returnType = "V",

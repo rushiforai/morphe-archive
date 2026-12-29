@@ -29,11 +29,14 @@
 # patches here are decoded resourcePatch ones) and loads only the classes a bundle's index names.
 # 2.9.1 went stable on 2026-12-20 with Manager 2.12.0 and desktop 2.8.0: keeps smali a68ae1212f
 # and Kotlin 2.4.21, moves ARSCLib to 07bc67108b (parallel APK reads, overlapping zip entries),
-# avoids redundant shared dependency traversal and streams bundle index reads.
-morphe-patcher = "2.9.1"
+# avoids redundant shared dependency traversal and streams bundle index reads. 2.9.2 went stable
+# on 2026-12-27 with Manager 2.13.0 and desktop 2.9.0: it keeps 2.9.1's API, smali, ARSCLib and
+# Kotlin, gives new animator, navigation and nine-patch files a resource id, keeps the aapt macros
+# of drawable variants apart and renames package references in strings files.
+morphe-patcher = "2.9.2"
 # First stable Manager release that bundled the patcher above. The release fact check holds the
 # README's stated floor to this value.
-manager-floor = "2.12.0"
+manager-floor = "2.13.0"
 # Read by the software.morphe.patches settings plugin, not by anything in this repo: remove it and
 # configuration fails with "Library or version with alias smali not found in version catalog"
 # (plugin 2.2.0 and later take a library entry first and fall back to a bare version like this one). The commit
@@ -75,7 +78,7 @@ bouncycastle = "1.87"
 junit = "4.13.2"
 # The apksig the patcher above brings at run time, on the patch tests' compile classpath as well.
 apksig = "9.1.1"
-# The module and commit the patcher above brings at run time (2.9.1 brings 07bc67108b; 2.9.0,
+# The module and commit the patcher above brings at run time (2.9.2 and 2.9.1 bring 07bc67108b; 2.9.0,
 # 2.8.2 and 2.7.0 brought e016e76dcc), on the patch tests' compile classpath as well. Gradle keeps
 # whichever of two commits sorts higher, not the newer one ("e016e76dcc" > "07bc67108b"), so this
 # pin moves with the patcher. REAndroid's own arsclib is a different module sharing the

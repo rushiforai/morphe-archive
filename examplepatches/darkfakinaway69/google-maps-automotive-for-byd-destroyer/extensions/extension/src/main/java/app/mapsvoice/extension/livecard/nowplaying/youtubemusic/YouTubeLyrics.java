@@ -24,23 +24,25 @@ import java.util.regex.Pattern;
  * Morphe's "Third-party lyrics" has none (or isn't in YouTube Music). They come from YouTube Music's own web service,
  * the way YouTube Music's website gets them:
  * <ol>
- * <li>the song's video id: the media id YouTube Music gives its player, else the first song a YouTube Music search
- * for the title and artist finds;</li>
+ * <li>the song's video id: the media id YouTube Music gives its player; without one, or when that video has no lyrics,
+ * the same song in a YouTube Music search ({@link SongMatch}), up to three of them, then once more with a simpler title;</li>
  * <li>its "next" page names the song's lyrics page (MUSIC_PAGE_TYPE_TRACK_LYRICS);</li>
  * <li>that page has the lyrics: timed (one line at a time, with its start) or plain text.</li>
  * </ol>
- * Only the title, artist and video id are sent, to music.youtube.com. Lookups run on their own thread;
+ * Only the title, artist and video id are sent, to music.youtube.com; it needs no API key. Lookups run on their own thread;
  * the answer for the song shown last is kept.
  */
 public final class YouTubeLyrics {
     private static final String TAG = "MapsNowPlaying";
     private static final String BASE = "https://music.youtube.com/youtubei/v1/";
-    /** YouTube Music website's public key (the same one its web pages send). */
-    private static final String KEY = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30";
     private static final String WEB = "WEB_REMIX", WEB_VERSION = "1.20260914.01.00";
     private static final String ANDROID = "ANDROID_MUSIC", ANDROID_VERSION = "7.21.50";
     private static final String USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+    /** Search for songs only (what the website sends when its "Songs" is picked). */
+    private static final String SONGS = "EgWKAQIIAWoKEAkQBRAKEAMQBA==";
+    /** At most this many search results are asked for their lyrics, each search. */
+    private static final int TRIES = 3;
     private static final Pattern VIDEO_ID = Pattern.compile("[A-Za-z0-9_-]{11}");
     /** After a failed lookup (no connection, say), wait this long before trying the same song again. */
     private static final long RETRY_MS = 30_000;
@@ -86,9 +88,9 @@ public final class YouTubeLyrics {
 
     /**
      * The lyrics for this song if they are known (lines null: none), else null, and they are looked up: [done] runs
-     * on the main thread when they are.
+     * on the main thread when they are. [duration]: the song's length in ms, 0: not known.
      */
-    public static Result get(String title, String artist, String mediaId, Runnable done) {
+    public static Result get(String title, String artist, String mediaId, long duration, Runnable done) {
         if (TextUtils.isEmpty(title)) return null;
         final String key = title + '\n' + (artist == null ? "" : artist) + '\n' + (mediaId == null ? "" : mediaId);
         if (key.equals(wanted)) {
@@ -101,7 +103,7 @@ public final class YouTubeLyrics {
         worker.execute(() -> {
             Result found;
             try {
-                found = lookUp(key, title, artist, mediaId);
+                found = lookUp(key, title, artist, mediaId, duration);
                 Log.i(TAG, found.lines == null ? "YouTube Music has no lyrics for this song"
                         : "YouTube Music's lyrics: " + found.lines.length + " lines" + (found.synced ? ", timed" : ""));
             } catch (Throwable error) {
@@ -119,74 +121,117 @@ public final class YouTubeLyrics {
         return null;
     }
 
-    private static Result lookUp(String key, String title, String artist, String mediaId) throws Exception {
-        String videoId = mediaId != null && VIDEO_ID.matcher(mediaId).matches() ? mediaId : search(title, artist);
-        if (videoId == null) return new Result(key, null, null, false);
+    private static Result lookUp(String key, String title, String artist, String mediaId, long duration) throws Exception {
+        boolean known = mediaId != null && VIDEO_ID.matcher(mediaId).matches();
+        if (known) {
+            Result own = lyricsOf(key, mediaId);
+            if (own != null) return own;
+        }
+        // Not known, or a video without lyrics (a live show, say): the same song as YouTube Music's search has it.
+        List<String> asked = new ArrayList<>();
+        if (known) asked.add(mediaId);
+        String full = TextUtils.isEmpty(artist) ? title : title + " " + artist, simple = SongMatch.query(title, artist);
+        Result found = search(key, full, title, artist, duration, asked);
+        if (found == null && !simple.equals(full.toLowerCase(java.util.Locale.ROOT))) {
+            found = search(key, simple, title, artist, duration, asked);
+        }
+        return found != null ? found : new Result(key, null, null, false);
+    }
+
+    /** The lyrics of the first song this search finds that has them, or null. [asked]: the videos looked at already. */
+    private static Result search(String key, String query, String title, String artist, long duration, List<String> asked)
+            throws Exception {
+        int tried = 0;
+        for (Song song : songs(query, title, artist, duration)) {
+            if (asked.contains(song.id)) continue;
+            if (tried++ == TRIES) break;
+            asked.add(song.id);
+            Result found = lyricsOf(key, song.id);
+            if (found == null) continue;
+            if (!found.synced || duration <= 0 || song.near(duration)) return found;
+            long[] none = new long[found.lines.length];     // another recording: its times would light the wrong lines
+            java.util.Arrays.fill(none, -1);
+            return new Result(key, found.lines, none, false);
+        }
+        return null;
+    }
+
+    /** The lyrics of this video, or null if it has none. */
+    private static Result lyricsOf(String key, String videoId) throws Exception {
         String page = lyricsPage(videoId);
-        if (page == null) return new Result(key, null, null, false);
+        if (page == null) return null;
         Result plain = lyrics(key, page, WEB, WEB_VERSION);
         if (plain != null && plain.synced) return plain;
         Result timed = lyrics(key, page, ANDROID, ANDROID_VERSION);   // the app's client gets timed lyrics more often
-        if (timed != null && (timed.synced || plain == null)) return timed;
-        return plain != null ? plain : new Result(key, null, null, false);
+        return timed != null && (timed.synced || plain == null) ? timed : plain;
     }
 
-    /** The first song a YouTube Music search for the title and artist finds. */
-    private static String search(String title, String artist) throws Exception {
+    /** A song YouTube Music's search found; length in ms, 0: not said. */
+    private static final class Song {
+        final String id;
+        final long length;
+
+        Song(String id, long length) {
+            this.id = id;
+            this.length = length;
+        }
+
+        boolean near(long duration) {
+            return length > 0 && Math.abs(length - duration) <= 2_500;
+        }
+    }
+
+    /**
+     * This song in a YouTube Music search for songs only (a search for everything often has live shows, covers and other
+     * songs of the artist first): the title and the artist must be the same. The ones as long as the song playing first.
+     */
+    private static List<Song> songs(String query, String title, String artist, long duration) throws Exception {
         JSONObject body = body(WEB, WEB_VERSION);
-        body.put("query", TextUtils.isEmpty(artist) ? title : title + " " + artist);
-        JSONObject response = post("search", body, WEB_VERSION);
-        String song = firstSong(response, 0);
-        return song != null ? song : firstVideo(response, 0);
+        body.put("query", query);
+        body.put("params", SONGS);
+        List<JSONObject> rows = new ArrayList<>();
+        rows(post("search", body, WEB_VERSION), rows, 0);
+        List<Song> near = new ArrayList<>(), others = new ArrayList<>();
+        for (JSONObject row : rows) {
+            JSONObject data = row.optJSONObject("playlistItemData");
+            String id = data == null ? "" : data.optString("videoId", "");
+            if (!VIDEO_ID.matcher(id).matches()) continue;
+            String[] about = column(row, 1).split(" \u2022 ");       // "Artist & Artist \u2022 Album \u2022 3:22"
+            if (!SongMatch.same(title, artist, column(row, 0), about[0])) continue;
+            Song song = new Song(id, SongMatch.length(about[about.length - 1]));
+            (duration > 0 && song.near(duration) ? near : others).add(song);
+        }
+        near.addAll(others);
+        return near;
     }
 
-    /** The video id of the first song row (musicResponsiveListItemRenderer) in [node]. */
-    private static String firstSong(Object node, int depth) {
-        if (depth > 40) return null;
+    /** Every song row (musicResponsiveListItemRenderer) in [node], in its order. */
+    private static void rows(Object node, List<JSONObject> into, int depth) {
+        if (depth > 40) return;
         if (node instanceof JSONObject) {
             JSONObject o = (JSONObject) node;
             JSONObject row = o.optJSONObject("musicResponsiveListItemRenderer");
-            if (row != null) {
-                JSONObject data = row.optJSONObject("playlistItemData");
-                String id = data == null ? null : data.optString("videoId", null);
-                if (id != null && VIDEO_ID.matcher(id).matches()) return id;
-            }
-            JSONArray names = o.names();
-            for (int i = 0; names != null && i < names.length(); i++) {
-                String id = firstSong(o.opt(names.optString(i)), depth + 1);
-                if (id != null) return id;
-            }
+            if (row != null) into.add(row);
+            JSONArray names = row != null ? null : o.names();
+            for (int i = 0; names != null && i < names.length(); i++) rows(o.opt(names.optString(i)), into, depth + 1);
         } else if (node instanceof JSONArray) {
             JSONArray a = (JSONArray) node;
-            for (int i = 0; i < a.length(); i++) {
-                String id = firstSong(a.opt(i), depth + 1);
-                if (id != null) return id;
-            }
+            for (int i = 0; i < a.length(); i++) rows(a.opt(i), into, depth + 1);
         }
-        return null;
     }
 
-    /** The first watchEndpoint's video id in [node]. */
-    private static String firstVideo(Object node, int depth) {
-        if (depth > 40) return null;
-        if (node instanceof JSONObject) {
-            JSONObject o = (JSONObject) node;
-            JSONObject watch = o.optJSONObject("watchEndpoint");
-            String id = watch == null ? null : watch.optString("videoId", null);
-            if (id != null && VIDEO_ID.matcher(id).matches()) return id;
-            JSONArray names = o.names();
-            for (int i = 0; names != null && i < names.length(); i++) {
-                id = firstVideo(o.opt(names.optString(i)), depth + 1);
-                if (id != null) return id;
-            }
-        } else if (node instanceof JSONArray) {
-            JSONArray a = (JSONArray) node;
-            for (int i = 0; i < a.length(); i++) {
-                String id = firstVideo(a.opt(i), depth + 1);
-                if (id != null) return id;
-            }
+    /** The text in a row's column. */
+    private static String column(JSONObject row, int index) {
+        JSONArray columns = row.optJSONArray("flexColumns");
+        Object text = columns == null ? null
+                : path(columns.optJSONObject(index), "musicResponsiveListItemFlexColumnRenderer", "text");
+        JSONArray runs = text instanceof JSONObject ? ((JSONObject) text).optJSONArray("runs") : null;
+        StringBuilder all = new StringBuilder();
+        for (int i = 0; runs != null && i < runs.length(); i++) {
+            JSONObject run = runs.optJSONObject(i);
+            if (run != null) all.append(run.optString("text", ""));
         }
-        return null;
+        return all.toString();
     }
 
     /** The browse id of the song's lyrics page, from its "next" page's tabs; null if it has none. */
@@ -299,7 +344,7 @@ public final class YouTubeLyrics {
     }
 
     private static JSONObject post(String endpoint, JSONObject body, String version) throws Exception {
-        HttpURLConnection connection = (HttpURLConnection) new URL(BASE + endpoint + "?key=" + KEY + "&alt=json")
+        HttpURLConnection connection = (HttpURLConnection) new URL(BASE + endpoint + "?alt=json")
                 .openConnection();
         try {
             connection.setRequestMethod("POST");

@@ -1,15 +1,67 @@
+/*
+ * Copyright (C) 2026 Morphe
+ * Copyright © 2026 hxreborn (https://github.com/hxreborn/morphe-patches)
+ * Copyright © 2026 HaiGH-Space (morphe-patches)
+ * SPDX-License-Identifier: GPL-3.0-only
+ *
+ * MicroG version option & route list ported from hxreborn/morphe-patches (MicroG.kt, GmsCoreNames.kt).
+ */
 package com.nth.patches.shared.misc.microg
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.stringOption
 
-internal const val MICROG_PACKAGE = "app.revanced.android.gms"
-internal const val MICROG_VENDOR = "app.revanced"
-internal const val MICROG_C2DM = "app.revanced.android.c2dm"
+internal const val MICROG_REQUIREMENT = "Requires MicroG 8, or MicroG 7 if selected in the options."
+internal const val MICROG_SIGN_IN_DESCRIPTION =
+    "Support login via MicroG RE instead of Google Play Services. $MICROG_REQUIREMENT"
+internal const val FIREBASE_TOKEN_STORE = "com.google.android.gms.appid"
+internal const val USED_MICROG_META_DATA = "app.revanced.MICROG_PACKAGE_NAME"
 
-internal val PLAY_SERVICES_PACKAGES = listOf(
-    "com.google.android.gms",
-    MICROG_PACKAGE
-)
+internal enum class MicroG(
+    val version: String,
+    val vendorGroupId: String,
+    val pushTokenStore: String,
+    val downloadUrl: String,
+) {
+    MICROG_7(
+        version = "7",
+        vendorGroupId = "app.revanced",
+        pushTokenStore = FIREBASE_TOKEN_STORE,
+        downloadUrl = "https://github.com/MorpheApp/MicroG-RE/releases",
+    ),
+    MICROG_8(
+        version = "8",
+        vendorGroupId = "app.morphe",
+        pushTokenStore = "app.morphe.android.gms.appid",
+        downloadUrl = "https://morphe.software/microg",
+    );
+
+    val label: String get() = "MicroG $version"
+    val packageName: String get() = "$vendorGroupId.android.gms"
+    val c2dm: String get() = "$vendorGroupId.android.c2dm"
+    val other: MicroG get() = entries.single { it != this }
+
+    val missingNotice: String
+        get() = "Google features and notifications won't work until you install $label. " + when (this) {
+            MICROG_7 -> "It installs next to ${other.label}. To use only ${other.label}, patch this app again with " +
+                "${other.label} selected."
+            MICROG_8 -> "It installs next to ${other.label} and copies your accounts, so keep ${other.label} until " +
+                "that's done."
+        }
+}
+
+internal val microGVersionOption = stringOption(
+    key = "microGVersion",
+    default = MicroG.MICROG_8.version,
+    values = MicroG.entries.associate { it.label to it.version },
+    title = "MicroG version",
+    description = "The MicroG RE version to target. " +
+        MicroG.entries.joinToString(" ") { "${it.label} uses ${it.packageName}." },
+    required = true,
+) { version -> MicroG.entries.any { it.version == version } }
+
+internal val selectedMicroG: MicroG
+    get() = MicroG.entries.single { it.version == microGVersionOption.value }
 
 internal val DEFAULT_AVAILABILITY_FINGERPRINTS = listOf(
     ApiAvailabilityLightCheckFingerprint,
@@ -58,6 +110,9 @@ internal val MICROG_APP_CONFIGS = mapOf(
     ),
     "com.tiimo.androidappreactnative" to MicroGAppConfig(
         signerSha1 = "16d3a65005286e97948f2ca55de6ac5ce215c3f8"
+    ),
+    "com.phonewalls.stockwallpapers" to MicroGAppConfig(
+        signerSha1 = "03e5fa749c9ac8c86123d83fb95ae79f3ef1796a"
     ),
     "com.wikiloc.wikilocandroid" to MicroGAppConfig(
         signerSha1 = "47806ea32299db8bbb3a6f80a44067c626d1d8d4"
@@ -215,6 +270,7 @@ internal object MicroGRoutes {
         "com.google.android.gms.location.settings.LOCATION_HISTORY",
         "com.google.android.gms.location.settings.LOCATION_REPORTING_SETTINGS",
         "com.google.android.location.internal.GoogleLocationManagerService",
+        "com.google.android.location.internal.GoogleLocationManagerService.START",
         "com.google.android.gms.locationsharing.api.START",
         "com.google.android.gms.locationsharingreporter.service.START",
         "com.google.android.gms.lockbox.service.START",

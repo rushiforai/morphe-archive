@@ -96,6 +96,12 @@ const geminiBudget = (model: string): AiBudget => ({
   max: model.toLowerCase().includes('pro') ? 32_768 : 24_576,
 });
 
+/** The fewest tokens a Gemini 2.5 model thinks with when it thinks at all. */
+function geminiLeast(model: string): number {
+  const name = model.toLowerCase();
+  return name.includes('pro') ? 128 : name.includes('flash-lite') ? 512 : 1;
+}
+
 /**
  * The reasoning values a provider's model takes. A model whose name tells nothing, such as a typed
  * one, gets what every model of the provider takes, and for Gemini only the default: a custom
@@ -218,7 +224,13 @@ function geminiThinking(
     return model.toLowerCase().includes('pro') ? {} : { thinkingBudget: 0 };
   }
   if (value === 'budget') {
-    return { thinkingBudget: Math.min(geminiBudget(model).max, Math.max(-1, budget)) };
+    // -1 lets the model decide, and 0 stops the thinking of a model that can do without.
+    if (budget < 0 || (budget === 0 && !model.toLowerCase().includes('pro'))) {
+      return { thinkingBudget: Math.max(-1, budget) };
+    }
+    return {
+      thinkingBudget: Math.min(geminiBudget(model).max, Math.max(geminiLeast(model), budget)),
+    };
   }
   const budgets: Partial<Record<string, number>> = {
     minimal: 512,

@@ -3,6 +3,17 @@
   "rules": [
     {
       "paths": [
+        "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/ToastText.java"
+      ],
+      "origin": "ported",
+      "upstream": "https://github.com/SysAdminDoc/HushThreads",
+      "commit": "2c110274627372f2034da87abe3afece630d6c0c",
+      "via": [],
+      "license": "GPL-3.0-only",
+      "changes": "Package app.hushtelegram.extension.shared. Splits a message into toasts that fit the two lines Android 12 and newer leave a text toast."
+    },
+    {
+      "paths": [
         "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/L10n.java",
         "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/Logger.java",
         "extensions/shared/library/src/main/java/app/hushtelegram/extension/shared/ResourceType.java",
@@ -515,6 +526,12 @@
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/BookmarksSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/Reminder.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/ReminderSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/MessageHistory.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/MessageHistorySupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/PhoneLayout.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/blur/PhoneLayoutSupport.kt",
+        "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VideoMuteButton.java",
+        "patches/src/main/kotlin/app/morphe/patches/telegram/misc/volume/VideoMuteButtonSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/PhotoEdit.java",
         "patches/src/main/kotlin/app/morphe/patches/telegram/misc/messagemenu/PhotoEditSupport.kt",
         "extensions/telegram/src/main/java/app/hushtelegram/extension/telegram/misc/VoiceDecoder.java",

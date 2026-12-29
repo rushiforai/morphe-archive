@@ -85,14 +85,11 @@ function chatHooks(): ChatHooks | undefined {
   const useRootRoute = crackExport<ChatHooks['useRootRoute']>('useRootRoute');
   const useGetEpisodeChat = crackExport<ChatHooks['useGetEpisodeChat']>('useGetEpisodeChat');
   const useIsFocused = crackExport<ChatHooks['useIsFocused']>('useIsFocused');
-  if (
-    typeof useRootRoute !== 'function' ||
-    typeof useGetEpisodeChat !== 'function' ||
-    typeof useIsFocused !== 'function'
-  ) {
-    return undefined;
-  }
-  return { useRootRoute, useGetEpisodeChat, useIsFocused };
+  return (
+    useRootRoute &&
+    useGetEpisodeChat &&
+    useIsFocused && { useRootRoute, useGetEpisodeChat, useIsFocused }
+  );
 }
 
 palace.plugin({

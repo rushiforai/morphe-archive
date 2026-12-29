@@ -11,12 +11,13 @@ import { GLIDE_REDUCED } from "./list-glide.js";
 import { commit } from "./list-search.js";
 import { storeBaseline } from "./list-changes.js";
 import { snack } from "./interactions.js";
-import { kbSoon, kbPredict } from "./press.js";
+import { typingTop, kbEdge, kbUp, kbPredict, dlgTyping } from "./press.js";
 import { glassSample } from "./layout.js";
 
 // ------------------------------------------------------------------ restart handling
 // (with the values that have no row of their own but need a restart too: the Settings menu filter's list)
-const RESTART_EXTRA = ["morphe_settings_menu_filter_strings"];
+// (what Theme colors picks: none of it has a row on the phone, PREF names only the older ones)
+const RESTART_EXTRA = ["morphe_settings_menu_filter_strings", ...["dark", "light"].flatMap(t => ["", "_custom", "_foreground", "_accent"].map(p => "morphe_theme_color_" + t + p))];
 const pendingRestart = () => [...Object.keys(PREF).filter(k => PREF[k].rebootApp), ...RESTART_EXTRA.filter(k => !PREF[k] && k in state)].filter(k => JSON.stringify(state[k]) !== JSON.stringify(baseline[k]));
 // iOS-like cards (every design): a popup grows out of the row, button or preview part that
 // was just tapped and shrinks back into it when it closes. It starts clipped to that part's size and
@@ -26,7 +27,7 @@ const pendingRestart = () => [...Object.keys(PREF).filter(k => PREF[k].rebootApp
 let cardTap = null, cardOrigin = null, cardAnim = null;
 function setCardTap(v) { return (cardTap = v); } // set from another file
 // Nov 24 round 3 ("too slow, increase animation by 50%"): 520 and 300 ms played 1.5x as fast
-const DLG_OPEN_MS = 350, DLG_CLOSE_MS = 200;
+const DLG_OPEN_MS = 350, DLG_CLOSE_MS = 200, DLG_CLOSE_EASE = "cubic-bezier(.35, 0, .65, 1)"; // (list.css .closing: the dark layer goes with it)
 document.addEventListener("pointerdown", e => {
   const el = e.target.closest && e.target.closest("#app .row, #app button, #app .c, #app .pick");
   // the button or pill itself when one was tapped (it grew from the whole row, not the button),
@@ -80,7 +81,7 @@ function dlgLeft() { const f = dlgOnClose; dlgOnClose = null; if (f) f(); }
 // o.low: the dialog sits under the preview, which stays in view and undimmed (the colour picker: the colour is
 // followed in the preview while it is picked)
 function openDialog(html, o = {}) {
-  dlgLeft(); lowStop();
+  dlgLeft(); dlgGlideStop();
   const dlg = $("dlg"), box = $("dlgBox"), was = dlg.classList.contains("open");
   dlg.classList.toggle("low", !!o.low);
   if (o.low) {
@@ -96,7 +97,7 @@ function openDialog(html, o = {}) {
     r = !GLIDE_REDUCED.matches && cardRect(cardOrigin);
     if (r) box.style.transition = "none"; // measured at its open size, not mid-transition
   }
-  paint(box, html); dlg.classList.add("open"); box._openT = performance.now(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; if (o.low) lowFit(); glassSample();
+  paint(box, html); dlg.classList.add("open"); box._openT = performance.now(); dlg._kbp = o.low && o.typing ? kbPredict() : 0; dlgFit(); glassSample();
   if (r) { const [from, to] = cardFrames(box, r); cardPlay([{ ...from, opacity: 0 }, { offset: .25, opacity: 1 }, { ...to, opacity: 1 }], { duration: DLG_OPEN_MS, easing: cssVar("--spring") || "ease-out" }); }
   // (a field that took the keyboard keeps it: typeNow; a list opens on its picked choice, not back at its top)
   if (!was) dlgOpener = document.activeElement;
@@ -118,63 +119,110 @@ function dlgFocusBack() {
   if (a !== document.body && !$("dlgBox").contains(a)) return; // the dialog's own button moved it on
   if (o && o.isConnected && o !== document.body && !o.matches("input, textarea")) o.focus({ preventScroll: true }); else if (a !== document.body) a.blur();
 }
-// A low dialog with too little room under the preview (a tall preview, a short screen): its colour square gives
-// up height first (list.css), then it rises over the preview's lower part until all of it fits, instead of
-// opening with its buttons cut off ("make the boxes/pop up adjust correctly based on space")
-// It also ends on the keyboard's top edge while the keyboard is up (the colour's hex box; a browser's keyboard
+// Where an open dialog rests and how tall its parts are, from the room the page has now. Everything is measured from the
+// keyboard's edge, never from the page's height (--vh, the padding): the phone ends the page at that edge only when the
+// keyboard has finished rising, and nothing may change at that moment (Max, Dec 28: "it bugs out/flickers at the end of the
+// animation").
+// A dialog being typed in ends on the keyboard's edge (.typeup), under the top bar while no keyboard came (.typetop), and
+// its longest part gives up height until its buttons fit. A low dialog with too little room under the preview (a tall
+// preview, a short screen): its colour square gives up height first (list.css), then it rises over the preview's lower part
+// until all of it fits, instead of opening with its buttons cut off ("make the boxes/pop up adjust correctly based on
+// space"). It also ends on the keyboard's top edge while the keyboard is up (the colour's hex box; a browser's keyboard
 // covers the page instead of shrinking it) and goes back down when it goes.
-function lowFit() {
-  const dlg = $("dlg"), box = $("dlgBox"), top = dlg._lowTop || 0, D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1;
-  const vv = window.visualViewport, kb = Math.max(vv ? Math.max(0, Math.round((D.bottom - vv.offsetTop - vv.height) / k)) : 0, Math.round((dlg._kbp || kbSoon) / k));
-  dlg.style.setProperty("--dlg-kb", kb + "px"); dlg.style.setProperty("--dlg-top", top + "px"); dlg.style.setProperty("--dlg-dim", top + "px");
-  // the room the dialog has under the preview, from the scrim's height (its padding: 8 above, 12 + the keyboard below), and
-  // the height its contents need (scrollHeight counts them whole even while the box is squeezed). The colour square gives
-  // up height first, down to SQ_MIN; then the dialog rises over the preview just as far as it must; risen all the way and
-  // still too tall (a phone keyboard over half the screen: Comment font color's OK, Cancel and Default were cut off at the
-  // keyboard's edge, and a text dialog under its picture, Button label, was squeezed to a sliver), the square goes on down
-  // to SQ_LAST. (The rise was worked out from how far the squeezed box overflowed, which undercounts once it is squeezed
-  // past its own padding; and in CSS the square kept its full 150 px.)
-  const pk = box.querySelector(".cpk"), room = t => D.height / k - kb - 20 - t, short = t => box.scrollHeight - room(t);
-  const shrink = (least, t) => { if (!pk || short(t) <= 0) return; const sq = pk.firstElementChild.offsetHeight; pk.style.gridTemplateRows = Math.max(least, Math.min(sq, sq - short(t))) + "px"; };
-  if (pk) pk.style.gridTemplateRows = "";
-  shrink(SQ_MIN, top);
-  const t = short(top) > 0 ? Math.max(0, Math.floor(top - short(top))) : top;
-  dlg.style.setProperty("--dlg-top", t + "px");
-  shrink(SQ_LAST, t);
-  box._lowAt = { bottom: D.top / k + box.offsetTop + box.offsetHeight }; // where it rests (lowGlide)
+const dlgPart = () => $("dlgBox").querySelector(".cpk, .chlist, .dbody, .capscroll, textarea");
+const partTall = p => (p.matches(".cpk") ? p.firstElementChild : p).offsetHeight;
+function dlgFit() {
+  const dlg = $("dlg"), box = $("dlgBox"), low = dlg.classList.contains("low"), D = dlg.getBoundingClientRect(), k = D.height / (dlg.offsetHeight || 1) || 1, H = D.height / k;
+  const typed = !low && !!dlgTyping && box.contains(dlgTyping), soon = dlg._kbp || 0, up = typed && (kbUp || !!soon), top = typed && !up && !!box._typeWaited;
+  const kb = Math.max(0, Math.round((D.bottom - kbEdge()) / k), Math.round(soon / k));
+  dlg.style.setProperty("--vh", (soon ? innerHeight - soon : kbUp ? kbEdge() : innerHeight) / 100 + "px");
+  dlg.classList.toggle("typeup", up); dlg.classList.toggle("typetop", top);
+  dlg.style.setProperty("--dlg-kb", (low || up ? kb : 0) + "px");
+  const part = dlgPart();
+  if (low) {
+    const at = dlg._lowTop || 0;
+    dlg.style.setProperty("--dlg-top", at + "px"); dlg.style.setProperty("--dlg-dim", at + "px");
+    // the room the dialog has under the preview, from the scrim's height (its padding: 8 above, 12 + the keyboard below), and
+    // the height its contents need (scrollHeight counts them whole even while the box is squeezed). The colour square gives
+    // up height first, down to SQ_MIN; then the dialog rises over the preview just as far as it must; risen all the way and
+    // still too tall (a phone keyboard over half the screen: Comment font color's OK, Cancel and Default were cut off at the
+    // keyboard's edge, and a text dialog under its picture, Button label, was squeezed to a sliver), the square goes on down
+    // to SQ_LAST. (The rise was worked out from how far the squeezed box overflowed, which undercounts once it is squeezed
+    // past its own padding; and in CSS the square kept its full 150 px.)
+    const pk = part?.matches(".cpk") && part, short = t => box.scrollHeight - (H - kb - 20 - t);
+    const shrink = (least, t) => { if (!pk || short(t) <= 0) return; const sq = partTall(pk); pk.style.gridTemplateRows = Math.max(least, Math.min(sq, sq - short(t))) + "px"; };
+    if (pk) pk.style.gridTemplateRows = "";
+    shrink(SQ_MIN, at);
+    const t = short(at) > 0 ? Math.max(0, Math.floor(at - short(at))) : at;
+    dlg.style.setProperty("--dlg-top", t + "px");
+    shrink(SQ_LAST, t);
+  } else {
+    dlg.style.setProperty("--dlg-top", typed ? Math.round((typingTop() - D.top) / k) + "px" : "");
+    if (part) {
+      part.style.maxHeight = part.style.minHeight = "";
+      const over = box.scrollHeight - box.clientHeight;
+      if (up && over > 0) { part.style.minHeight = "0"; part.style.maxHeight = Math.max(PART_MIN, partTall(part) - over) + "px"; }
+    }
+  }
+  // where its lower edge rests in the scrim, to the part of a pixel (offsetTop is rounded: the end of a glide would shift it)
+  const cs = getComputedStyle(dlg), a = parseFloat(cs.paddingTop), b = parseFloat(cs.paddingBottom), h = parseFloat(getComputedStyle(box).height);
+  box._at = { bottom: top ? a + h : low || up ? H - b : (H + a - b + h) / 2, h, s: part ? partTall(part) : 0, H };
 }
-// lowFit when the keyboard comes, goes or changes its height: the dialog glides from where it is seen to its new place, its
-// height and the colour square with it (Max, Dec 27: "if I press to type the code manually instead of nicely animating with
-// the keyboard, it just snaps on top of it"). A second step of the same keyboard (the page then ends at its edge) leaves the
-// place as it is, and a glide under way carries on from where it is.
-function lowGlide() {
-  const dlg = $("dlg"), box = $("dlgBox"), at = box._lowAt, sq = () => box.querySelector(".cpk")?.firstElementChild;
-  if (!dlg.classList.contains("open") || !at || GLIDE_REDUCED.matches) { lowFit(); return; }
-  const cs = getComputedStyle(box), y = parseFloat(String(cs.translate).split(/\s+/)[1]) || 0, h = parseFloat(cs.height), s = sq()?.offsetHeight, was = box._lowRun, t = was && was[0].currentTime;
-  lowStop(); lowFit();
-  const to = box._lowAt, dy = at.bottom + y - to.bottom, h1 = parseFloat(getComputedStyle(box).height), s1 = sq()?.offsetHeight;
-  if (Math.abs(dy) < 1 && Math.abs(h - h1) < 1) return;
-  const same = was && Math.abs(at.bottom - to.bottom) < 1 && Math.abs(was.h1 - h1) < 1, o = { duration: 460, easing: cssVar("--spring") || "ease-out" };
-  const f = same ? was.f : [[box, [{ translate: `0 ${dy.toFixed(1)}px`, height: h + "px" }, { translate: "0 0", height: h1 + "px" }]],
-    ...(s && Math.abs(s - s1) >= 1 ? [[box.querySelector(".cpk"), [{ gridTemplateRows: s + "px" }, { gridTemplateRows: s1 + "px" }]]] : [])];
-  dlg.classList.add("kbglide");
-  const run = box._lowRun = f.map(([e, frames]) => e.animate(frames, o)); Object.assign(run, { f, h1 });
-  if (same) run.forEach(a => (a.currentTime = t)); // the page now ends at the keyboard's edge: the same glide goes on
-  run[0].onfinish = () => { if (box._lowRun === run) lowStop(); };
+// dlgFit when the keyboard comes, goes or changes its height: the dialog glides from where it is seen to its new place, its
+// height and its longest part with it (Max, Dec 27: "if I press to type the code manually instead of nicely animating with
+// the keyboard, it just snaps on top of it"). While it glides it hangs from its lower edge (.kbglide). A second step of the
+// same keyboard (the page then ends at its edge) leaves the place as it is, and a glide under way goes on from where it is.
+function dlgGlide(opening) {
+  const dlg = $("dlg"), box = $("dlgBox"), at = box._at;
+  if (!dlg.classList.contains("open")) { if (dlg.classList.contains("kbglide")) dlgHold(); return; }
+  if (!at || GLIDE_REDUCED.matches) { dlgGlideStop(); dlgFit(); dlgFieldSeen(); return; }
+  const was = box._glide, t = was && was[0].currentTime, { y, h, s } = glideSeen();
+  dlgGlideStop(); dlgFit();
+  const to = box._at, part = dlgPart(), dy = at.bottom + y - to.bottom;
+  if (Math.abs(dy) < 1 && Math.abs(h - to.h) < 1) return;
+  const same = was && Math.abs(at.bottom - to.bottom) < 1 && Math.abs(at.h - to.h) < 1, tall = part?.matches(".cpk") ? "gridTemplateRows" : "maxHeight";
+  const o = same ? was.o : opening ? { duration: 460, easing: cssVar("--spring") || "ease-out" } : { duration: KB_GLIDE, easing: "cubic-bezier(.2, 0, 0, 1)" };
+  const f = same ? was.f : [[box, [{ translate: `0 ${dy.toFixed(1)}px`, height: h + "px" }, { translate: "0 0", height: to.h + "px" }]],
+    ...(s && Math.abs(s - to.s) >= 1 ? [[part, [{ [tall]: s + "px" }, { [tall]: to.s + "px" }]]] : [])];
+  dlg.style.setProperty("--dlg-end", to.H - to.bottom + "px"); dlg.classList.add("kbglide");
+  const run = box._glide = f.map(([e, frames]) => e.animate(frames, o)); Object.assign(run, { f, o });
+  if (same) run.forEach(a => (a.currentTime = t));
+  run[0].onfinish = () => { if (box._glide === run) { dlgGlideStop(); dlgFieldSeen(); } };
+  (function step() { if (box._glide !== run) return; dlgFieldSeen(); requestAnimationFrame(step); })();
 }
-function lowStop() { const box = $("dlgBox"); (box._lowRun || []).forEach(a => a.cancel()); box._lowRun = null; $("dlg").classList.remove("kbglide"); }
+// a field at the end of a long text that scrolls (.dbody) stays in view while that text gives up height
+function dlgFieldSeen() {
+  const part = dlgPart(), f = dlgTyping; if (!f || !part || part === f || !part.contains(f)) return;
+  const under = f.getBoundingClientRect().bottom + 4 - part.getBoundingClientRect().bottom; if (under > 0) part.scrollTop += under;
+}
+// what is seen now: how far off its place the dialog is, its height and its longest part's
+function glideSeen() {
+  const box = $("dlgBox"), at = box._at, part = dlgPart(); if (!box._glide) return { y: 0, h: at.h, s: at.s };
+  const cs = getComputedStyle(box); return { y: parseFloat(String(cs.translate).split(/\s+/)[1]) || 0, h: parseFloat(cs.height), s: part ? partTall(part) : 0 };
+}
+function dlgGlideStop() { const dlg = $("dlg"), box = $("dlgBox"); (box._glide || []).forEach(a => a.cancel()); box._glide = null; box.style.height = ""; dlg.classList.remove("kbglide"); }
+// A dialog that closes with the keyboard still up shrinks back from where it is seen: the page getting its height back under
+// it (the keyboard goes at the same time) would take it down with it.
+function dlgHold() {
+  const dlg = $("dlg"), box = $("dlgBox"), at = box._at, { y, h, s } = glideSeen(), part = dlgPart(), H = dlg.offsetHeight;
+  dlgGlideStop(); box.style.height = h + "px"; if (part && !part.matches(".cpk")) part.style.maxHeight = s + "px";
+  Object.assign(at, { bottom: at.bottom + y, h, s, H }); dlg.style.setProperty("--dlg-end", H - at.bottom + "px"); dlg.classList.add("kbglide");
+}
+const KB_GLIDE = 300, PART_MIN = 72; // ms, about as long as Android's keyboard rises, and without the spring's bounce past it; px a list or text keeps at the least
 const SQ_MIN = 96, SQ_LAST = 32; // px the colour square keeps before the dialog rises, and at the least
 function closeDialog() {
   const dlg = $("dlg"), box = $("dlgBox");
   if (!dlg.classList.contains("open")) return;
-  dlgLeft();
+  dlgLeft(); if (kbUp || box._glide) dlgHold();
   cardStop(); // measured at its open place, not mid-spring
   const r = !GLIDE_REDUCED.matches && cardRect(cardOrigin), f = r && cardFrames(box, r);
   cardOrigin = null;
   dlg.classList.remove("open"); dlgFocusBack();
   if (!f) return;
   dlg.classList.add("closing"); // stays visible while it shrinks back (taps already go through)
-  cardPlay([{ ...f[1], opacity: 1 }, { offset: .55, opacity: .85 }, { ...f[0], opacity: 0 }], { duration: DLG_CLOSE_MS, easing: "cubic-bezier(.4, 0, .2, 1)" }, () => dlg.classList.remove("closing"));
+  // an even pace over all of its 200 ms: the steep curve before did nearly all of it in four frames in the middle and spent
+  // the last third unseen, so the pop-up looked cut off (Max, Dec 28: "doesn't have a smooth exit animation")
+  cardPlay([{ ...f[1], opacity: 1 }, { ...f[0], opacity: 0 }], { duration: DLG_CLOSE_MS, easing: DLG_CLOSE_EASE }, () => dlg.classList.remove("closing"));
 }
 // The same grow-from-the-button motion for every other popup (the Reset dialog's popup is
 // perfect, give it to every popup menu): the screen menu from the button that opened it, the preview's
@@ -257,14 +305,17 @@ const SEG3_KEEP = ["Morphe", "Switches", "Clean"]; // the three choices Settings
 // Exports, and window access to this file's names as when it was a classic script (the checks and the
 // console use them, web/js/env.js). Generated by tools/esm/convert.js.
 export { pendingRestart, cardTap, setCardTap, DLG_CLOSE_MS, DLG_OPEN_MS, cssVar, dlgOnClose, setDlgOnClose, openDialog,
-  lowGlide, closeDialog, popFrom, leaveHost, webLeave, restartDialog, pendingDialog, DESIGN_SAMPLE, LIST_DESIGNS,
-  SEG3_KEEP };
+  dlgFit, dlgGlide, closeDialog, popFrom, leaveHost, webLeave, restartDialog, pendingDialog, DESIGN_SAMPLE,
+  LIST_DESIGNS, SEG3_KEEP };
 expose({ RESTART_EXTRA: () => RESTART_EXTRA, pendingRestart: () => pendingRestart, cardTap: () => cardTap,
   cardOrigin: () => cardOrigin, cardAnim: () => cardAnim, setCardTap: () => setCardTap, DLG_OPEN_MS: () => DLG_OPEN_MS,
-  DLG_CLOSE_MS: () => DLG_CLOSE_MS, cssVar: () => cssVar, cardRect: () => cardRect, cardFrames: () => cardFrames,
-  cardStop: () => cardStop, cardPlay: () => cardPlay, dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose,
-  dlgLeft: () => dlgLeft, openDialog: () => openDialog, dlgOpener: () => dlgOpener, dlgFocusT: () => dlgFocusT,
-  dlgFocusBack: () => dlgFocusBack, lowFit: () => lowFit, lowGlide: () => lowGlide, lowStop: () => lowStop,
+  DLG_CLOSE_MS: () => DLG_CLOSE_MS, DLG_CLOSE_EASE: () => DLG_CLOSE_EASE, cssVar: () => cssVar,
+  cardRect: () => cardRect, cardFrames: () => cardFrames, cardStop: () => cardStop, cardPlay: () => cardPlay,
+  dlgOnClose: () => dlgOnClose, setDlgOnClose: () => setDlgOnClose, dlgLeft: () => dlgLeft,
+  openDialog: () => openDialog, dlgOpener: () => dlgOpener, dlgFocusT: () => dlgFocusT,
+  dlgFocusBack: () => dlgFocusBack, dlgPart: () => dlgPart, partTall: () => partTall, dlgFit: () => dlgFit,
+  dlgGlide: () => dlgGlide, dlgFieldSeen: () => dlgFieldSeen, glideSeen: () => glideSeen,
+  dlgGlideStop: () => dlgGlideStop, dlgHold: () => dlgHold, KB_GLIDE: () => KB_GLIDE, PART_MIN: () => PART_MIN,
   SQ_MIN: () => SQ_MIN, SQ_LAST: () => SQ_LAST, closeDialog: () => closeDialog, popFrom: () => popFrom,
   pendingList: () => pendingList, nSettings: () => nSettings, leaveHost: () => leaveHost, webLeave: () => webLeave,
   savedPending: () => savedPending, resetConfirm: () => resetConfirm, restartDialog: () => restartDialog,
@@ -275,7 +326,8 @@ expose({ RESTART_EXTRA: () => RESTART_EXTRA, pendingRestart: () => pendingRestar
   cardStop: v => (cardStop = v), cardPlay: v => (cardPlay = v), dlgOnClose: v => (dlgOnClose = v),
   setDlgOnClose: v => (setDlgOnClose = v), dlgLeft: v => (dlgLeft = v), openDialog: v => (openDialog = v),
   dlgOpener: v => (dlgOpener = v), dlgFocusT: v => (dlgFocusT = v), dlgFocusBack: v => (dlgFocusBack = v),
-  lowFit: v => (lowFit = v), lowGlide: v => (lowGlide = v), lowStop: v => (lowStop = v),
+  dlgFit: v => (dlgFit = v), dlgGlide: v => (dlgGlide = v), dlgFieldSeen: v => (dlgFieldSeen = v),
+  glideSeen: v => (glideSeen = v), dlgGlideStop: v => (dlgGlideStop = v), dlgHold: v => (dlgHold = v),
   closeDialog: v => (closeDialog = v), popFrom: v => (popFrom = v), webLeave: v => (webLeave = v),
   savedPending: v => (savedPending = v), resetConfirm: v => (resetConfirm = v), restartDialog: v => (restartDialog = v),
   pendingDialog: v => (pendingDialog = v) });

@@ -66,7 +66,10 @@ internal fun BytecodePatchContext.isolateLegacyGoogleServices() {
                 checkNotNull(method.implementation)).toMutable()
             destinationMethods.add(replacement)
             destinationDirect.add(replacement)
-            check(methods.remove(method) && direct.remove(method))
+            check(methods.remove(method))
+            // Patcher may expose a live direct-method view or a separate set.
+            direct.remove(method)
+            check(method !in direct)
             found.add(descriptor)
         }
     }

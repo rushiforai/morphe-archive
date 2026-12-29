@@ -7,7 +7,7 @@ Every HushPinterest release, newest first.
 * New `Shuffle boards` switch (Pin actions, under Download board, starts off) adds Shuffle to a board's menu. It mixes up the pins loaded so far, and the same row then reads Original order and puts them back. Nothing is sent to Pinterest.
 * New `Switches Pinterest can see` row on the Privacy page lists every switch with the red ! and whether it's on. You can turn them off there one at a time, or tap `Turn them all off` and get an Undo. A Restart Pinterest button shows up when a change needs it.
 * New `Hide recent apps preview` patch adds a switch under Privacy that keeps Pinterest's picture off Android's recent apps screen, so your boards and searches don't show there. Screenshots still work. It needs Android 13 or newer and starts off.
-* `GmsCore support` has a new option when you patch, `MicroG version`. Pick MicroG 8 if that's the microG-RE on your phone. MicroG 7 stays the default, and the settings page tells you when the phone only has the other one.
+* `GmsCore support` has a new option when you patch, `MicroG version`. It starts on MicroG 8, microG-RE's current release, which installs under a new name. Pick MicroG 7 if that's still the one on your phone. The settings page tells you when the phone only has the other one.
 * `Muted words` takes websites too. Add one like example.com and pins that link to it or its subdomains are hidden, or blurred with `Blur muted pins` on.
 * With `Blur muted pins` on, a muted account's pins stay blurred on Home and in Search after you've opened that account's page. Visiting the page used to take the blur off any of their pins still showing elsewhere.
 * The `Pinterest's own settings` page now lists Autoplay videos on Wi-Fi next to the cellular one, with where to find it.
@@ -21,6 +21,11 @@ Every HushPinterest release, newest first.
 * New `Board folders` switch under Pin actions puts each board's pins in a folder named after the board when you use `Download board`. Two boards with the same name get a folder each. It starts off.
 * `Download pin` on a pin with several pictures now asks whether you want the one on screen or all of them. A pin with one picture still saves on the tap.
 * `Show image size` now names the file type too: JPEG, PNG, WebP or GIF.
+* Settings are darker and denser. The main page has the logo and name in the top bar with a search button at its end, and its rows start with gray glyphs instead of colored tiles. A category page shows its name in the bar instead of a header row, the categories are plain tabs, and its rows start with their names.
+* Search stays folded away until you tap the search button. One Back ends a search and folds the box, so the next Back leaves the page.
+* The About your account card is down to one sentence about the red !, with a See them button that opens Switches Pinterest can see. The whole note is under About > About your account.
+* Rows Pinterest can see end in one short red line led by a red !, and the `?` is a plain gray question mark.
+* Report a problem, Export settings and Import settings at the bottom of the main page show just their names, with what each does behind its `?`. A plain line that sat alone in a box on a category page is gray text on the page now.
 * **Tooling:** The notes on why the build forces Bouncy Castle 1.87 now list all nine advisories it steps around, with GitHub's current ranges, and a fresh dependency scan finds nothing known against the 206 libraries the build resolves.
 * **Tooling:** The README's Help section now says what happens when HushPinterest pauses itself after three crashed starts, how to turn it back on, and where the `hushpinterest-safe-mode` file goes when Pinterest won't open far enough to reach the settings.
 * Pinterest 14.47.0's second build, version code 14478020, is supported beside 14478010. APKMirror has offered it since December 18, and Manager refused it before.
@@ -28,8 +33,9 @@ Every HushPinterest release, newest first.
 * `Export settings` keeps your settings in their usual order. A setting first touched in the background could also collide with the settings screen or a backup reading the list at the same moment, and that's fixed.
 * The preview picture made when you share a video stays at 2048 pixels on its long side at most. Preview pictures and half-downloaded video parts left behind by a crash get cleared out after an hour instead of piling up.
 * The pin filters read Pinterest's pin details more carefully, so an unrelated label in Pinterest's code can't hide a detail from them. Checking whether you're on Wi-Fi no longer crashes on a phone that has no network service to ask.
-* The bundle is built with Morphe patcher 2.9.1, so it needs Morphe Manager 2.12.0 or newer (morphe-desktop 2.8.0 for desktop patching).
+* The bundle is built with Morphe patcher 2.9.2, so it needs Morphe Manager 2.13.0 or newer (morphe-desktop 2.9.0 for desktop patching).
 * Downloading an opened pin no longer saves a small 236 pixel copy. `Download pins` keeps the biggest size it has seen for that picture, in the feed or on the pin's page, and falls back to the 736 pixel one when Pinterest has no original. The diagnostics report counts how often that happens. (#71)
+* A downloaded video is the best file Pinterest offers again. On 14.47.0 every quality step of a video reports the same size, and `Download pins` took the first one, which is the smallest. It goes by the step's number now, so the video you save matches what plays in the app. (#77)
 * `Board list height`'s `Fit your boards` now shrinks back to the measured rows when every board fits and the search box is empty, closing the gap above `Create board`. The grid Save to sheet ends right under your last board too. (#67)
 * `Show image size` now marks the original upload as `Original` and adds an `Original` choice under `Image size shows` that checks the original file Download pin would save. (#67)
 * New `Opening board` choice under `Opening tab` (Interface) lets a start on Home tap a named board tab automatically instead of staying on All. (#67)
@@ -41,6 +47,7 @@ Every HushPinterest release, newest first.
 * `Black Save to sheet` now paints the `Create board` row pinned at the bottom of the list Save to sheet pure black. (#67)
 * `Plain arrows` under Interface now styles the arrow buttons in full-screen View mode too. (#67)
 * New `Load pins ahead` switch and `Pins loaded ahead` choice (2, 3 or 5 pins on each side) under Interface keep more neighboring pins ready while swiping through open pins. (#67)
+* New `Hide bottom bar names` switch under Interface takes the names out from under the bottom bar's icons. The bar goes back to icons only and the height it had before Pinterest 14.47.0, so there's less dark space behind it. It starts off and needs a restart. (#67)
 * New `Hide holiday animation` switch under Interface skips the seasonal animation Pinterest plays when it opens and keeps Pinterest's own logo. `Custom splash logo` already skipped it, but only if you changed the logo too. (#75)
 * `Import settings` no longer lists `Custom splash logo` and `Custom font` as missing from your build when they're in it.
 * `Download board` now loads the whole board for you, so you don't have to scroll to the end first. It shows how many pins it's found, you can stop it early and take what's there, and it saves up to 5,000 pins instead of 500. Pins inside a section are included once you've opened that section. (#74)

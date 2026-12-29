@@ -104,8 +104,8 @@ class GboardSignatureBypassPatchContractTest {
         const val GBOARD_PACKAGE = "com.google.android.inputmethod.latin"
         const val TARGET_VERSION = "18.8.3.1022711984-release-arm64-v8a"
         const val SIGNATURE_BYPASS_DESCRIPTION =
-            "攔截 Gboard 的簽章白名單檢查並強制通過\n" +
-                "Bypass Gboard signature whitelist checks and force them to pass."
+            "Bypass Gboard signature whitelist checks and force them to pass.\n" +
+                "Bỏ qua bước kiểm tra chữ ký của Gboard và luôn cho kết quả hợp lệ."
         const val SIGNATURE_PATCH_PATH =
             "patches/src/main/kotlin/dev/jason/gboardpatches/patches/gboard/features/" +
                 "signaturebypass/GboardSignatureBypassBytecodePatch.kt"

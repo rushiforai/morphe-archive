@@ -699,7 +699,6 @@ theme_cleared	已改回桌布顏色
 theme_change	主題變更
 theme_file_help	主題是一段文字，例如 {"name": "Sunset", "accent": "#E1306C", "neutral": "#1A1418", "pure_black": true}。accent 會改變 Messenger 的藍色，neutral 會改變灰色。兩者都保留 Messenger 原本的亮度，文字依然清楚易讀。「複製主題」會提供目前使用的顏色，方便編輯或分享。「將主題儲存為檔案」會把它存成 .json 檔案，「開啟主題檔案」則會使用這種檔案。
 about	關於 HushMessenger
-version	版本
 installed	已安裝的控制項
 screen_art_blurry	此 Messenger 下載版本只含 %1$s dpi 螢幕用的圖示，而這支手機是 %2$s dpi，所以圖示會模糊。若要修正，請修補 APKMirror 上標示為 nodpi 或符合你螢幕的版本。
 copy	複製設定資訊
@@ -1574,3 +1573,7 @@ forward_several_go	轉寄
 forward_several_step	第 %1$d/%2$d 則訊息
 # context: forward_several_stopped, the toast when a forward screen didn't come up and the rest were left alone. Same numbers, same length.
 forward_several_stopped	已停在第 %1$d/%2$d 則
+# context: risk_short, the one sentence on the card at the top of the settings' main page, under About your account; a red ! marks the switches Meta can see
+risk_short	Meta 看得到帶有紅色 ! 的開關，如果擔心就讓它們維持關閉。
+# context: see_them, a button on that card, before Got it, that searches the settings for the switches marked with a red !
+see_them	查看

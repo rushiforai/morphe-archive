@@ -451,4 +451,11 @@ public class LiquidGlassControllerTest {
 
         assertEquals(java.util.Arrays.asList(behind, overlay), out);
     }
+
+    @Test
+    public void reelsHeaderFadesOutAsItSlidesIntoTheStatusBar() {
+        assertEquals(1f, LiquidGlassController.headerAlpha(140, 140), 0f);
+        assertEquals(0.5f, LiquidGlassController.headerAlpha(105, 140), 0.001f);
+        assertEquals(0f, LiquidGlassController.headerAlpha(-40, 140), 0f);
+    }
 }

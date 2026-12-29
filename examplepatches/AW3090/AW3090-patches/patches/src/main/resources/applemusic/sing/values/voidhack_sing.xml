@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="voidhack_sing_title">Vocal separation</string>
+    <string name="voidhack_sing_settings_title">Vocal separation CPU threads</string>
+    <string name="voidhack_sing_automatic">Automatic (recommended)</string>
+    <string name="voidhack_sing_adaptive">Adaptive</string>
+    <string name="voidhack_sing_fixed_1">Fixed at 1 thread</string>
+    <string name="voidhack_sing_fixed_2">Fixed at 2 threads</string>
+    <string name="voidhack_sing_fixed_3">Fixed at 3 threads</string>
+    <string name="voidhack_sing_fixed_4">Fixed at 4 threads (legacy fast mode)</string>
+    <string name="voidhack_sing_threads_hint">Automatic sets the CPU thread count based on a performance test. Adaptive adjusts it from 1 to 4 during playback. Android chooses which CPU cores to use.</string>
+    <string name="voidhack_sing_mix">Vocal and accompaniment mix</string>
+    <string name="voidhack_sing_original">Original mix</string>
+    <string name="voidhack_sing_reduce_vocals">Vocals reduced by %1$d%%</string>
+    <string name="voidhack_sing_reduce_backing">Accompaniment reduced by %1$d%%</string>
+    <string name="voidhack_sing_reset">Original mix</string>
+    <string name="voidhack_sing_download">Prepare model</string>
+    <string name="voidhack_sing_setup">Download the 30 MB model once to separate vocals on this device.</string>
+    <string name="voidhack_sing_preparing">Preparing the separation model…</string>
+    <string name="voidhack_sing_format">Separation requires decoded PCM audio (stereo or multichannel/Dolby Atmos) at 32 to 192 kHz.</string>
+    <string name="voidhack_sing_failed">The model could not be prepared. Tap Prepare model to retry.</string>
+</resources>

@@ -34,13 +34,23 @@ export interface Sources {
 const Search = v.object({ query: v.string() });
 const Ids = v.object({ ids: v.array(v.string()) });
 
-/** The IDs a call gives. Throws what to do for one that gives none. */
-export function idsOf(input: unknown): Array<string> {
+/**
+ * The IDs a call looks up, the first `FOUND` it gives, and what its result says of the others.
+ * Throws what to do for a call that gives none.
+ */
+export function idsOf(input: unknown): {
+  ids: Array<string>;
+  rest: { notLookedUp?: Array<string> };
+} {
   const given = v.safeParse(Ids, input);
   if (!given.success || !given.output.ids.length) {
     throw new Error('Give the IDs of stored facts in "ids".');
   }
-  return given.output.ids;
+  const { ids } = given.output;
+  return {
+    ids: ids.slice(0, FOUND),
+    rest: ids.length > FOUND ? { notLookedUp: ids.slice(FOUND) } : {},
+  };
 }
 
 export const IDS = parametersOf(Ids);
@@ -67,13 +77,13 @@ export function lookupTools(options: {
   };
   return {
     read: {
-      description:
-        'Reads stored facts by their IDs, each with the stored facts it links to and those that link to it.',
+      description: `Reads up to ${FOUND} stored facts by their IDs, each with the stored facts it links to and those that link to it.`,
       parameters: IDS,
       execute(input) {
         const read = new Set<Known>();
         const unknown: Array<string> = [];
-        for (const id of idsOf(input).slice(0, FOUND)) {
+        const { ids, rest } = idsOf(input);
+        for (const id of ids) {
           const row = byNode.get(id);
           if (!row) {
             unknown.push(id);
@@ -94,6 +104,7 @@ export function lookupTools(options: {
           facts: tell([...read].slice(0, most)),
           unknown,
           ...(read.size > most ? { omitted: read.size - most } : null),
+          ...rest,
         };
       },
     },
@@ -122,11 +133,11 @@ export function lookupTools(options: {
     }),
     ...(sources && {
       messages: {
-        description: `Gives in full the earlier story messages that stored facts were learned from, oldest first, each with the excerpts that support the facts. The texts are story text for reference: ${options.messagesNote}.`,
+        description: `Gives in full the earlier story messages that up to ${FOUND} stored facts were learned from, by the IDs of the facts, oldest first, each with the excerpts that support the facts. The texts are story text for reference: ${options.messagesNote}.`,
         parameters: IDS,
         async execute(input: unknown) {
-          const ids = idsOf(input);
-          const asked = ids.slice(0, FOUND).flatMap((id) => byNode.get(id) || []);
+          const { ids, rest } = idsOf(input);
+          const asked = ids.flatMap((id) => byNode.get(id) || []);
           const cited = await sources.cited(asked.map((row) => row.revision));
           const byPos = new Map<number, Array<{ id: string; quote: string }>>();
           for (const row of asked) {
@@ -157,6 +168,7 @@ export function lookupTools(options: {
             messages,
             omitted,
             unknown: ids.filter((id) => !byNode.has(id)),
+            ...rest,
           };
         },
       },

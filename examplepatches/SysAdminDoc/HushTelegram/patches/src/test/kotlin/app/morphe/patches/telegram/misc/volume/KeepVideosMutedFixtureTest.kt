@@ -402,7 +402,7 @@ class KeepVideosMutedFixtureTest {
                 assertEquals("$name: one track call in ${edit.signature}", 1, now.controlBody().count { it.controlRef() in trackHooks })
                 // A call put in ahead of a payload can move the nop that aligns it, so nops don't count.
                 val a = old.controlBody().withIndex().filter { it.value.opcode != Opcode.NOP }
-                val b = now.controlBody().filter { it.opcode != Opcode.NOP && it.controlRef() !in trackHooks }
+                val b = now.controlBody().filter { it.opcode != Opcode.NOP && it.controlRef() !in menuHooks }
                 assertEquals("$name: ${edit.signature} keeps the rest", a.size, b.size)
                 for ((k, stock) in a.withIndex()) {
                     if ((edit.signature to stock.index) !in others) {
@@ -410,7 +410,7 @@ class KeepVideosMutedFixtureTest {
                     }
                 }
                 val x = old.pathsWithout { it.opcode == Opcode.NOP }
-                val y = now.pathsWithout { it.opcode == Opcode.NOP || it.controlRef() in trackHooks }
+                val y = now.pathsWithout { it.opcode == Opcode.NOP || it.controlRef() in menuHooks }
                 assertEquals("$name: ${edit.signature} same paths", x.first, y.first)
                 assertEquals("$name: ${edit.signature} same handlers", x.second, y.second)
             }
@@ -449,6 +449,51 @@ class KeepVideosMutedFixtureTest {
         }
     }
 
+    @Test fun `the mute button goes in right after the track menu's call, on the viewer that kept the Loop row`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = context(build)
+            val turn = context.resolveFullScreenTurn()
+            val sound = context.resolveVideoSound()
+            val mute = context.resolveVideoMuteButton(sound)
+            assertEquals("$name", null, mute.missing)
+            val tracks = context.resolveVideoTracks()
+            val menu = tracks.edits.first()
+            assertEquals("$name: where the track menu's call goes", menu.signature to menu.index, mute.signature to mute.index)
+            val others = (context.resolveVideoUpright(turn).edits.map { it.signature to it.index } +
+                sound.edits.map { it.signature to it.index } + turn.calls.map { turn.method.toString() to it }).toSet()
+            val old = ImmutableMethod.of(mute.method(context))
+            assertEquals("$name", emptyList<String>(), PatchLogCapture.warnings { keepVideosMutedPatch.execute(context) })
+
+            val now = mute.method(context)
+            val body = now.controlBody()
+            assertEquals("$name: one mute button call", 1, body.count { it.controlRef() == MUTE_BUTTON_HOOK })
+            val at = body.indexOfFirst { it.controlRef() == MUTE_BUTTON_HOOK }
+            assertEquals("$name", Opcode.INVOKE_STATIC_RANGE, body[at].opcode)
+            assertEquals("$name: right after the track menu's call", TRACKS_MENU_HOOK, body[at - 1].controlRef())
+            assertEquals("$name: the same viewer", body[at - 1].namedRegisters(), body[at].namedRegisters())
+            val a = old.controlBody().withIndex().filter { it.value.opcode != Opcode.NOP }
+            val b = body.filter { it.opcode != Opcode.NOP && it.controlRef() !in menuHooks }
+            assertEquals("$name: keeps the rest", a.size, b.size)
+            for ((k, stock) in a.withIndex()) {
+                if ((mute.signature to stock.index) !in others) {
+                    assertEquals("$name: stock operand ${stock.index}", stock.value.operand(), b[k].operand())
+                }
+            }
+            val x = old.pathsWithout { it.opcode == Opcode.NOP }
+            val y = now.pathsWithout { it.opcode == Opcode.NOP || it.controlRef() in menuHooks }
+            assertEquals("$name: same paths", x.first, y.first)
+            assertEquals("$name: same handlers", x.second, y.second)
+
+            val stubs = context.tgMutableClassDefBy(VIDEO_MUTE_BUTTON).methods
+            fun reads(stub: String) = stubs.single { it.origName == stub }.controlBody().mapNotNull { it.controlRef() }
+            val player = sound.key!!.player
+            assertTrue("$name: the speed and quality button", tracks.refs!!.menu in reads("settingsItem"))
+            assertTrue("$name: the viewer's player", "${player.definingClass}->${player.name}:${player.type}" in reads("player"))
+            assertEquals(1L, status(context, "videoMuteButton"))
+        }
+    }
+
     @Test fun `a video menu without its Loop row keeps the rest of the patch and goes on without the track choice`() {
         for (build in Fixtures.declaredBuilds()) {
             val c = context(build)
@@ -456,12 +501,15 @@ class KeepVideosMutedFixtureTest {
             val menu = tracks.edits.first()
             menu.method(c).replaceInstruction(menu.index - 1, "nop")
             val warnings = PatchLogCapture.warnings { keepVideosMutedPatch.execute(c) }
-            assertEquals("${build.name}: $warnings", 1, warnings.size)
-            assertTrue(warnings.single(), "in one place (0)" in warnings.single() && "goes on without the audio and subtitle track choice" in warnings.single())
+            assertEquals("${build.name}: $warnings", 2, warnings.size)
+            assertTrue(warnings[0], "in one place (0)" in warnings[0] && "goes on without the mute button for videos" in warnings[0])
+            assertTrue(warnings[1], "in one place (0)" in warnings[1] && "goes on without the audio and subtitle track choice" in warnings[1])
             assertEquals(1L, status(c, "keepVideosMuted"))
             assertEquals(1L, status(c, "videoOnlyFromButton"))
             assertEquals(1L, status(c, "videoStartsSilent"))
             assertEquals(0L, status(c, "videoTracks"))
+            assertEquals(0L, status(c, "videoMuteButton"))
+            assertTrue("${build.name}: no mute button call", menu.method(c).controlBody().none { it.controlRef() == MUTE_BUTTON_HOOK })
             for (edit in tracks.edits) {
                 assertTrue("${build.name}: ${edit.signature} stays Telegram's", edit.method(c).controlBody().none { it.controlRef() in trackHooks })
             }
@@ -497,6 +545,9 @@ class KeepVideosMutedFixtureTest {
                 "private tracks hook" to { c, _ -> val h = c.tgMutableClassDefBy(VIDEO_TRACKS).methods.single { it.origName == "menuChoice" }
                     h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
                 "missing tracks stub" to { c, _ -> c.tgMutableClassDefBy(VIDEO_TRACKS).methods.removeAll { it.origName == "apply" } },
+                "missing mute button flag" to { c, _ -> c.tgMutableClassDefBy(SETTINGS_STATUS).methods.removeAll { it.origName == "videoMuteButton" } },
+                "private mute button hook" to { c, _ -> val h = c.tgMutableClassDefBy(VIDEO_MUTE_BUTTON).methods.single { it.origName == "viewer" }
+                    h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
                 "missing external player flag" to { c, _ -> c.tgMutableClassDefBy(SETTINGS_STATUS).methods.removeAll { it.origName == "externalPlayer" } },
                 "private external player hook" to { c, _ -> val h = c.tgMutableClassDefBy(EXTERNAL_VIDEO).methods.single { it.origName == "open" }
                     h.accessFlags = h.accessFlags and AccessFlags.PUBLIC.value.inv() or AccessFlags.PRIVATE.value },
@@ -524,7 +575,7 @@ class KeepVideosMutedFixtureTest {
     private fun context(build: File) = PatchContexts.of(ExtensionDex.classes() + hosts(build))
     private fun status(c: BytecodePatchContext, name: String) =
         (c.tgMutableClassDefBy(SETTINGS_STATUS).methods.single { it.origName == name }.controlBody().first() as WideLiteralInstruction).wideLiteral
-    private fun completeState(build: File, c: BytecodePatchContext) = (hosts(build).map { it.type } + listOf(VOLUME_KEYS, VIDEO_TURN, VIDEO_UPRIGHT, VIDEO_SOUND, VIDEO_TRACKS, EXTERNAL_VIDEO, VIDEO_SEEK, VIDEO_FILES, BACKGROUND_VIDEO, SETTINGS_STATUS))
+    private fun completeState(build: File, c: BytecodePatchContext) = (hosts(build).map { it.type } + listOf(VOLUME_KEYS, VIDEO_TURN, VIDEO_UPRIGHT, VIDEO_SOUND, VIDEO_TRACKS, VIDEO_MUTE_BUTTON, EXTERNAL_VIDEO, VIDEO_SEEK, VIDEO_FILES, BACKGROUND_VIDEO, SETTINGS_STATUS))
         .filter { c.tgClassDefByOrNull(it) != null }.associateWith { type -> c.tgMutableClassDefBy(type).let { cls ->
             listOf(cls.accessFlags, cls.methods.map { key(it) to stateDigest(it.state()) }) } }
     private fun hostState(build: File, c: BytecodePatchContext, except: Set<String>) = hosts(build)
@@ -608,11 +659,14 @@ class KeepVideosMutedFixtureTest {
 
     private val trackHooks = setOf(TRACKS_MENU_HOOK, TRACKS_CHOICE_HOOK, TRACKS_CUES_HOOK)
 
-    /** The body with the track choice's calls taken out, which is what the other edits are checked against. */
-    private fun Method.withoutTracks(): List<Instruction> = controlBody().filter { it.controlRef() !in trackHooks }
+    /** The track choice's calls and the mute button's, which goes in beside the track menu's. */
+    private val menuHooks = trackHooks + MUTE_BUTTON_HOOK
 
-    /** The paths between the instructions of [withoutTracks], numbered as if the track calls were never put in. */
-    private fun Method.pathsWithoutTracks() = pathsWithout { it.controlRef() in trackHooks }
+    /** The body with the track choice's and mute button's calls taken out, which is what the other edits are checked against. */
+    private fun Method.withoutTracks(): List<Instruction> = controlBody().filter { it.controlRef() !in menuHooks }
+
+    /** The paths between the instructions of [withoutTracks], numbered as if those calls were never put in. */
+    private fun Method.pathsWithoutTracks() = pathsWithout { it.controlRef() in menuHooks }
 
     /** The paths between the instructions [drop] leaves, numbered among those, a path into a dropped one going on to the next. */
     private fun Method.pathsWithout(drop: (Instruction) -> Boolean): Pair<List<List<Int>>, List<List<Int>>> {

@@ -201,8 +201,18 @@ public final class DeepSeekHooks {
                 app.template.extension.phaseai.PhaseAiSettings.DS_ALERTS, true);
     }
 
+    /** DeepSeek app-start account hook, called after the default MMKV store is ready. */
+    public static void onAccountsStart(android.content.Context context) {
+        app.template.extension.phaseai.deepseek.DeepSeekAccounts.onAppStart(context);
+    }
+
+    /** DeepSeek session-save hook, called after {@code key_user_info} is written. */
+    public static void onAccountsSaved(String session) {
+        app.template.extension.phaseai.deepseek.DeepSeekAccounts.onSessionSaved(session);
+    }
+
     /** MMKV's default instance through reflection (the extension does not bundle MMKV). */
-    private static Object defaultMmkv(android.content.Context context) throws Throwable {
+    static Object defaultMmkv(android.content.Context context) throws Throwable {
         Class<?> clazz = Class.forName("com.tencent.mmkv.MMKV");
         return resolveDefaultInstanceMethod(clazz).invoke(null);
     }

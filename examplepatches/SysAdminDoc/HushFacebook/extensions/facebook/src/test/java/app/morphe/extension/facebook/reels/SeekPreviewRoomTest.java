@@ -56,6 +56,8 @@ public class SeekPreviewRoomTest {
     private FrameLayout label;
     private FrameLayout preview;
     private LinearLayout box;
+    private View moreOptions;
+    private FrameLayout screen;
 
     @Before
     public void setUp() {
@@ -211,6 +213,66 @@ public class SeekPreviewRoomTest {
         assertEquals("with the time off nothing sits beside the bar", -15f, label.getTranslationY(), 0f);
         assertEquals(0f, label.getTranslationX(), 0f);
         assertEquals(45, bar.getPaddingRight());
+    }
+
+    /**
+     * #729 on 591: the time beside the bar ended where the track did, at 1046, and the side column's
+     * last button, More options at 945,2007 to 1080,2083, lay over its digits from 823 to 1046 on
+     * every reel of the S22's Reels tab. The text now ends {@link SeekPreviewRoom#GAP_DP} short of that
+     * button, on the bar's line still, and the track ends before the text.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h772dp-xxhdpi")
+    public void theTimeBesideTheBarStopsShortOfTheSideColumnsLastButton() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        SeekBar bar = build591();
+        int[] at = onScreen(moreOptions);
+        assertEquals("the S22's More options", 945, at[0]);
+        assertEquals("the S22's More options", 2007, at[1]);
+        ProgressBar.refreshesTime(label, bar);
+        frame();
+
+        // The digits, 34 to 257 of the label, end at 945 less 24, on the bar's line at 2062.
+        assertEquals("the time ran under More options", 921 - 257, label.getTranslationX(), 0f);
+        assertEquals("the time left the bar's line", 2032, onScreen(label)[1]);
+        assertEquals("the track ran under the time", 698 - 24 - 18, 1080 - bar.getPaddingRight());
+        frame();
+        assertEquals("no drift", 921 - 257, label.getTranslationX(), 0f);
+
+        // With nothing down the side there, the time ends at the track's old end again.
+        moreOptions.setVisibility(View.GONE);
+        frame();
+        assertEquals(1046 - 257, label.getTranslationX(), 0f);
+        assertEquals(823 - 24 - 18, 1080 - bar.getPaddingRight());
+    }
+
+    /**
+     * #729: a reel loaded paused, as with Tap to play, gets the scrubber's light mount but no progress
+     * update until it plays. On the S22 its time stayed above the bar at 34,1954 to 257,2015, over the
+     * caption's last row from 1990, while the caption had only the 24 dp meant for a time beside the
+     * bar. The mount now puts the time beside the bar, and until a time sits there the caption keeps
+     * the time's row.
+     */
+    @Test
+    @Config(qualifiers = "w360dp-h772dp-xxhdpi")
+    public void aReelLoadedPausedHasItsTimeBesideTheBarFromTheMount() {
+        Settings.KEEP_PROGRESS_BAR.save(true);
+        Settings.KEEP_PROGRESS_BAR_TIME_BESIDE.save(true);
+        build591();
+        // Facebook lays the footer out before the scrubber's light mount (S22 log, 2026-12-28).
+        assertTrue("the caption lost the time's row while the time sat above the bar", ProgressBar.liftsFooter());
+        ProgressBar.footerStatus(FooterStatus.HIDDEN);
+        assertEquals("the caption got only the bar's room under the time above it", 45f, ProgressBar.playingRoom(45f), 0f);
+
+        assertEquals("the S22's time above the bar", 1954, onScreen(label)[1]);
+        SeekPreviewRoom.updated(label);
+        frame();
+        assertEquals("the time stayed above the bar until the reel played", 2032, onScreen(label)[1]);
+        assertEquals(921 - 257, label.getTranslationX(), 0f);
+        assertFalse("the time beside the bar kept a row for it", ProgressBar.liftsFooter());
+        ProgressBar.footerStatus(FooterStatus.HIDDEN);
+        assertEquals("a playing reel's caption was left on the bar", 24f, ProgressBar.playingRoom(45f), 0f);
     }
 
     @Test
@@ -377,6 +439,73 @@ public class SeekPreviewRoomTest {
         frame();
 
         assertEquals(0f, preview.getTranslationY(), 0f);
+    }
+
+    /** Stands in for Facebook's footer status enum: the hook goes by the value's name. */
+    private enum FooterStatus { HIDDEN }
+
+    /**
+     * The S22's Reels tab on 591 (dumpsys, 2026-12-28), at its 1080 by 2316: the reel's details 200 px
+     * up for the tab bar, so the side column runs from 1139 and its last button, More options, covers
+     * 945,2007 to 1080,2083. The scrubber's host is lifted 225 px: the time label from 1954, its digits
+     * 34 to 257 wide and 61 tall, and the bar from 2023 with its line at 2062 and its track from 34 to 1046.
+     */
+    private SeekBar build591() {
+        screen = new FrameLayout(activity);
+        LithoView viewer = new LithoView(activity);
+        place(screen, viewer, 0, 75, 1080, 2316);
+        FrameLayout list = new FrameLayout(activity);
+        place(viewer, list, 0, 0, 1080, 2241);
+        LithoView reel = new LithoView(activity);
+        place(list, reel, 0, 1, 1080, 2242);
+        ComponentHost details = new ComponentHost(activity);
+        place(reel, details, 0, 1263, 1080, 2241);
+        details.setTranslationY(-200);
+        ComponentHost row = new ComponentHost(activity);
+        place(details, row, 0, 0, 1080, 978);
+        place(row, new ComponentHost(activity), 0, 633, 945, 876);
+        ComponentHost side = new ComponentHost(activity);
+        place(row, side, 945, 0, 1080, 944);
+        int[] tops = {0, 174, 348, 522, 696, 868, 944};
+        for (int i = 0; i + 1 < tops.length; i++) {
+            ComponentHost button = new ComponentHost(activity);
+            button.setClickable(true);
+            place(side, button, 0, tops[i], 135, tops[i + 1]);
+            moreOptions = button;
+        }
+        ComponentHost host = new ComponentHost(activity);
+        place(viewer, host, 0, 1186, 1080, 2266);
+        host.setTranslationY(-225);
+        frame = new FrameLayout(activity);
+        place(host, frame, 0, 0, 1080, 1080);
+        label = new FrameLayout(activity);
+        place(frame, label, 0, 918, 291, 1080);
+        place(label, new TextView(activity), 34, 0, 125, 61);
+        place(label, new TextView(activity), 136, 0, 155, 61);
+        place(label, new TextView(activity), 166, 0, 257, 61);
+        FrameLayout barRow = new FrameLayout(activity);
+        place(frame, barRow, 0, 984, 1080, 1080);
+        SeekBar bar = new SeekBar(activity);
+        ShapeDrawable thumb = new ShapeDrawable();
+        thumb.setIntrinsicWidth(36);
+        thumb.setIntrinsicHeight(36);
+        bar.setThumb(thumb);
+        bar.setThumbOffset(18);
+        bar.setProgressDrawable(new ShapeDrawable());
+        bar.setPadding(34, 0, 34, 0);
+        place(barRow, bar, 0, 3, 1080, 81);
+        activity.setContentView(screen);
+        layOut();
+        return bar;
+    }
+
+    /** Where [view] is on the S22's screen: its spot in the window less the test window's own bar above it. */
+    private int[] onScreen(View view) {
+        int[] origin = new int[2];
+        screen.getLocationInWindow(origin);
+        int[] at = new int[2];
+        view.getLocationInWindow(at);
+        return new int[] {at[0] - origin[0], at[1] - origin[1]};
     }
 
     /** Facebook inflates the preview from its stub at the press, then lays it out. */

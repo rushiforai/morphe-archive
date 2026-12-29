@@ -1,12 +1,7 @@
 package dev.electroundead.gboardvoice.patches
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import com.android.tools.smali.dexlib2.iface.instruction.Instruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import java.io.ByteArrayInputStream
 import java.io.InputStream
 
@@ -17,35 +12,6 @@ internal val voiceExtensionCarrierPatch = bytecodePatch(
     description = "Merge the GboardVoice runtime extension into the target APK.",
 ) {
     execute { mergeBundledExtension(this, VoiceConstants.EXTENSION_RESOURCE) }
-}
-
-internal fun Instruction.isReference(descriptor: String): Boolean =
-    (this as? ReferenceInstruction)?.reference?.toString() == descriptor
-
-internal fun Instruction.isMethodReference(descriptor: String): Boolean =
-    ((this as? ReferenceInstruction)?.reference as? MethodReference)?.toString() == descriptor
-
-internal fun Instruction.isOpcode(expected: String): Boolean =
-    opcode.name.uppercase().replace('-', '_').replace('/', '_') == expected
-
-internal fun MutableMethod.returnInstructionIndices(): List<Int> {
-    val instructions = implementation?.instructions ?: return emptyList()
-    return instructions.indices.filter { index ->
-        instructions[index].isOpcode("RETURN") ||
-            instructions[index].isOpcode("RETURN_OBJECT") ||
-            instructions[index].isOpcode("RETURN_VOID") ||
-            instructions[index].isOpcode("RETURN_WIDE")
-    }
-}
-
-internal fun MutableMethod.applyVoidExitLifecycleDelegate(descriptor: String, registers: String) {
-    val instructions = implementation?.instructions ?: error("No instructions in $definingClass->$name")
-    val returns = returnInstructionIndices().filter { instructions[it].isOpcode("RETURN_VOID") }
-    check(returns.isNotEmpty()) { "No RETURN_VOID in $definingClass->$name" }
-    if (instructions.any { it.isMethodReference(descriptor) }) return
-    val invoke = if (registers.contains("..")) "invoke-static/range {$registers}, $descriptor"
-    else "invoke-static {$registers}, $descriptor"
-    returns.asReversed().forEach { addInstructions(it, invoke) }
 }
 
 internal fun mergeBundledExtension(context: BytecodePatchContext, extension: String) {

@@ -52,6 +52,6 @@ Use the [validate-patches](../validate-patches/SKILL.md) skill with the new orig
 
 - Update the analysis: the supported build, whatever works differently now, and the device checks that are open. Describe the current state and leave out the history, which is in Git.
 - Update `docs/patch-notes.md` if setup steps changed. Leave `README.md`'s patch table, `PATCHES.md`, `patches-list.json`, `patches-bundle.json` and `CHANGELOG.md` alone, because the release workflow generates them.
-- If asked to commit, use `bump(<app>): support <version>`. Releasing is a separate step that the user starts.
+- If asked to commit, use `bump(<app>): support <version>`, with the app name from `Compatibility` as `<app>`. Releasing is a separate step that the user starts.
 
 Finish by telling the user what to test on the phone.

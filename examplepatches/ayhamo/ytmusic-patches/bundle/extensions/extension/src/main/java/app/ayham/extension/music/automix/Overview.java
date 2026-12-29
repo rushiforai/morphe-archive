@@ -133,7 +133,8 @@ public final class Overview {
         double run = inRun(t);
         double[] c = Double.isNaN(run) ? null : cueAt(plan.cuesIn, t);
         if (c == null) return run;
-        double from = run - inRun(c[0]);
+        // (a jump's own speed up to the mix's end, then B's)
+        double from = c.length > 3 ? (Math.min(t, D) - c[0]) * c[3] + (t > D ? run - inRun(D) : 0) : run - inRun(c[0]);
         return c[1] + (c.length > 2 && c[2] > 0 ? from % c[2] : from);
     }
 

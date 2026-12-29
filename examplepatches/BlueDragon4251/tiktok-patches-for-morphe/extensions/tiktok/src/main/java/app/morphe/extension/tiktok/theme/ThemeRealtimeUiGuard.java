@@ -55,6 +55,8 @@ public final class ThemeRealtimeUiGuard {
             if (activity == null || activity.isFinishing() || activity.getWindow() == null) return;
             View root = activity.getWindow().getDecorView();
             if (root == null) return;
+            String name = activity.getClass().getName();
+            if (name.endsWith(".SplashActivity") || name.endsWith(".DetailActivity")) CommentSurface.watch(root);
 
             synchronized (GUARDS) {
                 Guard existing = GUARDS.get(root);
@@ -512,6 +514,7 @@ public final class ThemeRealtimeUiGuard {
             ViewTreeObserver.OnPreDrawListener,
             ViewTreeObserver.OnScrollChangedListener,
             ViewTreeObserver.OnGlobalLayoutListener,
+            ViewTreeObserver.OnWindowFocusChangeListener,
             View.OnAttachStateChangeListener {
         WeakReference<Activity> activityRef;
         final View root;
@@ -519,6 +522,19 @@ public final class ThemeRealtimeUiGuard {
         int screenKind;
         long lastHintCheckMs;
         long lastStyleMs;
+        long nextPanelScan;
+        boolean pendingPanelScan;
+        final Runnable deferredPanels = () -> {
+            pendingPanelScan = false;
+            try {
+                Activity owner = activityRef.get();
+                if (owner == null || owner.isFinishing()) return;
+                View decor = owner.getWindow().getDecorView();
+                if (!decor.isAttachedToWindow() || !themeActive(decor)) return;
+                if (!ThemeNativeTargets.hasChat(decor)) ThemePanelContrast.apply(decor);
+                ThemePanelContrast.refreshRoot(decor);
+            } catch (Throwable ignored) { }
+        };
         boolean sidebarActive;
 
         Guard(Activity activity, View root) {
@@ -533,6 +549,7 @@ public final class ThemeRealtimeUiGuard {
                     observer.addOnPreDrawListener(this);
                     observer.addOnScrollChangedListener(this);
                     observer.addOnGlobalLayoutListener(this);
+                    observer.addOnWindowFocusChangeListener(this);
                 }
                 root.addOnAttachStateChangeListener(this);
             } catch (Throwable ignored) {
@@ -546,7 +563,9 @@ public final class ThemeRealtimeUiGuard {
                     observer.removeOnPreDrawListener(this);
                     observer.removeOnScrollChangedListener(this);
                     observer.removeOnGlobalLayoutListener(this);
+                    observer.removeOnWindowFocusChangeListener(this);
                 }
+                root.removeCallbacks(deferredPanels);
                 root.removeOnAttachStateChangeListener(this);
             } catch (Throwable ignored) {
             }
@@ -562,13 +581,40 @@ public final class ThemeRealtimeUiGuard {
                     return true;
                 }
 
-                if (!themeActive(root) || ThemeNativeTargets.hasChat(root)) {
+                long now = SystemClock.uptimeMillis();
+                String name = activity.getClass().getName();
+                if (name.endsWith(".SparkActivity")) {
+                    if (now >= nextPanelScan) {
+                        nextPanelScan = now + 280;
+                        SparkPanel.apply(activity);
+                    }
+                    dirty = false;
+                    return true;
+                }
+                if (!themeActive(root)) {
                     clearSidebarCompensation();
                     dirty = false;
                     return true;
                 }
-
-                long now = SystemClock.uptimeMillis();
+                boolean chat = ThemeNativeTargets.hasChat(root);
+                if (name.endsWith(".SplashActivity") || name.endsWith(".DetailActivity")) {
+                    if (now >= nextPanelScan && (dirty || now >= nextPanelScan + 720)) {
+                        nextPanelScan = now + 280;
+                        if (!chat) ThemePanelContrast.apply(root);
+                        ThemePanelContrast.refreshRoot(root);
+                        if (!chat && name.endsWith(".DetailActivity") && root instanceof ViewGroup) {
+                            FeedOverlayContrast.refresh((ViewGroup) root);
+                        }
+                    } else if (dirty && !pendingPanelScan) {
+                        pendingPanelScan = true;
+                        root.postDelayed(deferredPanels, 300L);
+                    }
+                }
+                if (chat) {
+                    clearSidebarCompensation();
+                    dirty = false;
+                    return true;
+                }
                 if (dirty || now - lastHintCheckMs >= SCREEN_HINT_REFRESH_MS) {
                     screenKind = dynamicScreenKind(root);
                     lastHintCheckMs = now;
@@ -590,6 +636,49 @@ public final class ThemeRealtimeUiGuard {
             } catch (Throwable ignored) {
             }
             return true;
+        }
+
+        @Override
+        public void onWindowFocusChanged(boolean focused) {
+            try {
+                Activity owner = activityRef.get();
+                if (owner == null || !themeActive(root)) return;
+                if (focused) {
+                    dirty = true;
+                    nextPanelScan = 0;
+                    return;
+                }
+                // A Dialog is outside the activity hierarchy. Inspect it only when the
+                // host loses focus, with one follow-up for asynchronous sheet inflation.
+                if (android.os.Build.VERSION.SDK_INT < 29 || ThemeNativeTargets.hasChat(root)) return;
+                String name = owner.getClass().getName();
+                if (!name.endsWith(".SplashActivity") && !name.endsWith(".DetailActivity")) return;
+                root.post(this::styleDialogs);
+                root.postDelayed(this::styleDialogs, 360L);
+                root.postDelayed(this::styleDialogs, 900L);
+            } catch (Throwable ignored) { }
+        }
+
+        private void styleDialogs() {
+            try {
+                Activity owner = activityRef.get();
+                if (owner == null || owner.isFinishing() || !root.isAttachedToWindow()
+                        || root.hasWindowFocus() || !themeActive(root)
+                        || android.os.Build.VERSION.SDK_INT < 29) return;
+                for (View window : android.view.inspector.WindowInspector.getGlobalWindowViews()) {
+                    if (window == root || !window.isShown() || !window.hasWindowFocus()) continue;
+                    android.content.Context context = window.getContext();
+                    for (int i = 0; i < 10 && context instanceof android.content.ContextWrapper
+                            && context != owner; i++) {
+                        context = ((android.content.ContextWrapper) context).getBaseContext();
+                    }
+                    if (context == owner || (root.getApplicationWindowToken() != null
+                            && root.getApplicationWindowToken().equals(window.getApplicationWindowToken()))) {
+                        CommentSurface.watch(window);
+                        if (!ThemePanelContrast.searchSheet(root, window)) ThemePanelContrast.recognizeDialog(window);
+                    }
+                }
+            } catch (Throwable ignored) { }
         }
 
         @Override

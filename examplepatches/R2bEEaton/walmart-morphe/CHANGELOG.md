@@ -1,3 +1,9 @@
+## [3.2.0](https://github.com/R2bEEaton/walmart-morphe/compare/v3.1.0...v3.2.0) (2026-12-29)
+
+### ✨ New Features
+
+* support Walmart 26.49.1, add cart-mode route card and restyle list rows ([702a211](https://github.com/R2bEEaton/walmart-morphe/commit/702a21181580e91659fb10a8202f7d2329cf067d))
+
 ## [3.1.0](https://github.com/R2bEEaton/walmart-morphe/compare/v3.0.2...v3.1.0) (2026-10-14)
 
 ### ✨ New Features

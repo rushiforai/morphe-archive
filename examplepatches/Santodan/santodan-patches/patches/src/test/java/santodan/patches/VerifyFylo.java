@@ -79,7 +79,7 @@ public final class VerifyFylo {
         var plan = FyloProPatch.findUnique(classes);
         require(plan.seed.toString().equals(FyloProPatch.REVIEWED_SEED)
             && plan.refresh.toString().equals(FyloProPatch.REVIEWED_REFRESH)
-            && plan.seedIndex == 210 && plan.refreshIndex == 10 && plan.license != null, "Reviewed 2.9 locations differ");
+            && plan.seedIndex == 210 && plan.refreshIndex == 9 && plan.license != null, "Reviewed 3.3 locations differ");
         reject(List.of());
         var duplicated = new ArrayList<ClassDef>(classes);
         duplicated.add(classes.stream().filter(c -> c.getType().equals(plan.seed.getDefiningClass())).findFirst().orElseThrow());
@@ -111,7 +111,7 @@ public final class VerifyFylo {
                 if (m.equals(plan.refresh)) verifyMethod(plan.refresh, m, plan.refreshIndex);
             }
         }
-        System.out.println("PASS: unique Fylo 2.9 Pro flow; startup/refresh NONE and owned states; missing, ambiguous, changed and patched rejection; DEX write/reload");
+        System.out.println("PASS: unique Fylo 3.3 Pro flow; startup/refresh NONE and owned states; missing, ambiguous, changed and patched rejection; DEX write/reload");
     }
 
     static void auditApk(String originalPath, String patchedPath) throws Exception {

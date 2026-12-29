@@ -26,6 +26,7 @@ final class BlitzerApiClientTest {
         testSpatialGridDedupeBoundaryAndCategories();
         testSpatialCoverageAndWarmDiskCache();
         testLoopbackClusterDrilldownAndRateLimitBackoff();
+        testScanPulseAndNewTrapRevealNativePins();
     }
 
     private static void testParseAtudoTypesAndClusters() throws Exception {
@@ -190,6 +191,12 @@ final class BlitzerApiClientTest {
             TestHarness.assertTrue(handler.drillHits.get() >= 1, "expected automatic cluster drill-down z>=16 query");
             TestHarness.assertNotNull(findById(BlitzerApiClient.cached, "blz:drill1"),
                     "drilled-down mobile camera must be cached");
+            TestHarness.assertEquals(MobileSpeedCameras.RENDER_NATIVE, MobileSpeedCameras.RENDER_MODE,
+                    "RENDER_NATIVE must be active by default");
+            TestHarness.assertTrue(MobileCameraOverlay.hasPinRevealIdForTest("blz:drill1"),
+                    "newly discovered trap must trigger native-pin reveal pulse");
+            TestHarness.assertTrue(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                    "spotlight view must activate for newly found traps in RENDER_NATIVE mode");
 
             // Now simulate HTTP 429 rate limiting and ensure blitzerRestUntilMs backoff kicks in
             handler.force429 = true;
@@ -201,6 +208,42 @@ final class BlitzerApiClientTest {
         } finally {
             server.stop(0);
         }
+    }
+
+    private static void testScanPulseAndNewTrapRevealNativePins() {
+        TestHarness.resetAllState();
+        TestHarness.ensureApp();
+        MobileSpeedCameras.ON = true;
+        MobileSpeedCameras.MAP = true;
+        MobileSpeedCameras.BATTERY_SAVER = false;
+        MobileSpeedCameras.RENDER_MODE = MobileSpeedCameras.RENDER_NATIVE;
+
+        // 1) New-trap reveal arms in RENDER_NATIVE and expires after ~1.75s
+        java.util.Set<String> found = new java.util.HashSet<>();
+        found.add("blz:new_native_1");
+        MobileCameraOverlay.notifyNewlyFoundTraps(found);
+        TestHarness.assertTrue(MobileCameraOverlay.hasPinRevealIdForTest("blz:new_native_1"),
+                "found trap id must be armed for pulse in RENDER_NATIVE mode");
+        TestHarness.assertTrue(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                "spotlight pulse active on newly found trap");
+        SystemClock.advanceTestMs(2_000L);
+        TestHarness.assertFalse(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                "pin reveal pulse expires cleanly after duration");
+
+        // 2) Manual Radar FAB scan arms spotlight in RENDER_NATIVE and clears immediately on entering navigation
+        MobileCameraOverlay.notifyScanStarted();
+        MobileCameraOverlay.notifyScanFinished();
+        TestHarness.assertTrue(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                "manual radar scan spotlight stays active in RENDER_NATIVE mode");
+        MobileCameraOverlay.onEnteredNavigation();
+        TestHarness.assertFalse(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                "entering navigation clears spotlight pulse");
+
+        // 3) Battery saver suppresses automatic new-trap pulse
+        MobileSpeedCameras.BATTERY_SAVER = true;
+        MobileCameraOverlay.notifyNewlyFoundTraps(found);
+        TestHarness.assertFalse(MobileCameraOverlay.shouldShowSpotlightForTest(),
+                "battery saver suppresses new-trap reveal pulse");
     }
 
     private static MobileSpeedCameras.MobileCamera findById(List<MobileSpeedCameras.MobileCamera> list, String id) {

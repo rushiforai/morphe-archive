@@ -1038,7 +1038,7 @@ Pulling down at the top of the feed no longer reloads it.,在信息流顶部下�
 Put %1$s in %2$s first.,首先将 %1$s 放入 %2$s 中.
 Put back the settings saved before the last restore or reset.,恢复上次恢复或重置之前保存的设置.
 Put every setting back to its default straight away. Your current settings are kept for Undo.,立即将所有设置恢复为默认值。你当前的设置将保留以供撤消.
-"Puts a circle on each video in a profile, Liked or Favorites grid. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.",在个人资料、喜欢的或收藏夹网格中的每个视频上放置一个圆圈。选择 %1$s，然后点击“保存”将它们依次保存，并计数并取消.
+"Puts a circle on each video in a profile, Liked or Favorites grid, and on each episode you can already watch in a drama's episode list. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.",在个人资料、喜欢的或收藏夹网格中的每个视频上，以及短剧剧集列表中你已能观看的每一集上放置一个圆圈。选择 %1$s，然后点击“保存”将它们依次保存，并计数并取消.
 "Puts a ✓ by videos and photo posts you saved with HushPine, on profile grids and next to the time in the feed. Works only while Check for already-saved videos is on.",在你使用 HushPine 保存的视频和照片帖子旁边、个人资料网格上以及信息流中的时间旁边打上 ✓。仅当检查已保存的视频处于打开状态时才有效.
 "Puts your time zone after the time to the second, like EDT.",将你的时区置于时间之后，如 EDT.
 Putting seen videos back,放回看过的视频
@@ -2024,3 +2024,7 @@ Show categories as rows,按行显示类别
 That file turned off the %1$s switch,该文件关闭了“%1$s”开关
 That file changed the website in shared links to %1$s,该文件将共享链接中的网站改为 %1$s
 That file made the save button send links to %1$s,该文件让保存按钮把链接发送到 %1$s
+UI size,界面大小
+"Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change.",把 PineDrama 的整个界面缩小，文字和按钮一起变小，屏幕上能放下更多内容。100 表示保持原样。重新启动 PineDrama 以查看更改.
+"TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.",TikTok 能看到标有红色 ! 的开关，如果你想稳妥一些，请保持关闭.
+See them,查看

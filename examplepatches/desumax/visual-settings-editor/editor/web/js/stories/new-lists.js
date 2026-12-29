@@ -1,11 +1,13 @@
 "use strict";
 // Stories: the lists Morphe 2.9 made of older switches (core.js MERGED).
 import "./playback-more.js"; // runs first: the files keep their old order (tools/esm/convert.js)
+import { expose } from "../env.js";
 import { ART, AV, V } from "../core.js";
 import { PARTS } from "../parts.js";
 import { AMB_ART } from "../scenes/ambient.js";
-import { SCN_HOLD, SCN, scen, pairPill, part7, device, scStretch, at, tapF } from "./kit.js";
+import { SCN_HOLD, SCN, scen, pairPill, part7, device, scStretch, at, KEEP, tapF } from "./kit.js";
 import { turnTo } from "./fullscreen.js";
+import { scLive, LIVE_GLIDE_MS, LIVE_GLIDE_EASE, liveGlide } from "./section-order.js";
 import { pageRows, sheet7 } from "../demos/more.js";
 import { ico7, top7, row7, tgt7, fingerOn, markGone, pb7 } from "./kit-more.js";
 import { ambPage } from "./screens-series.js";
@@ -55,23 +57,50 @@ scen("playback", "hdr_video", (box, v, other) => {
 
 // Previous and Next buttons of the media notification (NotificationMediaPatch.PrevNextButtons): they change the video, move
 // within it by the lengths set below, or are gone
+// (at: seconds into a video of 100 s, so a length is seen as a stretch of the bar)
+function mediaNote7(v, back, fwd, at = 30) {
+  const seek = v === "SEEK", b = (n, t) => `<span class="${n}8" style="display:grid;justify-items:center;gap:1px;font-size:5px;min-width:16px">${ico7(n, 11)}${t ? `<span>${t}</span>` : ""}</span>`;
+  return device("port", `<div style="position:absolute;inset:0;background:#1b1b1b"></div><div style="position:absolute;left:4px;right:4px;top:10px;padding:5px;border-radius:7px;background:#2a2a2a;font-size:6.5px;display:grid;gap:5px">
+    <div style="display:flex;gap:4px;align-items:center"><span class="nar7" style="width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span><b class="nti7">Building a tiny cabin</b></div>
+    ${part7(PARTS.notification.seekbar, `<div style="position:relative;height:2px;border-radius:1px;background:#555"><i class="nsk7" style="display:block;width:${at}%;height:2px;border-radius:1px;background:#fff;transition:width ${300 * scStretch}ms var(--ease)"></i></div>`, true)}
+    <div style="display:flex;justify-content:center;gap:9px;align-items:start">${v === "HIDE" ? "" : b("prev", seek && `−${back} s`)}${b("pause")}${v === "HIDE" ? "" : b("next", seek && `+${fwd} s`)}</div></div>`);
+}
+const [REWIND7, FORWARD7] = ["rewind", "fast_forward"].map(d => `morphe_seek_notification_media_${d}_length`);
 SCN_HOLD.morphe_notification_media_prev_next = 3200;
 scen("miniplayer", "notification_media_prev_next", (box, v) => {
-  const seek = v === "SEEK", back = V("morphe_seek_notification_media_rewind_length"), fwd = V("morphe_seek_notification_media_fast_forward_length");
-  const b = (n, t) => `<span class="${n}8" style="display:grid;justify-items:center;gap:1px;font-size:5px;min-width:16px">${ico7(n, 11)}${t ? `<span>${t}</span>` : ""}</span>`;
-  box.innerHTML = device("port", `<div style="position:absolute;inset:0;background:#1b1b1b"></div><div style="position:absolute;left:4px;right:4px;top:10px;padding:5px;border-radius:7px;background:#2a2a2a;font-size:6.5px;display:grid;gap:5px">
-    <div style="display:flex;gap:4px;align-items:center"><span class="nar7" style="width:15px;height:15px;border-radius:3px;background:${ART[3]};flex:none"></span><b class="nti7">Building a tiny cabin</b></div>
-    ${part7(PARTS.notification.seekbar, `<div style="height:2px;border-radius:1px;background:#555"><i class="nsk7" style="display:block;width:30%;height:2px;border-radius:1px;background:#fff;transition:width ${300 * scStretch}ms var(--ease)"></i></div>`, true)}
-    <div style="display:flex;justify-content:center;gap:9px;align-items:start">${v === "HIDE" ? "" : b("prev", seek && `−${back} s`)}${b("pause")}${v === "HIDE" ? "" : b("next", seek && `+${fwd} s`)}</div></div>`);
+  const seek = v === "SEEK";
+  box.innerHTML = mediaNote7(v, V(REWIND7), V(FORWARD7));
   const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), q = s => dev.querySelector(s), next = q(".next8");
   if (!next) return "";
   at(900, () => fingerOn(dev, f, next.firstElementChild));
   at(1250, () => tapF(f));
   at(1400, () => {
     f.classList.remove("show");
-    if (seek) { q(".nsk7").style.width = "48%"; return; }
+    if (seek) { q(".nsk7").style.width = Math.min(100, 30 + Number(V(FORWARD7))) + "%"; return; }
     q(".nsk7").style.width = "2%"; q(".nar7").style.background = ART[4];
     const t = q(".nti7"); t.textContent = "Night train to Bodø"; t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250 * scStretch });
   });
   return "";
 });
+// Rewind length, Fast forward length: the seconds on that button, and how far a press on it moves the bar. While the wheel turns
+// the bar stands where the press would take it
+for (const [key, dir] of [[REWIND7, -1], [FORWARD7, 1]]) {
+  SCN_HOLD[key] = 2900;
+  scen("miniplayer", key.slice(7), (box, v) => {
+    const n = Math.max(0, Number(v) || 0), from = dir > 0 ? 20 : 80, to = Math.max(0, Math.min(100, from + dir * n)), g = liveGlide(key, to);
+    box.innerHTML = mediaNote7("SEEK", dir < 0 ? n : V(REWIND7), dir > 0 ? n : V(FORWARD7), scLive ? to : from);
+    const dev = box.querySelector(".dev"), f = box.querySelector("#scFinger"), bar = dev.querySelector(".nsk7");
+    // (the stretch the press skips)
+    bar.insertAdjacentHTML("afterend", `<i class="nsp7" style="position:absolute;top:0;height:2px;left:${Math.min(from, to)}%;width:${Math.abs(to - from)}%;background:#3ea6ff;opacity:${scLive ? 1 : 0}"></i>`);
+    if (scLive) { if (g) bar.animate([{ width: g[0] + "%" }, { width: to + "%" }], { duration: LIVE_GLIDE_MS, easing: LIVE_GLIDE_EASE }); return ""; }
+    at(0, KEEP);
+    at(900, () => fingerOn(dev, f, dev.querySelector(dir > 0 ? ".next8" : ".prev8").firstElementChild));
+    at(1250, () => tapF(f));
+    at(1400, () => { f.classList.remove("show"); bar.style.width = to + "%"; const s = dev.querySelector(".nsp7"); s.style.opacity = 1; s.animate([{ opacity: 0 }, { opacity: 1 }], 300 * scStretch); });
+    return "";
+  });
+}
+// Exports, and window access to this file's names as when it was a classic script (the checks and the
+// console use them, web/js/env.js). Generated by tools/esm/convert.js.
+expose({ mediaNote7: () => mediaNote7, REWIND7: () => REWIND7, FORWARD7: () => FORWARD7 },
+  { mediaNote7: v => (mediaNote7 = v) });

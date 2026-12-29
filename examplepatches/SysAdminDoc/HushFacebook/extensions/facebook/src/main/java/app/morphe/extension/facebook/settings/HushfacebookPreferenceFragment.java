@@ -70,6 +70,7 @@ import app.morphe.extension.facebook.feed.PostWords;
 import app.morphe.extension.facebook.feed.PostAge;
 import app.morphe.extension.facebook.feed.ProfilePictures;
 import app.morphe.extension.facebook.feed.ReactionCeiling;
+import app.morphe.extension.facebook.feed.ReactionFaceSize;
 import app.morphe.extension.facebook.feed.TopicPacks;
 import app.morphe.extension.facebook.feed.TranslateLanguages;
 import app.morphe.extension.facebook.feed.SeenPosts;
@@ -203,6 +204,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     static final String CHECK_NOW = "action_check_for_release";
     /** The Supported links row's key. It stores nothing either. */
     static final String SUPPORTED_LINKS = "action_supported_links";
+    static final String CHOOSE_LINKS = "action_choose_links";
     /** The start of the key of each row for another app holding Facebook's addresses, numbered (#644). */
     static final String OTHER_LINK_HOLDER = "action_link_holder_";
     /** The key of the overview row saying which download has sharp icons for this screen (#365). */
@@ -839,6 +841,24 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     }
 
     /**
+     * Why Android won't send Facebook's links here by itself. Its title reads like a way to choose them,
+     * so a tap opens the same page as Supported links instead of doing nothing (#792).
+     */
+    Preference chooseLinksRow(Context context) {
+        Row row = new Row(context);
+        row.setKey(CHOOSE_LINKS);
+        row.setTitle(L10n.t("Choose which links open here"));
+        row.setSummary(L10n.t("Android can't verify a patched Facebook for Facebook links. Selecting the addresses yourself "
+                + "sends those links here. Your other link settings stay."));
+        row.setPersistent(false);
+        row.setOnPreferenceClickListener(p -> {
+            openLinkSettings(context);
+            return true;
+        });
+        return row;
+    }
+
+    /**
      * The way to the link page of each of Meta's apps on the phone that may hold an address that
      * doesn't open here, under Supported links: Meta App Manager (#30), Messenger and Instagram
      * (#78). Android won't let a person select an address another app is verified for, so that app
@@ -1029,6 +1049,7 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         showMarketplaceSellersSummary();
         showMenuTilesSummary();
         showFeedTypesSummary();
+        showLeftOutReactionsSummary();
         showPostMenuItemsSummary();
         for (TabBarChoices.Pair pair : TabBarChoices.Pair.values()) {
             if (getPreferenceScreen() != null) TabBarChoices.showSaved(findPreference(pair.rowKey), pair);
@@ -1069,6 +1090,16 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
         if (row != null) {
             row.setSummary(FeedPages.feedTypesSummary(FeedTypeNames.hidden()));
         }
+    }
+
+    /**
+     * No setting is behind the reactions to leave out row's key, so its summary is redone here after
+     * an import. Without it the row kept naming the reactions the file had just cleared (#721).
+     */
+    private void showLeftOutReactionsSummary() {
+        if (getPreferenceScreen() == null) return;
+        Preference row = findPreference(FeedPages.LEFT_OUT_REACTIONS_ROW);
+        if (row != null) row.setSummary(FeedPages.leftOutReactionsSummary(Settings.PREVIEW_LEFT_OUT_REACTIONS.get()));
     }
 
     /** No setting is behind the 3-dot menu items row's key, so its summary is redone here after an import. */
@@ -3822,6 +3853,21 @@ public final class HushfacebookPreferenceFragment extends AbstractPreferenceFrag
     /** What the Tab bar height row says for [text], the digits typed there. */
     static String tabBarHeightSummary(String text) {
         return L10n.f("The rounded tab bar keeps %1$s percent of its height.", RoundedTabBar.heightPercent(text));
+    }
+
+    /** Reaction face size's row (#721), a share of Facebook's size. */
+    static ValueRows.PercentRow reactionFaceSizeRow(Context context) {
+        return percentRow(context, Settings.REACTION_FACE_SIZE, L10n.t("Reaction face size"),
+                L10n.f("How big the reaction faces under posts, at the top of comments and on comments are, in "
+                        + "percent of Facebook's size, from %1$s to %2$s. Leave it blank for %3$s. A change shows on "
+                        + "the posts drawn after it.", ReactionFaceSize.MIN_PERCENT, ReactionFaceSize.MAX_PERCENT,
+                        ReactionFaceSize.DEFAULT_PERCENT),
+                ReactionFaceSize.DEFAULT_PERCENT, HushfacebookPreferenceFragment::reactionFaceSizeSummary);
+    }
+
+    /** What the Reaction face size row says for [text], the digits typed there. */
+    static String reactionFaceSizeSummary(String text) {
+        return L10n.f("Reaction faces show at %1$s percent of Facebook's size.", ReactionFaceSize.percentOf(text));
     }
 
     /** Hide profile pictures' Picture size on posts row (#633). */

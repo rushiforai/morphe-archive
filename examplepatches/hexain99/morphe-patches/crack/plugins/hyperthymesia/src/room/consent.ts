@@ -10,7 +10,7 @@ import { errorMessage } from '../../../lib/util.ts';
 export type OwnSwitchName = 'inline' | 'learn';
 export type SwitchName =
   | OwnSwitchName
-  | 'rerolls'
+  | 'in_reply'
   | 'recall_check'
   | 'reply_recall'
   | 'reply_check';

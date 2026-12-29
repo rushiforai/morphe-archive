@@ -52,7 +52,7 @@ import app.morphe.extension.shared.Utils;
  * Maps' push token store and Android's power and network services.
  */
 final class ReportBuilder {
-    static final int SCHEMA = 1, CONSENT_TEXT_VERSION = 11, MAX_COMMENT_CHARS = 2000;
+    static final int SCHEMA = 1, CONSENT_TEXT_VERSION = 12, MAX_COMMENT_CHARS = 2000;
     /** The main process's last battery and window state is saved at most this often, unless asked for at once. */
     private static final long SNAPSHOT_EVERY_MS = 60 * 1000;
     private static long snapshotAt;
@@ -467,6 +467,7 @@ final class ReportBuilder {
                 .put("driver_side", DriverSide.report(context))
                 .put("color_scheme", ColorScheme.report(context))
                 .put("google_flags", GoogleFlags.report())
+                .put("map_renderer", MapRenderer.report())
                 .put("buildings_3d", SafeMode.included(SafeMode.BUILDINGS_3D) ? Buildings3d.report() : JSONObject.NULL)
                 .put("speed_limits", SafeMode.included(SafeMode.SPEED_LIMITS) ? SpeedLimits.report() : JSONObject.NULL)
                 .put("oem_settings", SpeedLimits.oemSettings(context))
@@ -480,6 +481,7 @@ final class ReportBuilder {
                 .put("charging_details", SafeMode.included(SafeMode.CHARGING_DETAILS) ? ChargingDetails.report() : JSONObject.NULL)
                 .put("navigation_speech", SafeMode.included(SafeMode.NAVIGATION_SPEECH) ? NavigationSpeech.report() : JSONObject.NULL)
                 .put("floating_maps", SafeMode.included(SafeMode.FLOATING_MAPS) ? FloatingMaps.report(context) : JSONObject.NULL)
+                .put("hud_cluster", SafeMode.included(SafeMode.HUD_CLUSTER) ? HudCluster.report(context) : JSONObject.NULL)
                 .put("gps_interval", SafeMode.included(SafeMode.GPS_INTERVAL) ? GpsInterval.report() : JSONObject.NULL)
                 .put("motion_sensors", SafeMode.included(SafeMode.MOTION_SENSORS) ? MotionSensors.report() : JSONObject.NULL)
                 .put("wheel_speed", SafeMode.included(SafeMode.WHEEL_SPEED) ? WheelSpeed.report() : JSONObject.NULL)
@@ -492,6 +494,7 @@ final class ReportBuilder {
                 .put("pipeline_priority", SafeMode.included(SafeMode.PIPELINE_PRIORITY) ? PipelinePriority.report(context) : JSONObject.NULL)
                 .put("location_keeper", SafeMode.included(SafeMode.LOCATION_KEEPER) ? LocationKeeper.report(context) : JSONObject.NULL)
                 .put("maps_account", SafeMode.included(SafeMode.MAPS_ACCOUNT) ? MapsAccount.report(context) : JSONObject.NULL)
+                .put("send_to_car", SafeMode.included(SafeMode.SEND_TO_CAR) ? SendToCarStart.report(context) : JSONObject.NULL)
                 .put("window", window);
     }
 

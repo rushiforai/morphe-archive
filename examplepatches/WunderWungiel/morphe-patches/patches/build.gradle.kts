@@ -141,7 +141,7 @@ fun registerExtension(
     return output
 }
 
-val stepsAppRuntimeDex = registerExtension("StepsApp", 32, files())
+val stepsAppRuntimeDex = registerExtension("StepsApp", 32, androidApi)
 val niagaraRuntimeDex = registerExtension("Niagara", 26, androidApi + androidxAnnotation + niagaraRuntimeJars)
 tasks.named<Zip>("niagaraRuntimeJar") {
     // Filtering here rather than in from() lets Gradle notice when the filter changes.
@@ -165,6 +165,11 @@ sourceSets["test"].java.apply {
 tasks.compileTestJava { options.release.set(11) }
 
 tasks.processResources {
+    // The licenses of the third-party code require the notices in the bundle. Files in META-INF are left out of it.
+    from(rootProject.file("NOTICE")) {
+        into("licenses")
+        rename { "NOTICE.txt" }
+    }
     dependsOn("dexStepsAppRuntime")
     from(stepsAppRuntimeDex) {
         include("classes.dex")

@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 
 import dev.jason.gboardpatches.extension.R;
 import dev.jason.gboardpatches.extension.applanguage.GboardAppLanguageRuntime;
+import dev.jason.gboardpatches.extension.customstickers.GboardCustomStickersRuntime;
 import dev.jason.gboardpatches.extension.customstickers.GboardCustomStickersSuggestions;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesFeatureAvailability;
 import dev.jason.gboardpatches.extension.settings.GboardPatchesSettings;
@@ -196,6 +197,15 @@ public final class GboardTypingSuggestionsRuntime {
                         sendSticker(ime, match);
                     }
 
+                    @Override public void stickerSettings() {
+                        hideNow();
+                        try {
+                            GboardCustomStickersRuntime.openSettings(ime);
+                        } catch (Throwable failure) {
+                            Log.w(TAG, "Failed to open sticker settings", failure);
+                        }
+                    }
+
                     @Override public void dismiss() {
                         dismissedWord = token;
                         hideNow();
@@ -229,6 +239,8 @@ public final class GboardTypingSuggestionsRuntime {
                     }
 
                     @Override public void sticker(GboardCustomStickersSuggestions.Match match) { }
+
+                    @Override public void stickerSettings() { }
 
                     @Override public void dismiss() {
                         dismissedSelection = selected;

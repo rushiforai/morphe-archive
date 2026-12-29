@@ -342,7 +342,7 @@ module.exports = [{
         setPicker(false); const wait = ms => new Promise(r => setTimeout(r, ms)), st = $("stage"), K = "morphe_", out = {};
         const put = async (sec, o) => { for (const k in o) setPref(K + k, o[k]); commit(); quickSection(sec); await wait(700); };
         const box = e => { const s = st.getBoundingClientRect(), b = e.getBoundingClientRect(), z = s.width / st.offsetWidth; return [(b.left - s.left) / z, (s.right - b.right) / z, b.width / z, b.height / z].map(Math.round); };
-        const bg = e => e && getComputedStyle(e).backgroundColor, nav = () => { const b = st.querySelector(".navbar"), o = st.querySelector('[data-k="morphe_liquid_glass_detached_search"]:not(.off) .lgorb'); return { bg: bg(b), bar: box(b), orb: o && box(o) }; };
+        const bg = e => e && getComputedStyle(e).backgroundColor + getComputedStyle(e).backgroundImage /* (Liquid glass paints its tint, shine and edge as one picture, stage-glass.js) */, nav = () => { const b = st.querySelector(".navbar"), o = st.querySelector('[data-k="morphe_liquid_glass_detached_search"]:not(.off) .lgorb'); return { bg: bg(b), bar: box(b), orb: o && box(o) }; };
         await put("nav", { navigation_bar_glass: true }); out.plain = nav();
         await put("nav", { liquid_glass: true }); out.liquid = nav();
         await put("nav", { liquid_glass_tint_opacity: 60 }); out.tint = nav();
@@ -361,7 +361,7 @@ module.exports = [{
     } finally { await ctx.close(); }
     ok(!r.plain.orb && r.liquid.orb, "no search button beside the liquid bar"); const { bar, orb } = r.liquid;
     ok(Math.abs(bar[0] - 12) <= 3 && Math.abs(orb[1] - 12) <= 3 && orb[2] === orb[3] && Math.abs(orb[3] - bar[3]) <= 1, `bar ${bar}, search button ${orb}`);
-    ok(r.plain.bg !== r.liquid.bg && r.liquid.bg !== r.tint.bg, `glass ${r.plain.bg}, liquid ${r.liquid.bg}, tint 60 ${r.tint.bg}`); ok(!r.orig, "Original shows the search button");
+    ok(r.plain.bg !== r.liquid.bg && r.liquid.bg !== r.tint.bg, `glass ${r.plain.bg.slice(0, 60)}, liquid ${r.liquid.bg.length}, tint 60 ${r.tint.bg.length}`); ok(!r.orig, "Original shows the search button");
     ok(!r.alone.orb && Math.abs(r.alone.bar[2] - r.plain.bar[2]) <= 1, `without the search button the bar is ${r.alone.bar[2]} px wide, was ${r.plain.bar[2]}`); ok(!r.partOff.orb && r.partOff.bg === r.plain.bg, `Navigation bar off: ${JSON.stringify(r.partOff)}`);
     ok(r.you.join() === "false,true,1", `You in the toolbar: ${r.you}`); ok(r.mini[0] !== r.mini[2] && Math.abs(r.mini[1][1] - 12) <= 3, `miniplayer: ${JSON.stringify(r.mini)}`);
     ok(!r.shorts, "a search button beside the bar over a Short"); ok(r.badge[0] !== r.badge[1], `badges: ${r.badge}`);

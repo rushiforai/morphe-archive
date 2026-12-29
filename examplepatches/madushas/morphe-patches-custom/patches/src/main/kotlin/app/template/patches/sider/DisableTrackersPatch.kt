@@ -8,6 +8,13 @@ import app.template.patches.shared.conditionalReturnVoid
 import app.template.patches.shared.ensureRegisters
 import app.template.patches.shared.getFreeRegisterProvider
 import app.template.patches.shared.enablePhaseAiStatus
+import app.template.patches.shared.optionalSingleMatch
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+
+
+private fun Fingerprint.optionalMethodCompat(what: String): MutableMethod? =
+    optionalSingleMatch(matchAllOrNull(), what)?.method
 
 /** Prepends the runtime telemetry gate; the original body runs when telemetry is kept. */
 internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.guardWithTelemetry() {
@@ -19,13 +26,12 @@ internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.guardWithT
 
 /** Prepends the Firebase Analytics gate; the original body runs when kept.
  *
- *  The Scion runner is `.registers 2` with both slots used (the body reads the
- *  executor from p0 and dispatches p1), so no register can be proven free.
- *  Widening the frame moves the parameters to the top (this=v1, task=v2), which
- *  invalidates the original body's absolute register references — verified in
- *  the emitted DEX — so the body is rewritten in full with the new mapping:
- *  the gate takes the new local register and the executor dispatch is re-emitted
- *  unchanged against v1/v2. */
+ *  In 4.2.1 the Scion runner is Lsfh;.a(Lmfh;)V: `.locals 0` with both slots
+ *  used (this=p0, task=p1), so no register can be proven free. Widening the
+ *  frame moves the parameters to the top (this=v1, task=v2), which invalidates
+ *  the original body's absolute register references, so the body is rewritten
+ *  in full with the new mapping: the gate takes the new local register and the
+ *  executor dispatch is re-emitted unchanged against v1/v2. */
 internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.guardWithFirebase() {
     clearBody()
     ensureRegisters(3)
@@ -37,7 +43,7 @@ internal fun app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.guardWithF
         if-eqz v0, :morphe_original_firebase
         return-void
         :morphe_original_firebase
-        iget-object v0, v1, Lzch;->a:Ljava/util/concurrent/ExecutorService;
+        iget-object v0, v1, ${definingClass}->a:Ljava/util/concurrent/ExecutorService;
         invoke-interface {v0, v2}, Ljava/util/concurrent/Executor;->execute(Ljava/lang/Runnable;)V
         return-void
         """.trimIndent(),
@@ -121,6 +127,7 @@ val siderDisableTrackersPatch = patch(
     execute {
         enablePhaseAiStatus("Lapp/template/extension/phaseai/sider/SiderSettingsStatus;", "telemetry")
         siderAppsFlyerStart.method.guardWithTelemetry()
+        siderAppsFlyerStartWithListener.optionalMethodCompat("Sider AppsFlyer start(listener)")?.guardWithTelemetry()
         siderAppsFlyerInit.method.guardWithTelemetryReturnSelf()
         siderAppsFlyerLogEvent.method.guardWithTelemetry()
         siderAppsFlyerLogEventWithListener.method.guardWithTelemetry()

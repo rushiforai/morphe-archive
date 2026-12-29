@@ -5,7 +5,7 @@
 - **MicroG-RE support: now for Morphe MicroG `8.0` or newer.** MicroG 8.0 has a new name (`app.morphe.android.gms`), so
   Files has to be patched again for it. **Before you update Files:** install MicroG 8.0 next to the one you have and open
   it once; it copies your accounts and settings from MicroG 7. Then patch and install Files. It no longer works with
-  MicroG 7 or older. Keep MicroG 7 as long as other apps need it. Not tried in a car yet.
+  MicroG 7 or older. Keep MicroG 7 as long as other apps need it.
 
 ## 1.1.4
 

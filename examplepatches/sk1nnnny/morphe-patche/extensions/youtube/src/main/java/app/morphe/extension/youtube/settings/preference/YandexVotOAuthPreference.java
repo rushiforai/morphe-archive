@@ -249,8 +249,8 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
         int primaryBtnBg = isDark ? 0xFFF1F1F1 : 0xFF0F0F0F;
         int primaryBtnText = isDark ? 0xFF0F0F0F : 0xFFFFFFFF;
 
-        SheetBottomDialog.DraggableLinearLayout layout =
-                SheetBottomDialog.createMainLayout(context, bgColor);
+        LinearLayout layout =
+                SheetBottomDialog.createMainLayout(context);
 
         TextView titleTv = new TextView(context);
         titleTv.setText(title);
@@ -311,7 +311,7 @@ public class YandexVotOAuthPreference extends Preference implements Preference.O
         }
 
         layout.addView(buttonsCol);
-        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, layout, 180);
+        SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(context, layout);
         holder[0] = dialog;
         dialog.show();
     }

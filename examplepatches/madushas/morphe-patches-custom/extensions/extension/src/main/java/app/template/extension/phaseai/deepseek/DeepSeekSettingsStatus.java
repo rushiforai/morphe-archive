@@ -6,8 +6,13 @@ public final class DeepSeekSettingsStatus {
     private static boolean trackers;
     private static boolean updatePrompts;
     private static boolean expertVision;
+    private static boolean accountSwitcher;
 
     private DeepSeekSettingsStatus() {}
+
+    public static boolean accountSwitcher() {
+        return accountSwitcher;
+    }
 
     public static boolean knobs() {
         return knobs;
@@ -30,6 +35,7 @@ public final class DeepSeekSettingsStatus {
         else if ("trackers".equals(name)) trackers = installed;
         else if ("updatePrompts".equals(name)) updatePrompts = installed;
         else if ("expertVision".equals(name)) expertVision = installed;
+        else if ("accountSwitcher".equals(name)) accountSwitcher = installed;
         else throw new IllegalArgumentException("Unknown status: " + name);
     }
 }

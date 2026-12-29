@@ -1,0 +1,46 @@
+name: Bug report / Сообщить об ошибке
+description: Report a crash, voice issue, UI glitch, or patching error
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: variant
+    attributes:
+      label: Build / Сборка
+      options:
+        - Release APK (com.touchtype.swiftkey)
+        - Release Clone APK (com.touchtype.swiftkey.modded)
+        - Beta APK (com.touchtype.swiftkey.beta)
+        - Self-patched via Morphe Manager (.mpp)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Mod & SwiftKey version / Версия мода и SwiftKey
+      placeholder: "e.g. v0.8.1 (SwiftKey 9.13.21.4)"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & Android version / Устройство и Android
+      placeholder: "e.g. Pixel 8, Android 15"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Шаги для воспроизведения
+      placeholder: |
+        1. Open...
+        2. Tap...
+        3. Expected vs actual result
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Debug log or screenshot / Журнал отладки или скриншот
+      description: You can copy logs from Mod Settings -> Debug -> View log (Журнал отладки)
+      render: text

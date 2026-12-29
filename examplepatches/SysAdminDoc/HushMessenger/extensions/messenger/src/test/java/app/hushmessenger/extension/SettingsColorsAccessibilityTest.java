@@ -77,16 +77,20 @@ public class SettingsColorsAccessibilityTest {
     @Test public void cardsAreRaisedOffThePageAndMessengersBlueStays() {
         SettingsUi dark = new SettingsUi(RuntimeEnvironment.getApplication(), false);
         assertEquals(0xff000000, dark.background);
-        assertEquals(0xff1c1c1e, dark.card);
-        assertEquals(0xff38383a, dark.divider);
+        // The 2026-12-28 redesign's neutral greys.
+        assertEquals(0xff121214, dark.card);
+        assertEquals(0xff2a2a2d, dark.divider);
+        assertEquals(0xfff5f5f7, dark.text);
+        assertEquals(0xffa1a1a6, dark.muted);
+        assertEquals(0xff8e8e93, dark.hint);
         assertEquals(0xff000000, dark.dialog);
         assertEquals(0xff0866ff, dark.accentFill);
         SettingsUi light = new SettingsUi(RuntimeEnvironment.getApplication(), true);
         assertEquals(0xfff2f2f7, light.background);
         assertEquals(0xffffffff, light.card);
         assertEquals(0xffc6c6c8, light.divider);
-        assertEquals(14, SettingsUi.CARD_RADIUS);
-        assertEquals(18, SettingsUi.CARD_SIDE);
+        assertEquals(12, SettingsUi.CARD_RADIUS);
+        assertEquals(16, SettingsUi.CARD_SIDE);
     }
 
     @Test public void switchesAreAPillWithARoundKnobInEveryState() {
@@ -203,8 +207,6 @@ public class SettingsColorsAccessibilityTest {
         } else if (drawable instanceof InsetDrawable) {
             seen += shapes(((InsetDrawable) drawable).getDrawable(), owner, bad);
         } else if (drawable instanceof GradientDrawable) {
-            // HushGram's category chips are its one pill on the page, like the switches' track.
-            if (String.valueOf(owner.getTag()).startsWith(CategoryStrip.CHIP)) return 1;
             GradientDrawable shape = (GradientDrawable) drawable;
             float density = owner.getResources().getDisplayMetrics().density;
             float[] radii = shape.getCornerRadii();

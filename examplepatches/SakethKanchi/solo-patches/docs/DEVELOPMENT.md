@@ -7,7 +7,7 @@ Solo Patches targets only WebNovel `com.qidian.Int.reader` **8.26.0 APKM**. See 
 1. Install [Morphe Manager](https://morphe.software). Use [Add to Morphe](https://morphe.software/add-source?github=SakethKanchi/solo-patches) or open **Sources > + > Remote** and enter `https://github.com/SakethKanchi/solo-patches`.
 2. Choose an untouched, publisher-signed **WebNovel 8.26.0 APKM**. Obtain it separately. Solo Patches distributes patch bundles and source code only.
 3. In Expert mode, select **WebNovel GmsCore compatibility** and the other patches you want. The signature, original certificate and GmsCore patches are automatic dependencies. Leave manual certificate options unset, avoid duplicate compatibility patches from other sources, and leave experimental **Custom fonts** unselected.
-4. Keep `gmsCoreVendor=app.revanced.android.gms` and `mainActivityName=/BaseSignInActivity;`. For Google sign-in, install a trusted `app.revanced.android.gms` provider separately. Solo Patches does not supply a provider APK.
+4. Keep `mainActivityName=/BaseSignInActivity;`. Install Morphe MicroG separately and keep `gmsCoreVendor=app.morphe.android.gms`, or select `app.revanced.android.gms` if you use ReVanced MicroG. Solo Patches does not supply a provider APK.
 5. Patch and install WebNovel. Open **Profile > Settings > Patch controls** to change runtime settings.
 
 ### Updating and troubleshooting
@@ -61,7 +61,7 @@ tools/jdk21/bin/java -Xmx3g -XX:ActiveProcessorCount=2 \
   -r out/solo-integrated-result.json apk/webnovel-8.26.0.apkm
 ```
 
-Each `-e` applies to the preceding `-p` bundle; each `-O` applies to the preceding `-e` patch. The included GmsCore patch defaults to `mainActivityName=/BaseSignInActivity;` and `gmsCoreVendor=app.revanced.android.gms`. Do not select duplicate upstream patches from another source. Start with the untouched publisher-signed **8.26.0 APKM**, never an earlier patched output. Keep the APK signing keystore private and backed up; an update needs the same package and signing key. Bundle signing and APK signing are distinct.
+Each `-e` applies to the preceding `-p` bundle; each `-O` applies to the preceding `-e` patch. The included GmsCore patch defaults to `mainActivityName=/BaseSignInActivity;` and `gmsCoreVendor=app.morphe.android.gms`. Do not select duplicate upstream patches from another source. Start with the untouched publisher-signed **8.26.0 APKM**, never an earlier patched output. Keep the APK signing keystore private and backed up; an update needs the same package and signing key. Bundle signing and APK signing are distinct.
 
 Only six upstream source files were imported from [rushiranpise v1.23.1, commit 92c0fca](https://github.com/rushiranpise/morphe-patches/tree/92c0fca0ae103a419c7fc61f9c5b8b38b7d6b82a): the certificate extractor, GmsCore patch/fingerprints, signature patch and two Java hooks. Original package names and attribution are retained. Local changes restrict compatibility to WebNovel 8.26.0, set its activity default and declare the finalizer's dependencies. No unrelated patch catalog or provider APK is included. See [Credits](#credits) for direct imports and design references.
 
@@ -79,7 +79,7 @@ The now-included **Spoof app signature** dependency extracts the untouched input
 
 Signature spoofing does **not** change the APK's actual signer or the identity seen by a separate Google Play services process. See Google's [client authentication requirements](https://developers.google.com/android/guides/client-auth).
 
-The now-included **GmsCore support (MicroG)** patch routes calls through `app.revanced.android.gms` and supplies original publisher identity metadata. The tested device already had that provider; its build provenance was not independently audited. Do not replace the provider as an assumed fix. Users must decide whether to trust it before signing in.
+The included **GmsCore support (MicroG)** patch routes calls through the selected provider and supplies original publisher identity metadata. The owner confirmed Google sign-in on-device with Morphe MicroG and the local WebNovel 8.26.0 test APK. Morphe Manager installation was not tested for that build.
 
 Keep the default `mainActivityName=/BaseSignInActivity;`: the older generic Activity fingerprint matched 230 methods, `MainActivity.onCreate` is native, and `BaseSignInActivity.onCreate` has one matching DEX implementation.
 

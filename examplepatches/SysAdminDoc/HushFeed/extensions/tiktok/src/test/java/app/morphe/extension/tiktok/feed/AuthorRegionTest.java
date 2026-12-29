@@ -175,6 +175,27 @@ public class AuthorRegionTest {
         assertNull(AuthorRegion.findName(row));
     }
 
+    /**
+     * #732: with Hide the creator's name on, the name is GONE, and the row stopped counting as the
+     * creator's, so the country and date line under the caption and its folded dot never came.
+     */
+    @Test
+    public void aNameHiddenByHideTheCreatorsNameStillMarksTheRow() {
+        LinearLayout row = feedRow("My path forward");
+        TextView name = (TextView) row.getChildAt(0);
+        try {
+            Settings.HIDE_FEED_AUTHOR.save(true);
+            FeedTextSize.authorBound(name);
+            assertEquals(View.GONE, name.getVisibility());
+            assertSame(name, AuthorRegion.findName(row));
+        } finally {
+            Settings.HIDE_FEED_AUTHOR.resetToDefault();
+            FeedTextSize.authorBound(name);
+            FeedTextSize.resetForTests();
+        }
+        assertEquals(View.VISIBLE, name.getVisibility());
+    }
+
     @Test
     public void aCommentRowIsNotTheAuthorRow() {
         assertNull(AuthorRegion.findName(commentRow("Joshbetancourt28")));
@@ -1348,7 +1369,7 @@ public class AuthorRegionTest {
             storyPager.addView(container);
             root.addView(storyPager, new FrameLayout.LayoutParams(400, 800));
             activity.setContentView(root);
-            FeedVisibility.resolveForTests(packageName, "48.3.3:q7a", homeTab.getId());
+            FeedVisibility.resolveForTests(packageName, "48.4.2:qmz", homeTab.getId());
             FeedVisibility.resolveForTests(packageName, "vp_story_collection", storyPager.getId());
             Utils.setContext(activity);
             AuthorRegion.install(activity);
@@ -1375,7 +1396,7 @@ public class AuthorRegionTest {
         } finally {
             AuthorRegion.restore();
             if (packageName != null) {
-                FeedVisibility.resolveForTests(packageName, "48.3.3:q7a", 0);
+                FeedVisibility.resolveForTests(packageName, "48.4.2:qmz", 0);
                 FeedVisibility.resolveForTests(packageName, "vp_story_collection", 0);
             }
             Settings.SHOW_AUTHOR_HANDLE.resetToDefault();
@@ -1399,5 +1420,41 @@ public class AuthorRegionTest {
         assertEquals("GB", AuthorRegion.seenRegion("@samsmith"));
         assertNull(AuthorRegion.seenRegion("someone.else"));
         AuthorRegion.forgetSeenRegions();
+    }
+
+    /**
+     * #777: with Show the handle instead of the name on, the next video's row showed the display
+     * name while it scrolled in and flicked to the handle as it settled. Every row bound off
+     * screen carries its own handle already, and gets its name back when the switch goes off.
+     */
+    @Test
+    public void theNextRowShowsTheHandleBeforeItScrollsIn() {
+        try {
+            Settings.SHOW_AUTHOR_HANDLE.save(true);
+            LinearLayout feed = new LinearLayout(context);
+            LinearLayout first = feedRow("First Creator");
+            LinearLayout next = feedRow("Next Creator");
+            LinearLayout other = feedRow("Something else");
+            feed.addView(first);
+            feed.addView(next);
+            feed.addView(other);
+            AuthorRegion.onRowBound(new RowComponent(first), new Params(playing("1", "first", "First Creator", null)));
+            AuthorRegion.onRowBound(new RowComponent(next), new Params(playing("2", "next.one", "Next Creator", null)));
+            AuthorRegion.onRowBound(new RowComponent(other), new Params(playing("3", "other", "Other Creator", null)));
+            TextView current = first.findViewById(NAME_ID);
+            TextView coming = next.findViewById(NAME_ID);
+            TextView unknown = other.findViewById(NAME_ID);
+
+            AuthorRegion.handlesOnOtherRows(feed, current);
+            assertEquals("the row on screen is decorate's to write", "First Creator", current.getText().toString());
+            assertEquals("@next.one", coming.getText().toString());
+            assertEquals("text that isn't the creator's name is left alone", "Something else", unknown.getText().toString());
+
+            Settings.SHOW_AUTHOR_HANDLE.save(false);
+            AuthorRegion.handlesOnOtherRows(feed, current);
+            assertEquals("Next Creator", coming.getText().toString());
+        } finally {
+            Settings.SHOW_AUTHOR_HANDLE.resetToDefault();
+        }
     }
 }

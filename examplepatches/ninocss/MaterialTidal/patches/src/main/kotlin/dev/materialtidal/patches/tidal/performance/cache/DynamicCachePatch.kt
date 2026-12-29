@@ -203,10 +203,11 @@ private fun wireVoidObjectForwardingAdapter(
 
 @Suppress("unused")
 val dynamicCachePatch = patch(
-    name = "Dynamic smart caching",
-    description = "Introduces memory-aware Stale-While-Revalidate (SWR) caching for Dynamic Pages, Playlists, Collection, and Search, instant root tab preservation, unified cover-palette caching, Coil image cache tuning, and persistent lyrics disk caching with automatic mutation invalidation.",
+    name = "Smart caching",
+    description = "Memory-aware caching for pages, playlists, search, cover palettes, images, and lyrics.",
     default = true,
 ) {
+    category("Performance")
     compatibleWith(COMPATIBILITY_TIDAL)
 
     extendWith(EXTENSION_PATH)
@@ -216,7 +217,7 @@ val dynamicCachePatch = patch(
         default = "balanced",
         values = CACHE_PROFILE_CHOICES,
         title = "Cache profile",
-        description = "Controls RAM & disk cache limits and TTL aggressiveness dynamically scaled to your device memory class (also adjustable live in Settings → MaterialTidal).",
+        description = "RAM and disk cache limits and TTL, scaled to device memory.",
         required = true,
     )
 
@@ -224,7 +225,7 @@ val dynamicCachePatch = patch(
         key = "cachePagesAndPlaylists",
         default = true,
         title = "Pages, Playlists & Search cache (SWR)",
-        description = "Caches Dynamic Pages, Playlists, Collection lists, and Search results with background refresh and instant mutation invalidation.",
+        description = "Cache Dynamic Pages, playlists, collection, and search with background refresh.",
         required = true,
     )
 
@@ -232,7 +233,7 @@ val dynamicCachePatch = patch(
         key = "cacheTabPreservation",
         default = true,
         title = "Keep root tabs alive",
-        description = "Preserves Home, Search/Explore, and Collection fragments across tab switches for zero-delay navigation and retained scroll state.",
+        description = "Keep Home, Explore, and Collection state across tab switches.",
         required = true,
     )
 
@@ -240,7 +241,7 @@ val dynamicCachePatch = patch(
         key = "cacheCoverPalettes",
         default = true,
         title = "Instant cover palette cache",
-        description = "Caches cover-derived adaptive Material You palettes in RAM & disk so revisited playlists, albums, and artists apply colors on frame 1.",
+        description = "Cache cover-derived Material You palettes for instant color loading.",
         required = true,
     )
 
@@ -248,7 +249,7 @@ val dynamicCachePatch = patch(
         key = "cacheImageTuning",
         default = true,
         title = "Coil image cache tuning",
-        description = "Skips redundant HTTP header revalidation for immutable artwork URLs and tunes decoder parallelism.",
+        description = "Skip redundant HTTP revalidation for artwork and tune image decoding.",
         required = true,
     )
 
@@ -256,7 +257,7 @@ val dynamicCachePatch = patch(
         key = "cacheLyricsDisk",
         default = true,
         title = "Persistent lyrics disk cache",
-        description = "Persists fetched syllable-synced karaoke lyrics on disk across app restarts.",
+        description = "Store fetched karaoke lyrics on disk across restarts.",
         required = true,
     )
 

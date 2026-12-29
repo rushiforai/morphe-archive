@@ -12,6 +12,7 @@ import android.view.View;
 import android.widget.Toast;
 import androidx.annotation.Nullable;
 import app.hushtelegram.extension.shared.L10n;
+import app.hushtelegram.extension.shared.ToastText;
 import app.hushtelegram.extension.shared.Utils;
 import app.hushtelegram.extension.shared.diagnostics.HookStatus;
 import app.hushtelegram.extension.telegram.settings.FamilyNames;
@@ -142,7 +143,7 @@ public final class PackCreator {
             HookStatus.threw(FamilyNames.SHOW_LOCAL_IDS, "pack creator ID copy", failure);
             said = L10n.t(context, "Couldn't copy that. Try again.");
         }
-        Toast.makeText(context, said, Toast.LENGTH_SHORT).show();
+        ToastText.show(context, said, Toast.LENGTH_SHORT);
     }
 
     /** The sheet itself, or the one the view that holds the menu belongs to. */

@@ -381,8 +381,22 @@ public final class CustomLocationPicker {
         coordsView.setTextColor(textSecondary);
         coordsView.setText(formatCoordinates(selected[0], selected[1]));
 
-        // Map frame
-        FrameLayout mapContainer = new FrameLayout(ctx);
+        // Map frame (intercept parent ScrollView drag + detect finger release reliably)
+        final Runnable[] onMapTouchRelease = new Runnable[1];
+        FrameLayout mapContainer = new FrameLayout(ctx) {
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent ev) {
+                if (getParent() != null) {
+                    getParent().requestDisallowInterceptTouchEvent(true);
+                }
+                int action = ev.getActionMasked();
+                if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
+                        && onMapTouchRelease[0] != null) {
+                    onMapTouchRelease[0].run();
+                }
+                return super.dispatchTouchEvent(ev);
+            }
+        };
         int mapHeight = dp(ctx, 250);
         LinearLayout.LayoutParams mapLp = new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, mapHeight);
@@ -422,11 +436,19 @@ public final class CustomLocationPicker {
         };
 
         if (nativeMap != null) {
-            CustomLocationBridge.dispatchMapLifecycle(nativeMap, 0, null);
-            CustomLocationBridge.dispatchMapLifecycle(nativeMap, 1, null);
-            CustomLocationBridge.dispatchMapLifecycle(nativeMap, 2, null);
+            try {
+                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 0, null);
+            } catch (Throwable ignored) {
+                // Best-effort lifecycle init.
+            }
             mapContainer.addView(nativeMap, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            try {
+                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 1, null);
+                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 2, null);
+            } catch (Throwable ignored) {
+                // Best-effort lifecycle start/resume.
+            }
 
             // Center Pin Overlay
             PinVectorView centerPin = new PinVectorView(ctx, accent);
@@ -469,14 +491,10 @@ public final class CustomLocationPicker {
                     }
                 }
             };
-            nativeMap.setOnTouchListener((v, event) -> {
-                int action = event.getActionMasked();
-                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                    mainHandler.removeCallbacks(readCenterTask);
-                    mainHandler.postDelayed(readCenterTask, 320);
-                }
-                return false;
-            });
+            onMapTouchRelease[0] = () -> {
+                mainHandler.removeCallbacks(readCenterTask);
+                mainHandler.postDelayed(readCenterTask, 320);
+            };
         } else {
             // Fallback coordinate card when ZaloMapView / MicroG is unavailable
             TextView fallbackNote = new TextView(ctx);
@@ -687,9 +705,13 @@ public final class CustomLocationPicker {
 
         dialog.setOnDismissListener(d -> {
             if (nativeMap != null) {
-                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 3, null);
-                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 4, null);
-                CustomLocationBridge.dispatchMapLifecycle(nativeMap, 5, null);
+                try {
+                    CustomLocationBridge.dispatchMapLifecycle(nativeMap, 3, null);
+                    CustomLocationBridge.dispatchMapLifecycle(nativeMap, 4, null);
+                    CustomLocationBridge.dispatchMapLifecycle(nativeMap, 5, null);
+                } catch (Throwable ignored) {
+                    // Best-effort lifecycle teardown.
+                }
             }
         });
 

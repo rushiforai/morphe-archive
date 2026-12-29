@@ -502,7 +502,7 @@ public class SetupSummaryTest {
             View link = root.findViewWithTag("find_drawer_icon");
             assertEquals(View.VISIBLE, link.getVisibility());
             link.performClick();
-            assertEquals("Quick access", ((android.widget.TextView) root.findViewWithTag("page_hero_title")).getText().toString());
+            assertEquals("Quick access", ((android.widget.TextView) root.findViewWithTag("page_name")).getText().toString());
             assertTrue(root.findViewWithTag("drawer_help").isShown());
             search.setText("stickers");
             assertEquals(View.GONE, link.getVisibility());

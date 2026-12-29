@@ -330,7 +330,8 @@ public final class LocketCaptionPresets {
         ensureNativeLiveHandlesResolved();
         Method captionFactory = cachedCaptionFactoryMethod;
         Constructor<?> sectionCtor = cachedSectionCtor;
-        if (captionFactory == null || sectionCtor == null) {
+        if (captionFactory == null || sectionCtor == null || cachedCaptionItemCtor == null
+                || cachedDecorativeKind == null || cachedStyleCtor == null) {
             return null;
         }
         try {

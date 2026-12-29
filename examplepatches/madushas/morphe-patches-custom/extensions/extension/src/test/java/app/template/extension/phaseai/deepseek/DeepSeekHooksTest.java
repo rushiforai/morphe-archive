@@ -20,7 +20,8 @@ public class DeepSeekHooksTest {
     public void setUp() {
         PhaseAiSettings.init(new FakeStore());
         PhaseAiSettings.reset();
-        for (String status : new String[]{"knobs", "trackers", "updatePrompts", "expertVision"}) {
+        for (String status : new String[]{
+                "knobs", "trackers", "updatePrompts", "expertVision", "accountSwitcher"}) {
             DeepSeekSettingsStatus.setInstalledForTests(status, false);
         }
         DeepSeekSettingsStatus.setInstalledForTests("updatePrompts", true);

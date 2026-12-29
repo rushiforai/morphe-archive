@@ -1,5 +1,6 @@
 package app.crack.extension
 
+import android.net.Uri
 import android.util.Base64
 import android.util.Log
 import com.facebook.react.common.annotations.FrameworkAPI
@@ -95,13 +96,33 @@ internal object Bridge {
     }
 
     @JvmStatic
+    fun appendFile(path: String, text: String) {
+        val file = file(path)
+        file.parentFile?.mkdirs()
+        file.appendText(text)
+    }
+
+    @JvmStatic
     fun deleteFile(path: String): Boolean = file(path).delete()
 
     @JvmStatic
     fun listFiles(path: String): Array<String>? = file(path).list()?.apply { sort() }
 
     @JvmStatic
-    fun saveTextToDownloads(name: String, text: String, mimeType: String): String = DownloadMethods.saveText(name, text, mimeType)
+    fun saveTextToDownloads(name: String, text: String, mimeType: String): String = DownloadMethods.saveText(name, text, mimeType).place
+
+    /** Answers the saved file's place, then its content URI. */
+    @JvmStatic
+    fun moveFileToDownloads(path: String, name: String, mimeType: String): Array<String> {
+        val saved = DownloadMethods.moveFile(file(path), name, mimeType)
+        return arrayOf(saved.place, saved.uri.toString())
+    }
+
+    @JvmStatic
+    fun openFile(uri: String, mimeType: String) = DownloadMethods.open(Uri.parse(uri), mimeType)
+
+    @JvmStatic
+    fun shareFile(uri: String, mimeType: String) = DownloadMethods.share(Uri.parse(uri), mimeType)
 
     @JvmStatic
     fun bytecodeVersion(): Int = UrlPlugins.bytecodeVersion()

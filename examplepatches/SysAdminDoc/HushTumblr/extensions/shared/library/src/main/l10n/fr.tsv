@@ -263,7 +263,6 @@ Leaves the badges out after blog names in posts, replies and messages. A blog's 
 Text size	Taille du texte
 Makes Tumblr's text bigger or smaller than your phone's font size makes it. Pick how big below.	Agrandit ou réduit le texte de Tumblr par rapport à la taille de police de votre téléphone. Choisissez la taille ci-dessous.
 Size	Taille
-%1$s of your phone's text size. Tap to change.	%1$s de la taille du texte de votre téléphone. Appuyez pour changer.
 Couldn't save the size. Try again.	Impossible d'enregistrer la taille. Réessayez.
 # context: the More images per post switch on the Interface page (the post editor's image limit), and the name the settings backup preview gives the Text size row's percentage.
 More images per post	Plus d'images par billet
@@ -635,7 +634,6 @@ About 10 lines	Environ 10 lignes
 About half a screen	Environ un demi-écran
 About a screen	Environ un écran
 About two screens	Environ deux écrans
-%1$s. Tap to change.	%1$s. Appuyez pour changer.
 Couldn't save the length. Try again.	Impossible d'enregistrer la longueur. Réessayez.
 # context: the Unfold long text switch on the Posts page, and its summary. Keep reading and View post are the labels Tumblr puts under a cut post; use the ones Tumblr shows in this language.
 Unfold long text	Déplier les longs textes
@@ -791,14 +789,18 @@ Takes text posts shared to a community out of your dashboard and keeps the commu
 # context: an option under Hide the Follow button on the Posts page, and its summary. Join is the label Tumblr puts on the button in a community post's header.
 Hide Join buttons	Masquer les boutons Rejoindre
 Takes the Join button out of the header of community posts in your feeds.	Retire le bouton Rejoindre de l'en-tête des billets de communauté dans vos flux.
-# context: title of the notice card at the top of the settings main page
+# context: title of the notice card at the top of the settings main page, of the row under About that opens the whole note, and of that note's dialog
 About your Tumblr account	À propos de votre compte Tumblr
-# context: text of the notice card at the top of the settings main page; Automattic is the company that runs Tumblr; the red ! is the icon on some switches
+# context: the whole note in the dialog the About your Tumblr account row under About opens; Automattic is the company that runs Tumblr; the red ! is the mark on some switches
 Tumblr's terms don't allow changed versions of its app like this one, but so far we haven't seen any reports of Tumblr accounts being suspended or banned for using HushTumblr. Switches with a red ! change what the app tells Automattic, the company behind Tumblr, so it can see when they're on.	Les conditions de Tumblr n'autorisent pas les versions modifiées de son appli comme celle-ci, mais jusqu'ici nous n'avons vu aucun signalement de compte Tumblr suspendu ou banni pour avoir utilisé HushTumblr. Les options marquées d'un ! rouge changent ce que l'appli transmet à Automattic, l'entreprise derrière Tumblr, qui peut donc voir quand elles sont activées.
 # context: button on the warning card and in a setting's help sheet; one tap closes it
 Got it	Compris
-# context: line under HushTumblr's name at the top of settings; %1$s is HushTumblr's version, %2$s is Tumblr's
-Version %1$s for Tumblr %2$s	Version %1$s pour Tumblr %2$s
+# context: the one-line text of the notice card at the top of the settings main page, under its title About your Tumblr account; the red ! is the mark on switches Tumblr's servers can see
+Tumblr can see the switches with a red !, so leave those off if you'd rather keep that private.	Tumblr peut voir les options marquées d'un ! rouge, alors laissez-les désactivées si vous préférez garder ça pour vous.
+# context: button on the notice card beside Got it; a tap opens Search listing every switch with the red !
+See them	Les voir
+# context: the line under a greyed-out switch in the settings; %s is the name of the switch it waits on, as that switch's row is titled
+Turn on %s first.	Activez d'abord %s.
 # context: name of a group of categories on the settings main page: what Tumblr shows (feed, posts, notifications)
 Content	Contenu
 # context: name of a group of categories on the settings main page: how Tumblr looks
@@ -833,7 +835,7 @@ Everything here is already at its default.	Tout est déjà à sa valeur par déf
 Tap to apply changes	Appuyez pour appliquer les changements
 # context: search words, never shown: a search for any one of them finds the Support row, which opens Ko-fi
 Coffee Ko-fi donate	Café Ko-fi don soutenir
-# context: red line under a switch whose change Tumblr's servers can see; the red ! icon sits at the row's start
+# context: red line under a switch whose change Tumblr's servers can see, led by a small red !; See them on the notice card searches for this exact line
 Tumblr can see this.	Tumblr peut le voir.
 # context: what a screen reader says for the two small sketches in a setting's help sheet; %1$s is the setting's name, %2$s the first sketch's label (Off, or one end of its choices), %3$s the second's
 Picture: %1$s, %2$s, then %3$s	Image : %1$s, %2$s, puis %3$s
@@ -868,3 +870,9 @@ Enter valid Tumblr blog names, one a line.	Saisissez des noms de blogs Tumblr va
 Blogs saved	Blogs enregistrés
 The list is empty. Tap to add blog names.	La liste est vide. Appuyez pour ajouter des noms de blogs.
 Always shows reblogs from: %1$s	Affiche toujours les reblogs de : %1$s
+# context: the Footer buttons on the right switch on the Posts page, and its summary. The footer is the row of buttons under each post (reply, reblog, like, save, share); keep Tumblr's own words for those buttons, as the other footer switches do.
+Footer buttons on the right	Boutons de la barre à droite
+Groups the reply, reblog and like buttons together at the right of the footer under posts, the way older Tumblr versions did, instead of spreading them across it.	Regroupe les boutons de commentaire, de reblog et de coup de cœur à droite de la barre sous les billets, comme dans les anciennes versions de Tumblr, au lieu de les répartir sur toute la largeur.
+# context: the Hide asks switch on the Feed page, and its summary. An ask is Tumblr's question feature: a question sent to a blog that the blog answers in a post. Use the word for asks and questions the Tag the asker rows use.
+Hide asks	Masquer les questions
+Takes answered asks, and reblogs of them, out of your dashboard. Blogs, tags, search and your inbox still show them.	Retire de votre tableau de bord les questions auxquelles on a répondu et leurs reblogs. Les blogs, les tags, la recherche et votre boîte de réception les montrent toujours.

@@ -11,11 +11,11 @@
     return-void
 .end method
 
-.method public static apply(Landroidx/compose/ui/Modifier;Lcom/waze/ui/k/ay;)Landroidx/compose/ui/Modifier;
+.method public static apply(Landroidx/compose/ui/Modifier;Lcom/waze/ui/k/bd;)Landroidx/compose/ui/Modifier;
     .locals 3
-    invoke-virtual {p1}, Lcom/waze/ui/k/ay;->j()Lcom/waze/ui/k/ad;
+    invoke-virtual {p1}, Lcom/waze/ui/k/bd;->j()Lcom/waze/ui/k/ai;
     move-result-object v0
-    invoke-virtual {p1}, Lcom/waze/ui/k/ay;->k()Lcom/waze/ui/k/ad;
+    invoke-virtual {p1}, Lcom/waze/ui/k/bd;->k()Lcom/waze/ui/k/ai;
     move-result-object v1
     invoke-static {p1, v0, v1}, Lcom/waze/gw/PhoneAlertBanner;->scale(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)F
     move-result v0
@@ -30,9 +30,9 @@
     return-object p0
 .end method
 
-.method public static measurementScale(Lcom/waze/ui/k/ay;Lcom/waze/ui/k/ak;)F
+.method public static measurementScale(Lcom/waze/ui/k/bd;Lcom/waze/ui/k/ap;)F
     .locals 2
-    invoke-virtual {p1}, Lcom/waze/ui/k/ak;->b()Lcom/waze/ui/k/ad;
+    invoke-virtual {p1}, Lcom/waze/ui/k/ap;->b()Lcom/waze/ui/k/ai;
     move-result-object v0
     const/4 v1, 0x0
     invoke-static {p0, v0, v1}, Lcom/waze/gw/PhoneAlertBanner;->scale(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)F

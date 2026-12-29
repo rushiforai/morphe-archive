@@ -27,7 +27,8 @@ import type { Screen, Ui } from '../ui.ts';
 /** The template choices that are not one of the userscript's templates. */
 const CUSTOM = 'custom';
 const DYNAMIC = 'dynamic';
-const CUSTOM_DESC = '직접 작성한 프롬프트 사용 중. 아래 프롬프트를 고쳐 씀.';
+const CUSTOM_DESC =
+  '직접 작성한 프롬프트 사용 중. 아래 프롬프트를 고쳐 씀. 비워 두면 기본 프롬프트로 검수함.';
 const DYNAMIC_DESC = '체크한 검수 주제만 AI 프롬프트에 들어감.';
 const GROUP_TITLES: Partial<Record<string, string>> = {
   logic: '— 모순 검수 —',
@@ -236,7 +237,7 @@ function refinerSections(
           label: choice === CUSTOM ? '프롬프트' : '프롬프트 미리보기',
           multiline: true,
           disabled: choice !== CUSTOM,
-          get: refinerPromptOf,
+          get: choice === CUSTOM ? (target) => target.refinerCustomPrompt : refinerPromptOf,
           set: (target, value) => void (target.refinerCustomPrompt = value),
         },
       ],

@@ -1,16 +1,22 @@
 diff --git a/README-WIREGUARD.md b/README-WIREGUARD.md
 new file mode 100644
-index 0000000000..2f73a2271e
+index 0000000000..258027b7e7
 --- /dev/null
 +++ b/README-WIREGUARD.md
-@@ -0,0 +1,130 @@
+@@ -0,0 +1,137 @@
 +# App-local WireGuard preview — 비공식 Morphe 수정본
 +
-+Morphe Patches v2.8.0에 YouTube와 YouTube Music용 앱 내부 WireGuard
-+프록시를 추가한 **비공식 실험 배포판**입니다. 공식 `main`의
-+`99002f12e624a9003d5379faf25a22adb9d04aa1`을 커스텀 브랜치에 병합했습니다.
-+[v2.8.0 변경 및 검증 기록](docs/wireguard-upstream-2.8.0.md)과
++WireGuard v2.8.1은 YouTube와 YouTube Music용 앱 내부 프록시를 포함한
++**비공식 실험 배포판**입니다. Morphe Patches v2.8.0을 포함한 공식 `main` 커밋
++`99002f12e624a9003d5379faf25a22adb9d04aa1`을 기반으로 합니다.
++[v2.8.1 변경 및 검증 기록](docs/wireguard-upstream-2.8.1.md)과
 +[기기 검증 절차](docs/wireguard-device-acceptance.md)를 참고하세요.
++
++## v2.8.1 변경
++
++- `arm64-v8a` 또는 `x86_64` 앱 라이브러리가 있는 범용 APK를 지원합니다.
++  원본 APK의 모든 ABI를 보존하며 WireGuard 엔진은 지원되는 64비트 ABI에만 추가합니다.
++- WireGuard 연결은 64비트 앱 프로세스에서 사용할 수 있습니다.
 +
 +## v2.8.0 변경
 +
@@ -75,7 +81,8 @@ index 0000000000..2f73a2271e
 +| --- | --- |
 +| YouTube | 권장 21.23.492 / 21.28.208 / 21.35.448, 실험 21.49.128 / 21.50.524. 20.26.46은 WireGuard 설치를 건너뜀 |
 +| YouTube Music | 권장 9.15.51 / 9.35.54, 실험 9.44.56 / 9.50.51 / 9.51.51 |
-+| APK ABI | arm64-v8a, x86_64; 32비트 ABI를 포함한 APK와 root mount 설치 미지원 |
++| APK ABI | arm64-v8a 또는 x86_64 포함. 범용 APK의 32비트 라이브러리 유지. WireGuard 실행은 64비트 프로세스에서 지원 |
++| 설치 | 일반 APK 설치 |
 +| 프로필 | 단일 Interface/Peer, UTF-8, 최대 64 KiB |
 +| Endpoint 및 DNS | 숫자 IP; DNS가 AllowedIPs 및 인터페이스 주소 계열과 일치해야 함 |
 +| 통신 | HTTP 및 TCP CONNECT; 해당 Cronet builder의 QUIC 비활성화 |
@@ -113,7 +120,7 @@ index 0000000000..2f73a2271e
 +네이티브 payload는 Gradle의 `processResources` 전에 소스에서 자동으로 만듭니다.
 +Go 1.26.10, Android NDK 28.2.13676358, API 26이 필요합니다. 산출물은
 +`native/wireguard/build/android/<abi>/libmorphewireguard.so`와
-+`patches/build/libs/patches-2.8.0.mpp`입니다.
++`patches/build/libs/patches-2.8.1.mpp`입니다.
 +
 +최종 번들 생성 뒤 JVM/Android DEX 기본 선택을 모두 확인합니다.
 +`scripts/set-wireguard-defaults.py verify`는 검사용으로만 사용할 수 있습니다.
@@ -393,10 +400,10 @@ index 0000000000..09f227b0be
 +`false` until a profile is imported and the in-app switch is enabled.
 diff --git a/docs/wireguard-device-acceptance.md b/docs/wireguard-device-acceptance.md
 new file mode 100644
-index 0000000000..bbecd7fa64
+index 0000000000..c8867c590a
 --- /dev/null
 +++ b/docs/wireguard-device-acceptance.md
-@@ -0,0 +1,140 @@
+@@ -0,0 +1,142 @@
 +# WireGuard proxy: YouTube / YouTube Music device acceptance checklist
 +
 +**Status: NOT YET RUN. Every item below is a test to perform, not a result.**
@@ -422,7 +429,9 @@ index 0000000000..bbecd7fa64
 +  selector includes both `WireGuard proxy (experimental)` and `Network proxy`
 +  by default. WireGuard requires YouTube 20.47.62 or newer. Test a recommended
 +  Music target on each side of its 9.20 proxy API branch.
-+  Both apps require `arm64-v8a` or `x86_64` only.
++  The APK must contain `arm64-v8a` or `x86_64` libraries. For a universal APK,
++  confirm the original ABI directories remain and WireGuard libraries appear only
++  under the supported 64-bit directories present in the original.
 +  Use a normal APK installation, not root mounting. Confirm the installed process
 +  ABI matches the packaged `libmorphewireguard.so` and there is no JNI/load error.
 +- [ ] **NOT YET RUN:** Verify the settings Activity is not exported, no
@@ -1363,13 +1372,13 @@ index 0000000000..feda96617a
 +treating the preview as reliable. This is not a system-wide VPN or kill switch.
 diff --git a/docs/wireguard-source-build.md b/docs/wireguard-source-build.md
 new file mode 100644
-index 0000000000..3cbdb78991
+index 0000000000..506c1b6df0
 --- /dev/null
 +++ b/docs/wireguard-source-build.md
 @@ -0,0 +1,128 @@
 +# Building the unofficial WireGuard bundle from source
 +
-+The v2.8.0 source merges the official Morphe Patches `main` at
++The v2.8.1 source is based on the official Morphe Patches `main` at
 +`99002f12e624a9003d5379faf25a22adb9d04aa1`, which includes the v2.8.0 release and
 +its published metadata. The app-local WireGuard implementation and localized
 +settings are included in the custom bundle.
@@ -1473,7 +1482,7 @@ index 0000000000..3cbdb78991
 +Use actual paths for the bundle and installed Android SDK/NDK:
 +
 +```sh
-+wireguard_bundle=patches/build/libs/patches-2.8.0.mpp
++wireguard_bundle=patches/build/libs/patches-2.8.1.mpp
 +python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 +python3 scripts/verify-wireguard-bundle.py "$wireguard_bundle" \
 +  --dexdump "$ANDROID_HOME/build-tools/37.0.0/dexdump"
@@ -1799,6 +1808,34 @@ index 0000000000..e626d9ecb7
 +| Full defaults | `0343b2678089a7c17c8e04866c18e43a3057ad7af495fa55cd7a3f45cc4851a1` |
 +
 +This release's checks ran on the build host. Device launch, profile import, tunnel handshakes and playback still need device verification.
+diff --git a/docs/wireguard-upstream-2.8.1.md b/docs/wireguard-upstream-2.8.1.md
+new file mode 100644
+index 0000000000..a94c4d5bf8
+--- /dev/null
++++ b/docs/wireguard-upstream-2.8.1.md
+@@ -0,0 +1,22 @@
++# WireGuard v2.8.1 universal APK support
++
++WireGuard v2.8.0 stopped patching an APK when it contained a 32-bit library. That included the universal YouTube 21.35.448 APK, which carries both 32-bit and 64-bit libraries. With v2.8.1, the patch selects WireGuard payloads from the APK's existing `arm64-v8a` and `x86_64` directories. The app's libraries remain available for every original ABI.
++
++The APK still needs at least one supported 64-bit ABI. The WireGuard engine runs in a 64-bit app process. Both YouTube and YouTube Music select `Network proxy` and `WireGuard proxy (experimental)` by default. Enabling and configuring the connection happens in the patched app.
++
++This corrective release uses the same upstream Morphe Patches `main` commit (`99002f12e624a9003d5379faf25a22adb9d04aa1`) as [v2.8.0](wireguard-upstream-2.8.0.md). The [source build guide](wireguard-source-build.md) lists the pinned dependencies and build tools.
++
++## Verification
++
++- The bundle was built with the source and Gradle version recorded in `572edf7f72e5365c17e18d89e62c05b9e61b2035`.
++- The patch JVM suite reported 87 passes, 14 skips and zero failures. All four native-payload tests passed, including the four-ABI case and rejection of APKs with no supported 64-bit ABI.
++- The Python suite reported 46 passes, including tests that check original ABI retention and reject WireGuard payloads in 32-bit directories.
++- Morphe verified 383,584 strings.
++- Morphe's loader discovered 334 patches. DEX, native payload, locale and default selection checks passed. Compared with the v2.8.0 catalogue, the version and two WireGuard descriptions changed.
++- The compiled selectors from both release bundles were tested against the native library paths in a Google-signed YouTube 21.44.528 universal APK. v2.8.0 reproduced the exception for `armeabi-v7a, x86`. v2.8.1 selected precisely `arm64-v8a` and `x86_64` from the same archive.
++- Morphe Desktop 2.9.0 ran the focused patch with `--validate` and kept libraries on the Google-signed YouTube Music 9.15.51 APK. All 21 original native entries matched byte for byte. The generated APK contained the matching WireGuard engine and passed manifest, native and DEX inspection.
++
++The specific YouTube 21.35.448 APK and device in the issue report were unavailable for end-to-end verification.
++
++The unsigned `morphe-wireguard-youtube-music-preview-2.8.1.mpp` has SHA-256
++`b5c039ec5b88cdf607b52f110258220793451314f78ff87dcfad043c862ee909`.
 diff --git a/docs/wireguard-verification.md b/docs/wireguard-verification.md
 new file mode 100644
 index 0000000000..dd8c3c1f82
@@ -4889,6 +4926,16 @@ index c93df64e0a..1a3a930d9e 100644
 +        public abstract Builder enableQuic(boolean value);
      }
  }
+diff --git a/gradle.properties b/gradle.properties
+index 94cc2ebaf7..4013081578 100644
+--- a/gradle.properties
++++ b/gradle.properties
+@@ -5,4 +5,4 @@ android.useAndroidX = true
+ kotlin.code.style = official
+ # Extensions are Java only. Prevents adding the Kotlin stdlib.
+ kotlin.stdlib.default.dependency = false
+-version = 2.8.0
++version = 2.8.1
 diff --git a/native/wireguard/.gitignore b/native/wireguard/.gitignore
 new file mode 100644
 index 0000000000..79d701b894
@@ -8753,9 +8800,17 @@ index 0000000000..c19af23ce7
 +        parser.exit(1, f"Android ELF verification failed: {error}\n")
 +    print(f"Android ELF verified: {args.abi}, ELF64, 16 KiB pages, NX stack, RELRO/NOW")
 diff --git a/patches-list.json b/patches-list.json
-index 60a683cf46..34a94d9d82 100644
+index 60a683cf46..479584d7e4 100644
 --- a/patches-list.json
 +++ b/patches-list.json
+@@ -1,6 +1,6 @@
+ {
+   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file. If you are not using semantic release, then on every release regenerate this file by running \"./gradlew generatePatchesList\" and commit patches-list.json with patches-bundle.json",
+-  "version": "2.8.0",
++  "version": "2.8.1",
+   "patches": [
+     {
+       "name": "A-B loop",
 @@ -12922,7 +12922,7 @@
      {
        "name": "Network proxy",
@@ -8781,7 +8836,7 @@ index 60a683cf46..34a94d9d82 100644
 +    },
 +    {
 +      "name": "WireGuard proxy (experimental)",
-+      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Targets the YouTube Music versions listed in this bundle and requires a 64-bit APK. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
++      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Requires a listed YouTube Music version with arm64-v8a or x86_64 libraries and a 64-bit process. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
 +      "default": true,
 +      "category": null,
 +      "compatiblePackages": [
@@ -8839,7 +8894,7 @@ index 60a683cf46..34a94d9d82 100644
 +    },
 +    {
 +      "name": "WireGuard proxy (experimental)",
-+      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Requires a 64-bit YouTube 20.47.62 or newer APK. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
++      "description": "Imports a WireGuard configuration and routes supported app requests through an authenticated app-local proxy, without Android VPN permission. Requires YouTube 20.47.62 or newer with arm64-v8a or x86_64 libraries and a 64-bit process. Root mounting is not supported. This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
 +      "default": true,
 +      "category": null,
 +      "compatiblePackages": [
@@ -9001,7 +9056,7 @@ index a91bcc406b..0c1055b809 100644
      test {
 diff --git a/patches/src/main/kotlin/app/morphe/patches/music/misc/wireguard/WireGuardPatch.kt b/patches/src/main/kotlin/app/morphe/patches/music/misc/wireguard/WireGuardPatch.kt
 new file mode 100644
-index 0000000000..3b5050f8c9
+index 0000000000..db3bf262e4
 --- /dev/null
 +++ b/patches/src/main/kotlin/app/morphe/patches/music/misc/wireguard/WireGuardPatch.kt
 @@ -0,0 +1,32 @@
@@ -9022,7 +9077,7 @@ index 0000000000..3b5050f8c9
 +    name = "WireGuard proxy (experimental)",
 +    description = "Imports a WireGuard configuration and routes supported app requests through an " +
 +            "authenticated app-local proxy, without Android VPN permission. " +
-+            "Targets the YouTube Music versions listed in this bundle and requires a 64-bit APK. " +
++            "Requires a listed YouTube Music version with arm64-v8a or x86_64 libraries and a 64-bit process. " +
 +            "Root mounting is not supported. This is an unofficial, unverified-on-device prototype, " +
 +            "not a system-wide VPN or kill switch.",
 +    // Include the UI and transport hooks in the normal patch selection.
@@ -9052,10 +9107,10 @@ index 58cc17f6b9..c2cc25db6f 100644
      block()
 diff --git a/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayload.kt b/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayload.kt
 new file mode 100644
-index 0000000000..a058aec2e1
+index 0000000000..258638bf14
 --- /dev/null
 +++ b/patches/src/main/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayload.kt
-@@ -0,0 +1,40 @@
+@@ -0,0 +1,42 @@
 +// SPDX-License-Identifier: GPL-3.0-only
 +// See the included NOTICE file for additional GPLv3 Section 7 requirements.
 +
@@ -9073,12 +9128,14 @@ index 0000000000..a058aec2e1
 +        require(abis.isNotEmpty()) {
 +            "Cannot determine the APK architecture. Use a complete arm64-v8a or x86_64 APK for the selected app."
 +        }
-+        val unsupported = abis - supportedAbis
-+        require(unsupported.isEmpty()) {
-+            "WireGuard preview supports only 64-bit APKs. Unsupported architectures: " +
-+                    unsupported.sorted().joinToString() + ". Select an arm64-v8a or x86_64 APK."
++        // Universal APKs can retain the app's other libraries without receiving a WireGuard
++        // payload for those architectures.
++        val payloadAbis = abis.intersect(supportedAbis)
++        require(payloadAbis.isNotEmpty()) {
++            "WireGuard requires an APK with arm64-v8a or x86_64 libraries. Found only: " +
++                    abis.sorted().joinToString() + "."
 +        }
-+        return abis
++        return payloadAbis
 +    }
 +
 +    fun validateElf(abi: String, bytes: ByteArray) {
@@ -9197,10 +9254,10 @@ index 0000000000..517e793fa4
 +}
 diff --git a/patches/src/main/kotlin/app/morphe/patches/youtube/misc/wireguard/WireGuardPatch.kt b/patches/src/main/kotlin/app/morphe/patches/youtube/misc/wireguard/WireGuardPatch.kt
 new file mode 100644
-index 0000000000..76d7bd5bc6
+index 0000000000..8d9450509f
 --- /dev/null
 +++ b/patches/src/main/kotlin/app/morphe/patches/youtube/misc/wireguard/WireGuardPatch.kt
-@@ -0,0 +1,35 @@
+@@ -0,0 +1,36 @@
 +package app.morphe.patches.youtube.misc.wireguard
 +
 +import app.morphe.patcher.patch.patch
@@ -9217,7 +9274,8 @@ index 0000000000..76d7bd5bc6
 +    name = "WireGuard proxy (experimental)",
 +    description = "Imports a WireGuard configuration and routes supported app requests through an " +
 +            "authenticated app-local proxy, without Android VPN permission. " +
-+            "Requires a 64-bit YouTube 20.47.62 or newer APK. Root mounting is not supported. " +
++            "Requires YouTube 20.47.62 or newer with arm64-v8a or x86_64 libraries and a 64-bit process. " +
++            "Root mounting is not supported. " +
 +            "This is an unofficial, unverified-on-device prototype, not a system-wide VPN or kill switch.",
 +    // Install by default; WireGuard traffic itself remains explicitly opt-in.
 +    default = true,
@@ -9877,10 +9935,10 @@ index d5f76137a4..84a8b80782 100644
  </resources>
 diff --git a/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayloadTest.kt b/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayloadTest.kt
 new file mode 100644
-index 0000000000..8686cdf37e
+index 0000000000..3a19e7ed38
 --- /dev/null
 +++ b/patches/src/test/kotlin/app/morphe/patches/shared/misc/wireguard/WireGuardNativePayloadTest.kt
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,70 @@
 +package app.morphe.patches.shared.misc.wireguard
 +
 +import kotlin.test.Test
@@ -9899,13 +9957,23 @@ index 0000000000..8686cdf37e
 +    }
 +
 +    @Test
++    fun `selects only supported payloads from an APK with mixed architectures`() {
++        assertEquals(setOf("arm64-v8a", "x86_64"), WireGuardNativePayload.selectAbis(listOf(
++            "lib/arm64-v8a/libcronet.so", "lib/armeabi-v7a/libcronet.so",
++            "lib/x86/libcronet.so", "lib/x86_64/libcronet.so",
++        )))
++        assertEquals(setOf("arm64-v8a"), WireGuardNativePayload.selectAbis(listOf(
++            "lib/arm64-v8a/libcronet.so", "lib/x86/libcronet.so", "assets/lib/x86_64/libcronet.so",
++        )))
++    }
++
++    @Test
 +    fun `rejects incomplete and unsupported inputs`() {
 +        assertFailsWith<IllegalArgumentException> { WireGuardNativePayload.selectAbis(emptyList()) }
 +        assertFailsWith<IllegalArgumentException> {
-+            WireGuardNativePayload.selectAbis(listOf("lib/armeabi-v7a/libcronet.so"))
-+        }
-+        assertFailsWith<IllegalArgumentException> {
-+            WireGuardNativePayload.selectAbis(listOf("lib/arm64-v8a/a.so", "lib/x86/b.so"))
++            WireGuardNativePayload.selectAbis(listOf(
++                "lib/armeabi-v7a/libcronet.so", "lib/x86/libcronet.so", "lib/arm64-v8a/readme.txt",
++            ))
 +        }
 +    }
 +
@@ -10406,10 +10474,10 @@ index 0000000000..406b90340b
 +"$jdk_dir/bin/java" -Djava.library.path="$out_dir" -cp "$out_dir/classes" WireGuardJniSmoke "$@"
 diff --git a/scripts/tests/test_validate_wireguard_apk.py b/scripts/tests/test_validate_wireguard_apk.py
 new file mode 100644
-index 0000000000..c11c6388c0
+index 0000000000..7ad54de3aa
 --- /dev/null
 +++ b/scripts/tests/test_validate_wireguard_apk.py
-@@ -0,0 +1,391 @@
+@@ -0,0 +1,443 @@
 +# SPDX-License-Identifier: GPL-3.0-only
 +# See the included NOTICE file for additional GPLv3 Section 7 requirements.
 +"""Host parser/integrity fixtures only; these do not patch a target app APK."""
@@ -10632,9 +10700,9 @@ index 0000000000..c11c6388c0
 +        # carry Google's signature. CLI derivation obtains this report via apksigner.
 +        return original, payloads, verified
 +
-+    def test_default_rejects_universal_input(self):
-+        with self.assertRaisesRegex(RuntimeError, "supported 64-bit"):
-+            INSPECTOR.select_abis({"arm64-v8a", "armeabi-v7a", "x86_64", "x86"})
++    def test_default_retains_universal_input_abis(self):
++        universal = {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"}
++        self.assertEqual(INSPECTOR.select_abis(universal), universal)
 +        with self.assertRaisesRegex(RuntimeError, "explicit derived-input"):
 +            INSPECTOR.select_abis({"arm64-v8a", "armeabi-v7a"}, {"arm64-v8a"})
 +
@@ -10644,9 +10712,61 @@ index 0000000000..c11c6388c0
 +        self.assertEqual(INSPECTOR.select_abis({"arm64-v8a", "x86_64"}, {"x86_64"}), {"x86_64"})
 +
 +    def test_missing_or_unsupported_architecture_is_rejected(self):
++        with self.assertRaisesRegex(RuntimeError, "supported 64-bit"):
++            INSPECTOR.select_abis({"armeabi-v7a", "x86"})
 +        for selected in ({"x86_64"}, {"armeabi-v7a"}, set()):
 +            with self.subTest(selected=selected), self.assertRaises(RuntimeError):
 +                INSPECTOR.select_abis({"arm64-v8a"}, selected, allow_universal=True)
++
++    def test_universal_output_retains_stock_libraries_and_limits_wireguard_payloads(self):
++        universal = {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"}
++        stock = {f"lib/{abi}/libapp.so" for abi in universal} | {"lib/x86/libextra.so"}
++        patched = stock | {f"lib/{abi}/libmorphewireguard.so" for abi in INSPECTOR.SUPPORTED_ABIS}
++        self.assertEqual(INSPECTOR.check_native_layout(stock, patched, universal),
++                         (INSPECTOR.SUPPORTED_ABIS, stock))
++        with self.assertRaisesRegex(RuntimeError, "missing original native libraries"):
++            INSPECTOR.check_native_layout(stock, patched - {"lib/x86/libextra.so"}, universal)
++        for invalid in (patched - {"lib/x86_64/libmorphewireguard.so"},
++                        patched | {"lib/x86/libmorphewireguard.so"}):
++            with self.subTest(invalid=invalid), self.assertRaisesRegex(RuntimeError, "payload paths"):
++                INSPECTOR.check_native_layout(stock, invalid, universal)
++
++    def test_matrix_runs_original_universal_apk_without_stripping(self):
++        with tempfile.TemporaryDirectory() as temporary:
++            directory = Path(temporary)
++            original, _, verified = self.fixture(directory)
++            desktop = directory / "desktop.jar"
++            bundle = directory / "bundle.mpp"
++            desktop.write_bytes(b"Desktop fixture")
++            bundle.write_bytes(b"bundle fixture")
++            args = argparse.Namespace(target=[("universal", original)], output_dir=directory / "output",
++                                      java=Path("java"), desktop=desktop, bundle=bundle,
++                                      build_tools=directory, readelf=Path("readelf"), abis=None,
++                                      derive_64bit_input=False, default_selection=False)
++
++            def record_desktop_result(command, **kwargs):
++                result_path = Path(command[command.index("-r") + 1])
++                result_path.write_text(json.dumps({"success": True, "appliedPatches": [
++                    "WireGuard proxy (experimental)"]}))
++                return mock.Mock(**{"wait.return_value": 0})
++
++            with mock.patch.object(INSPECTOR, "apk_metadata", return_value={"package": "com.google.android.youtube"}), \
++                    mock.patch.object(INSPECTOR.subprocess, "run", return_value=mock.Mock(
++                        returncode=0, stdout=b"", stderr=b'openjdk version "21.0.13"')), \
++                    mock.patch.object(INSPECTOR.subprocess, "Popen", side_effect=record_desktop_result) as desktop_run, \
++                    mock.patch.object(INSPECTOR, "inspect_apk", return_value={
++                        "bundle_sha256": INSPECTOR.sha256(bundle), "stock_sha256": verified["sha256"]}) as inspect, \
++                    mock.patch("builtins.print"):
++                self.assertEqual(INSPECTOR.matrix(args), 0)
++
++            command = desktop_run.call_args.args[0]
++            self.assertNotIn("--striplibs", command)
++            self.assertEqual(command[-1], str(original))
++            self.assertIsNone(inspect.call_args.args[-1])
++            self.assertTrue(inspect.call_args.kwargs["verify_native_contents"])
++            record = json.loads((args.output_dir / "summary.json").read_text())["runs"][0]
++            self.assertEqual(set(record["selected_abis"]), {"arm64-v8a", "armeabi-v7a", "x86_64", "x86"})
++            self.assertEqual(set(record["wireguard_abis"]), INSPECTOR.SUPPORTED_ABIS)
 +
 +    def test_cli_abi_parser_rejects_empty_duplicates_and_32bit(self):
 +        for text in ("", "arm64-v8a,", "arm64-v8a,arm64-v8a", "x86", "armeabi-v7a"):
@@ -11011,10 +11131,10 @@ index 0000000000..4ea1322886
 +    unittest.main()
 diff --git a/scripts/validate-wireguard-apk.py b/scripts/validate-wireguard-apk.py
 new file mode 100644
-index 0000000000..9b57ad3483
+index 0000000000..64b72f4890
 --- /dev/null
 +++ b/scripts/validate-wireguard-apk.py
-@@ -0,0 +1,657 @@
+@@ -0,0 +1,693 @@
 +#!/usr/bin/env python3
 +# SPDX-License-Identifier: GPL-3.0-only
 +# See the included NOTICE file for additional GPLv3 Section 7 requirements.
@@ -11046,6 +11166,8 @@ index 0000000000..9b57ad3483
 +PACKAGE = "app.morphe.extension.shared.wireguard."
 +ACTIVITY = PACKAGE + "WireGuardSettingsActivity"
 +SUPPORTED_ABIS = {"arm64-v8a", "x86_64"}
++NATIVE_LIBRARY = re.compile(r"lib/([^/]+)/[^/]+\.so")
++WIREGUARD_LIBRARY = "libmorphewireguard.so"
 +APP_PACKAGES = {"com.google.android.youtube", "com.google.android.apps.youtube.music"}
 +JNI_PREFIX = "Java_app_morphe_extension_shared_wireguard_NativeTunnel_"
 +REPO = Path(__file__).resolve().parents[1]
@@ -11242,7 +11364,7 @@ index 0000000000..9b57ad3483
 +
 +def native_abis(names):
 +    return {match[1] for name in names
-+            if (match := re.fullmatch(r"lib/([^/]+)/[^/]+\.so", name))}
++            if (match := NATIVE_LIBRARY.fullmatch(name))}
 +
 +
 +def parse_abis(text):
@@ -11254,12 +11376,30 @@ index 0000000000..9b57ad3483
 +
 +def select_abis(available, requested=None, allow_universal=False):
 +    require(available, "Stock APK has no complete native architecture")
-+    chosen = set(available if requested is None else requested)
++    if requested is None:
++        require(available & SUPPORTED_ABIS, "Stock APK must contain a supported 64-bit ABI")
++        return set(available)
++    chosen = set(requested)
 +    require(chosen and chosen <= SUPPORTED_ABIS, "Selected architectures must be supported 64-bit ABIs")
 +    require(chosen <= available, "Selected architecture is absent from the original APK")
 +    require(allow_universal or available <= SUPPORTED_ABIS,
 +            "Stock APK contains unsupported architectures; explicit derived-input mode is required")
 +    return chosen
++
++
++def check_native_layout(stock_names, patched_names, expected_abis):
++    require(native_abis(patched_names) == expected_abis,
++            "Patched APK architecture set differs from the expected app ABIs")
++    retained = {name for name in stock_names
++                if (match := NATIVE_LIBRARY.fullmatch(name)) and match[1] in expected_abis}
++    missing = retained - set(patched_names)
++    require(not missing, f"Patched APK is missing original native libraries: {sorted(missing)}")
++    wireguard_abis = expected_abis & SUPPORTED_ABIS
++    payload_paths = {name for name in patched_names if NATIVE_LIBRARY.fullmatch(name)
++                     and name.endswith("/" + WIREGUARD_LIBRARY)}
++    require(payload_paths == {f"lib/{abi}/{WIREGUARD_LIBRARY}" for abi in wireguard_abis},
++            f"Unexpected WireGuard native payload paths: {sorted(payload_paths)}")
++    return wireguard_abis, retained
 +
 +
 +def signer_digests(output):
@@ -11389,7 +11529,8 @@ index 0000000000..9b57ad3483
 +            "version_code": values.get("versionCode")}
 +
 +
-+def inspect_apk(apk, stock, bundle_path, build_tools, readelf, selected_abis=None):
++def inspect_apk(apk, stock, bundle_path, build_tools, readelf, selected_abis=None, *,
++                verify_native_contents=False):
 +    aapt2, dexdump = build_tools / "aapt2", build_tools / "dexdump"
 +    helpers = bundle_helpers()
 +    with zipfile.ZipFile(apk) as patched, zipfile.ZipFile(stock) as original, \
@@ -11399,11 +11540,19 @@ index 0000000000..9b57ad3483
 +        check_zip(bundle)
 +        original_abis = native_abis(stock_names)
 +        abis = select_abis(original_abis, selected_abis, allow_universal=selected_abis is not None)
-+        require(native_abis(names) == abis, "Patched APK architecture set differs from stock APK")
++        wireguard_abis, retained = check_native_layout(stock_names, names, abis)
++        if verify_native_contents:
++            # Focused validation selects WireGuard and its dependencies. The normal default
++            # selection may also apply upstream patches that modify these libraries.
++            for name in sorted(retained):
++                with original.open(name) as before, patched.open(name) as after:
++                    for data in iter(lambda: before.read(1024 * 1024), b""):
++                        require(after.read(len(data)) == data, f"Original native library changed: {name}")
++                    require(not after.read(1), f"Original native library changed: {name}")
 +        native = {}
-+        for abi in sorted(abis):
-+            data = patched.read(f"lib/{abi}/libmorphewireguard.so")
-+            require(data == bundle.read(f"wireguard/{abi}/libmorphewireguard.so"),
++        for abi in sorted(wireguard_abis):
++            data = patched.read(f"lib/{abi}/{WIREGUARD_LIBRARY}")
++            require(data == bundle.read(f"wireguard/{abi}/{WIREGUARD_LIBRARY}"),
 +                    f"APK native payload differs from bundle: {abi}")
 +            helpers.check_elf(data, abi)
 +            path = Path(temporary) / (abi + ".so")
@@ -11475,6 +11624,8 @@ index 0000000000..9b57ad3483
 +            "stock_sha256": sha256(stock), "bundle_sha256": sha256(bundle_path),
 +            "stock": apk_metadata(aapt2, stock), "patched": apk_metadata(aapt2, apk),
 +            "original_abis": sorted(original_abis), "selected_abis": sorted(abis),
++            "wireguard_abis": sorted(wireguard_abis), "original_native_entries_retained": len(retained),
++            "original_native_contents_verified": verify_native_contents,
 +            "native_sha256": native, "license_files": len(paths),
 +            "network_hook_calls_from_app_code": network_calls,
 +            "network_hook_caller_classes": {name: sorted(values) for name, values in network_classes.items()},
@@ -11576,14 +11727,17 @@ index 0000000000..9b57ad3483
 +            directory.mkdir(mode=0o700)
 +            output, result = directory / "patched-unsigned.apk", directory / "desktop-result.json"
 +            command = [str(args.java), "-jar", str(args.desktop), "patch", "-p", str(args.bundle),
-+                       "--validate", "--unsigned", "--striplibs", ",".join(sorted(abis)),
++                       "--validate", "--unsigned",
 +                       "-t", str(directory / "scratch"), "-o", str(output), "-r", str(result)]
++            if args.abis is not None:
++                command += ["--striplibs", ",".join(sorted(abis))]
 +            if selection == "focused":
 +                command += ["--exclusive", "-e", "WireGuard proxy (experimental)"]
 +            command.append(str(patch_input))
 +            record = {"label": label, "selection": selection, "command": command,
 +                      "stock_sha256": sha256(apk), "stock": metadata, "status": "FAIL",
 +                      "original_abis": sorted(original_abis), "selected_abis": sorted(abis),
++                      "wireguard_abis": sorted(abis & SUPPORTED_ABIS),
 +                      "patch_input": str(patch_input), "patch_input_sha256": sha256(patch_input),
 +                      "input_kind": "unsigned-derived-64-bit-fixture" if derivation else "stock-original",
 +                      "force_compatibility": False, "derivation": derivation,
@@ -11600,7 +11754,8 @@ index 0000000000..9b57ad3483
 +                desktop_report = json.loads(result.read_text())
 +                check_desktop_result(desktop_report)
 +                record["inspection"] = inspect_apk(output, apk, args.bundle, args.build_tools,
-+                                                   args.readelf, abis)
++                                                   args.readelf, args.abis,
++                                                   verify_native_contents=selection == "focused")
 +                require(record["inspection"]["bundle_sha256"] == report["bundle_sha256"]
 +                        and record["inspection"]["stock_sha256"] == record["stock_sha256"]
 +                        and sha256(patch_input) == record["patch_input_sha256"],
@@ -11627,7 +11782,8 @@ index 0000000000..9b57ad3483
 +                             default=Path(value) if (value := shutil.which("llvm-readelf")
 +                                                      or shutil.which("readelf")) else None)
 +        command.add_argument("--abis", type=parse_abis,
-+                             help="Exact supported ABI subset to inspect/keep, e.g. arm64-v8a")
++                             help="Exact supported ABI subset to inspect/keep, e.g. arm64-v8a. "
++                                  "Omit to retain all app ABIs.")
 +        if name == "inspect":
 +            command.add_argument("--apk", required=True, type=Path)
 +            command.add_argument("--stock-apk", required=True, type=Path)

@@ -125,6 +125,7 @@ public final class SettingsStatus {
     public static boolean navBadge() { return false; }
     public static boolean landingTab() { return false; }
     public static boolean messagesTab() { return false; }
+    public static boolean barNames() { return false; }
     public static boolean hideHeaderButtons() { return false; }
     public static boolean headerButtons() { return false; }
     public static boolean creatorHub() { return false; }

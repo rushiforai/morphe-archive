@@ -35,6 +35,8 @@ const installedSchema = v.pipe(
     manifestUrl: v.fallback(v.string(), ''),
     /** Of the bytecode the manifest named when it was last read, which names its file. */
     sha256: v.string(),
+    /** The bytecode version that build is for. */
+    hermes: v.fallback(v.optional(v.number()), undefined),
     // Only true switches a plugin on: the loader runs what the index enables.
     enabled: v.fallback(v.boolean(), false),
     /** What the manifest's server said about caching the manifest that this record was made from. */
@@ -117,10 +119,18 @@ function readIndex(value: unknown): Array<Installed> {
   });
 }
 
+/** What an error says. The bridge's is a Java stack trace, whose first line says what failed. */
+const reasonOf = (error: unknown) => errorMessage(error).split('\n')[0];
+
 export function createManager(platform: ManagerPlatform): Manager {
   const { files, fetch, loader, plugins, log, warn, wait } = platform;
   /** Plugins whose newer build was downloaded in this launch and has not run. */
   const updated = new Set<string>();
+  /** The list the index on disk holds. */
+  let stored: ReadonlyArray<Installed> = [];
+  /** The changes to it whose save has not ended, oldest first. */
+  const saving: Array<(list: ReadonlyArray<Installed>) => ReadonlyArray<Installed>> = [];
+  /** The list with those changes. */
   let installed: ReadonlyArray<Installed> = [];
   /** Why the index could not be read. Saving then would forget every plugin it lists. */
   let unreadable: string | null = null;
@@ -139,11 +149,12 @@ export function createManager(platform: ManagerPlatform): Manager {
       if (text == null) {
         return;
       }
-      installed = readIndex(JSON.parse(text));
+      stored = readIndex(JSON.parse(text));
+      installed = stored;
       changed();
     } catch (error) {
-      unreadable = errorMessage(error);
-      warn(`Cannot read ${INDEX_FILE}: ${unreadable}`);
+      unreadable = reasonOf(error);
+      warn(`Cannot read ${INDEX_FILE}: ${errorMessage(error)}`);
     }
   }
   const ready = load();
@@ -158,24 +169,34 @@ export function createManager(platform: ManagerPlatform): Manager {
     }
   }
 
-  /** Resolves when the index is on disk, where the loader reads it. Rejects, putting the list back, when it is not. */
-  async function save(next: ReadonlyArray<Installed>): Promise<void> {
-    const previous = installed;
-    installed = next;
+  function showChanges(): void {
+    installed = saving.reduce((list, change) => change(list), stored);
     changed();
-    const text = JSON.stringify({ plugins: next });
-    const written = writing.then(() => files.write(INDEX_FILE, text));
+  }
+
+  /**
+   * Changes the list. Resolves when the index is on disk, where the loader reads it. Rejects, taking
+   * this change alone back, when it is not. `change` runs again on the list that is stored by its turn.
+   */
+  async function save(change: (typeof saving)[number]): Promise<void> {
+    saving.push(change);
+    showChanges();
+    const written = writing.then(async () => {
+      const next = change(stored);
+      try {
+        await files.write(INDEX_FILE, JSON.stringify({ plugins: next }));
+        stored = next;
+      } finally {
+        saving.shift();
+        showChanges();
+      }
+    });
     writing = written.catch(() => {});
     try {
       await written;
     } catch (error) {
       warn(`Cannot save ${INDEX_FILE}: ${errorMessage(error)}`);
-      // A later change already replaced this one, and its own save decides.
-      if (installed === next) {
-        installed = previous;
-        changed();
-      }
-      throw new Error(`플러그인 목록을 저장하지 못함: ${errorMessage(error)}`);
+      throw new Error(`플러그인 목록을 저장하지 못함: ${reasonOf(error)}`);
     }
   }
 
@@ -227,13 +248,12 @@ export function createManager(platform: ManagerPlatform): Manager {
   }
 
   /** The build of the manifest that this app runs. Throws when the app cannot run the plugin. */
-  async function chooseBuild(manifest: Manifest): Promise<Build> {
+  function chooseBuild(manifest: Manifest, version: number): Build {
     const present = new Set(plugins.list().map((plugin) => plugin.id));
     const missing = manifest.requires.filter((id) => !present.has(id));
     if (missing.length) {
       throw new Error(`이 앱에 없는 플러그인이 필요함: ${missing.join(', ')}`);
     }
-    const version = await loader.bytecodeVersion();
     const build = manifest.builds.find((candidate) => candidate.hermes === version);
     if (!build) {
       throw new Error(`이 앱의 Hermes 바이트코드 버전(${version})용 빌드가 매니페스트에 없음.`);
@@ -244,27 +264,29 @@ export function createManager(platform: ManagerPlatform): Manager {
   /** Throws when the check fails. Only a manifest that was applied in full leaves its cache headers behind. */
   async function checkForUpdate(id: string): Promise<void> {
     const plugin = installed.find((candidate) => candidate.id === id);
-    if (
-      !plugin ||
-      !plugin.enabled ||
-      !isHttps(plugin.manifestUrl) ||
-      isFresh(plugin.manifestUrl, plugin.cache)
-    ) {
+    if (!plugin || !plugin.enabled || !isHttps(plugin.manifestUrl)) {
+      return;
+    }
+    const hermes = await loader.bytecodeVersion();
+    // An unchanged manifest may still name another build for a Crack with another bytecode version.
+    const cache = plugin.hermes === hermes ? plugin.cache : null;
+    if (isFresh(plugin.manifestUrl, cache)) {
       return;
     }
     const response = await fetch(plugin.manifestUrl, {
-      headers: revalidationHeaders(plugin.manifestUrl, plugin.cache),
+      headers: revalidationHeaders(plugin.manifestUrl, cache),
       signal: timeoutSignal(20_000),
     });
 
-    let next: Pick<Installed, 'name' | 'version' | 'sha256' | 'cache'>;
+    let next: Pick<Installed, 'name' | 'version' | 'sha256' | 'hermes' | 'cache'>;
     let buildUrl: string | null = null;
     if (response.status === 304) {
       next = {
         name: plugin.name,
         version: plugin.version,
         sha256: plugin.sha256,
-        cache: cachedAfter(plugin.manifestUrl, response, plugin.cache),
+        hermes,
+        cache: cachedAfter(plugin.manifestUrl, response, cache),
       };
     } else {
       if (!response.ok) {
@@ -274,7 +296,7 @@ export function createManager(platform: ManagerPlatform): Manager {
       if (manifest.id !== id) {
         throw new Error(`the manifest is now of the plugin ${manifest.id}`);
       }
-      const build = await chooseBuild(manifest);
+      const build = chooseBuild(manifest, hermes);
       if (build.sha256 !== plugin.sha256) {
         buildUrl = build.url;
       }
@@ -282,7 +304,8 @@ export function createManager(platform: ManagerPlatform): Manager {
         name: manifest.name,
         version: manifest.version,
         sha256: build.sha256,
-        cache: cachedAfter(plugin.manifestUrl, response, plugin.cache),
+        hermes,
+        cache: cachedAfter(plugin.manifestUrl, response, cache),
       };
     }
 
@@ -303,10 +326,8 @@ export function createManager(platform: ManagerPlatform): Manager {
         return false;
       }
       try {
-        await save(
-          installed.map((candidate) =>
-            candidate.id === id ? { ...candidate, ...next } : candidate,
-          ),
+        await save((list) =>
+          list.map((candidate) => (candidate.id === id ? { ...candidate, ...next } : candidate)),
         );
       } catch (error) {
         // The index still names the build that runs, so the one just downloaded has no record.
@@ -331,11 +352,19 @@ export function createManager(platform: ManagerPlatform): Manager {
   async function run(id: string): Promise<void> {
     // A plugin that ran before in this launch keeps its ID until it is forgotten.
     plugins.remove(id);
-    await loader.run(id);
+    try {
+      await loader.run(id);
+    } catch (error) {
+      throw new Error(reasonOf(error));
+    }
     // The loader ran the build that the index names, which is the newest.
     updated.delete(id);
     for (let waited = 0; waited < REGISTER_MS && !running(id); waited += POLL_MS) {
       await wait(POLL_MS);
+    }
+    // It may have been switched off before it registered.
+    if (!stored.some((plugin) => plugin.id === id && plugin.enabled)) {
+      plugins.stop(id);
     }
     changed();
   }
@@ -354,7 +383,7 @@ export function createManager(platform: ManagerPlatform): Manager {
         try {
           await checkForUpdate(id);
         } catch (error) {
-          warn(`Cannot check ${id} for updates: ${errorMessage(error).split('\n')[0]}`);
+          warn(`Cannot check ${id} for updates: ${reasonOf(error)}`);
         }
       }
     },
@@ -380,7 +409,7 @@ export function createManager(platform: ManagerPlatform): Manager {
       return {
         manifestUrl,
         manifest,
-        build: await chooseBuild(manifest),
+        build: chooseBuild(manifest, await loader.bytecodeVersion()),
         cache: cachedAfter(manifestUrl, response, null),
       };
     },
@@ -394,22 +423,24 @@ export function createManager(platform: ManagerPlatform): Manager {
         try {
           await loader.download(build.url, build.sha256, manifest.id);
         } catch (error) {
-          // The bridge's error is a Java stack trace, whose first line says what failed.
-          throw new Error(
-            `플러그인을 받지 못했거나 확인에 실패함: ${errorMessage(error).split('\n')[0]}`,
-          );
+          throw new Error(`플러그인을 받지 못했거나 확인에 실패함: ${reasonOf(error)}`);
         }
-        await save(
-          installed.concat({
-            id: manifest.id,
-            name: manifest.name,
-            version: manifest.version,
-            manifestUrl,
-            sha256: build.sha256,
-            enabled: true,
-            cache,
-          }),
-        );
+        const plugin: Installed = {
+          id: manifest.id,
+          name: manifest.name,
+          version: manifest.version,
+          manifestUrl,
+          sha256: build.sha256,
+          hermes: build.hermes,
+          enabled: true,
+          cache,
+        };
+        try {
+          await save((list) => list.concat(plugin));
+        } catch (error) {
+          await discard(manifest.id, build.sha256);
+          throw error;
+        }
       });
       await run(manifest.id);
     },
@@ -419,7 +450,9 @@ export function createManager(platform: ManagerPlatform): Manager {
       if (!installed.some((plugin) => plugin.id === id)) {
         return;
       }
-      await save(installed.map((plugin) => (plugin.id === id ? { ...plugin, enabled } : plugin)));
+      await save((list) =>
+        list.map((plugin) => (plugin.id === id ? { ...plugin, enabled } : plugin)),
+      );
       if (enabled) {
         await run(id);
       } else {
@@ -434,7 +467,7 @@ export function createManager(platform: ManagerPlatform): Manager {
       if (!plugin) {
         return;
       }
-      await save(installed.filter((candidate) => candidate.id !== id));
+      await save((list) => list.filter((candidate) => candidate.id !== id));
       plugins.remove(id);
       updated.delete(id);
       await deleteFile(id, plugin.sha256);

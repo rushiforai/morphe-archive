@@ -28,9 +28,16 @@
     or the patched build raised nothing, or the dex comparison found no difference at all, is
     a run that compared the wrong things, and it says so instead of reporting success.
 
-    The CLI's own --verify-with-sdk is not used here. Its d8 stage cannot round-trip this
-    target's classes14.dex on any installed build-tools version, patched or not, so it reports
-    a failure that says nothing about the bundle.
+    The CLI's own --verify-with-sdk is not used here. It runs only inside a patch, so it can't
+    check an APK that's already built, and adding it would mean patching a second time for a
+    weaker check. Tested on 2026-12-28 with morphe-desktop 2.9.0 (patcher 2.9.2) on the 48.3.4
+    fixture and the 128 default patches: it reported no new DEX problem and exited 0, because
+    the patcher now skips problems the original app already has. But d8 still can't round-trip
+    four stock DEX files with build-tools 37.0.0 ("d8 cannot check classes.dex, because it also
+    fails on the original classes.dex", and the same for classes4, classes16 and classes21), so
+    whatever the bundle changes in those files goes unchecked. Its APK stage runs apksigner,
+    which fails on an --unsigned output ("DOES NOT VERIFY", "Missing META-INF/MANIFEST.MF") and
+    comes back only as a warning.
 
 .EXAMPLE
     scripts/verify-injected-registers.ps1 -PatchedApk C:\work\patched.apk

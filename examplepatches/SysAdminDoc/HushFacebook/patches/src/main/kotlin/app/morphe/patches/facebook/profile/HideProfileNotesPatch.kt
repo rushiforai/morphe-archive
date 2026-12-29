@@ -105,6 +105,28 @@ val hideProfileNotesPatch = patch(
         } catch (exception: PatchException) {
             patchLog.warning("${exception.message}, so people in search results keep Add friend and Follow.")
         }
+        // #778: people in search results drawn as native templates, and any other template button.
+        try {
+            hideSearchTemplateButtons()
+        } catch (exception: PatchException) {
+            patchLog.warning(
+                "${exception.message}, so people in search results drawn as native templates keep Add friend and Follow.",
+            )
+        }
+        // #778: every native template node as it's drawn, for a button no child list hands out.
+        try {
+            hideTemplateComponents()
+        } catch (exception: PatchException) {
+            patchLog.warning(
+                "${exception.message}, so the People tab in search results can keep Add friend and Follow.",
+            )
+        }
+        // #778: which way each native template container draws, Bloks or template, for the Debug log.
+        try {
+            probeTemplateContainers()
+        } catch (exception: PatchException) {
+            patchLog.info("${exception.message}, so the Debug log can't say how search rows are drawn.")
+        }
         enableStatus("profileNotes")
     }
 }

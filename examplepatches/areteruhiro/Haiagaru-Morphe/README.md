@@ -47,6 +47,7 @@ ChMateに設定・閲覧・検索・NG・バックアップ機能を追加する
 
 - [Amazon Gift Card](https://www.amazon.co.jp/gp/product/B004N3APGO) Send to (areteruhiro@gmail.com)
 - [PayPay](https://qr.paypay.ne.jp/p2p01_G2Yxqr33oRElpZsD)
+- [Ko-fi（開発支援）](https://ko-fi.com/areteruhiro)
 
 [Siki PC版との同期プラグイン](https://github.com/areteruhiro/siki-haiagaru-sync)
 

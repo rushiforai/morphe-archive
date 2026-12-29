@@ -65,7 +65,14 @@ public final class CarScannerGeneric {
         // their stable metadata identities (name + signature).
         Meta meta = new Meta(image);
         int[] getter = meta.find("get_AdsProductPurchased", new byte[] {0x20, 0x00, 0x02});
-        int[] predicate = meta.find("<Initialize>b__181_0", new byte[] {0x20, 0x01, 0x02, 0x0e});
+        int[] predicate;
+        try {
+            predicate = meta.find("<Initialize>b__181_0", new byte[] {0x20, 0x01, 0x02, 0x0e});
+        } catch (IllegalStateException renamed) {
+            // Newer obfuscated builds rename the lambda; locate the bool(string)
+            // method whose IL starts with get_AppMarket() != 0.
+            predicate = meta.findPredicate(meta.findByName("get_AppMarket")[0]);
+        }
         rewriteBoolean(image, meta.rva2off(getter[1]));
         rewriteBoolean(image, meta.rva2off(predicate[1]));
 
@@ -354,6 +361,52 @@ public final class CarScannerGeneric {
                 found = i; rva = integer(d, off);
             }
             check(found >= 0 && rva != 0, "Managed target not found: " + name);
+            return new int[] {0x06000000 | (found + 1), rva};
+        }
+        /** @return {token, rva} for the unique method with this metadata name, any signature. */
+        int[] findByName(String name) {
+            byte[] want = name.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            int found = -1, rva = 0;
+            for (int i = 0; i < mdCount; i++) {
+                int off = mdStart + i * mdRowSize;
+                int q = off + 8;
+                int nameIdx = strWide ? integer(d, q) : Short.toUnsignedInt(buffer(d).getShort(q));
+                if (!matchStr(stringsOff + nameIdx, want)) continue;
+                check(found < 0, "Ambiguous metadata name: " + name);
+                found = i; rva = integer(d, off);
+            }
+            check(found >= 0 && rva != 0, "Managed target not found: " + name);
+            return new int[] {0x06000000 | (found + 1), rva};
+        }
+        /** @return {token, rva} for the unique bool(string) predicate starting with get_AppMarket. */
+        int[] findPredicate(int appMarketToken) {
+            byte[] wantSig = {0x20, 0x01, 0x02, 0x0e};
+            int found = -1, rva = 0;
+            for (int i = 0; i < mdCount; i++) {
+                int off = mdStart + i * mdRowSize;
+                int methodRva = integer(d, off);
+                if (methodRva == 0) continue;
+                int q = off + 8 + (strWide ? 4 : 2);
+                int sigIdx = blobWide ? integer(d, q) : Short.toUnsignedInt(buffer(d).getShort(q));
+                if (!Arrays.equals(blob(sigIdx), wantSig)) continue;
+                int body = rva2off(methodRva);
+                int first = Short.toUnsignedInt(buffer(d).getShort(body));
+                int code, length;
+                if ((first & 3) == 2) {
+                    code = body + 1;
+                    length = first >>> 2;
+                } else {
+                    check((first & 3) == 3, "Unexpected IL method header");
+                    code = body + ((first >>> 12) & 0xf) * 4;
+                    length = integer(d, body + 4);
+                }
+                if (length < 7 || (d[code] & 0xff) != 0x28) continue;
+                if (integer(d, code + 1) != appMarketToken) continue;
+                if ((d[code + 5] & 0xff) != 0x1a || (d[code + 6] & 0xff) != 0x33) continue;
+                check(found < 0, "Ambiguous metadata predicate");
+                found = i; rva = methodRva;
+            }
+            check(found >= 0 && rva != 0, "Managed target not found: ECU certificate predicate");
             return new int[] {0x06000000 | (found + 1), rva};
         }
         private byte[] blob(int idx) {

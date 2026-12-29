@@ -87,6 +87,7 @@ universal). Each carries a kveld/GPLv3 provenance header:
 | `pinning/OverrideCertificatePinningPatch` | user-CA trust + pin-set `overridePins`; appends a `base-config` when the NSC declares none; reports changed / already-present / added |
 | `root/DisableRootChecksPatch` | RootBeer + RootBeerNative `()Z` detection methods → `false` |
 | `privacy/PrivacyPermissionsPatch` | 10 capability-permission groups, each an off-by-default switch |
+| `updates/BlockPlayStoreUpdatesPatch` | manifest versionCode → `Int.MAX_VALUE`; `PackageInfo.versionCode` / `getLongVersionCode()` reads return the baked original (upper 32 bits preserved); opt-in, default off; see [`universal-play-store-updates.md`](universal-play-store-updates.md) |
 
 **Evidence:** applies cleanly on hutch (RootBeer: 1 method neutralised; pinning "already present"
 because the per-app SSL patch had done it; privacy: none selected) and strava (pinning enabled in

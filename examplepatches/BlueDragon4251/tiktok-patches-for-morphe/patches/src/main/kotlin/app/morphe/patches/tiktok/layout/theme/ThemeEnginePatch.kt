@@ -41,13 +41,20 @@ private const val THEME_DYNAMIC_LIST_GUARD_CLASS_DESCRIPTOR =
     "Lapp/morphe/extension/tiktok/theme/ThemeDynamicListGuardV3;"
 private const val INBOX_SESSION_HOLDER =
     "Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/viewholder/v2/SessionListBaseVH;"
+private const val CHAT_LIST_HOLDER =
+    "Lcom/ss/android/ugc/aweme/im/chatlist/impl/ui/viewholder/chatlistvo/ChatListBaseVH;"
 private const val MAIN_PAGE_ASSEM =
     "Lcom/bytedance/tiktok/homepage/mainpagefragment/assem/MainPageBusinessAssem;"
 private const val SETTINGS_COMPOSE_FRAGMENT =
     "Lcom/ss/android/ugc/aweme/setting/ui/rvmpcompose/SettingsComposeRvmpFragment;"
 private const val PROFILE_SIDEBAR_FRAGMENT =
     "Lcom/ss/android/ugc/aweme/sidebar/profile/ProfileSidebarPageFragment;"
-private const val SETTINGS_COMPOSE_RENDERER = "LX/0VGt;"
+// Match a complete renderer family from a single APK. Do not mix obfuscated types
+// across versions just because the method accepts a list and a Compose mask.
+private val settingsRenderers = mapOf(
+    "LX/0VGt;" to listOf("LX/0VSj;", "Ljava/util/List;", "LX/008m;", "I"), // 46.7.3
+    "LX/0vZB;" to listOf("LX/0vT7;", "Ljava/util/List;", "LX/008l;", "I"), // 48.4.2
+)
 private var composePaletteType = ""
 
 private class NativeRootFingerprint(owner: String) : Fingerprint(
@@ -61,8 +68,15 @@ private val nativeRoots = mapOf(
     "Lcom/ss/android/ugc/aweme/sidebar/SidebarPageFragment;" to "sidebar",
     "Lcom/ss/android/ugc/profile/business/profile/menu/ProfilePageMenuFragment;" to "sidebar",
     "Lcom/ss/android/ugc/aweme/search/middle/AbstractSearchIntermediateFragmentNew;" to "search",
-    "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/powerpage/BaseChatRoomFragment;" to "chat",
+
 ).map { (owner, hook) -> NativeRootFingerprint(owner) to hook }
+
+private val classicChatRoot = NativeRootFingerprint(
+    "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/powerpage/BaseChatRoomFragment;",
+)
+private val singleActivityChatRoot = NativeRootFingerprint(
+    "Lcom/ss/android/ugc/aweme/im/sdk/chat/ui/singleactivity/BaseChatRootFragment;",
+)
 
 private object HomePagerViewCreatedFingerprint : Fingerprint(
     definingClass = "Lcom/ss/android/ugc/aweme/main/assems/ui/HomepageViewPagerAssem;",
@@ -98,14 +112,14 @@ private object ProfileLeftAlignFingerprint : Fingerprint(
 )
 
 /** Common full/partial inbox bind dispatcher; runs after each holder's native w6 implementation. */
-private object InboxSessionBindFingerprint : Fingerprint(
+private class InboxSessionBindFingerprint(holder: String) : Fingerprint(
+    definingClass = holder,
     custom = { method, classDef ->
-        classDef.endsWith(INBOX_SESSION_HOLDER) &&
-            method.parameterTypes.size == 2 && method.parameterTypes[0].startsWith("L") &&
+        method.parameterTypes.size == 2 && method.parameterTypes[0].startsWith("L") &&
             method.parameterTypes[1] == "I" &&
             method.implementation?.instructions?.any { instruction ->
                 val call = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                call?.definingClass == INBOX_SESSION_HOLDER && call.returnType == "V" &&
+                call?.definingClass == classDef.type && call.returnType == "V" &&
                     call.parameterTypes.size == 2 && call.parameterTypes[0].startsWith("L") &&
                     call.parameterTypes[1] == "I"
             } == true &&
@@ -193,30 +207,16 @@ private object ComposePaletteProviderFingerprint : Fingerprint(
 /** Inner group/list renderer used by SettingsComposeRvmpFragment. */
 private object SettingsComposeGroupRendererFingerprint : Fingerprint(
     custom = { method, classDef ->
-        classDef.endsWith(SETTINGS_COMPOSE_RENDERER) &&
-            method.name == "LIZ" &&
-            method.parameterTypes == listOf(
-                "LX/0VSj;",
-                "Ljava/util/List;",
-                "LX/008m;",
-                "I",
-            ) &&
-            method.returnType == "V"
+        method.name == "LIZ" && method.returnType == "V" &&
+            method.parameterTypes == settingsRenderers[classDef.type]
     },
 )
 
 /** Outer Settings & privacy Compose renderer. */
 private object SettingsComposeScreenRendererFingerprint : Fingerprint(
     custom = { method, classDef ->
-        classDef.endsWith(SETTINGS_COMPOSE_RENDERER) &&
-            method.name == "LIZIZ" &&
-            method.parameterTypes == listOf(
-                "LX/0VSj;",
-                "Ljava/util/List;",
-                "LX/008m;",
-                "I",
-            ) &&
-            method.returnType == "V"
+        method.name == "LIZIZ" && method.returnType == "V" &&
+            method.parameterTypes == settingsRenderers[classDef.type]
     },
 )
 
@@ -263,7 +263,10 @@ val themeEnginePatch = bytecodePatch(
     execute {
         val patchDefaultPreset = initialPreset ?: "default"
         val palettes = mutableListOf<ClassDef>()
+        // Both holder families ship in 46.7.3. The classic dispatcher is absent in 48.4.2.
+        var classicInbox = false
         classDefForEach { owner ->
+            if (owner.type == INBOX_SESSION_HOLDER) classicInbox = true
             val fields = owner.fields.toList()
             val colors = fields.count { it.type == "J" }
             val state = fields.filter { it.type != "J" }
@@ -271,14 +274,15 @@ val themeEnginePatch = bytecodePatch(
         }
         if (palettes.size != 1) throw PatchException("Compose color table: expected one color-table palette, got ${palettes.map { it.type }}")
         composePaletteType = palettes.single().type
+        val inbox = InboxSessionBindFingerprint(if (classicInbox) INBOX_SESSION_HOLDER else CHAT_LIST_HOLDER)
 
 
         listOf(TuxDirectColorResolverFingerprint, TuxGenericAttributeResolverFingerprint,
             TuxSemanticColorResolverFingerprint, TuxStyledColorResolverFingerprint,
-            InboxSessionBindFingerprint, MainBottomNavigationDividerFingerprint,
+            inbox, MainBottomNavigationDividerFingerprint,
             ComposePaletteProviderFingerprint).forEach { fingerprint ->
             val matches = fingerprint.matchAll(1..1)
-            println("[BlueIT Hook Contract] ${fingerprint.javaClass.simpleName}: ${matches.single().originalMethod}")
+            app.morphe.patches.tiktok.shared.discovery.blueItInfo("[BlueIT Hook Contract] ${fingerprint.javaClass.simpleName}: ${matches.single().originalMethod}")
         }
 
         SettingsStatusLoadFingerprint.method.addInstruction(
@@ -342,7 +346,7 @@ val themeEnginePatch = bytecodePatch(
             )
         }
 
-        InboxSessionBindFingerprint.method.apply {
+        inbox.method.apply {
             val returnIndices = implementation!!.instructions.withIndex()
                 .filter { it.value.opcode == Opcode.RETURN_VOID }
                 .map { it.index }
@@ -360,6 +364,8 @@ val themeEnginePatch = bytecodePatch(
         }
 
         // Resolve actual native roots by lifecycle contracts, and use each return's real register.
+        val chat = if (classicInbox) classicChatRoot else singleActivityChatRoot
+        chat.matchAll(1..1).single().method.hookNativeReturns("chat")
         nativeRoots.forEach { (fingerprint, hook) ->
             val method = fingerprint.matchAll(1..1).single().method
             method.hookNativeReturns(hook)
@@ -389,7 +395,7 @@ val themeEnginePatch = bytecodePatch(
         val pagerDraw = NativePagerDrawFingerprint.matchAll(1..1).single().method
         pagerDraw.addInstruction(0,
             "invoke-static/range {p0 .. p0}, Lapp/morphe/extension/tiktok/theme/ThemeNativeTargets;->beforePagerDraw(Landroid/view/ViewGroup;)V")
-        println("[BlueIT Pager Draw Contract] $pagerType -> ${pagerClass.type}->dispatchDraw")
+        app.morphe.patches.tiktok.shared.discovery.blueItInfo("[BlueIT Pager Draw Contract] $pagerType -> ${pagerClass.type}->dispatchDraw")
 
         if (classicProfileLayout == true) {
             val method = ProfileLeftAlignFingerprint.matchAll(1..1).single().method
@@ -402,7 +408,7 @@ val themeEnginePatch = bytecodePatch(
             // on the zero assignment so both branches select the same complete classic layout.
             method.replaceInstruction(index, "const/16 v$register, 0x0")
             method.addInstruction(index + 1, "sput-boolean v$register, ${field.definingClass}->${field.name}:Z")
-            println("[BlueIT Profile Layout Contract] profile_left_align disabled at ${field.definingClass}->${field.name}")
+            app.morphe.patches.tiktok.shared.discovery.blueItInfo("[BlueIT Profile Layout Contract] profile_left_align disabled at ${field.definingClass}->${field.name}")
         }
 
         // sh()/rc() write the 0.5dp separator; showBottomTab() resolves the actual tab bar.

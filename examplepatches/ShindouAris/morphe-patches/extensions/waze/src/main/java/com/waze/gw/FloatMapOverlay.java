@@ -23,7 +23,7 @@ import java.util.Locale;
  * the nearest upcoming alert. Everything comes from the same Gateway fields the bubble and HUD use.
  */
 final class FloatMapOverlay extends FrameLayout {
-    private static final int STRIP = 0xFF0F172A;           // opaque: the map is laid out between the strips, never under them
+    private static final int STRIP = 0xFF0F172A;
     private static final int ALERT_ON_M = 300;             // show an alert once it is this close ...
     private static final int ALERT_OFF_M = 360;            // ... and keep it until it is clearly behind (hysteresis)
 
@@ -152,6 +152,47 @@ final class FloatMapOverlay extends FrameLayout {
         return t;
     }
 
+    @Override protected void dispatchDraw(android.graphics.Canvas canvas) {
+        // The 5.30 map is a SurfaceView below the activity window. Clear the phone UI
+        // (including controls drawn by Compose itself) before drawing our PiP widgets.
+        canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR);
+        super.dispatchDraw(canvas);
+    }
+
+    // Android can shrink the task to 132 dp. Keep the badge off the centerline
+    // and leave room for the street name even at the smallest system size.
+    @Override protected void onMeasure(int widthSpec, int heightSpec) {
+        int w = MeasureSpec.getSize(widthSpec);
+        int h = MeasureSpec.getSize(heightSpec);
+        float scale = Math.min(1f, Math.max(1, w) / (float) px(180));
+        setPivotX(0f);
+        setPivotY(0f);
+        setScaleX(scale);
+        setScaleY(scale);
+        maxAlerts = w >= px(260) ? 2 : 1;
+        super.onMeasure(MeasureSpec.makeMeasureSpec((int) Math.ceil(w / scale), MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec((int) Math.ceil(h / scale), MeasureSpec.EXACTLY));
+    }
+
+    // Waze places the vehicle near 82% of the surface height in portrait.
+    // Slide the surface up only within the space covered by the opaque ETA/alert strip.
+    private View map;
+    private float originalY;
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        if (map == null || !map.isAttachedToWindow()) {
+            Context c = getContext();
+            int id = c.getResources().getIdentifier("wazeMapAndroidView", "id", Gateway.resPackage(c.getPackageName()));
+            map = id == 0 ? null : getRootView().findViewById(id);
+            if (map == null) return;
+            originalY = map.getTranslationY();
+        }
+        float shift = bottom.getVisibility() == VISIBLE
+                ? Math.min(getHeight() * 0.10f, bottom.getHeight() * 0.85f) * getScaleY() : 0;
+        map.setTranslationY(originalY - shift);
+    }
+
     void start() {
         if (running) return;
         running = true;
@@ -161,6 +202,8 @@ final class FloatMapOverlay extends FrameLayout {
     void stop() {
         running = false;
         handler.removeCallbacks(tick);
+        if (map != null) map.setTranslationY(originalY);
+        map = null;
     }
 
     private final Runnable tick = new Runnable() {
@@ -173,7 +216,6 @@ final class FloatMapOverlay extends FrameLayout {
 
     private void update() {
         Context c = getContext();
-        reportStrips();
 
         // top strip: next maneuver; hidden during a free drive
         int turn = Gateway.hudTurn;
@@ -247,33 +289,6 @@ final class FloatMapOverlay extends FrameLayout {
             bottom.setVisibility(View.GONE);
         }
     }
-
-    /** Tell the window how much of its top and bottom the strips cover (real pixels), so the map avoids them. */
-    private void reportStrips() {
-        float s = getScaleY();
-        int t = top.getVisibility() == View.VISIBLE ? Math.round(top.getHeight() * s) : 0;
-        int b = bottom.getVisibility() == View.VISIBLE ? Math.round(bottom.getHeight() * s) : 0;
-        FloatMap.stripsChanged(t, b);
-    }
-
-    private float corner = -1f;
-
-    /** Round the outer corners of the top and bottom strips so they follow the window's rounded border. */
-    void setCornerRadius(float r) {
-        if (Math.abs(r - corner) < 0.5f) return;
-        corner = r;
-        top.setBackground(strip(new float[] {r, r, r, r, 0, 0, 0, 0}));
-        bottom.setBackground(strip(new float[] {0, 0, 0, 0, r, r, r, r}));
-    }
-
-    private static GradientDrawable strip(float[] radii) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(STRIP);
-        g.setCornerRadii(radii);
-        return g;
-    }
-
-    void setMaxAlerts(int n) { maxAlerts = Math.max(1, Math.min(2, n)); }
 
     /** The closest alerts (up to n), each shown once it is within ALERT_ON_M and kept until ALERT_OFF_M. */
     private List<UpcomingAlertModel.Entry> nearestAlerts(int n) {

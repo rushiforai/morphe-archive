@@ -41,6 +41,8 @@ public final class GboardCustomStickersPackFeatureTest {
         assertFalse(titles.contains("Default edits for new stickers"));
         assertFalse(titles.contains("Tag stickers"));
         assertFalse(titles.contains("Export pack"));
+        assertTrue(titles.contains("Import from file"));
+        assertTrue(titles.contains("Import from web page"));
         assertTrue(titles.contains("Rename pack"));
         assertTrue(titles.contains("Delete pack"));
     }
@@ -58,8 +60,8 @@ public final class GboardCustomStickersPackFeatureTest {
         screen = feature.buildScreen(host);
         assertEquals(2, screen.getSections().size());
         assertEquals("0 selected", screen.getSections().get(0).getTitle());
-        assertEquals(List.of("Select all", "Delete selected", "Done"),
-                titles(screen).subList(0, 3));
+        assertEquals(List.of("Select all", "Move selected to another pack", "Delete selected",
+                "Done"), titles(screen).subList(0, 4));
         assertFalse(titles(screen).contains("Delete pack"));
         assertEquals("Edit selected", screen.getPrimaryAction().getTitle());
         assertFalse(screen.getPrimaryAction().isEnabled());

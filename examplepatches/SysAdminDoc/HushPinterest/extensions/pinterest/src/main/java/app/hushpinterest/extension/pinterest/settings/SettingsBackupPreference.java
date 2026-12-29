@@ -682,6 +682,7 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
             case "hushpinterest_search_tab_keyboard": return L10n.t("Second Search tap opens the keyboard");
             case "hushpinterest_hide_nav_badge": return L10n.t("Hide Notifications dot");
             case "hushpinterest_messages_tab": return L10n.t("Messages tab");
+            case "hushpinterest_hide_bar_names": return L10n.t("Hide bottom bar names");
             case "hushpinterest_hide_header_buttons": return L10n.t("Hide header buttons");
             case "hushpinterest_hide_creator_hub": return L10n.t("Hide Creator Hub and board suggestions");
             case "hushpinterest_black_bottom_bar": return L10n.t("Black bottom bar");
@@ -1058,6 +1059,11 @@ public class SettingsBackupPreference extends Preference implements ImmediateAct
         busyLine = rowAction == action ? line : null;
         setEnabled(false);
         if (busyLine != null) setSummary(busyLine);
+    }
+
+    /** The line the row shows while nothing is running: what it does. */
+    CharSequence restingSummary() {
+        return restingSummary;
     }
 
     private void showResting() {

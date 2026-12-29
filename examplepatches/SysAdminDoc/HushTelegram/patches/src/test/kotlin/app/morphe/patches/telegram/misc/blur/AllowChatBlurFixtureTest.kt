@@ -24,10 +24,14 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableClassDef
 import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import app.morphe.util.names.origRef
 import app.morphe.util.names.origDefiningClass
 import app.morphe.util.names.origName
+import app.morphe.util.names.origString
+import app.morphe.util.names.replaceInstruction
 import app.morphe.util.names.tgMutableClassDefBy
 
 /** Telegram's chat blur rating, its speed rating, the windows asking for the top refresh rate, and the runtime. */
@@ -123,16 +127,74 @@ class AllowChatBlurFixtureTest {
             assertEquals("$name: $warnings", listOf(
                 "Allow chat blur on slower phones: Telegram's speed rating changed (0 found). The patch goes on without Treat this phone as a slower one.",
                 "Allow chat blur on slower phones: Telegram's refresh rate setters changed (0 read the top rate). The patch goes on without Limit the screen to 60 Hz.",
+                "Allow chat blur on slower phones: AndroidUtilities is missing. The patch goes on without Use the phone layout on a tablet.",
             ), warnings)
             assertEquals(1L, status(context, "allowChatBlur"))
             assertEquals(0L, status(context, "slowerPhone"))
             assertEquals(0L, status(context, "limit60Hz"))
+            assertEquals(0L, status(context, "phoneLayout"))
         }
     }
 
-    /** SharedConfig, AndroidUtilities and every other class that reads the screen's top rate. */
+    @Test fun `the Disable tablet mode flag goes past the extension right after Telegram's tablet answer reads it`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val context = PatchContexts.of(ExtensionDex.classes() + hosts(build))
+            val plan = context.resolvePhoneLayout()
+            assertEquals("$name: ${plan.missing}", null, plan.missing)
+            val answer = plan.method!!
+            val read = plan.read
+            val before = ImmutableMethod.of(answer).controlBody()
+            val flag = before[read].namedRegisters().single()
+            assertEquals(emptyList<String>(), PatchLogCapture.warnings { allowChatBlurPatch.execute(context) })
+
+            val after = answer.controlBody()
+            assertEquals("$name: two instructions", before.size + 2, after.size)
+            assertEquals(TABLET_MODE_OFF, after[read].controlRef())
+            assertEquals(Opcode.INVOKE_STATIC_RANGE, after[read + 1].opcode)
+            assertEquals("$PHONE_LAYOUT->forced(I)I", after[read + 1].controlRef())
+            assertEquals("$name: hook register", listOf(flag), after[read + 1].namedRegisters())
+            assertEquals("$name: result", Opcode.MOVE_RESULT to listOf(flag), after[read + 2].opcode to after[read + 2].namedRegisters())
+            // Telegram's own test of the flag now tests the answer.
+            assertEquals(Opcode.IF_NEZ to listOf(flag), after[read + 3].opcode to after[read + 3].namedRegisters())
+            val flow = ControlFlow.of(answer)
+            for (from in flow.normal.indices) {
+                if (from != read) assertFalse("$name: $from lands on the hook", read + 1 in flow.normal[from])
+            }
+            assertStock("$name: tablet answer", before, after.filterIndexed { i, _ -> i != read + 1 && i != read + 2 })
+            assertEquals(1L, status(context, "phoneLayout"))
+        }
+    }
+
+    @Test fun `a second place reading Disable tablet mode keeps Telegram's tablet answer stock`() {
+        for (build in Fixtures.declaredBuilds()) {
+            val name = build.name
+            val classes = hosts(build)
+            val context = PatchContexts.of(ExtensionDex.classes() + classes)
+            fun Method.touches(opcode: Opcode) = controlBody().any { it.opcode == opcode && it.controlRef() == TABLET_MODE_OFF }
+            // A debug toggle that stops writing the flag back now reads it as an answer of its own.
+            val toggle = classes.flatMap { context.tgMutableClassDefBy(it).methods }
+                .first { it.touches(Opcode.SGET_BOOLEAN) && it.touches(Opcode.SPUT_BOOLEAN) }
+            toggle.replaceInstruction(toggle.controlBody().indexOfFirst {
+                it.opcode == Opcode.SPUT_BOOLEAN && it.controlRef() == TABLET_MODE_OFF
+            }, "nop")
+            val answer = context.tgMutableClassDefBy(ANDROID_UTILITIES).methods.single { it.origString() == IS_TABLET }
+            val stock = ImmutableMethod.of(answer).controlBody()
+
+            val warnings = PatchLogCapture.warnings { allowChatBlurPatch.execute(context) }
+            assertEquals("$name: $warnings", 1, warnings.size)
+            assertTrue("$name: $warnings", warnings.single().contains("outside its tablet answer (1)"))
+            assertTrue("$name: $warnings", warnings.single().endsWith("The patch goes on without Use the phone layout on a tablet."))
+            assertStock("$name: tablet answer", stock, answer.controlBody())
+            assertEquals(1L, status(context, "allowChatBlur"))
+            assertEquals(0L, status(context, "phoneLayout"))
+        }
+    }
+
+    /** SharedConfig, AndroidUtilities and every other class that reads the screen's top rate or Disable tablet mode. */
     private fun hosts(build: File) = FixtureDex.classesWhere(build, { true }) { method ->
-        method.origDefiningClass == SHARED_CONFIG || method.controlBody().any { it.controlRef() == MAX_REFRESH_RATE }
+        method.origDefiningClass == SHARED_CONFIG ||
+            method.controlBody().any { it.controlRef() == MAX_REFRESH_RATE || it.controlRef() == TABLET_MODE_OFF }
     }.map(ImmutableClassDef::of)
 
     private fun status(context: BytecodePatchContext, name: String) =

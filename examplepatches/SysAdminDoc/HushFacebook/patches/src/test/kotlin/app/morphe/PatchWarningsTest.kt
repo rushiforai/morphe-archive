@@ -48,6 +48,7 @@ class PatchWarningsTest {
         "facebook/comments/options/MissingReplies.kt" to 2,
         "facebook/comments/options/PostBlockPatch.kt" to 2,
         "facebook/comments/options/ReactorBlockPatch.kt" to 1,
+        "facebook/comments/options/ReactorPicturePatch.kt" to 1,
         "facebook/comments/options/ReplyThreadParts.kt" to 2,
         "facebook/comments/summaries/FeedPreviewReplies.kt" to 1,
         "facebook/downloads/photo/AlbumPagesAnchors.kt" to 2,
@@ -55,7 +56,7 @@ class PatchWarningsTest {
         "facebook/downloads/photo/PhotoSizeAnchors.kt" to 2,
         "facebook/downloads/reel/DownloadReelPatch.kt" to 11,
         "facebook/feed/actionrow/ButtonIcons.kt" to 1,
-        "facebook/feed/actionrow/PostActionButtonsPatch.kt" to 1,
+        "facebook/feed/actionrow/PostActionButtonsPatch.kt" to 2,
         "facebook/feed/actionrow/SendMessageCta.kt" to 1,
         "facebook/feed/aidetected/HideAiDetectedPostsPatch.kt" to 1,
         "facebook/feed/autotranslation/TurnOffAutoTranslationPatch.kt" to 1,
@@ -66,16 +67,16 @@ class PatchWarningsTest {
         "facebook/feed/postdates/KeepPostDatesPatch.kt" to 1,
         "facebook/feed/postmenu/PostMenuItemsPatch.kt" to 6,
         "facebook/feed/postmenu/PostMenuSheetHookPatch.kt" to 2,
-        "facebook/feed/postprompts/HidePostPromptsPatch.kt" to 4,
+        "facebook/feed/postprompts/HidePostPromptsPatch.kt" to 8,
         "facebook/feed/postprompts/PostFollowText.kt" to 2,
-        "facebook/feed/postprompts/ReactionsOnLikeButton.kt" to 4,
+        "facebook/feed/postprompts/ReactionsOnLikeButton.kt" to 5,
         "facebook/feed/posttext/ShowFullPostTextPatch.kt" to 31,
         "facebook/feed/posttext/TranslatePostsPatch.kt" to 1,
         "facebook/feed/profilepictures/HideProfilePicturesPatch.kt" to 5,
         "facebook/feed/reels/HideFeedReelsPatch.kt" to 1,
         "facebook/feed/refresh/BlockReturnRefreshPatch.kt" to 1,
         "facebook/feed/seen/HideSeenPostsPatch.kt" to 1,
-        "facebook/feed/suggested/HideSuggestedPostsPatch.kt" to 27,
+        "facebook/feed/suggested/HideSuggestedPostsPatch.kt" to 28,
         "facebook/feed/words/HidePostsByWordsPatch.kt" to 4,
         "facebook/feed/words/PostPlacesPatch.kt" to 3,
         "facebook/layout/theme/AmoledThemePatch.kt" to 18,
@@ -115,11 +116,11 @@ class PatchWarningsTest {
         "facebook/navigation/bottomtabbar/LithoPositions.kt" to 1,
         "facebook/navigation/bottomtabbar/ReelsTabBarHidden.kt" to 2,
         "facebook/navigation/bottomtabbar/StatusBarStrip.kt" to 2,
-        "facebook/navigation/bottomtabbar/TabBarScrollAwayPatch.kt" to 7,
+        "facebook/navigation/bottomtabbar/TabBarScrollAwayPatch.kt" to 8,
         "facebook/navigation/tabbadges/HideTabBadgesPatch.kt" to 1,
         "facebook/notifications/PushDiagnosticsPatch.kt" to 1,
         "facebook/profile/BloksNodeFactsPatch.kt" to 1,
-        "facebook/profile/HideProfileNotesPatch.kt" to 3,
+        "facebook/profile/HideProfileNotesPatch.kt" to 5,
         "facebook/reels/CleanUpReelsPatch.kt" to 36,
         "facebook/reels/FeedVideoAlone.kt" to 1,
         "facebook/reels/ReelBinding.kt" to 1,
@@ -162,6 +163,6 @@ class PatchWarningsTest {
             "otherLog.warning(" + quote + "d" + quote + ")\n" +
             "xpatchLog.warning(" + quote + "e" + quote + ")\n"
         assertEquals(2, call.findAll(text).count())
-        assertEquals(361, listed.values.sum())
+        assertEquals(372, listed.values.sum())
     }
 }

@@ -9,7 +9,7 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 ## 🩹 Patches list
 
 <!-- PATCHES_START EXPANDED -->
-> **[v1.64.0](https://github.com/legendsciber/morphe-patches/releases/tag/v1.64.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;40 patches total
+> **[v1.65.0](https://github.com/legendsciber/morphe-patches/releases/tag/v1.65.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;41 patches total
 <details open>
 <summary>📦 Age Of War 2&nbsp;&nbsp;•&nbsp;&nbsp;2 patches</summary>
 <br>
@@ -299,8 +299,8 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 
 **🎯 Supported versions:**
 
-| 3.73.0 | 3.73.1 |
-| :---: | :---: |
+| 3.73.1 |
+| :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
@@ -338,7 +338,22 @@ This is a collection of [Morphe](https://github.com/MorpheApp) patches maintaine
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
 |----------|----------------|-----------|
-| [Zen Pinball Free IAP](#zen-pinball-free-iap) | Coins, tables and every other store item are granted instantly and free, without launching Google Play billing. |  |
+| [Zen Pinball Free IAP](#zen-pinball-free-iap) | Coins, tables and every other store item are granted instantly and free, without launching Google Play billing. Works with Zen Pinball and Aliens vs. Pinball. |  |
+
+</details>
+
+<details open>
+<summary>📦 Aliens vs. Pinball&nbsp;&nbsp;•&nbsp;&nbsp;1 patch</summary>
+<br>
+
+**🎯 Supported versions:**
+
+| 1.1.9 |
+| :---: |
+
+| 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
+|----------|----------------|-----------|
+| [Zen Pinball Free IAP](#zen-pinball-free-iap) | Coins, tables and every other store item are granted instantly and free, without launching Google Play billing. Works with Zen Pinball and Aliens vs. Pinball. |  |
 
 </details>
 

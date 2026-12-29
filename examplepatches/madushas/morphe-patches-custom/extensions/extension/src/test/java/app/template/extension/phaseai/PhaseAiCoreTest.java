@@ -27,6 +27,18 @@ public class PhaseAiCoreTest {
     }
 
     @Test
+    public void hostsWithTheirOwnFabHooksDoNotInstallTheSharedController() {
+        assertEquals("app.template.extension.phaseai.sider.SiderSettingsActivity",
+                PhaseAiInitProvider.sharedMenuControllerTarget("ai.sider.ChatGPT.android"));
+        assertEquals("app.template.extension.phaseai.wildlife.WildlifeSettingsActivity",
+                PhaseAiInitProvider.sharedMenuControllerTarget(
+                        "com.google.android.apps.privacy.wildlife"));
+        assertEquals(null, PhaseAiInitProvider.sharedMenuControllerTarget("com.deepseek.chat"));
+        assertEquals(null, PhaseAiInitProvider.sharedMenuControllerTarget("com.moonshot.kimichat"));
+        assertEquals(null, PhaseAiInitProvider.sharedMenuControllerTarget("com.minimax.ai"));
+    }
+
+    @Test
     public void savedValuesSurvivePause() {
         PhaseAiSettings.setBoolean(PhaseAiSettings.DEBUG_MENU, true);
         PhaseAiSettings.setPaused(true);

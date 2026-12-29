@@ -282,20 +282,18 @@ final class Engine {
     }
 
     /**
-     * An addon deck has the song's boost in its samples (AddonPcm.write); where our player can't
-     * have it (PlayerBoost: before Android 9, no effect made, or another app took it), the deck is
-     * turned down by the same amount, so the takeover and the hand-over keep the level heard.
+     * A deck plays at YouTube's loudness (an addon deck has the song's boost in its samples, AddonPcm.write).
+     * Where the song is heard on our player and that has no boost (PlayerBoost: before Android 9, no effect
+     * made, the equalizer alone, or another app took it), the deck is turned down by the same amount, so the
+     * takeover and the hand-over keep the level heard. Linear.
      */
-    private static void unboost(Region r, String id) {
+    static float deckTrim(double boostDb, boolean onOurPlayer, boolean boostHeard) {
+        return onOurPlayer && !boostHeard && PlayerBoost.wanted(boostDb) ? (float) Math.pow(10, -boostDb / 20) : 1f;
+    }
+
+    private static float deckTrim(String id, boolean onOurPlayer) {
         app.ayham.extension.music.addons.AddonPrep.Prepared p = app.ayham.extension.music.addons.AddonPrep.get(id);
-        double db = p == null ? 0 : p.boostDb();
-        if (!PlayerBoost.wanted(db) || AddonDirect.boostHeard(id)) return;
-        float g = (float) Math.pow(10, -db / 20);
-        for (int i = 0; i < r.left.length; i++) {
-            r.left[i] *= g;
-            if (r.right != r.left) r.right[i] *= g;
-        }
-        Log.i(TAG, String.format(Locale.US, "%s: its deck %.2f dB down, as our player has no boost", id, db));
+        return p == null ? 1f : deckTrim(p.boostDb(), onOurPlayer, AddonDirect.boostHeard(id));
     }
 
     /** The decks loaded and the renderers ready; null (logged) when the decoded audio doesn't cover the mix. */
@@ -356,12 +354,16 @@ final class Engine {
                     return null;
                 }
             } else ri = region(inPcm, Math.max(0, m.in.needFrom), m.in.needTo);
-            if (ao != null) unboost(ro, m.outId);
-            if (ai != null) unboost(ri, m.inId);
             Engine e = new Engine(m, listener);
             e.inRegionEnd = ri.end();
             if (m.in.deckAt(m.elementAt) + 2 > e.inRegionEnd) {
                 Log.w(TAG, String.format(Locale.US, "mix not built: the next song is decoded to %.1f s, its player takes over at %.1f s", e.inRegionEnd - m.in.cueShift, m.in.trackAt(m.elementAt)));
+                return null;
+            }
+            // the songs' voice and drums, made on a PC (MixParts), over the songs' own sound
+            if (m.parts != null && !e.layParts(ro, ri)) {
+                m.parts.broken = true;
+                Log.w(TAG, "mix not built: its voice and drum parts don't fit it: whole songs play");
                 return null;
             }
             double t = m.elementAt;
@@ -379,6 +381,34 @@ final class Engine {
             if (hOut != 0) LoopMixRenderer.nativeDestroy(hOut);
             if (hIn != 0) LoopMixRenderer.nativeDestroy(hIn);
             return null;
+        }
+    }
+
+    /** The drums of each song drawn beside it (MixParts), and the mix frames they start and stop at. */
+    private float[] drumsOut, drumsIn;
+    private long drumsOutFrom, drumsOutTo, drumsInFrom, drumsInTo;
+
+    /** The mix's parts over the decks' lines [ro] and [ri]; false: they don't fit, or their file is unreadable. */
+    private boolean layParts(Region ro, Region ri) {
+        try {
+            MixParts.Row p = m.parts;
+            if (p.out != null) {
+                if (!MixParts.lay(m, m.out, ro, p.out, MixParts.load(p, p.out.tape), false)) return false;
+                if (p.out.drums != null) drumsOut = MixParts.load(p, p.out.drums);
+                drumsOutFrom = Math.round((m.t0 + p.out.at) * SR);
+                drumsOutTo = Math.round(MixParts.end(m, p.out, false) * SR);
+            }
+            if (p.in != null) {
+                if (!MixParts.lay(m, m.in, ri, p.in, MixParts.load(p, p.in.tape), true)) return false;
+                if (p.in.drums != null) drumsIn = MixParts.load(p, p.in.drums);
+                drumsInFrom = Math.round((m.t0 + p.in.at) * SR);
+                drumsInTo = Math.round(MixParts.end(m, p.in, true) * SR);
+            }
+            Log.i(TAG, "mix decks: with voice and drum parts");
+            return true;
+        } catch (Throwable t) {
+            Log.w(TAG, "the parts are unreadable", t);
+            return false;
         }
     }
 
@@ -642,6 +672,8 @@ final class Engine {
      * shows its volume, then glides there (~0.3 s).
      */
     private volatile float levelOutTarget = 1, levelInTarget = 1;
+    /** The decks' deckTrim: read until the takeover, as our player may still be getting in step before it. */
+    private volatile float trimOut = 1, trimIn = 1;
     private final YtFadeIn inFade = new YtFadeIn();
     private float levelOut = Float.NaN, levelIn = Float.NaN;
     private static final float LEVEL_GLIDE = (float) (1 - Math.exp(-1 / (0.3 * SR)));
@@ -845,11 +877,11 @@ final class Engine {
      * A deck held to ±1 before its level, as YT's own decoder holds a song: a lossy file's overs then
      * peak where YT's player would (its volume), not at full scale.
      */
-    static void clamp(float[] b) {
+    static void clamp(float[] b, float most) {
         for (int i = 0; i < b.length; i++) {
             float v = b[i];
-            if (v > 1f) b[i] = 1f;
-            else if (v < -1f) b[i] = -1f;
+            if (v > most) b[i] = most;
+            else if (v < -most) b[i] = -most;
             else if (v != v) b[i] = 0f; // a NaN: silence, not poison for the limiter and the track
         }
     }
@@ -867,6 +899,8 @@ final class Engine {
         // before the filters and the echo: one NaN or Inf in their state would stay there for the mix
         finite(bo);
         finite(bi);
+        if (drumsOut != null) MixParts.addDrums(bo, BLOCK, f, drumsOut, drumsOutFrom, drumsOutTo);
+        if (drumsIn != null) MixParts.addDrums(bi, BLOCK, f, drumsIn, drumsInFrom, drumsInTo);
         // B's late entry (mix-file.md rule 2): nothing of the next song before its start, filters and
         // sends included; then up to the curve within LATE_RISE_SEC
         if (m.inStart > 0 && f < (m.inStart + LATE_RISE_SEC) * SR) {
@@ -880,10 +914,11 @@ final class Engine {
         if (echo != null) echo.run(bo, f);
         shape(m.in, fIn, bi, f, m.mid, bandIn);
         // after the filters: even at rest the 20 Hz high-pass and 20 kHz low-pass push a peak over 1
-        clamp(bo);
-        clamp(bi);
+        // (voice and drum parts add up to more than full scale on purpose: the limiter brings them down, not a cut)
+        clamp(bo, m.parts != null && m.parts.out != null ? MixParts.LOUDEST : 1f);
+        clamp(bi, m.parts != null && m.parts.in != null ? MixParts.LOUDEST : 1f);
         double fs = fadeFrom;
-        float lo = levelOutTarget, li = levelInTarget;
+        float lo = levelOutTarget * trimOut, li = levelInTarget * trimIn;
         if (Float.isNaN(levelOut)) {
             levelOut = lo;
             levelIn = li;
@@ -1055,6 +1090,10 @@ final class Engine {
         // old player is faded to 0 within ~0.3 s, and following it cut the rest of the mix's outgoing
         // side (an echo out's tail, a blend's second half), recorded on the phone 2026-11-24
         if (outPlayer != null && !asked && inPlayer == null) levelOutTarget = ytVolume(outPlayer);
+        if (!tookOver) {
+            trimOut = deckTrim(m.outId, AddonDirect.audibleFor(m.outId));
+            trimIn = deckTrim(m.inId, app.ayham.extension.music.addons.AddonSettings.on());
+        }
         if (inPlayer != null) {
             // not YT's start-up ramp on it: the deck is playing that song already. Silence is judged
             // against the outgoing song's YT level, so a low level (3 %) is followed, not held for 3 s
@@ -1161,6 +1200,8 @@ final class Engine {
             double yt = ytRate() * (freshOutAt + heard / SR) * 1000, deckAt = ytSongAt(m.takeoverSong, mix, ytRate());
             Log.i(TAG, String.format(Locale.US, "TAKEOVER at %.0f ms (deck at %.3f s, splice error %+.0f ms, YT's volume %.3f): %s", yt,
                     deckAt, yt - deckAt * 1000, ytVolume(outPlayer), m.note));
+            if (trimOut < 1 || trimIn < 1)
+                Log.i(TAG, String.format(Locale.US, "our player has no boost: the decks %.2f dB (out) and %.2f dB (in)", 20 * Math.log10(trimOut), 20 * Math.log10(trimIn)));
             listener.onMixStarted(this);
         }
         if (tookOver && !toasted && mix >= m.t0 - 0.05) {

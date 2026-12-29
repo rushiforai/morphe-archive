@@ -38,7 +38,8 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
 
     private static boolean hasQualitySettings() {
         return SettingsStatus.playbackQualityEnabled || SettingsStatus.sdrPlaybackEnabled
-                || SettingsStatus.videoGrayscaleEnabled || SettingsStatus.h264PlaybackEnabled;
+                || SettingsStatus.videoGrayscaleEnabled || SettingsStatus.h264PlaybackEnabled
+                || SettingsStatus.decoderPriorityEnabled;
     }
 
     /** Whether this page has anything on it. The row into it asks the same question. */
@@ -97,6 +98,12 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Also turns on TikTok's own Auto scroll for videos opened from search. "
                             + "Restart TikTok to apply this.",
                     Settings.AUTO_ADVANCE_SEARCH));
+            addPreference(new ChoicePreference(context, "Auto-advance slide speed",
+                    Settings.AUTO_ADVANCE_SLIDE_SPEED,
+                    new String[]{"Fast", "Normal", "Slow"},
+                    new String[]{"fast", "normal", "slow"})
+                    .withNote("How quickly the next video slides in when Auto-advance or Auto scroll "
+                            + "moves on by itself. Your own swipes keep their speed."));
             addPreference(new ChoicePreference(context, "Slower swipes in the feed",
                     Settings.SLOWER_FEED_SWIPES,
                     new String[]{"Off", "1.25x", "1.5x", "1.75x", "2x", "2.5x", "3x"},
@@ -116,7 +123,7 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Open a vertical video in landscape. On For You, swipe up for wide videos.",
                     Settings.FULL_SCREEN_BUTTON));
             addPreference(new TogglePreference(context, "Clear display in landscape",
-                    "Hide controls right away. Tap the video and use the three-dot menu to turn this off.",
+                    "Hide controls right away. Tap the video and use the three-dot menu to turn this off or back on.",
                     Settings.FULL_SCREEN_CLEAR));
             addPreference(new TogglePreference(context, "Choose a collection in landscape",
                     "Pick a collection when you add a video to Favorites.",
@@ -124,6 +131,10 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
             addPreference(new TogglePreference(context, "Black landscape menu",
                     "Give the three-dot menu a solid black background.",
                     Settings.FULL_SCREEN_BLACK_MENU));
+            addPreference(new TogglePreference(context, "Hold for the menu in landscape",
+                    "Hold the middle of a video to open the same menu a hold opens in portrait. "
+                            + "Holding either side still plays at 2x.",
+                    Settings.FULL_SCREEN_HOLD_MENU));
         }
         // None of these is auto-advance, and under its heading they read as parts of it: each keeps
         // you on the video you're on, paused behind the comments, held or stopped at its end, or
@@ -457,6 +468,15 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     Settings.SEEKBAR_BIG_HANDLE
             ));
         }
+        if (SettingsStatus.showSeekbarEnabled && SettingsStatus.seekbarSmoothEnabled) {
+            addPreference(new TogglePreference(
+                    context,
+                    "Smooth progress bar",
+                    "Let the progress bar glide along as the video plays instead of moving in "
+                            + "small jumps. It's TikTok's own glide, which most accounts don't get.",
+                    Settings.SEEKBAR_SMOOTH
+            ));
+        }
         if (SettingsStatus.showSeekbarEnabled && SettingsStatus.storySeekbarEnabled) {
             addPreference(new TogglePreference(
                     context,
@@ -781,6 +801,13 @@ public final class PlaybackPreferenceCategory extends ConditionalPreferenceCateg
                     "Lets TikTok use your phone's video decoder from the first video. "
                             + "It can still switch to software when needed.",
                     Settings.HARDWARE_DECODE));
+        }
+        if (SettingsStatus.decoderPriorityEnabled) {
+            addPreference(new TogglePreference(context, "Decode videos at low priority",
+                    "Opens your phone's video decoder without real-time priority. Try it if videos keep "
+                            + "freezing for a moment on a phone with a new Snapdragon chip. If playback gets "
+                            + "worse, turn it off.",
+                    Settings.LOW_PRIORITY_DECODE));
         }
         if (SettingsStatus.videoGrayscaleEnabled) {
             addPreference(new TogglePreference(context, "Grayscale videos",

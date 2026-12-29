@@ -21,6 +21,7 @@ import kotlin.Unit;
 /** Independent local backup transport with restore before any Pillo stores initialize. */
 public final class PilloLocalBackupPatch {
     public static final String NAME = "Pillo - Local backup and restore";
+    public static final String EXPERIMENTAL = NAME + Pillo627.EXPERIMENTAL;
     static final String ACTIVITY = "Lxyz/rtrvr/pillo/ui/backupandrestore/BackupAndRestoreActivity;";
     static final String APP = "Lxyz/rtrvr/pillo/PilloApp;";
     static final String EXTENSION = "Lsoftware/santodan/extension/pillobackup/PilloLocalBackup;";
@@ -32,46 +33,57 @@ public final class PilloLocalBackupPatch {
     static final String CALLBACKS = RESTORE_MENU.substring(0, RESTORE_MENU.length() - 1) + "$rememberChooseRestoreDataOption$1;";
     private PilloLocalBackupPatch() {}
 
-    public static BytecodePatch getPilloLocalBackupPatch() {
-        return PatchKt.bytecodePatch(NAME,
-            "Adds local-file export and restore of Pillo's database, settings and app-managed files, without Google sign-in. Restore replaces current data, keeps a recovery backup and restarts Pillo.",
+    public static BytecodePatch getPilloLocalBackupPatch() { return create(false); }
+    public static BytecodePatch getPilloLocalBackupExperimentalPatch() { return create(true); }
+
+    private static BytecodePatch create(boolean experimental) {
+        return PatchKt.bytecodePatch(experimental ? EXPERIMENTAL : NAME,
+            "Adds local-file export and restore of Pillo's database, settings and app-managed files, without Google sign-in. Restore replaces current data, keeps a recovery backup and restarts Pillo."
+                + (experimental ? Pillo627.EXPERIMENTAL_NOTE : ""),
             false, builder -> {
                 builder.compatibleWith(new Compatibility("xyz.rtrvr.pillo", "Pillo", null, ApkFileType.APK,
-                    null, null, List.of(new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
+                    null, null, experimental ? Collections.singletonList(new AppTarget(null, null, true, Pillo627.MIN_SDK, null)) : List.of(new AppTarget("0.6.31", null, false, null, null), new AppTarget("0.6.30", null, false, null, null), new AppTarget("0.6.27", null, false, null, null), new AppTarget("0.6.20", null, false, null, null)), app.morphe.patcher.patch.FormFactor.MOBILE, false));
                 builder.extendWith(PilloLocalBackupPatch::extensionStream);
                 builder.execute(context -> {
+                    if (experimental) {
+                        Pillo627.anyVersion(context, PilloResolver.Feature.BACKUP, PilloLocalBackupPatch::legacy);
+                        return Unit.INSTANCE;
+                    }
                     if (Pillo627.supports(context)) {
                         Pillo627.localBackup(context);
                         return Unit.INSTANCE;
                     }
                     if (!"xyz.rtrvr.pillo".equals(context.getPackageMetadata().getPackageName())
                         || !"0.6.20".equals(context.getPackageMetadata().getVersionName())) throw unsupported("Expected original Pillo 0.6.20");
-                    List<ClassDef> classes = new ArrayList<>();
-                    context.classDefForEach(c -> { classes.add(c); return Unit.INSTANCE; });
-                    validate(classes);
-                    MutableMethod screen = unique(context.mutableClassDefBy(ACTIVITY).getMethods(), "onCreate", "Landroid/os/Bundle;");
-                    MutableMethod early = unique(context.mutableClassDefBy(APP).getMethods(), "attachBaseContext", "Landroid/content/Context;");
-                    MutableMethod ready = unique(context.mutableClassDefBy(APP).getMethods(), "onCreate");
-                    MutableMethod onboarding = unique(context.mutableClassDefBy(ONBOARDING).getMethods(), "onCreate", "Landroid/os/Bundle;");
-                    MutableMethod restoreMenu = context.mutableClassDefBy(RESTORE_MENU).getMethods().stream()
-                        .filter(m -> m.getName().equals("rememberChooseRestoreDataOption")).findFirst().orElseThrow();
-                    MutableMethod settings = context.mutableClassDefBy(SETTINGS).getMethods().stream()
-                        .filter(m -> m.getName().equals(SETTINGS_ACTION) && m.getParameterTypes().size() == 4)
-                        .findFirst().orElseThrow(() -> unsupported("Missing Settings backup action"));
-                    // Check all three mutations before changing any method.
-                    endIndex(screen); endIndex(ready); checkNotInstalled(onboarding); menuRegisters(restoreMenu);
-                    checkNotInstalled(early);
-                    checkNotInstalled(settings);
-                    append(screen, "attach", "Landroid/app/Activity;", screen.getImplementation().getRegisterCount() - 2);
-                    prepend(early);
-                    append(ready, "afterCreate", "Landroid/content/Context;", ready.getImplementation().getRegisterCount() - 1);
-                    settingsChoice(settings);
-                    attachOnboarding(onboarding);
-                    onboardingChoice(restoreMenu);
+                    legacy(Pillo627.source(context), Pillo627.classes(context));
                     return Unit.INSTANCE;
                 });
                 return Unit.INSTANCE;
             });
+    }
+
+    /** Original 0.6.20 hooks and runtime, for releases with readable Compose names. */
+    static void legacy(Pillo627.Source source, List<ClassDef> classes) {
+        validate(classes);
+        MutableMethod screen = unique(source.methods(ACTIVITY), "onCreate", "Landroid/os/Bundle;");
+        MutableMethod early = unique(source.methods(APP), "attachBaseContext", "Landroid/content/Context;");
+        MutableMethod ready = unique(source.methods(APP), "onCreate");
+        MutableMethod onboarding = unique(source.methods(ONBOARDING), "onCreate", "Landroid/os/Bundle;");
+        MutableMethod restoreMenu = source.methods(RESTORE_MENU).stream()
+            .filter(m -> m.getName().equals("rememberChooseRestoreDataOption")).findFirst().orElseThrow();
+        MutableMethod settings = source.methods(SETTINGS).stream()
+            .filter(m -> m.getName().equals(SETTINGS_ACTION) && m.getParameterTypes().size() == 4)
+            .findFirst().orElseThrow(() -> unsupported("Missing Settings backup action"));
+        // Check all three mutations before changing any method.
+        endIndex(screen); endIndex(ready); checkNotInstalled(onboarding); menuRegisters(restoreMenu);
+        checkNotInstalled(early);
+        checkNotInstalled(settings);
+        append(screen, "attach", "Landroid/app/Activity;", screen.getImplementation().getRegisterCount() - 2);
+        prepend(early);
+        append(ready, "afterCreate", "Landroid/content/Context;", ready.getImplementation().getRegisterCount() - 1);
+        settingsChoice(settings);
+        attachOnboarding(onboarding);
+        onboardingChoice(restoreMenu);
     }
 
     static IllegalStateException unsupported(String reason) { return new IllegalStateException("Unsupported Pillo local backup bytecode: " + reason); }

@@ -1,6 +1,10 @@
 # Builds the patch bundle and publishes it as a GitHub release.
 # The release version is `version` in gradle.properties: raise it to publish an update Morphe Manager notices.
 # Building the same version again replaces that release's files.
+# CHANGELOG.md: Morphe Manager only offers an update for a patched app when the version has a date and the change starts with the app:
+#   ## 1.0.1 (2027-01-31)
+#   - **Spotify - Music widgets:** what changed
+#   - **YouTube Music - Music widgets:** what changed
 # Beta: push to the `dev` branch with a version like 1.1.9-dev.1. It becomes a pre-release, and only people who turned on
 # pre-release updates for this source in Morphe Manager get it (the manager then reads dev's patches-bundle.json and CHANGELOG.md).
 name: Build and release
@@ -67,7 +71,7 @@ jobs:
           test -f "$mpp"
           url="https://github.com/${GITHUB_REPOSITORY}"
           # The release notes (what Morphe Manager shows as the changelog): this version's part of CHANGELOG.md.
-          awk -v v="$version" '$0 == "## " v {on=1; next} /^## / {on=0} on' CHANGELOG.md > notes.md
+          awk -v v="$version" '/^## / {on = ($2 == v); next} on' CHANGELOG.md > notes.md
           printf '\nAdd this repository in Morphe Manager as a patch source: %s\n' "$url" >> notes.md
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$mpp" --clobber
@@ -82,7 +86,7 @@ jobs:
           version, url = sys.argv[1:3]
           bundle = {
               "created_at": datetime.datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%S"),
-              "description": "Morphe patches for Spotify on BYD head units.",
+              "description": "Morphe patches for YouTube Music and Spotify on BYD head units.",
               "download_url": f"{url}/releases/download/v{version}/patches-{version}.mpp",
               "signature_download_url": "",
               "version": version,

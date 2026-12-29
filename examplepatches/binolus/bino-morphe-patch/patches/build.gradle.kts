@@ -28,8 +28,23 @@ patches {
 // generatePatchesList task but never bundled into the APK.
 val patchListGeneratorClasspath = configurations.create("patchListGeneratorClasspath")
 
+val aircompressorSource = configurations.create("aircompressorSource") { isTransitive = false }
+
+// Morphe Manager loads every class of the bundle, and aircompressor's Hadoop codecs need classes Android does not
+// have. Only the Zstd compressor and its helpers go into the bundle.
+val aircompressorZstd = tasks.register<Zip>("aircompressorZstd") {
+    archiveExtension.set("jar")
+    archiveBaseName.set("aircompressor-zstd")
+    from(provider { aircompressorSource.map { zipTree(it) } }) {
+        include("io/airlift/compress/zstd/**", "io/airlift/compress/*.class")
+        exclude("**/*Codec*", "**/*Hadoop*")
+    }
+}
+
 dependencies {
     compileOnly(libs.gson)
+    aircompressorSource(libs.aircompressor)
+    compileOnly(files(aircompressorZstd.flatMap { it.archiveFile }))
     patchListGeneratorClasspath(libs.gson)
 
     // Android API level 26 is the minimum API the patches are compiled for (see buildAndroid).
@@ -44,6 +59,14 @@ animalsniffer {
 
 tasks {
     val patchesFile = jar.flatMap { it.archiveFile }
+
+    // GPLv3 Section 7b requires the NOTICE text to ship with binaries, not only the source.
+    named<Jar>("jar") {
+        from(aircompressorZstd.map { zipTree(it.archiveFile) })
+        from(rootProject.files("NOTICE", "LICENSE")) {
+            into("META-INF")
+        }
+    }
 
     register<JavaExec>("generatePatchesList") {
         description = "Build patch with patch list"
@@ -85,8 +108,15 @@ tasks {
     }
 
     val extractPatchesClasses = register<Sync>("extractPatchesClasses") {
+        // Sync only removes outputs it previously wrote; clear stale classes when the filter changes.
+        doFirst {
+            delete(layout.buildDirectory.dir("animalsniffer/patches-classes"))
+        }
         from(desugarPatchesClasses.map { zipTree(it.outputs.files.singleFile) }) {
             include("**/*.class")
+            // Bundled aircompressor zstd only runs on the patcher host (desktop JVM), never on Android;
+            // its sun.misc.Unsafe fast paths are not Android APIs and must not fail the API check.
+            exclude("io/airlift/compress/**")
         }
         into(layout.buildDirectory.dir("animalsniffer/patches-classes"))
     }

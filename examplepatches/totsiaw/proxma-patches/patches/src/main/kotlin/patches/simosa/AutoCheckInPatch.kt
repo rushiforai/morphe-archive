@@ -80,14 +80,15 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
  * The app's shrinker renames every class in these packages on each release, and it also reshuffles
  * the field and method letters inside them:
  *
- *                                   3.3.4.2 / 3.3.5      3.3.7
- *   check-in ViewModel              Li4/v;               Ll4/u;
- *   its check-in state flow         j0                   f0   (3.3.7 also has a j0 - a different flow)
- *   publish lambda -> ViewModel     Li4/v$n;->e          Ll4/u$n;->x
- *   check-in event enum             Li4/c;               Ll4/c;
- *   ladder ViewModel                Le4/N;               Lh4/O;
- *   ladder state                    Le4/U;               Lh4/V;
- *   coroutine Job / onCompletion    Lub/z0;->n           LRb/A0;->l
+ *                                   3.3.4.2 / 3.3.5      3.3.7          3.3.8
+ *   check-in ViewModel              Li4/v;               Ll4/u;         Lm4/u;
+ *   its check-in state flow         j0                   f0 (*)         f0
+ *   publish lambda -> ViewModel     Li4/v$n;->e          Ll4/u$n;->x    Lm4/u$n;->x
+ *   check-in event enum             Li4/c;               Ll4/c;         Lm4/c;
+ *   ladder ViewModel                Le4/N;               Lh4/O;         Li4/O;
+ *   ladder state                    Le4/U;               Lh4/V;         Li4/V;
+ *   coroutine Job / onCompletion    Lub/z0;->n           LRb/A0;->l     LXb/A0;->n
+ *   (*) 3.3.7 also has a j0 - a different flow.
  *
  * The shape of every anchor stayed the same, so each one is found from what it does (the strings
  * it logs, the unobfuscated types it handles, the calls it makes), and every derivation is checked
@@ -164,26 +165,31 @@ private fun Method.hasString(value: String) =
 private fun Method.isPrivateFinal() =
     AccessFlags.PRIVATE.isSet(accessFlags) && AccessFlags.FINAL.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags)
 
+private fun Method.isFinalInstance() =
+    AccessFlags.FINAL.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags)
+
 private fun Method.isPublicFinal() =
     AccessFlags.PUBLIC.isSet(accessFlags) && AccessFlags.FINAL.isSet(accessFlags) && !AccessFlags.STATIC.isSet(accessFlags)
 
 private fun packageOf(type: String) = type.substringBeforeLast('/') + "/"
 
 /**
- * The ladder ViewModel's "a response arrived" entry point (`t2()` up to 3.3.7) and the index of the
- * completion-callback registration in it. Every response handler stores the response and then
+ * The ladder ViewModel's "a response arrived" entry point (`t2()` up to 3.3.7, `y2()` on 3.3.8) and
+ * the index of the completion-callback registration in it. Every response handler stores the response and then
  * calls this method; it launches the coroutine that applies the response to the state flows and
  * registers a completion callback on the returned Job:
  *
  *     job = <pkg>/i;->d(viewModelScope, ..., new <ApplyLambda>(this, null), 2, null)
  *     job.<invokeOnCompletion>(new <Callback>(this))
  *
- * The patch hooks that callback (see the header). This is the only zero-argument private method of
- * the ViewModel that both launches a coroutine and registers a `Function1` on the launched Job.
+ * The patch hooks that callback (see the header). This is the only zero-argument final instance
+ * method of the ViewModel that both launches a coroutine and registers a `Function1` on the launched
+ * Job. Its visibility is not matched: it is private up to 3.3.7, and 3.3.8 made it public because the
+ * screen class now calls it directly.
  */
 private fun findResponseApplied(ladder: ClassDef): Pair<Method, Int> {
     val candidates = ladder.methods.mapNotNull { m ->
-        if (!m.isPrivateFinal() || m.parameterTypes.isNotEmpty() || m.returnType != "V") return@mapNotNull null
+        if (!m.isFinalInstance() || m.parameterTypes.isNotEmpty() || m.returnType != "V") return@mapNotNull null
         val refs = m.referencesOf()
         val launch = refs.indexOfFirst { isCoroutineLaunch(it) }
         if (launch < 0) return@mapNotNull null
@@ -518,7 +524,31 @@ val autoCheckInPatch = bytecodePatch(
             as ReferenceInstruction).reference as FieldReference)
         check(claimedFlag.definingClass == ladderViewModel) { "${claim.name}() gates on a foreign flag" }
 
-        val responseField = ladder.fields.single { it.type == SIMOSA_REWARD_RESPONSE }
+        // The applied ladder response. Up to 3.3.7 it is the ViewModel's only DailyRewardResponse
+        // field. 3.3.8 adds a second one (the post-claim pending-reward popup), so then take the
+        // field the ViewModel's public `()DailyRewardResponse` getter returns (`X1()` -> `X` on 3.3.8).
+        val responseFields = ladder.fields.filter {
+            it.type == SIMOSA_REWARD_RESPONSE && !AccessFlags.STATIC.isSet(it.accessFlags)
+        }
+        check(responseFields.isNotEmpty()) { "ladder ViewModel has no DailyRewardResponse field" }
+        val responseField = responseFields.singleOrNull()?.name ?: run {
+            val getters = ladder.methods.filter {
+                it.isPublicFinal() && it.parameterTypes.isEmpty() && it.returnType == SIMOSA_REWARD_RESPONSE
+            }
+            check(getters.size == 1) {
+                "${responseFields.map { it.name }}: expected one ladder response getter, found ${getters.map { it.name }}"
+            }
+            val read = getters.single().implementation?.instructions?.firstOrNull { insn ->
+                val field = (insn as? ReferenceInstruction)?.reference as? FieldReference
+                insn.opcode == Opcode.IGET_OBJECT && field != null &&
+                    field.definingClass == ladderViewModel && field.type == SIMOSA_REWARD_RESPONSE
+            }
+            val name = ((read as? ReferenceInstruction)?.reference as? FieldReference)?.name
+            check(name != null && responseFields.count { it.name == name } == 1) {
+                "ladder response getter ${getters.single().name}() does not return one of ${responseFields.map { it.name }}"
+            }
+            name
+        }
 
         // The rung the "Claim it Now!" button claims: every call site of the claim method reads it
         // from the ladder state just before the call — `<State>->i()DaysListItem` on 3.3.4.2 to 3.3.7.
@@ -573,7 +603,7 @@ val autoCheckInPatch = bytecodePatch(
                 invoke-static {v0, v6}, $AUTO_CLAIM->check($CONTEXT Ljava/lang/String;)Ljava/lang/String;
                 move-result-object v1
                 if-nez v1, :proxma_skip
-                iget-object v1, p0, $ladderViewModel->${responseField.name}:$SIMOSA_REWARD_RESPONSE
+                iget-object v1, p0, $ladderViewModel->$responseField:$SIMOSA_REWARD_RESPONSE
                 if-eqz v1, :proxma_no_response
                 invoke-virtual {v1}, $SIMOSA_REWARD_RESPONSE->getData()$SIMOSA_REWARD_DATA
                 move-result-object v1

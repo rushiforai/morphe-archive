@@ -20,4 +20,3 @@
 - `avatar-telegram-boosty-1024.png` — аватарка `1024×1024` для Telegram `@swiftkey_reborn` и Boosty (с безопасным отступом под круглую маску).
 - `github-social-preview-1280x640.png` — обложка для **GitHub → Settings → Social preview** (`1280×640`).
 - `readme-boosty-banner-1600x400.png` — шапка для `README.md` и обложки Boosty (`1600×400`).
-- `adaptive-icons/` — готовые адаптивные слои Android (`mdpi`..`xxxhdpi`) для Release и Beta.

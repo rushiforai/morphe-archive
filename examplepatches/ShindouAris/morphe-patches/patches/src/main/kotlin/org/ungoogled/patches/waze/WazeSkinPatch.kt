@@ -33,27 +33,27 @@ internal val wazeSkinPatch = resourcePatch(
     description = "Sets the Waze Mod's map colours in Waze's lua skins.",
 ) {
     execute {
-        for ((variant, colors) in readSkinColors()) {
-            for (directory in listOf("", "experiment/")) {
-                val name = "skin_values.$variant.lua"
-                val file = get("assets/res/skins/default/$directory$name")
-                if (!file.isFile) throw PatchException("$directory$name not found: not the Waze build the colours were made for")
-                // Keep the original night palette for the OLED switch, including editor and experiment.
-                if (variant == "night" || variant == "editor.night") {
-                    val stock = get("assets/gw_stock_night/$directory$name", copy = false)
-                    stock.parentFile.mkdirs()
-                    file.copyTo(stock, overwrite = true)
-                }
-                var text = file.readText(Charsets.UTF_8)
-                for ((color, value) in colors) {
-                    val line = Regex("^([ \\t]*${Regex.escape(color)}[ \\t]*=[ \\t]*)rgba?\\([^)]*\\)", RegexOption.MULTILINE)
-                    if (line.findAll(text).count() != 1) {
-                        throw PatchException("$directory$name: $color is not one line: not the Waze build the colours were made for")
-                    }
-                    text = line.replace(text) { it.groupValues[1] + value }
-                }
-                file.writeText(text, Charsets.UTF_8)
+        for ((key, colors) in readSkinColors()) {
+            val directory = if (key.startsWith("experiment/")) "experiment/" else ""
+            val variant = key.removePrefix(directory)
+            val name = "skin_values.$variant.lua"
+            val file = get("assets/res/skins/default/$directory$name")
+            if (!file.isFile) throw PatchException("$directory$name not found: not the Waze build the colours were made for")
+            // Keep the original night palette for the OLED switch, including editor and experiment.
+            if (variant == "night" || variant == "editor.night") {
+                val stock = get("assets/gw_stock_night/$directory$name", copy = false)
+                stock.parentFile.mkdirs()
+                file.copyTo(stock, overwrite = true)
             }
+            var text = file.readText(Charsets.UTF_8)
+            for ((color, value) in colors) {
+                val line = Regex("^([ \\t]*${Regex.escape(color)}[ \\t]*=[ \\t]*)rgba?\\([^)]*\\)", RegexOption.MULTILINE)
+                if (line.findAll(text).count() != 1) {
+                    throw PatchException("$directory$name: $color is not one line: not the Waze build the colours were made for")
+                }
+                text = line.replace(text) { it.groupValues[1] + value }
+            }
+            file.writeText(text, Charsets.UTF_8)
         }
     }
 }

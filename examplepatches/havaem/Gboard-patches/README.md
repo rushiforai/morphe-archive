@@ -31,13 +31,13 @@
     <img width="400" alt="A sticker pack with tagged stickers" src="assets/readme/sticker_pack.png">
   </p>
 
-  A built-in editor removes plain backgrounds, rounds corners, and adds outlines, on one sticker or several at once, while keeping the original so edits can be undone later. Packs can have default edits, a chosen cover, drag-and-drop ordering, and can be hidden from the keyboard without being deleted. Images in the clipboard can be dropped straight into a pack.
+  A built-in editor removes plain backgrounds, rounds corners, and adds outlines, on one sticker or several at once, while keeping the original so edits can be undone later. Packs can have default edits, a chosen cover, drag-and-drop ordering or sorting by newest, oldest or most used, and can be hidden from the keyboard without being deleted. Images in the clipboard can be dropped straight into a pack. A <b>+</b> tile in front of your packs and your recent stickers opens these settings from the keyboard.
 
   <p>
     <img width="400" alt="Sticker editor with background, corner and outline sliders" src="assets/readme/sticker_editor.png">
   </p>
 
-  Packs export as a ZIP, or all at once into one backup ZIP, and import from those ZIPs, WhatsApp <code>.wastickers</code> files, or a plain ZIP of images.
+  Packs export as a ZIP, or all at once into one backup ZIP, and import from those ZIPs, WhatsApp <code>.wastickers</code> files, or a plain ZIP of images, as new packs or into an existing one. <b>Import from web page</b> opens a link you paste, shows the images on that page, and adds the ones you pick to a new or existing pack. Images a pack already has are skipped. Selected stickers can be moved to another or a new pack. Only import images you have the right to use.
 
   Stickers can carry any number of tags, such as <code>cười</code> or <code>haha</code>. Typing a matching word, ignoring case and accents, shows the sticker above the keyboard to send with one tap. Tagged stickers show a <b>#</b> on the grid, and <b>Tag stickers</b> lists every sticker in a pack with its tags.
 

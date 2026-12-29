@@ -80,6 +80,8 @@ The runtime in `orca/runtime/` is plain Java compiled against `android.jar` and 
 
 ## Adding a version
 
+The compatibility check does this on Wednesdays and Saturdays. By hand:
+
 1. Build the adapter for the new version (above); it reads the version from the source's
    `mobile/app.json`.
 2. Add the version to `ORCA_VERSIONS` in `Compatibility.kt`.

@@ -1740,7 +1740,7 @@ The Translate comments button in a LIVE room also needs a Japanese SIM. Turn on 
 Comments only scroll on videos PineDrama has turned them on for, so most videos stay the same.	Laufende Kommentare erscheinen nur auf Videos, für die PineDrama sie eingeschaltet hat, daher bleiben die meisten Videos unverändert.
 
 Pick videos to save from profile grids	Videos in Profilrastern zum Speichern auswählen
-Puts a circle on each video in a profile, Liked or Favorites grid. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.	Setzt einen Kreis auf jedes Video in einem Profil-, Gefällt-mir- oder Favoritenraster. Wähle bis zu %1$s aus und tippe dann auf Speichern, um sie nacheinander zu speichern, mit Zähler und Abbrechen.
+Puts a circle on each video in a profile, Liked or Favorites grid, and on each episode you can already watch in a drama's episode list. Pick up to %1$s, then tap Save to save them one after another, with a count and Cancel.	Setzt einen Kreis auf jedes Video in einem Profil-, Gefällt-mir- oder Favoritenraster und auf jede Folge, die du in der Folgenliste eines Dramas schon ansehen kannst. Wähle bis zu %1$s aus und tippe dann auf Speichern, um sie nacheinander zu speichern, mit Zähler und Abbrechen.
 Pick for saving	Zum Speichern auswählen
 You can pick up to %1$s at a time	Du kannst höchstens %1$s auf einmal auswählen
 One picked	Eins ausgewählt
@@ -2090,3 +2090,10 @@ Show categories as rows	Kategorien als Zeilen zeigen
 That file turned off the %1$s switch	Diese Datei hat den Schalter „%1$s“ ausgeschaltet
 That file changed the website in shared links to %1$s	Diese Datei hat die Website in geteilten Links auf %1$s geändert
 That file made the save button send links to %1$s	Durch diese Datei schickt die Speichern-Schaltfläche Links an %1$s
+
+UI size	Oberflächengröße
+Makes PineDrama's whole interface smaller, text and buttons alike, so more fits on screen. 100 leaves it as it is. Restart PineDrama to see the change.	Macht die ganze Oberfläche von PineDrama kleiner, Text und Schaltflächen gleichermaßen, damit mehr auf den Bildschirm passt. Bei 100 bleibt sie, wie sie ist. Starte PineDrama neu, um die Änderung zu sehen.
+# context: the one sentence on the card at the top of HushPine's main settings page, under About your PineDrama account; a red ! marks the switches TikTok can see
+TikTok can see the switches with a red !, so leave those off if you'd rather play it safe.	TikTok sieht die Schalter mit einem roten !, also lass sie aus, wenn du auf Nummer sicher gehen willst.
+# context: a button on that card, before Got it, that searches the settings for the switches marked with a red !
+See them	Anzeigen

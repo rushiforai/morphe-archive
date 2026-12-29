@@ -192,15 +192,57 @@ function Get-PatchDefaultsCatalog {
     (ConvertTo-Json -InputObject $catalog -Depth 32).Replace("`r`n", "`n") + "`n"
 }
 
+# Settings search finds a row by the name of the patch that owns it, so the extension gets the
+# same ownership as a table: each patch's name, then the keys of its settings.
+function Get-PatchOwnersJava {
+    param([string]$Catalog)
+    $patches = (ConvertFrom-Json -AsHashtable -InputObject $Catalog).patches
+    $names = [string[]]@($patches.Keys)
+    [Array]::Sort($names, [StringComparer]::Ordinal)
+    $rows = foreach ($name in $names) {
+        $values = (@($name) + @($patches[$name])) | ForEach-Object { '"' + $_.Replace('\', '\\').Replace('"', '\"') + '"' }
+        '            {' + ($values -join ', ') + '},'
+    }
+    @(
+        '/*'
+        ' * Copyright 2026 HushPine contributors'
+        ' * https://github.com/SysAdminDoc/HushPine'
+        ' */'
+        'package app.morphe.extension.pinedrama.settings.preference;'
+        ''
+        '/**'
+        ' * Each patch''s name in Morphe, then the keys of the settings it owns, so settings search finds'
+        ' * a row by the name of its patch. Written by scripts/gen-patch-defaults.ps1 from'
+        ' * patches/settings-defaults-owners.json: run that instead of editing here.'
+        ' */'
+        'final class PatchOwners {'
+        '    private PatchOwners() {'
+        '    }'
+        ''
+        '    static final String[][] PATCHES = {'
+        $rows
+        '    };'
+        '}'
+    ) -join "`n"
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
     $outputPath = Join-Path $Root 'patches/src/main/resources/settings-defaults.json'
+    $ownersPath = Join-Path $Root 'extensions/pinedrama/src/main/java/app/morphe/extension/pinedrama/settings/preference/PatchOwners.java'
     $generated = Get-PatchDefaultsCatalog $Root
+    $owners = (Get-PatchOwnersJava $generated) + "`n"
     if ($Check) {
         if (-not [IO.File]::Exists($outputPath) -or [IO.File]::ReadAllText($outputPath) -cne $generated) {
             throw 'Settings defaults catalog is stale: run scripts/gen-patch-defaults.ps1'
         }
+        if (-not [IO.File]::Exists($ownersPath) -or [IO.File]::ReadAllText($ownersPath) -cne $owners) {
+            throw 'PatchOwners.java is stale: run scripts/gen-patch-defaults.ps1'
+        }
     }
-    else { [IO.File]::WriteAllText($outputPath, $generated, [Text.UTF8Encoding]::new($false)) }
+    else {
+        [IO.File]::WriteAllText($outputPath, $generated, [Text.UTF8Encoding]::new($false))
+        [IO.File]::WriteAllText($ownersPath, $owners, [Text.UTF8Encoding]::new($false))
+    }
     $catalog = ConvertFrom-Json -AsHashtable -InputObject $generated
     Write-Host "Settings defaults catalog: $($catalog.settings.Count) settings"
 }

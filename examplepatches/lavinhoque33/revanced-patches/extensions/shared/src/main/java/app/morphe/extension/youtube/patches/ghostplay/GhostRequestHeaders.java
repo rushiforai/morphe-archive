@@ -39,12 +39,14 @@ final class GhostRequestHeaders {
     private GhostRequestHeaders() {}
 
     /** Null means keep the entire signed request. A private request may itself have a null body. */
-    private record AnonymousRequest(@Nullable byte[] body) {}
+    private record AnonymousRequest(@Nullable byte[] body, @Nullable String id, boolean reel, boolean page) {}
 
     static Map<String, String> sanitize(String url, Map<String, String> headers, @Nullable byte[] body) {
         if (url == null || !targetPath(url)) return headers;
         AnonymousRequest request = playbackRequest(url, body);
-        return request == null ? headers : strip(headers, request.body() == body ? null : request.body());
+        if (request == null) return headers;
+        if (request.page() && hasAuthorization(headers)) GhostSave.watch(request.id(), request.reel());
+        return strip(headers, request.body() == body ? null : request.body());
     }
 
     // The next instruction takes the replacement before any observer can retain the headers.
@@ -103,6 +105,7 @@ final class GhostRequestHeaders {
     /** The account headers of a search are removed only while a Ghost session or timer is active. */
     static Map<String, String> searchHeaders(Map<String, String> headers, boolean ghostSession, @Nullable byte[] body) {
         if (!ghostSession) return headers;
+        if (hasAuthorization(headers)) GhostSave.search();
         byte[] anonymous = anonymousSearchBody(body);
         return strip(headers, anonymous == body ? null : anonymous);
     }
@@ -117,7 +120,7 @@ final class GhostRequestHeaders {
     static MediaHttpRequest sanitizeNativeSearch(MediaHttpRequest request) {
         if (!(request instanceof WebMediaRequest bridge) || !isSearchRequest(bridge.patch_getUrl())) return request;
         byte[] body = bridge.patch_getBody();
-        return withoutIdentity(bridge, body, anonymousSearchBody(body));
+        return withoutIdentity(bridge, body, anonymousSearchBody(body), null);
     }
 
     static MediaHttpRequest sanitizeNative(MediaHttpRequest request) {
@@ -127,10 +130,11 @@ final class GhostRequestHeaders {
 
         byte[] body = bridge.patch_getBody();
         AnonymousRequest anonymous = playbackRequest(url, body);
-        return anonymous == null ? request : withoutIdentity(bridge, body, anonymous.body());
+        return anonymous == null ? request : withoutIdentity(bridge, body, anonymous.body(), anonymous);
     }
 
-    private static MediaHttpRequest withoutIdentity(WebMediaRequest bridge, byte[] original, byte[] body) {
+    private static MediaHttpRequest withoutIdentity(WebMediaRequest bridge, byte[] original, byte[] body,
+                                                    @Nullable AnonymousRequest playback) {
         ArrayList<HttpHeader> headers = bridge.patch_getHeaders();
         if (headers == null) return body == original ? bridge : bridge.patch_withBody(body);
 
@@ -138,6 +142,10 @@ final class GhostRequestHeaders {
         for (int i = 0; i < headers.size(); i++) {
             HttpHeader header = headers.get(i);
             if ((Object) header instanceof MediaHttpHeader named && remove(named.patch_getName(), body != original)) {
+                if ("authorization".equalsIgnoreCase(named.patch_getName())) {
+                    if (playback == null) GhostSave.search();
+                    else if (playback.page()) GhostSave.watch(playback.id(), playback.reel());
+                }
                 if (filtered == null) {
                     filtered = new ArrayList<>(headers.size() - 1);
                     filtered.addAll(headers.subList(0, i));
@@ -183,9 +191,20 @@ final class GhostRequestHeaders {
         if (!GhostPlayPatch.shouldStripHeaders(id, shortRequest, playerRequest)) return null;
 
         // Unknown continuations, even without a video ID, may still belong to the private watch page.
-        if (request == null) return new AnonymousRequest(body);
+        if (request == null) return new AnonymousRequest(body, null, false, false);
         if (id == null && path.equals(NEXT) && request.isCommentsContinuation()) return null;
-        return new AnonymousRequest(request.anonymize(body, nested, path.equals(WATCH)));
+        boolean page = shortRequest || ((path.equals(NEXT) || path.equals(WATCH))
+                && (id != null || request.isPlaylistStart(nested)));
+        return new AnonymousRequest(request.anonymize(body, nested, path.equals(WATCH)), id, shortRequest, page);
+    }
+
+    private static boolean hasAuthorization(Map<String, String> headers) {
+        for (var header : headers.entrySet()) {
+            if ("authorization".equalsIgnoreCase(header.getKey())) {
+                return header.getValue() != null && !header.getValue().isEmpty();
+            }
+        }
+        return false;
     }
 
     static boolean isPlaybackTrackingPath(String path) {

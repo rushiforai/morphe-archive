@@ -18,16 +18,15 @@ private val QUICK_SETTINGS = Compatibility(
     packageName = "it.simonesestito.ntiles",
     apkFileType = ApkFileType.APK,
     appIconColor = 0x2196F3,
-    targets = listOf(AppTarget(version = "12.0.3-17888438")),
+    targets = listOf(AppTarget(version = "12.2.1-21623222")),
 )
 
 /**
- * Method P() in MainActivity.
- * Only loads the interstitial if flag N (qs_remove_ads_sub) is false.
- * Fixed log strings and unit ID → stable fingerprint.
- * Early return prevents loading the interstitial.
+ * MainActivity.Q() — loads interstitial when paid flag is off.
+ * Strings unique to this method in 12.2.1.
  */
-private object LoadInterstitialFingerprint : Fingerprint(
+private object NTilesLoadInterstitialFingerprint : Fingerprint(
+    definingClass = "Lit/simonesestito/ntiles/ui/activity/MainActivity;",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
     returnType = "V",
     parameters = listOf(),
@@ -39,11 +38,9 @@ private object LoadInterstitialFingerprint : Fingerprint(
 )
 
 /**
- * MainActivity onCreate.
- * On start set N = true so the app treats the local ads preference as active
- * (hides purchase buttons and skips banners).
+ * MainActivity.onCreate — set local paid flag N = true at start.
  */
-private object MainActivityOnCreateFingerprint : Fingerprint(
+private object NTilesMainActivityOnCreateFingerprint : Fingerprint(
     definingClass = "Lit/simonesestito/ntiles/ui/activity/MainActivity;",
     name = "onCreate",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
@@ -51,10 +48,23 @@ private object MainActivityOnCreateFingerprint : Fingerprint(
     parameters = listOf("Landroid/os/Bundle;"),
 )
 
+/**
+ * UMP consent gate used for "Can request ads".
+ * Returning false keeps the ad request path quiet.
+ */
+private object NTilesCanRequestAdsFingerprint : Fingerprint(
+    definingClass = "Ljk3;",
+    name = "a",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+    returnType = "Z",
+    parameters = listOf(),
+    strings = listOf("is_pub_misconfigured"),
+)
+
 @Suppress("unused")
 val unlockRemoveAdsPatch = bytecodePatch(
-    name = "Hide ads",
-    description = "Hides ads.",
+    name = "Hide ads and unlock remove-ads",
+    description = "Hides ads, unlocks remove-ads, and turns off PairIP license checks.",
     default = true,
 ) {
     compatibleWith(QUICK_SETTINGS)
@@ -66,13 +76,18 @@ val unlockRemoveAdsPatch = bytecodePatch(
         spoofInstallSourcePatch,
         spoofSignatureVerificationPatch,
     )
-    execute {
-        // No carga el intersticial.
-        LoadInterstitialFingerprint.method.returnEarly()
 
-        // At onCreate start (after super), set N = true.
-        // p0 = this (MainActivity).
-        val onCreate = MainActivityOnCreateFingerprint.method
+    execute {
+        // Never load the interstitial ad.
+        NTilesLoadInterstitialFingerprint.method.returnEarly()
+
+        // Consent / can-request-ads → false.
+        runCatching {
+            NTilesCanRequestAdsFingerprint.method.returnEarly(false)
+        }
+
+        // After super.onCreate, force paid flag N = true.
+        val onCreate = NTilesMainActivityOnCreateFingerprint.method
         onCreate.addInstructions(
             1,
             """

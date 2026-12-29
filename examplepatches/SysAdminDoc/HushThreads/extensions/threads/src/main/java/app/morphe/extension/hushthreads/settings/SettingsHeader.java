@@ -19,48 +19,38 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 
-import app.morphe.extension.shared.L10n;
 import app.morphe.extension.shared.Logger;
-import app.morphe.extension.shared.Utils;
 
 /**
- * The top of the main settings page: HushThreads' logo at the start, with its name in the logo's
- * blues and the version line beside it, over the notice, the search and the rows. Nothing on it
- * can be tapped. HushGram's is a row of its list; this list's rows are counted and placed by
- * position, so the row goes straight into the page's {@link HeaderColumn}, which slides it up
- * under the bar as the list scrolls.
+ * The main settings page's name in the bar beside Back (the 2026-12-28 redesign): HushThreads'
+ * logo and its name on one line. Back sat alone on a bar over a header row of its own, and the two
+ * took about 100 dp before the first setting. The version and build sit under About.
  */
 final class SettingsHeader {
     /** Tags of its parts, for the tests. */
     static final String ICON = "hushthreads-header-icon";
     static final String NAME = "hushthreads-header-name";
-    static final String VERSION = "hushthreads-header-version";
     /** The drawable the settings patch adds for the icon, as SettingsLogo.kt names it. */
     static final String LOGO = "hushthreads_settings_logo";
 
     private SettingsHeader() {
     }
 
-    /** The row holding all three. */
+    /** The row holding both. */
     static final String ROW = "hushthreads-header";
     /** The logo's size, and the room between it and the name. */
-    static final int LOGO_DP = 44;
-    static final int LOGO_GAP_DP = 12;
+    static final int LOGO_DP = 26;
+    static final int LOGO_GAP_DP = 10;
+    /** The name's size, the same as a category page's name in the bar. */
+    static final int NAME_SP = 20;
 
-    /**
-     * Adds the header to [column], in [colors]: the logo at the start, with the name and the version
-     * line beside it, so the page's rows start higher up. Returns the row.
-     */
-    static LinearLayout addTo(LinearLayout column, ScreenColors colors) {
-        Context context = column.getContext();
+    /** The logo and the name, in [colors], for the bar. */
+    static LinearLayout brand(Context context, ScreenColors colors) {
         float density = context.getResources().getDisplayMetrics().density;
-        int side = Math.round((ScreenColors.CARD_SIDE_DP + 14) * density);
-
         LinearLayout row = new LinearLayout(context);
         row.setTag(ROW);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPaddingRelative(side, Math.round(12 * density), side, Math.round(8 * density));
 
         ImageView icon = new ImageView(context);
         icon.setTag(ICON);
@@ -72,39 +62,30 @@ final class SettingsHeader {
         LinearLayout.LayoutParams iconSpace = new LinearLayout.LayoutParams(size, size);
         iconSpace.setMarginEnd(Math.round(LOGO_GAP_DP * density));
         row.addView(icon, iconSpace);
-
-        LinearLayout text = new LinearLayout(context);
-        text.setOrientation(LinearLayout.VERTICAL);
-        row.addView(text, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        // Past 130% the name needs the logo's room to stay whole between Back and the search button.
+        if (context.getResources().getConfiguration().fontScale > 1.3f) icon.setVisibility(View.GONE);
 
         TextView name = new TextView(context);
         name.setTag(NAME);
         name.setText("HushThreads");
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
-        name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        // Plain, in the title colour on one line, as a category's name is beside Back.
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, NAME_SP);
+        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        name.setTextColor(colors.title);
         name.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        fitName(name);
         name.setAccessibilityHeading(true);
-        ShimmerTitle.wear(name, colors.background);
-        text.addView(name, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-
-        TextView version = new TextView(context);
-        version.setTag(VERSION);
-        version.setText(L10n.f("Version %1$s for Threads %2$s",
-                L10n.isolate(Utils.getPatchesReleaseVersion()), L10n.isolate(Utils.getAppVersionName())));
-        version.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13);
-        version.setTextColor(colors.summary);
-        version.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        LinearLayout.LayoutParams versionSpace = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        versionSpace.topMargin = Math.round(2 * density);
-        text.addView(version, versionSpace);
-
-        column.addView(row, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         return row;
+    }
+
+    /**
+     * One line that shrinks to fit rather than cut a word off, for a long translated page name at a
+     * large font size: the bar has no room for a second line.
+     */
+    static void fitName(TextView name) {
+        name.setMaxLines(1);
+        name.setAutoSizeTextTypeUniformWithConfiguration(12, NAME_SP, 1, TypedValue.COMPLEX_UNIT_SP);
     }
 
     /**

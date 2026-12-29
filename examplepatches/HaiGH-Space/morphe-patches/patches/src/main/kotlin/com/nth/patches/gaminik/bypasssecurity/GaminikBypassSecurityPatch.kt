@@ -53,7 +53,7 @@ val gaminikBypassSecurityPatch = patch(
     default = true
 ) {
     compatibleWith(COMPATIBILITY_GAMINIK)
-    extendWith("extensions/extension.mpe")
+    extendWith("extensions/gaminik.mpe")
 
     execute {
         // 1. Wrap KSec.<clinit> in a try-catch block to swallow ApplicationIllegalException thrown by JNI_OnLoad

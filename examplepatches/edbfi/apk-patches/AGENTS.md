@@ -232,6 +232,8 @@ and `skills-lock.json` together.
 - Require green CI on the tagged commit before signing both bundles with the same Ed25519 publisher key.
   Verify `keys/morphe-signing.pub` and `keys/reseam-signing.pub` at the tag.
   Keep `scripts/release-virustotal.sh` in place for edbfi-ci.
+- The ML-DSA-87 release key, shared with EasyHDR and game-mods, also signs both bundles. Signing secrets live in the
+  `release` environment, which only `v*` tags can use. `keys/release-signing.asc` verifies releases up to v0.6.0.
 - The [release workflow](.github/workflows/release.yml) owns `patches-bundle.json`. Never edit it by hand.
   During Morphe key rotation the feed keeps the old key until a release publishes the new one.
   Keep the archived v0.4.0 ReVanced feed attachment until v1.0.0.

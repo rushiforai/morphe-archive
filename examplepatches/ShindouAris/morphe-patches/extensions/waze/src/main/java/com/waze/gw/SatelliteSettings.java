@@ -236,7 +236,8 @@ final class SatelliteSettings {
         if (insets!=null) inset=insets.getSystemWindowInsetTop();
         lp.topMargin=inset+theme.dp(9);
         // Place the attribution with the map so Compose menus and navigation controls stay above it.
-        View map=a.findViewById(0x7f0a0816); // wazeMapAndroidView, 5.27.90.900
+        int mapId = a.getResources().getIdentifier("wazeMapAndroidView", "id", "com.waze");
+        View map = mapId == 0 ? null : a.findViewById(mapId);
         ViewParent parent=map==null?null:map.getParent();
         while (parent!=null && !(parent instanceof FrameLayout)) parent=parent.getParent();
         if (parent instanceof FrameLayout) ((FrameLayout)parent).addView(badge,lp);

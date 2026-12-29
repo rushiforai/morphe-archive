@@ -196,7 +196,7 @@ function swipeDemo(side, action, prefix = "", still = false, hold = 100, real = 
     // SwipeControlsOverlayLayout: speed always shows on the horizontal bar (or the ring), never a vertical one
     const circ = style.startsWith("CIRCULAR"), vert = style.startsWith("VERTICAL") && action !== "SPEED", min = style.includes("MINIMAL");
     const bgA = slid("morphe_swipe_overlay_background_opacity") / 100;
-    const gl = playerGlass(`rgba(0,0,0,${bgA})`), back = gl ? glassCss(gl) : `background:rgba(0,0,0,${bgA});`; // (Glass player controls draws this overlay too)
+    const gl = playerGlass(`rgba(0,0,0,${bgA})`, { part: "swipe_overlay" }), back = gl ? glassCss(gl) : `background:rgba(0,0,0,${bgA});`; // (Glass player controls draws this overlay too)
     const col = argb(V(action === "VOLUME" ? "morphe_swipe_overlay_progress_volume_color" : action === "BRIGHTNESS" ? "morphe_swipe_overlay_progress_brightness_color" : "morphe_swipe_overlay_progress_speed_color"), "#fff");
     const ts = slid("morphe_swipe_text_overlay_size") * .8;
     const txt = `<span class="hv" style="font-size:${ts}px;font-weight:600;color:#fff;font-variant-numeric:tabular-nums;white-space:nowrap">${action === "SPEED" ? "1.00" : "20"}</span>`;

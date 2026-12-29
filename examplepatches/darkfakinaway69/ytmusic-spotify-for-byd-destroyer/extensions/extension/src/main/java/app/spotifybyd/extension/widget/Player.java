@@ -150,7 +150,7 @@ final class Player {
             failures = 0;
             Log.i(MusicWidgets.TAG, "Connected to the player");
             read();
-            if (MusicWidgets.spotify && now.picks.isEmpty()) browsePicks(mine);
+            if (MusicWidgets.spotify) browsePicks(mine);   // each time: the saved ones may be old
             if (waitingAction != null && MusicWidgets.now() - waitingSince < TAP_WAITS_MS) act(waitingAction, waitingValue);
             waitingAction = null;
         } catch (Throwable t) {
@@ -420,6 +420,7 @@ final class Player {
                 if (root == null) return;
                 List<Now.Item> found = new ArrayList<>();
                 Set<String> seen = new HashSet<>();
+                final boolean none = now.picks.isEmpty();
                 b.subscribe(root, new MediaBrowser.SubscriptionCallback() {
                     @Override
                     public void onChildrenLoaded(String parentId, List<MediaBrowser.MediaItem> children) {
@@ -435,8 +436,11 @@ final class Player {
                                 categories.add(item.getMediaId());
                             }
                         }
-                        if (!found.isEmpty()) MusicWidgets.picks(new ArrayList<>(found), false);
-                        if (categories.isEmpty() || found.size() >= MOST_BROWSE_PICKS) return;
+                        boolean all = categories.isEmpty() || found.size() >= MOST_BROWSE_PICKS;
+                        // With picks shown already, only the whole new list replaces them: they don't shrink and grow again.
+                        if (!found.isEmpty() && (none || all)) MusicWidgets.picks(new ArrayList<>(found), false);
+                        if (all) return;
+                        final int[] left = {categories.size()};
                         for (String category : categories) {
                             try {
                                 b.subscribe(category, new MediaBrowser.SubscriptionCallback() {
@@ -446,16 +450,27 @@ final class Player {
                                             b.unsubscribe(id);
                                         } catch (Throwable ignored) {
                                         }
-                                        if (mine != generation || items == null) return;
+                                        if (mine != generation) return;
                                         int before = found.size();
-                                        for (MediaBrowser.MediaItem item : items) {
+                                        if (items != null) for (MediaBrowser.MediaItem item : items) {
                                             if (found.size() >= MOST_BROWSE_PICKS) break;
                                             addPick(item, found, seen);
                                         }
-                                        if (found.size() > before) MusicWidgets.picks(new ArrayList<>(found), false);
+                                        answered(found.size() > before);
+                                    }
+
+                                    @Override
+                                    public void onError(String id) {
+                                        if (mine == generation) answered(false);
+                                    }
+
+                                    private void answered(boolean more) {
+                                        left[0]--;
+                                        if (none ? more : left[0] == 0 && !found.isEmpty()) MusicWidgets.picks(new ArrayList<>(found), false);
                                     }
                                 });
                             } catch (Throwable t) {
+                                left[0]--;
                                 Log.w(MusicWidgets.TAG, "Could not browse category " + category, t);
                             }
                         }
@@ -569,12 +584,9 @@ final class Player {
                     jump(c, value);
                     break;
                 case Layouts.PICK: {
-                    if (value != null && value.startsWith("spotify:")) {
-                        try {
-                            c.playFromMediaId(value, null);
-                        } catch (Throwable ignored) {
-                            c.playFromUri(Uri.parse(value), null);
-                        }
+                    if (value == null || value.trim().isEmpty()) break;
+                    if (MusicWidgets.spotify) {   // its media IDs, whatever they look like
+                        c.playFromMediaId(value, null);
                         break;
                     }
                     int space = value.indexOf(' ');

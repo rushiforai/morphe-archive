@@ -294,6 +294,7 @@ public final class GeminiSettingsInjector {
             GeminiFlags.GROUP_MEDIA,
             GeminiFlags.GROUP_MODE_PICKER,
             GeminiFlags.GROUP_CLEAN,
+            GeminiFlags.GROUP_THINKING,
         };
         final String[] labels = new String[] {
             "Web capability flags (Canvas, Deep Research, Agent)",
@@ -301,6 +302,7 @@ public final class GeminiSettingsInjector {
             "Media gen flags (Image, Video, Music)",
             "Mode picker flags (header & composer bar)",
             "Hide disclaimers & upsells",
+            "All thinking levels (Minimal → XHigh, Normal & Task)",
         };
 
         ScrollView scroll = new ScrollView(context);

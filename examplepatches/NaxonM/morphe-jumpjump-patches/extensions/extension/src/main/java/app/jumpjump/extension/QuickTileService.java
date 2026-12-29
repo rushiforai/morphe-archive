@@ -8,50 +8,33 @@ import android.content.SharedPreferences;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.NetworkRequest;
 import android.net.VpnService;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 import android.util.Log;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.net.NetworkInterface;
 
 @SuppressWarnings({"unused", "deprecation"})
 public final class QuickTileService extends TileService {
 
     private static final String TAG = "JJ_QS";
-    private static final String VPN_HELPER_CLASS = "app.jumpjumpvpn.jumpjumpvpn.vpn.service.h";
     private static final String VPN_SERVICE_CLASS = "app.jumpjumpvpn.jumpjumpvpn.vpn.service.V2RayVpnService";
     private static final String MAIN_ACTIVITY_CLASS = "app.jumpjumpvpn.jumpjumpvpn.MainActivity";
-    private static final long[] POLL_DELAYS_MS = {1500L, 3500L, 6500L, 11000L, 18000L};
+    private static final long ACTION_DEBOUNCE_MS = 1200L;
+    private static final long[] POLL_DELAYS_MS = {600L, 1500L, 3500L, 6500L, 11000L, 18000L};
+    private static final long[] STOP_POLL_DELAYS_MS = {350L, 800L, 1600L, 3000L, 5000L};
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private int pollGeneration = 0;
+    private long lastActionUptimeMs = 0L;
+    private ConnectivityManager.NetworkCallback vpnCallback;
 
-    private boolean isTunActive() {
-        try {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            if (cm != null) {
-                Network[] networks = cm.getAllNetworks();
-                if (networks != null) {
-                    for (Network network : networks) {
-                        NetworkCapabilities caps = cm.getNetworkCapabilities(network);
-                        if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
-                            return true;
-                        }
-                    }
-                    return false;
-                }
-            }
-            NetworkInterface tun = NetworkInterface.getByName("tun0");
-            return tun != null && tun.isUp();
-        } catch (Exception ignored) {
-            return false;
-        }
+    private String currentState() {
+        return VpnStateBridge.getOwnVpnState(this);
     }
 
     private void syncTileState(int state, String subtitle) {
@@ -74,11 +57,16 @@ public final class QuickTileService extends TileService {
         }
     }
 
-    private void syncTile(boolean active) {
-        syncTileState(
-                active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE,
-                active ? tileText("qs_connected", "Connected") : tileText("qs_disconnected", "Disconnected")
-        );
+    private void syncFromState(String ownState) {
+        if (VpnStateBridge.STATE_CONNECTED.equals(ownState)) {
+            syncTileState(Tile.STATE_ACTIVE, tileText("qs_connected", "Connected"));
+        } else if (VpnStateBridge.STATE_CONNECTING.equals(ownState)) {
+            syncTileState(Tile.STATE_ACTIVE, tileText("qs_connecting", "Connecting…"));
+        } else if (VpnStateBridge.STATE_DISCONNECTING.equals(ownState)) {
+            syncTileState(Tile.STATE_INACTIVE, tileText("notif_disconnecting", "Disconnecting…"));
+        } else {
+            syncTileState(Tile.STATE_INACTIVE, tileText("qs_disconnected", "Disconnected"));
+        }
     }
 
     private void scheduleConnectVerification() {
@@ -89,27 +77,87 @@ public final class QuickTileService extends TileService {
                 if (gen != pollGeneration) {
                     return;
                 }
-                if (isTunActive()) {
+                String own = currentState();
+                if (VpnStateBridge.STATE_CONNECTED.equals(own)) {
                     pollGeneration++;
-                    syncTile(true);
-                } else if (isLast) {
-                    syncTile(false);
+                    syncFromState(own);
+                } else if (VpnStateBridge.STATE_DISCONNECTED.equals(own) || isLast) {
+                    pollGeneration++;
+                    syncFromState(VpnStateBridge.STATE_DISCONNECTED);
+                } else {
+                    syncFromState(own);
                 }
             }, POLL_DELAYS_MS[i]);
         }
     }
 
-    private boolean invokeStopVpn() {
-        try {
-            Class<?> helperClass = Class.forName(VPN_HELPER_CLASS);
-            Field instanceField = helperClass.getField("a");
-            Object instance = instanceField.get(null);
-            Method stopMethod = helperClass.getMethod("y0", Context.class, int.class);
-            stopMethod.invoke(instance, this, 0);
-            return true;
-        } catch (Exception ignored) {
-            return false;
+    private void scheduleDisconnectVerification() {
+        final int gen = ++pollGeneration;
+        for (int i = 0; i < STOP_POLL_DELAYS_MS.length; i++) {
+            final boolean isLast = (i == STOP_POLL_DELAYS_MS.length - 1);
+            handler.postDelayed(() -> {
+                if (gen != pollGeneration) {
+                    return;
+                }
+                String own = currentState();
+                if (VpnStateBridge.STATE_DISCONNECTED.equals(own) || isLast) {
+                    pollGeneration++;
+                    syncFromState(own);
+                } else {
+                    syncFromState(own);
+                }
+            }, STOP_POLL_DELAYS_MS[i]);
         }
+    }
+
+    private void registerVpnCallback() {
+        if (vpnCallback != null) {
+            return;
+        }
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm == null) {
+                return;
+            }
+            NetworkRequest req = new NetworkRequest.Builder()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_VPN)
+                    .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                    .build();
+            ConnectivityManager.NetworkCallback cb = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    handler.post(() -> syncFromState(currentState()));
+                }
+
+                @Override
+                public void onLost(Network network) {
+                    handler.post(() -> syncFromState(currentState()));
+                }
+            };
+            cm.registerNetworkCallback(req, cb);
+            vpnCallback = cb;
+        } catch (Throwable t) {
+            Log.w(TAG, "registerNetworkCallback skipped: " + t.getClass().getSimpleName());
+        }
+    }
+
+    private void unregisterVpnCallback() {
+        ConnectivityManager.NetworkCallback cb = vpnCallback;
+        vpnCallback = null;
+        if (cb == null) {
+            return;
+        }
+        try {
+            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null) {
+                cm.unregisterNetworkCallback(cb);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private boolean invokeStopVpn() {
+        return VpnStateBridge.stopVpn(this);
     }
 
     private void openMainActivity() {
@@ -135,14 +183,30 @@ public final class QuickTileService extends TileService {
     @SuppressLint("WorldReadableFiles")
     @Override
     public void onClick() {
-        if (isTunActive()) {
+        long now = SystemClock.uptimeMillis();
+        if (lastActionUptimeMs > 0L && now - lastActionUptimeMs < ACTION_DEBOUNCE_MS) {
+            return;
+        }
+        String ownState = currentState();
+        if (VpnStateBridge.STATE_DISCONNECTING.equals(ownState)) {
+            syncFromState(ownState);
+            return;
+        }
+        if (VpnStateBridge.STATE_CONNECTED.equals(ownState)) {
+            lastActionUptimeMs = now;
             pollGeneration++;
             if (invokeStopVpn()) {
-                syncTile(false);
+                syncFromState(VpnStateBridge.STATE_DISCONNECTING);
+                scheduleDisconnectVerification();
                 return;
             }
             Log.w(TAG, "invokeStopVpn failed; opening MainActivity");
             openMainActivity();
+            return;
+        }
+        if (VpnStateBridge.STATE_CONNECTING.equals(ownState)) {
+            // Avoid spawning duplicate startForegroundService calls while a connection attempt is in flight.
+            syncFromState(ownState);
             return;
         }
 
@@ -151,6 +215,7 @@ public final class QuickTileService extends TileService {
             SharedPreferences corePrefs = getSharedPreferences("xvpn_core", Context.MODE_MULTI_PROCESS);
             String startOptions = corePrefs.getString("connectorStartOptions", "");
             if (startOptions != null && !startOptions.isEmpty()) {
+                lastActionUptimeMs = now;
                 Intent serviceIntent = new Intent();
                 serviceIntent.setClassName(this, VPN_SERVICE_CLASS);
                 serviceIntent.putExtra("from_qs", true);
@@ -160,7 +225,7 @@ public final class QuickTileService extends TileService {
                     } else {
                         startService(serviceIntent);
                     }
-                    syncTileState(Tile.STATE_ACTIVE, tileText("qs_connecting", "Connecting…"));
+                    syncFromState(VpnStateBridge.STATE_CONNECTING);
                     scheduleConnectVerification();
                     return;
                 } catch (Exception e) {
@@ -179,13 +244,15 @@ public final class QuickTileService extends TileService {
     @Override
     public void onStartListening() {
         super.onStartListening();
-        syncTile(isTunActive());
+        registerVpnCallback();
+        syncFromState(currentState());
     }
 
     @Override
     public void onStopListening() {
         pollGeneration++;
         handler.removeCallbacksAndMessages(null);
+        unregisterVpnCallback();
         super.onStopListening();
     }
 }

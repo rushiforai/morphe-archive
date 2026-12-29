@@ -15,7 +15,7 @@ public final class ClearSeenVideoHistoryPreference extends Preference {
         setTitle("Clear seen-video history");
         setSummary("Delete BlueIT's local list of previously watched video ids.");
         setOnPreferenceClickListener(preference -> {
-            new AlertDialog.Builder(context)
+            SettingsUi.styleStandardAlertDialog(new AlertDialog.Builder(context)
                     .setTitle("Clear seen-video history?")
                     .setMessage("This only deletes BlueIT's local history. TikTok account history is not changed.")
                     .setNegativeButton(android.R.string.cancel, null)
@@ -23,7 +23,7 @@ public final class ClearSeenVideoHistoryPreference extends Preference {
                         SeenVideoHistory.clear();
                         app.morphe.extension.shared.Utils.showToastShort("Seen-video history cleared");
                     })
-                    .show();
+                    .show());
             return true;
         });
     }

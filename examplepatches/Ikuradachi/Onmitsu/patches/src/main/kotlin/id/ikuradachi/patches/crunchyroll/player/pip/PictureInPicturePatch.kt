@@ -5,10 +5,13 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import id.ikuradachi.patches.crunchyroll.player.lock.PlayerToolbarInitFingerprint
 import id.ikuradachi.patches.crunchyroll.shared.Constants.COMPATIBILITY_CRUNCHYROLL
 import org.w3c.dom.Element
 
 private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
+private const val PLAYER_TOOLBAR_FIT_HELPER_CLASS =
+    "Lid/ikuradachi/onmitsu/extension/crunchyroll/PlayerToolbarFitHelper;"
 
 private val PLAYBACK_ACTIVITIES = setOf(
     "com.crunchyroll.watchscreen.screen.WatchScreenActivity",
@@ -75,6 +78,7 @@ val pictureInPicturePatch = bytecodePatch(
     compatibleWith(COMPATIBILITY_CRUNCHYROLL)
     category("Player")
     dependsOn(pictureInPictureManifestPatch)
+    extendWith("extensions/extension.mpe")
 
     execute {
         // 1. Force PipConfigImpl._isEnabled = true so DI instantiates PictureInPictureManager instead of NoOp stub
@@ -122,5 +126,18 @@ val pictureInPicturePatch = bytecodePatch(
             "Unexpected register count in PictureInPictureManager.isEnabled: ${implementation.registerCount}"
         }
         match.method.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+
+        // 3. Install adaptive toolbar fit so enabling PiP never pushes the fullscreen button off-screen
+        val toolbarMatch = PlayerToolbarInitFingerprint.matchAll(1..1).single()
+        val toolbarMethod = toolbarMatch.method
+        val toolbarInstructions = toolbarMethod.implementation!!.instructions
+        val returnVoidIdx = toolbarInstructions.indexOfFirst { it.opcode == Opcode.RETURN_VOID }
+        check(returnVoidIdx > 0) {
+            "Failed to locate RETURN_VOID in PlayerToolbar.<init>"
+        }
+        toolbarMethod.addInstructions(
+            returnVoidIdx,
+            "invoke-static {p0}, $PLAYER_TOOLBAR_FIT_HELPER_CLASS->install(Landroid/view/ViewGroup;)V",
+        )
     }
 }

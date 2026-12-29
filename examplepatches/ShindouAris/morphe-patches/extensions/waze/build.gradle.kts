@@ -6,7 +6,7 @@ android {
     namespace = "com.waze.gw.extension"
 
     defaultConfig {
-        // Waze 5.27.90.900 declares minSdk 29.
+        // Waze 5.30.5.0 declares minSdk 29.
         minSdk = 29
     }
 

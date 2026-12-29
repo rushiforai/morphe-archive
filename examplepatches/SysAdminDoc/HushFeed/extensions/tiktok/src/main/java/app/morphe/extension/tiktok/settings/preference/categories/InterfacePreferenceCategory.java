@@ -5,6 +5,7 @@
 package app.morphe.extension.tiktok.settings.preference.categories;
 
 import android.content.Context;
+import android.view.View;
 import android.preference.PreferenceScreen;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import app.morphe.extension.tiktok.feed.BurnInGuard;
 import app.morphe.extension.tiktok.feed.AuthorRegion;
 import app.morphe.extension.tiktok.feed.FeedTextSize;
 import app.morphe.extension.tiktok.feed.GridSort;
+import app.morphe.extension.tiktok.feed.VideoOverlayHider;
 import app.morphe.extension.tiktok.interaction.GestureActions;
 import app.morphe.extension.tiktok.interaction.TapConfirmation;
 import app.morphe.extension.tiktok.settings.L10n;
@@ -118,7 +120,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
         hides.add(new SwitchListPreference.Item(L10n.t(context, "Avatar and follow button"), Settings.HIDE_RAIL_FOLLOW));
         hides.add(new SwitchListPreference.Item(L10n.t(context, "Like"), Settings.HIDE_RAIL_LIKE));
         hides.add(new SwitchListPreference.Item(L10n.t(context, "Comments"), Settings.HIDE_RAIL_COMMENTS));
-        hides.add(new SwitchListPreference.Item(L10n.t(context, "Save"), Settings.HIDE_RAIL_FAVOURITE));
+        hides.add(new SwitchListPreference.Item(L10n.t(context, "Favorites"), Settings.HIDE_RAIL_FAVOURITE));
         hides.add(new SwitchListPreference.Item(L10n.t(context, "Share"), Settings.HIDE_RAIL_SHARE));
         hides.add(new SwitchListPreference.Item(L10n.t(context, "Music disc"), Settings.HIDE_RAIL_MUSIC));
         hides.add(new SwitchListPreference.Item(L10n.t(context, "Counts under the buttons"), Settings.HIDE_RAIL_COUNTS));
@@ -152,20 +154,52 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Hide the whole column on the right, from the avatar down to the music disc.",
                     Settings.HIDE_FEED_ACTION_BAR
             ));
-            addPreference(new TogglePreference(context, "Move video buttons to the bottom",
-                    "Put Like, Comments, Save and Share below the caption on the main feed.",
-                    Settings.BOTTOM_VIDEO_ACTIONS));
-            // Two choices, not four. The right column has no room between its slots, so a
-            // glyph grown by more than a quarter lands on the count under it or the button
-            // above it (S22, 2026-09-17); 1.5x and 2x were offered before that was measured.
+            // In a right-to-left language TikTok's own place, the value first in line, is the left.
+            boolean mirrored = context.getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
+            String own = mirrored ? "Left of the video" : "Right of the video";
+            String other = mirrored ? "Right of the video" : "Left of the video";
+            addPreference(new ChoicePreference(context, "Move video buttons", Settings.VIDEO_BUTTONS_PLACE,
+                    new String[]{own, other, "Below the video"},
+                    new String[]{VideoOverlayHider.VIDEO_BUTTONS_RIGHT, VideoOverlayHider.VIDEO_BUTTONS_LEFT,
+                            VideoOverlayHider.VIDEO_BUTTONS_BELOW})
+                    .withNote("Where the video buttons sit on the main feed."));
+            // Nothing past 1.25x. The right column has no room between its slots, so a glyph
+            // grown by more than a quarter lands on the count under it or the button above it
+            // (S22, 2026-09-17); 1.5x and 2x were offered before that was measured. Smaller ones
+            // only leave room (#818). The slider steps through every size between them (#784);
+            // the four named ones keep their names, the rest are numbers in the shown language.
+            String[] sizes = {"0.75", "0.8", "0.85", "0.9", "0.95", "1", "1.05", "1.1", "1.15", "1.2", "1.25"};
+            String[] sizeLabels = new String[sizes.length];
+            java.text.NumberFormat decimal = java.text.NumberFormat.getNumberInstance(
+                    app.morphe.extension.tiktok.settings.L10n.shownLocale(context));
+            decimal.setMinimumFractionDigits(2);
+            for (int i = 0; i < sizes.length; i++) {
+                switch (sizes[i]) {
+                    case "0.75" -> sizeLabels[i] = "Smaller (0.75x)";
+                    case "0.85" -> sizeLabels[i] = "Small (0.85x)";
+                    case "1" -> sizeLabels[i] = "Normal";
+                    case "1.25" -> sizeLabels[i] = "Larger (1.25x)";
+                    default -> sizeLabels[i] = decimal.format(Double.parseDouble(sizes[i])) + "x";
+                }
+            }
             addPreference(new ChoicePreference(context, "Feed button size", Settings.TOUCH_TARGET_SCALE,
-                    new String[]{"Normal", "Larger (1.25x)"},
-                    new String[]{"1", "1.25"}));
+                    sizeLabels, sizes).withSlider());
+            String[] shifts = {"-48", "-40", "-32", "-24", "-16", "-8", "0", "8"};
+            String[] shiftLabels = new String[shifts.length];
+            for (int i = 0; i < shifts.length; i++) {
+                int dp = Integer.parseInt(shifts[i]);
+                shiftLabels[i] = dp == 0 ? L10n.t(context, "Where TikTok puts them")
+                        : L10n.f(context, dp < 0 ? "%1$s dp to the left" : "%1$s dp to the right",
+                                java.text.NumberFormat.getIntegerInstance(L10n.shownLocale(context)).format(Math.abs(dp)));
+            }
+            addPreference(new ChoicePreference(context, "Right column position", Settings.FEED_BUTTON_SHIFT,
+                    shiftLabels, shifts).withSlider()
+                    .withNote("Moves the buttons on the right of a video sideways, with their counts."));
             addPreference(new ChoicePreference(context, "Right column colors", Settings.FEED_BUTTON_COLOR,
                     new String[]{"Native", "Black icons", "Black icons and counts"},
                     new String[]{"default", "black", "black_counts"}));
             addPreference(new TogglePreference(context, "Outlined video buttons",
-                    "Draw Like, Comments, Save and Share as outlines. A video you've liked or saved "
+                    "Draw Like, Comments, Favorites and Share as outlines. A video you've liked or saved "
                             + "fills its button in with the usual color. Works with Right column colors.",
                     Settings.OUTLINE_FEED_BUTTONS));
         }
@@ -195,8 +229,8 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
         if (SettingsStatus.hideFeedSaveButtonEnabled) {
             addPreference(new TogglePreference(
                     context,
-                    "Hide the save button on the feed",
-                    "Hide the save button in the right column. Ticking Save in the list above hides it too.",
+                    "Hide the Favorites button on the feed",
+                    "Hide the Favorites button in the right column. Ticking Favorites in the list above hides it too.",
                     Settings.HIDE_FEED_SAVE_BUTTON
             ));
         }
@@ -206,6 +240,13 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     "Show exact counts",
                     "Show counts as full numbers, like 1,234,567 instead of 1.2M.",
                     Settings.SHOW_EXACT_COUNTS
+            ));
+            // #732: the other way, for the counts TikTok writes whole.
+            addPreference(new TogglePreference(
+                    context,
+                    "Short counts from 1K",
+                    "Show counts from 1,000 to 9,999 short, like 4.3K instead of 4345, the way TikTok writes bigger ones. Show exact counts wins when both are on.",
+                    Settings.SHORT_COUNTS
             ));
         }
         if (SettingsStatus.avatarRingsEnabled) {
@@ -948,7 +989,7 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                 addPreference(new TogglePreference(
                         context,
                         "Hide Promote offers on your videos",
-                        "Hide the Promote banner and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.",
+                        "Hide the Promote banner, bubble and button on videos you posted, the Promote prompt TikTok shows right after you post, and Increase views in their share sheet.",
                         Settings.HIDE_PROMOTE_OFFERS
                 ));
                 addPreference(new TogglePreference(
@@ -1261,12 +1302,11 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     Settings.PAGES_UNDER_BOTTOM_BAR
             ));
             // #582: the iPhone's way, where only a picture that fills the screen runs under the bars.
-            addPreference(new TogglePreference(
-                    context,
-                    "Only videos that fill the screen go under the bars",
-                    "A video shorter than the screen stays between the status bar and the tabs on the main feed, the way TikTok shows it on an iPhone. A taller one still runs on under them. Needs See-through bottom bar.",
-                    Settings.ONLY_FULL_VIDEOS_UNDER_BARS
-            ));
+            // #793: or none, so only the bar's background goes clear and no video moves.
+            addPreference(new ChoicePreference(context, "Videos under the bar", Settings.FEED_VIDEOS_UNDER_BAR,
+                    new String[]{"All go under", "Only ones that fill the screen", "None go under"},
+                    new String[]{"all", "shorter_stay", "none"})
+                    .withNote("Which videos run on under the see-through bar on the main feed. Only ones that fill the screen keeps a shorter video between the status bar and the tabs, the way TikTok shows it on an iPhone. None go under leaves every video where a solid bar has it, and only the bar turns see-through. Needs See-through bottom bar."));
             addPreference(new TogglePreference(
                     context,
                     "Floating bottom bar",
@@ -1572,8 +1612,8 @@ public final class InterfacePreferenceCategory extends ConditionalPreferenceCate
                     Settings.RAIL_HOLD_FAVORITES));
             // #433: TikTok's own long press on Favorites, which the hook above can skip.
             if (SettingsStatus.advancedDownloadsEnabled) {
-                addPreference(new TogglePreference(context, "Hold TikTok's save button to download",
-                        "Press and hold the save button in the right column to save the video with your download "
+                addPreference(new TogglePreference(context, "Hold TikTok's Favorites button to download",
+                        "Press and hold the Favorites button in the right column to save the video with your download "
                                 + "settings. A tap still adds it to Favorites. It wins over Hold speed on Favorites.",
                         Settings.HOLD_SAVE_TO_DOWNLOAD));
                 // #570: the hold and Download can go to different places.

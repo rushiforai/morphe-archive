@@ -5,11 +5,13 @@ import app.morphe.patcher.patch.ResourcePatchBuilder
 import dev.jason.gboardpatches.patches.gboard.shared.generated.GboardTargetAdmission
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.cursortrackpad.gboardCursorTrackpadPreferencePatch
-import dev.jason.gboardpatches.patches.gboard.features.edge_to_edge_padding.gboardEdgeToEdgeKeyboardFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardEdgeToEdgeKeyboardFlagValuePatch
+import dev.jason.gboardpatches.patches.gboard.features.signaturebypass.gboardSignatureBypassBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.spaceswipe.gboardSpaceSwipeLanguageBytecodePatch
+import dev.jason.gboardpatches.patches.gboard.features.suggestionslots.gboardSuggestionSlotsBytecodePatch
 import dev.jason.gboardpatches.patches.gboard.features.emojikitchenbrowse.gboardEmojiKitchenBrowseFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.disablegifsstickers.gboardDisableGifsStickersFlagValuePatch
 import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInlineSuggestionsFlagValuePatch
-import dev.jason.gboardpatches.patches.gboard.features.featureflags.gboardInlineSuggestionsOverrideLayerMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.frostedglass.gboardFrostedGlassLifecyclePatch
 import dev.jason.gboardpatches.patches.gboard.features.textshortcuts.gboardTextShortcutsFeatureMarkerPatch
 import dev.jason.gboardpatches.patches.gboard.features.settings.gboardNewSettingsHighlightPatch
@@ -92,15 +94,27 @@ internal object GboardContributionWiring {
                                 "disable_gifs_stickers" to listOf(
                                     unit("disable_gifs_stickers.flag") { arrayOf(gboardDisableGifsStickersFlagValuePatch) },
                                 ),
-                                "edge_to_edge_padding" to listOf(
-                                    unit("edge_to_edge_padding.flag") { arrayOf(gboardEdgeToEdgeKeyboardFlagValuePatch) },
+                                "add_gboard_signature_bypass" to listOf(
+                                    unit("add_gboard_signature_bypass.bytecode") {
+                                        arrayOf(gboardSignatureBypassBytecodePatch)
+                                    },
+                                    unit("add_gboard_signature_bypass.edge_to_edge_flag") {
+                                        arrayOf(gboardEdgeToEdgeKeyboardFlagValuePatch)
+                                    },
+                                ),
+                                "space_swipe_language" to listOf(
+                                    unit("space_swipe_language.input") {
+                                        arrayOf(gboardSpaceSwipeLanguageBytecodePatch)
+                                    },
+                                ),
+                                "suggestion_slots" to listOf(
+                                    unit("suggestion_slots.holder_count") {
+                                        arrayOf(gboardSuggestionSlotsBytecodePatch)
+                                    },
                                 ),
                                 "inline_suggestions" to listOf(
                                     unit("inline_suggestions.flag") {
                                         arrayOf(gboardInlineSuggestionsFlagValuePatch)
-                                    },
-                                    unit("inline_suggestions.override_layer") {
-                                        arrayOf(gboardInlineSuggestionsOverrideLayerMarkerPatch)
                                     },
                                 ),
                                 "frosted_glass" to listOf(

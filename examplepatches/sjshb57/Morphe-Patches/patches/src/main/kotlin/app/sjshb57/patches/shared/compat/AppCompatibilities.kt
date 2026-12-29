@@ -68,6 +68,15 @@ internal object AppCompatibilities {
         ),
     )
 
+    val BAIDU_TIEBA = Compatibility(
+        name = "百度贴吧",
+        packageName = "com.baidu.tieba",
+        apkFileType = ApkFileType.APK,
+        targets = listOf(
+            AppTarget(version = "23.0.1.0", versionCode = 385876224),
+        ),
+    )
+
     val GEOMETRY_DASH_SUBZERO = Compatibility(
         name = "Geometry Dash SubZero",
         packageName = "com.robtopx.geometrydashsubzero",

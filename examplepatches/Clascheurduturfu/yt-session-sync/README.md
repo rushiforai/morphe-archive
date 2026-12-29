@@ -12,7 +12,7 @@ Morphe's built-in **Continue watching on startup** saves your active video, time
 
 | Component | Path | Version | What it does |
 | :--- | :--- | :--- | :--- |
-| **Android Add-on Patch (`.mpp`)** | [`patches/`](patches/), [`extensions/session-sync/`](extensions/session-sync/) | `v0.1.4` | Hooks only Morphe's unobfuscated `PlaybackSessionPatch` and `AbstractPreferenceFragment` in `finalize { }`. Injects runtime settings under **Settings → Morphe → Player → Miniplayer** right below **Continue watching on startup**. |
+| **Android Add-on Patch (`.mpp`)** | [`patches/`](patches/), [`extensions/session-sync/`](extensions/session-sync/) | `v0.1.5` | Hooks only Morphe's unobfuscated `PlaybackSessionPatch` and `AbstractPreferenceFragment` in `finalize { }`. Injects runtime settings under **Settings → Morphe → Player → Miniplayer** right below **Continue watching on startup** (including **Ignore Shorts**, ON by default). |
 | **Chromium MV3 Extension** | [`browser-extension/`](browser-extension/) | `v0.1.2` | Pushes active desktop YouTube progress and shows a native-styled bottom-left **Continue watching** card when another device has a newer timestamp. |
 | **Reference Sync Server** | [`server-example/`](server-example/) | `v0.1.4` | Optional zero-dependency Python 3 `GET`/`PUT`/`DELETE` JSON server with bearer auth, CORS, monotonic `updatedAt` guard, and atomic `0600` persistence (or skip it and use WebDAV/Nextcloud). |
 
@@ -34,14 +34,14 @@ Apply this bundle **alongside official `MorpheApp/morphe-patches`** (`v2.5.0+` w
      ```text
      https://github.com/barnabe-jouanard/yt-session-sync
      ```
-     (or import `patches-0.1.4.mpp` manually from [Releases](https://github.com/barnabe-jouanard/yt-session-sync/releases)).
+     (or import `patches-0.1.5.mpp` manually from [Releases](https://github.com/barnabe-jouanard/yt-session-sync/releases)).
   3. Patch YouTube with both official Morphe patches and **Playback session sync** selected.
 
 - **Morphe CLI (Desktop):**
   ```bash
   java -jar morphe-desktop-all.jar patch \
     -p official-morphe-patches.mpp \
-    -p patches-0.1.4.mpp \
+    -p patches-0.1.5.mpp \
     -e "Playback session sync" \
     -o youtube-synced.apk \
     youtube-stock.apks
@@ -57,6 +57,7 @@ Apply this bundle **alongside official `MorpheApp/morphe-patches`** (`v2.5.0+` w
    - **Sync URL** — your `GET`/`PUT` endpoint URL (leave blank to keep sync completely inactive).
    - **Authorization token / header** — raw bearer token (auto-prefixed with `Bearer `) or full header like `Basic ...`.
    - **Device name** — optional label (blank automatically uses `android.os.Build.MODEL`, e.g. `SM-S948B` / `SM-X810`).
+   - **Ignore Shorts** — ON by default; keeps your saved long-form video and queue intact when you open a Short or Short notification (both locally and remotely).
 4. Tap **Test sync now** to verify connectivity.
 
 ### 4. Load the desktop browser extension (optional)
@@ -71,7 +72,7 @@ All clients coordinate via a **last-write-wins `updatedAt` epoch-millisecond tim
 
 | Platform | Pushes (`PUT`) | Pulls (`GET`) |
 | :--- | :--- | :--- |
-| **Android (`v0.1.4`)** | Every **10s** during foreground/background playback (when position moved ≥ 2s), immediately on video switch, pause/background flush, and miniplayer dismiss (`cleared: true`) | On **cold launch** (up to 2.5s budget before miniplayer restore) and **warm resume** when no player is open (6s cooldown) |
+| **Android (`v0.1.5`)** | Every **10s** during foreground/background playback (when position moved ≥ 2s), immediately on video switch, pause/background flush, and miniplayer dismiss (`cleared: true`). Skips Shorts when **Ignore Shorts** is ON. | On **cold launch** (up to 2.5s budget before miniplayer restore) and **warm resume** when no player is open (6s cooldown). Skips remote Shorts when **Ignore Shorts** is ON. |
 | **Browser (`v0.1.2`)** | Every **10s** on `/watch` (skips ads, Shorts, `< 3s`, and final `15s`), immediately on pause / SPA navigation / tab hide / page close, or via **⬆ Push Tab** | On `youtube.com` load, navigation back to Home, tab focus (6s cooldown; never interrupts an active video), and popup open |
 
 ## Wire Contract (`version: 1`)
@@ -120,7 +121,7 @@ Requires JDK 21 and an Android SDK (`ANDROID_HOME`):
 ```
 
 Outputs:
-- `patches/build/libs/patches-0.1.4.mpp`
+- `patches/build/libs/patches-0.1.5.mpp`
 
 To regenerate `patches-list.json` after editing patch metadata:
 

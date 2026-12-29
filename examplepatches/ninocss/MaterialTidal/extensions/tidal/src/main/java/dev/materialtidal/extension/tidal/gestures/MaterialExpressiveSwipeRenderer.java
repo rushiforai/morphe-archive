@@ -128,7 +128,7 @@ final class MaterialExpressiveSwipeRenderer {
         int bgColor = blendArgb(neutralBg, activeBg, colorFraction);
         int fgColor = blendArgb(neutralFg, activeFg, colorFraction);
 
-        float vInset = 4f * density;
+        float vInset = 2f * density;
         float hMargin = 8f * density;
         float ty = child.getTranslationY();
         float top = child.getTop() + ty + vInset;
@@ -137,35 +137,28 @@ final class MaterialExpressiveSwipeRenderer {
             return;
         }
 
-        float left;
-        float right;
-        if (dX > 0f) {
-            left = child.getLeft() + hMargin;
-            right = child.getLeft() + dX - (4f * density);
-        } else {
-            left = child.getRight() + dX + (4f * density);
-            right = child.getRight() - hMargin;
-        }
-
-        if (right - left <= 8f * density) {
+        // Draw a full-row rounded background slot directly underneath the sliding song row,
+        // so swiping reveals the action surface behind the rounded song card rather than a
+        // separate floating pill container beside it.
+        float slotLeft = child.getLeft() + hMargin;
+        float slotRight = child.getRight() - hMargin;
+        if (slotRight - slotLeft <= 16f * density) {
             return;
         }
 
-        float cornerRadius = lerp(14f * density, 26f * density, progress);
-        cornerRadius = Math.min(cornerRadius, (bottom - top) * 0.5f);
-
-        pillRect.set(left, top, right, bottom);
+        float cornerRadius = Math.min(18f * density, (bottom - top) * 0.5f);
+        pillRect.set(slotLeft, top, slotRight, bottom);
         bgPaint.setColor(bgColor);
         canvas.drawRoundRect(pillRect, cornerRadius, cornerRadius, bgPaint);
 
-        // Compute icon anchor and expressive scale.
-        float pillWidth = right - left;
-        float iconAnchorOffset = Math.min(28f * density, pillWidth * 0.5f);
-        float iconCx = (dX > 0f) ? (left + iconAnchorOffset) : (right - iconAnchorOffset);
+        // Position the action icon cleanly inside the revealed strip on the swiped edge.
+        float revealedW = Math.max(0f, Math.abs(dX) - hMargin);
+        float iconInset = Math.min(30f * density, Math.max(20f * density, revealedW * 0.5f));
+        float iconCx = (dX > 0f) ? (slotLeft + iconInset) : (slotRight - iconInset);
         float iconCy = (top + bottom) * 0.5f;
 
-        float iconAlphaFraction = Math.min(1f, Math.max(0f, (progress - 0.12f) / 0.88f));
-        int alpha = Math.round(70 + 185 * iconAlphaFraction);
+        float iconAlphaFraction = Math.min(1f, Math.max(0f, (progress - 0.08f) / 0.42f));
+        int alpha = Math.round(255 * iconAlphaFraction);
         int tintedFg = (fgColor & 0x00FFFFFF) | (alpha << 24);
         iconFillPaint.setColor(tintedFg);
         iconStrokePaint.setColor(tintedFg);
@@ -177,6 +170,13 @@ final class MaterialExpressiveSwipeRenderer {
 
         canvas.save();
         canvas.clipRect(pillRect);
+        if (activated) {
+            int haloAlpha = Math.round((0x1E + 0x1A * pulseBoost) * iconAlphaFraction);
+            int haloColor = (fgColor & 0x00FFFFFF) | (haloAlpha << 24);
+            iconFillPaint.setColor(haloColor);
+            canvas.drawCircle(iconCx, iconCy, (18f + 3f * pulseBoost) * density, iconFillPaint);
+            iconFillPaint.setColor(tintedFg);
+        }
         canvas.translate(iconCx, iconCy);
         canvas.scale(scale, scale);
 
