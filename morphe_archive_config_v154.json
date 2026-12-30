@@ -9129,6 +9129,102 @@
                 "sortOrder": 1319,
                 "createdAt": 1798526313044,
                 "updatedAt": 1798526313044
+            },
+            {
+                "name": "PlayZTV-Patches",
+                "source": "https://raw.githubusercontent.com/Anonimos7528/PlayZTV-Patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1320,
+                "createdAt": 1798608372633,
+                "updatedAt": 1798608372633
+            },
+            {
+                "name": "Timey-Bus-Train-Timetables",
+                "source": "https://raw.githubusercontent.com/CtrlasAltas/Timey-Bus-Train-Timetables/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1321,
+                "createdAt": 1798608374326,
+                "updatedAt": 1798608374326
+            },
+            {
+                "name": "Firefox-Enhanced",
+                "source": "https://raw.githubusercontent.com/Eziscar/Firefox-Enhanced/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1322,
+                "createdAt": 1798608375166,
+                "updatedAt": 1798608375166
+            },
+            {
+                "name": "quetta-official-patches",
+                "source": "https://raw.githubusercontent.com/Sevoni/quetta-official-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1323,
+                "createdAt": 1798608381435,
+                "updatedAt": 1798608381435
+            },
+            {
+                "name": "shiftboard-morphe-patches",
+                "source": "https://raw.githubusercontent.com/Terry-Blossom/shiftboard-morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1324,
+                "createdAt": 1798608381876,
+                "updatedAt": 1798608381876
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/W0nderh0y/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1325,
+                "createdAt": 1798608383211,
+                "updatedAt": 1798608383211
+            },
+            {
+                "name": "zboard-gboard-patches",
+                "source": "https://raw.githubusercontent.com/ZarakiTweaks/zboard-gboard-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1326,
+                "createdAt": 1798608383745,
+                "updatedAt": 1798608383745
+            },
+            {
+                "name": "gngpatch",
+                "source": "https://raw.githubusercontent.com/garnajee/gngpatch/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1327,
+                "createdAt": 1798608388638,
+                "updatedAt": 1798608388638
+            },
+            {
+                "name": "morphe-patches",
+                "source": "https://raw.githubusercontent.com/l-Nuril-l/morphe-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1328,
+                "createdAt": 1798608394652,
+                "updatedAt": 1798608394652
+            },
+            {
+                "name": "revanced-patches",
+                "source": "https://raw.githubusercontent.com/mikhail5555/revanced-patches/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1329,
+                "createdAt": 1798608396128,
+                "updatedAt": 1798608396128
+            },
+            {
+                "name": "x-enhanced",
+                "source": "https://raw.githubusercontent.com/mjyoke1111/x-enhanced/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1330,
+                "createdAt": 1798608396407,
+                "updatedAt": 1798608396407
+            },
+            {
+                "name": "Cdiscount-AMOLED",
+                "source": "https://raw.githubusercontent.com/nicoleger17-lab/Cdiscount-AMOLED/main/patches-bundle.json",
+                "autoUpdate": true,
+                "sortOrder": 1331,
+                "createdAt": 1798608397151,
+                "updatedAt": 1798608397151
             }
         ]
     }

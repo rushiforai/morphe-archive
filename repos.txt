@@ -61,6 +61,7 @@ AnTo88-svg/YT-Music-Morphe-Pitch-Patch
 Andrew-0807/morphe-patches
 AngelDark92/steamlink-patches
 AngelDark92/xr-porting-hub
+Anonimos7528/PlayZTV-Patches
 Aorus22/twitter-bookmarker
 Apostolique/apos-morphe-patches
 Arkert/arkert-patches
@@ -123,6 +124,7 @@ CozyCode890/HoiTruyenChu-patches
 Crispin-Oh/tablet-spoof-patches
 CrispyToken/crispytoken-morphe-patches
 Critok/qq-lite-patches
+CtrlasAltas/Timey-Bus-Train-Timetables
 CursedXenxz/cricfy-patches
 Daaarlis/Arcgon-Morphe
 Dabrogost/InfinityPlus-Patches
@@ -164,6 +166,7 @@ ErnestTrung/x-filter
 Error404rt/Anixart-patches
 Error404rt/DOS
 EryrizalH/Morphe-patch-Siagatani
+Eziscar/Firefox-Enhanced
 Ezorith/ezorith-patches
 FISHYau/fishyau-morphe-patches
 FarhanZafarr-9/myzong-patches
@@ -434,6 +437,7 @@ Seregaosm66pon/morphe-patches-adblockify
 Sergeydigl3/mattermost-trust-patches
 SeveriT/morphe-patches
 Sevoni/caves-patches
+Sevoni/quetta-official-patches
 Sevoni/vk-zen-10
 Sfehhrths/ekispert-morphe-patches
 Shaaaafin/gemini-privacy-patches
@@ -475,6 +479,7 @@ SysAdminDoc/HushTumblr
 TRESPSSR/morphe-patches
 TabbyEgg/tabby-patches
 TahmidSummy/proxy-patches
+Terry-Blossom/shiftboard-morphe-patches
 TgSeed/Morpheeeps
 TheDefaultState/meowdoku-patches
 TheRealCrazyfuy/abeja-morphe-patches
@@ -511,6 +516,7 @@ VoidPanther0/voidpanther-patches
 Voltagia/dual-screen-patches
 VoltoxderEchte/waze-gearslip-morphe-patch
 Vtsalparmar/blinkit-morphe-patches
+W0nderh0y/morphe-patches
 WZSE/aapam-patches
 WZSE/morphe-patches
 WaggBR/Wagg13Patch_Morphe
@@ -761,6 +767,7 @@ fyfixCOM/vidio-morphe-patches
 fyfixCOM/vn-patches
 fynnaly/morphe-patches
 fynnaly/test-morphe-patch
+garnajee/gngpatch
 ggYasin/ggyasin-morphe-patches
 gggg-unit/projectivy-morphe-patch
 gggg-unit/sdmaid-se-morphe-patch
@@ -788,6 +795,8 @@ gitlab.com/johninnld/nl-morphe-patches
 gitlab.com/kamander700/aryplus-morphe-patches
 gitlab.com/kmru/nai64extrapatches
 gitlab.com/kmru/nai64patches
+gitlab.com/resurface-group/9gag-morphe-patches
+gitlab.com/resurface-group/tvp-morphe-patches
 gitlab.com/rokuOP/personal-niagara-weather
 gitlab.com/romphe/patches
 gitlab.com/rudrakshrajpurohit417/rj-patches
@@ -925,6 +934,7 @@ kveld9/brave-patches
 kveld9/kveld-extra-morphe-patches
 kveld9/kveld-morphe-patches
 kyurem39/mpvEx-patches
+l-Nuril-l/morphe-patches
 lamphung-phuc/nmax-patches
 latanvillegas/lawnchair-morphe-patches
 latanvillegas/modo-patches
@@ -987,9 +997,11 @@ michalzembron/michal-morphe-patches
 miercolesv/miercolesv-patches
 miercolesv/tracker-neutralizer
 miketweaver/friendsturner-patches
+mikhail5555/revanced-patches
 minh-quann/buwin-tiktok-patches
 mirbyte/morphe-patches
 mjyoke1111/gphotos-ultimate
+mjyoke1111/x-enhanced
 mmenzyns/morphe-patches
 mnhqngl/quang-patches
 mohamedamrnady/anghami-patches
@@ -1017,6 +1029,7 @@ ngkbthg/facebook-lite-morphe
 nguoiquanli/nql-patches
 nibih/morphe-patches
 nickcomua/airofit-pro2-morphe-patches
+nicoleger17-lab/Cdiscount-AMOLED
 nikhilbadyal/nik-morphe-patches
 ninocss/MaterialTidal
 nityanantan23/nity-mods
